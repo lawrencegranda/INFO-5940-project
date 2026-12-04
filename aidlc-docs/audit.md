@@ -925,7 +925,47 @@ i approve. do a full review and let me know if something seems bad, weird, contr
 
 ---
 
+## NFR Design — Patterns and Components
+
+**Timestamp**: 2026-12-04T13:28:00Z
+**User Input**: "continue"
+**AI Response**: Wrote the U-01 NFR design from the approved requirements and save flow. No new product question was opened. No application source, commit, or push.
+**Context**: NFR Design for U-01, presented for approval. Next stage after approval is Infrastructure Design.
+
+---
+
+## NFR Design — Review
+
+**Timestamp**: 2026-12-04T13:34:00Z
+**User Input**: "do a review, and tell me if anything is ambigous or want to ask me, or if all clear"
+**AI Response**: Reviewed the NFR design against the approved save rules. No product question remains. Corrected the component diagram so ordinary course reading does not depend on the semantic score, and stated that a missing score is the only flag case when a numeric score can be compared with Y.
+**Context**: NFR Design review for U-01. Approval is still pending.
+
+---
+
+## NFR Design — Approval
+
+**Timestamp**: 2026-12-04T14:27:00Z
+**User Input**: "okay, perfect. approved. what is next?
+
+also, could we expect a lot of URL collisions that actually are not the same file?
+
+and also, how is the chrome extension saving the file/page/embedding. is this feasible?"
+**AI Response**: Recorded NFR Design approval. Explained that the next stage is Infrastructure Design. Explained deterministic URL identity, the limited collision risk from over-cleaning an address, and the feasible Chrome capture boundary for the main page, same-site files, and blocked cross-origin embeds.
+**Context**: NFR Design approval for U-01. Infrastructure Design has not started.
+
+---
+
+## Construction Checkpoint — NFR Design Commit and Push
+**Timestamp**: 2026-12-04T14:51:00Z
+**User Input**: "go fo rit. then tell me what is next"
+**AI Response**: Committed the approved U-01 NFR design, state, and audit, then pushed `construction/01-functional-design`. Infrastructure Design has not started.
+**Context**: Checkpoint after NFR Design approval.
+
+---
+
 ## Construction Checkpoint — Commit and Push
+
 **Timestamp**: 2026-12-04T03:55:00Z
 **User Input**: "go"
 **AI Response**: Committed the approved U-01 functional design, NFR requirements, audit, state, and test-tool manifest, then pushed `construction/01-functional-design`. No pull request was opened.
