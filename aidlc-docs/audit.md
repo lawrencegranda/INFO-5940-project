@@ -957,10 +957,27 @@ and also, how is the chrome extension saving the file/page/embedding. is this fe
 ---
 
 ## Construction Checkpoint — NFR Design Commit and Push
+
 **Timestamp**: 2026-12-04T14:51:00Z
 **User Input**: "go fo rit. then tell me what is next"
 **AI Response**: Committed the approved U-01 NFR design, state, and audit, then pushed `construction/01-functional-design`. Infrastructure Design has not started.
 **Context**: Checkpoint after NFR Design approval.
+
+---
+
+## Course Checklist — Final Project
+**Timestamp**: 2026-12-04T14:52:00Z
+**User Input**: The team asked to add a short final-project checklist to `course-materials/final-project.md` and link it from the AI-DLC course rules. Canvas remains the source of truth: https://canvas.cornell.edu/courses/91792/assignments/1036183. The session included the Canvas page text so the checklist could be summarized. That page text is not copied into the repository.
+**AI Response**: Added `course-materials/final-project.md` as a short checklist for the working app and AI-DLC record, the README setup test, the presentation and demo, and the individual peer evaluation. Added INFO5940-07 so the Construction driver uses the applicable items when reviewing the code-generation plan, Build and Test results, and submission.
+**Context**: Course-material update outside `aidlc-docs/`. Infrastructure Design has not started. INFO5940-07 items for code generation, Build and Test, and submission are N/A until those gates.
+
+---
+
+## Course Checklist — Commit and Push
+**Timestamp**: 2026-12-04T14:55:00Z
+**User Input**: "once done, commit and push"
+**AI Response**: Committed the final-project checklist, the INFO5940-07 course-rule link, and this audit entry, then pushed `construction/01-functional-design`.
+**Context**: Public checklist stays in `course-materials/`. The Canvas handout was not copied into the repository.
 
 ---
 
