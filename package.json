@@ -1,0 +1,12 @@
+{
+  "name": "course-copilot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest"
+  },
+  "devDependencies": {
+    "fast-check": "^4.5.3",
+    "vitest": "^4.0.15"
+  }
+}

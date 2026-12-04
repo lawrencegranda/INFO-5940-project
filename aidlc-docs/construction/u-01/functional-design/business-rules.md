@@ -1,0 +1,54 @@
+# U-01 Business Rules — Save, Version, and Read
+
+**Stage:** Construction / Functional Design
+**Unit:** U-01 Local Course Copilot
+**Status:** Approved on 2026-12-04. Numeric similarity thresholds are measured later. They are not chosen in this document.
+
+## Saving
+
+1. The browser extension cleans a web address before sending the save. The library compares that cleaned address and does not clean it again.
+2. A wrapper page and each embedded item have separate results. If an embed has no bytes, the browser records the reason: blocked embed, login wall, empty file, cancelled capture, or not selected. The wrapper can still be saved. A model does not decide that the embed failed, and it does not invent the missing file.
+3. No bytes means there is nothing to store for that item. The usual causes are an embed that never arrived, an embed the student did not select, an empty or unreadable local file, or a cancel before any data arrived.
+4. A failed attempt that stored nothing does not remain in the visible history after a later success. A log is enough.
+5. The extension tries a transfer twice. Its job ends when the file is stored, or when both tries have failed. Text extraction does not run inside the extension.
+
+## Versions
+
+6. Identical bytes are the same version, whatever the file name or source place. The first-saved date stays. Last confirmed becomes today.
+7. The same cleaned address with different bytes adds a new version. The older version stays openable. The new version's first-saved date is the day it arrived, and that version is current.
+8. A remembered local file with different bytes adds a new version of that file. The display name does not decide this.
+9. A file from a different place, with different bytes, is compared only inside the same course, and only after background text extraction. X is the literal-overlap threshold. Y is the semantic-similarity threshold. Both numbers are measured later.
+10. Literal overlap below X keeps the files separate. The library does not ask the student.
+11. Literal overlap of at least X and semantic similarity of at least Y adds the new file as the current version. The older file stays in the history. The student is told and can split a wrong match.
+12. Semantic similarity below Y, when that score is confident, keeps the files separate. The library does not ask the student.
+13. If the semantic score is missing or not confident, and literal overlap is at least X, the library flags the pair for the student. The student decides whether the files are the same. The library does not merge them on keywords alone.
+14. Files in different courses are not merged or flagged by this rule.
+
+## Text extraction and later jobs
+
+15. Text extraction, word search, summary, and meaning search run in the library after the file is stored. The student can continue using the browser while they run.
+16. Each automatic attempt runs twice. If both attempts fail, the student is told. Capture and transfer failures are shown in the extension. Text extraction, word search, summary, and meaning-search failures are shown in the library.
+17. The student can retry a stored file's library jobs as many times as they choose.
+18. The latest successful text read replaces the earlier one for search and quotes. A failed or partial earlier read is a no-confidence result and does not stay searchable, including when its words disagree with the later success.
+
+## Reading
+
+19. Course listing is the only read that is not limited to one course.
+20. A document, its history, its passages, its original file, and search require the course where the document is currently filed.
+21. An unfiled file is visible on its save status screen and in the library inbox. It is absent from course reading, search, answers, and the assistant until the student files it.
+22. A reference into another course returns no file and does not reveal that the other course has it.
+
+## Testable properties
+
+Partial property-based testing applies to these properties when tests are written. Vitest and fast-check are the tools named in the NFR tech stack.
+
+| Property                                          | Category    | Rule                                                                                                                                                                                                            |
+| ------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Saved bytes read back as the same bytes           | Round-trip  | A stored version opened later returns the original bytes.                                                                                                                                                       |
+| A second save of the same bytes keeps one version | Idempotence | Identical bytes do not add a version and do not change the first-saved date. Last confirmed moves to the later save.                                                                                            |
+| A revised file keeps the older bytes              | Invariant   | Different bytes at the same address add a version. The older bytes remain readable.                                                                                                                             |
+| Search follows the latest successful text read    | Invariant   | A failed or partial read is not searchable. A later success replaces it.                                                                                                                                        |
+| Course boundary holds                             | Invariant   | A file filed in one course is not returned for another course. An unfiled file is not returned as course evidence.                                                                                              |
+| Both thresholds gate a merge                      | Invariant   | Inside one course, overlap below X stays separate. Overlap of at least X merges only when semantic similarity is also at least Y. A missing or unconfident semantic score flags the pair and does not merge it. |
+
+The capture log, the extension screen, and the library inbox have no property-based test of their own. They follow the rules above. No PBT properties are identified for screen layout.
