@@ -16,7 +16,16 @@ export type LocalPlace = {
 
 export type SourcePlace = WebPlace | LocalPlace;
 
-export type TextReadStatus = "success" | "failed" | "partial";
+export type TextReadStatus = "success" | "failed" | "partial" | "unsupported";
+
+export type DocumentMetadata = {
+  title: string;
+  folder: string;
+  tags: string[];
+  authorityNote: string;
+  course: Course | null;
+  expectedRevision: number;
+};
 
 export type SemanticScore =
   | { kind: "missing" }

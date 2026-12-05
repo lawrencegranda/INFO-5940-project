@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Course, MemoryRow, SaveInput, SaveResult, SourcePlace, TextReadStatus } from "./domain.ts";
+import type { Course, DocumentMetadata, MemoryRow, SaveInput, SaveResult, SourcePlace, TextReadStatus } from "./domain.ts";
 import { placeKey } from "./domain.ts";
 import { classifySave, latestSearchableText } from "./rules.ts";
 
@@ -10,11 +10,22 @@ export type StoredDocument = {
   id: string;
   courseId: string | null;
   title: string | null;
+  documentTitle: string;
+  folder: string;
+  tags: string[];
+  authorityNote: string;
+  revision: number;
   currentVersionId: string | null;
   firstSaved: string | null;
   lastConfirmed: string | null;
   notices: Array<{ kind: string; message: string }>;
 };
+
+export type MetadataUpdate =
+  | { kind: "missing" }
+  | { kind: "conflict"; revision: number }
+  | { kind: "invalid" }
+  | { kind: "ok"; document: StoredDocument };
 
 export type StoredVersion = {
   id: string;
@@ -37,6 +48,7 @@ export type LibraryStore = {
   listCourses(): Course[];
   listInbox(): StoredDocument[];
   getDocument(documentId: string): StoredDocument | null;
+  updateMetadata(documentId: string, input: DocumentMetadata): MetadataUpdate;
   listVersions(documentId: string): StoredVersion[];
   openBytes(versionId: string): Uint8Array | null;
   searchableText(documentId: string): string | null;
@@ -67,7 +79,12 @@ export function openStore(dataDir: string): LibraryStore {
     CREATE TABLE IF NOT EXISTS documents (
       id TEXT PRIMARY KEY,
       course_id TEXT,
-      created_on TEXT NOT NULL
+      created_on TEXT NOT NULL,
+      doc_title TEXT NOT NULL DEFAULT '',
+      folder TEXT NOT NULL DEFAULT '',
+      tags TEXT NOT NULL DEFAULT '[]',
+      authority_note TEXT NOT NULL DEFAULT '',
+      revision INTEGER NOT NULL DEFAULT 1
     );
     CREATE TABLE IF NOT EXISTS places (
       id TEXT PRIMARY KEY,
@@ -116,6 +133,22 @@ export function openStore(dataDir: string): LibraryStore {
       message TEXT NOT NULL
     );
   `);
+  for (const statement of [
+    "ALTER TABLE documents ADD COLUMN doc_title TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE documents ADD COLUMN folder TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE documents ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'",
+    "ALTER TABLE documents ADD COLUMN authority_note TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE documents ADD COLUMN revision INTEGER NOT NULL DEFAULT 1",
+  ]) {
+    try {
+      database.exec(statement);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (!message.includes("duplicate column")) {
+        throw error;
+      }
+    }
+  }
 
   return {
     save(input) {
@@ -129,6 +162,9 @@ export function openStore(dataDir: string): LibraryStore {
     },
     getDocument(documentId) {
       return documentsWhere(database, "documents.id = ?", documentId)[0] ?? null;
+    },
+    updateMetadata(documentId, input) {
+      return applyMetadata(database, documentId, input);
     },
     listVersions(documentId) {
       const rows = database
@@ -380,6 +416,9 @@ function documentsWhere(database: DatabaseSync, clause: string, ...params: strin
   const rows = database
     .prepare(
       `SELECT documents.id, documents.course_id AS courseId, courses.title AS title,
+              documents.doc_title AS documentTitle, documents.folder AS folder,
+              documents.tags AS tagsJson, documents.authority_note AS authorityNote,
+              documents.revision AS revision,
               versions.id AS currentVersionId, versions.first_saved AS firstSaved,
               versions.last_confirmed AS lastConfirmed
        FROM documents
@@ -388,13 +427,88 @@ function documentsWhere(database: DatabaseSync, clause: string, ...params: strin
        WHERE ${clause}
        ORDER BY documents.created_on, documents.id`,
     )
-    .all(...params) as Array<Omit<StoredDocument, "notices">>;
+    .all(...params) as Array<Omit<StoredDocument, "notices" | "tags"> & { tagsJson: string }>;
   return rows.map((row) => ({
-    ...row,
+    id: row.id,
+    courseId: row.courseId,
+    title: row.title,
+    documentTitle: row.documentTitle,
+    folder: row.folder,
+    tags: parseTags(row.tagsJson),
+    authorityNote: row.authorityNote,
+    revision: row.revision,
+    currentVersionId: row.currentVersionId,
+    firstSaved: row.firstSaved,
+    lastConfirmed: row.lastConfirmed,
     notices: database
       .prepare("SELECT kind, message FROM notices WHERE document_id = ? ORDER BY id")
       .all(row.id) as Array<{ kind: string; message: string }>,
   }));
+}
+
+function applyMetadata(database: DatabaseSync, documentId: string, input: DocumentMetadata): MetadataUpdate {
+  const current = database
+    .prepare("SELECT revision, course_id FROM documents WHERE id = ?")
+    .get(documentId) as { revision: number; course_id: string | null } | undefined;
+  if (!current) {
+    return { kind: "missing" };
+  }
+  if (current.revision !== input.expectedRevision) {
+    return { kind: "conflict", revision: current.revision };
+  }
+  if (input.course === null && input.folder !== "") {
+    return { kind: "invalid" };
+  }
+  const tags = normalizeTags(input.tags);
+  database.exec("BEGIN");
+  try {
+    if (input.course) {
+      ensureCourse(database, input.course);
+    }
+    database
+      .prepare(
+        `UPDATE documents
+         SET course_id = ?, doc_title = ?, folder = ?, tags = ?, authority_note = ?, revision = revision + 1
+         WHERE id = ? AND revision = ?`,
+      )
+      .run(
+        input.course?.id ?? null,
+        input.title,
+        input.folder,
+        JSON.stringify(tags),
+        input.authorityNote,
+        documentId,
+        input.expectedRevision,
+      );
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+  const document = documentsWhere(database, "documents.id = ?", documentId)[0];
+  if (!document) {
+    return { kind: "missing" };
+  }
+  return { kind: "ok", document };
+}
+
+function normalizeTags(tags: string[]): string[] {
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+  for (const tag of tags) {
+    const value = tag.trim();
+    if (value === "" || seen.has(value)) {
+      continue;
+    }
+    seen.add(value);
+    cleaned.push(value);
+  }
+  return cleaned;
+}
+
+function parseTags(value: string): string[] {
+  const parsed = JSON.parse(value) as unknown;
+  return Array.isArray(parsed) ? parsed.filter((tag): tag is string => typeof tag === "string") : [];
 }
 
 function latestSuccess(database: DatabaseSync, documentId: string): string | null {

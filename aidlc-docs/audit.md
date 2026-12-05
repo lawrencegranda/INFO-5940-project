@@ -1307,3 +1307,67 @@ if yes, let's do it, if not, let's continue"
 **Context**: Handoff pull request. Operations has not started.
 
 ---
+
+## Lawrence — Next Branch
+
+**Timestamp**: 2026-12-05T22:34:00Z
+**User Input**: "okay, i pushed.
+
+now, we make new branch to continue with the rest of my, lawrence, part. what are we working on next?
+
+what else do we need to plan?"
+**AI Response**: Confirmed `2b89666` is on `construction/01-functional-design`. Created and pushed `lawrence/metadata-ask` from that commit. The next work is a code plan for US-10, US-23, US-25, and US-26 before any of that code. No new code was written.
+**Context**: Lawrence's later slice. The other four still branch from `construction/01-functional-design`.
+
+---
+
+## Metadata and Ask — Plan Draft
+
+**Timestamp**: 2026-12-05T22:36:00Z
+**User Input**: "1. make sure we follow AI-DLC correctly, and everything setup correctly. 2. let's start with the plan. follow AI-DLC. ask me any questions needed."
+**AI Response**: Confirmed `lawrence/metadata-ask` is the follow-on branch for one unit, U-01, and that the other four still use `construction/01-functional-design`. Wrote `aidlc-docs/construction/plans/u-01-metadata-ask-code-generation-plan.md`. No new question: the stories and the application design already name the editable fields, the expected revision, and the Ask limits. Ask steps stay planned until search text and the model gateway exist. No application code was written.
+**Context**: Code-generation plan for US-10, US-23, US-25, and US-26, awaiting approval.
+
+---
+
+## Metadata and Ask — Detailed Plan
+
+**Timestamp**: 2026-12-05T22:40:00Z
+**User Input**: "the plan should be slightly more detailed. think about the questions or problems that could arise, that the code shpould have figured out. more like spec/prd/implementation plan. follow AI-DLC.
+
+then, review it, and ask me any questions, if any"
+**AI Response**: Rewrote the metadata and Ask plan as an implementation spec: revision conflicts, course moves, recovery statuses, the no-model test, and the Ask contract that stays unwritten. Two choices are not specified by the stories. They are Question 1 and Question 2 in u-01-metadata-ask-questions.md. No application code.
+**Context**: Follow-on code-generation plan, waiting on the two answers before approval.
+
+---
+
+## Metadata and Ask — Questions Rewritten
+
+**Timestamp**: 2026-12-05T22:43:00Z
+**User Input**: "q1. what are the fields? make sure to put ALL the context needed when asking a question...
+
+q2. think about what cases would ever need to do this? through this route? maybe we want to say no and moving filed docs to inbox should be core explicit"
+**AI Response**: Rewrote both questions so each one stands alone. Question 1 names title, folder, tags, authority note, and course, and says what each one is not. Question 2 says a course move already names the destination course. The only inbox case is a wrong filing when the student does not yet know the right course. Option A keeps that off this route and makes it a separate explicit action. Answers are not recorded yet.
+**Context**: Metadata plan questions, waiting on answers.
+
+---
+
+## Metadata and Ask — Answers Recorded
+
+**Timestamp**: 2026-12-05T22:48:00Z
+**User Input**: "answered"
+**Recorded answers**: Question 1: "B. requests must always contain all fields, even if unchanged." Question 2: "B - but need to be careful. only accept empty destination course if the folder is empty. cannot have a folder within an inbox, correct?"
+**AI Response**: Recorded Question 1 as a required full body. A missing field is 400 and changes nothing. Recorded Question 2 as unfile only when course is null and folder is empty. A folder on an inbox document is rejected. Title, tags, and the authority note may remain. No further question. No application code.
+**Context**: Metadata and Ask plan, ready for approval.
+
+---
+
+## Metadata and Ask — Approved and Implemented
+**Timestamp**: 2026-12-05T22:49:00Z
+**User Input**: "i approve.
+
+do a review yourself, then commit the continue"
+**AI Response**: Reviewed the spec against the answers. A missing field is 400. Unfiling requires course null and an empty folder. Implemented steps 1–6. npm test reported 26 passed and 2 todo. Ask steps 7–8 were not written. Committed on lawrence/metadata-ask. Did not push.
+**Context**: Follow-on library code for US-10, US-23, and US-25. US-26 remains planned.
+
+---

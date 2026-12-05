@@ -65,6 +65,7 @@ async function runJob(
   let attempts = job.attempts;
   let status = job.status;
   let message: string | null = job.message;
+  let sawUnsupported = false;
   while (status === "pending" && attempts < 2) {
     let draft: ExtractionDraft;
     try {
@@ -81,8 +82,19 @@ async function runJob(
     }
     const outcome = recordAttempt(attempts, draft.status === "success");
     attempts = outcome.attempts;
-    status = outcome.status;
-    message = draft.status === "success" ? null : draft.reason;
+    if (draft.status === "unsupported") {
+      sawUnsupported = true;
+    }
+    if (draft.status === "success") {
+      status = "succeeded";
+      message = null;
+    } else if (outcome.status === "pending") {
+      status = "pending";
+      message = draft.reason;
+    } else {
+      status = sawUnsupported ? "unsupported" : "failed";
+      message = draft.reason;
+    }
     store.recordExtraction(job.versionId, draft, new Date().toISOString().slice(0, 10));
     store.updateJob(jobId, attempts, status, message);
     if (draft.status === "success") {
