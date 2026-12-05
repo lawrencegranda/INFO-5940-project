@@ -2,7 +2,7 @@
 
 **Stage:** Construction / Functional Design
 **Unit:** U-01 Local Course Copilot
-**Status:** Approved on 2026-12-04. Numeric similarity thresholds are measured later. They are not chosen in this document.
+**Status:** Approved on 2026-12-04 for saving, versions, extraction handoff, retry, and course reading. Numeric similarity thresholds are measured later. A later module adds a missing business rule to this folder. It does not start a second functional design.
 
 ## Saving
 

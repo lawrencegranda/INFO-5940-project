@@ -1128,9 +1128,115 @@ we want to know how we can coordinarte, and when to let other person know to go,
 ---
 
 ## Construction — Push Coordination Note
+
 **Timestamp**: 2026-12-05T19:55:00Z
 **User Input**: "push the local edit."
 **AI Response**: Committed the coordination-and-gates audit note and pushed `construction/01-functional-design`. No application source.
 **Context**: The note was the only uncommitted change.
+
+---
+
+## Code Generation — Plan Approved, No Pull Request
+
+**Timestamp**: 2026-12-05T19:56:00Z
+**User Input**: "the plan is approved by the team. should we open PR to main? or not yet?"
+**AI Response**: Recorded team approval of the U-01 code-generation plan. Recommended not opening a pull request to main yet. The branch has no application source. The next work is the library slice on `construction/01-functional-design`. A pull request fits after that slice is pushed and before it is merged. No pull request was opened. No application source was written.
+**Context**: Code Generation Part 1 approved. Part 2 has not started.
+
+---
+
+## Code Generation — Plan Scope
+
+**Timestamp**: 2026-12-05T20:29:00Z
+**User Input**: "question, the plan we made now, is this for everyone (all work in this branch), is it only for the lawrence's library work, or for everything?"
+**AI Response**: The 12 steps are Lawrence's library slice on the shared construction branch. The plan names the other four work areas and says they are not steps in this plan. They start later on their own branches.
+**Context**: Code Generation plan scope, during the team Zoom.
+
+---
+
+## Code Generation — Later Plans
+
+**Timestamp**: 2026-12-05T20:33:00Z
+**User Input**: "so after I commit the library, do they have to start again for planning, right?"
+**AI Response**: The other four do not repeat Inception or the library plan. Each writes a short plan for their own files before coding, using the approved rules and Lawrence's committed routes. Coding waits for both that plan and the library commit.
+**Context**: Code Generation scope for the branches after the library slice.
+
+---
+
+## Construction — Which Stages Repeat
+
+**Timestamp**: 2026-12-05T20:34:00Z
+**User Input**: "so, tell me the phases / steps we did in this branch, and whether they need to be redone for the later modules/units, for each person"
+**AI Response**: Listed the Inception stages and the Construction stages done on this branch. Inception, the save-slice design, and the laptop map are not redone. Each later owner writes a short code-generation plan. Build and Test stays one shared stage.
+**Context**: Team Zoom, explaining the stages after the library slice.
+
+---
+
+## Construction — Unit Scope Check
+
+**Timestamp**: 2026-12-05T20:36:00Z
+**User Input**: "what does AI-DLC tells them to do?
+
+should our AI-DLC have been about the whole project or all modules? or not? did we do wrong?
+
+did we do these steps correctly?
+
+```
+Stage	Where it stands
+Workspace, requirements, stories, workflow, application design, and the unit split
+Done in Inception, on main. They cover the whole product.
+Functional design
+Done on this branch for saving, versions, extraction handoff, retry, and course reading.
+NFR requirements and NFR design
+Done on this branch for that same slice: one laptop, two tries, an optional semantic score, and the course check.
+Infrastructure
+Done on this branch for the whole laptop: data/, port 4310, loopback, and no cloud.
+Code-generation plan
+Done and approved for Lawrence's library slice only. The 12 steps are not written yet.
+```
+
+do any need to be re-done or done especiafically for any other modules? what does AI-DLC guidelines say?"
+**AI Response**: Construction is per unit, and U-01 is the whole product with nine modules. Inception and the laptop infrastructure stay as they are. The functional design, NFR design, and code-generation plan are complete for the library slice and are not yet the whole unit. Other modules add their missing rules and their own approved code steps. They do not repeat the finished stages.
+**Context**: Team Zoom, checking the stage scope against the AI-DLC unit rules and the execution plan.
+
+---
+
+## Construction — Where Later Modules Add
+
+**Timestamp**: 2026-12-05T20:39:00Z
+**User Input**: "okay. make sure this is marked, that they need to add to different sections or plans or parts"
+**AI Response**: Marked the code-generation plan, the workflow state, the functional design, the NFR requirements, the NFR design, and the infrastructure design. Later modules add a missing rule or a new constraint to the existing folder, and Safi, Iris, Chloe, and Xiaolong each get a separate code-generation plan. Lawrence's twelve steps stay in the library plan.
+**Context**: Code Generation plan approved. Library source is not written.
+
+---
+
+## Code Generation — Plan Gaps
+
+**Timestamp**: 2026-12-05T20:45:00Z
+**User Input**: "two things are off:
+
+1. the table directly under that section, at lines 77–83, still says Xiaolong starts from a word index and a semantic-score port. The twelve steps do not build either one. Lines 64–73 are the ones to follow: he writes both in his own plan. The issue follows 64–73.
+2. US-10, correcting metadata, and US-26, Ask, belong to Lawrence’s modules. They are not in the twelve steps, and they are not in Safi’s, Iris’s, Chloe’s, or Xiaolong’s plan files. ?"
+**AI Response**: Corrected the later-work table. Xiaolong writes the word index and the semantic-score port in his own plan. The twelve steps do not build them. US-10 and US-26 are assigned to Lawrence's later plan, `u-01-metadata-ask-code-generation-plan.md`, with US-23 and US-25 because those are also primary to his API module and were in the same gap. No code was written.
+**Context**: Code Generation plan scope correction.
+
+---
+
+## Construction — December 5 Meeting Notes
+
+**Timestamp**: 2026-12-05T20:50:00Z
+**User Input**: "i wrote meeting notes from our team zoom meeting + work session today. and what we did together: https://github.com/lawrencegranda/INFO-5940-project/issues/14"
+**AI Response**: Read issue 14. It records the December 5 Zoom, 1:30–2:30 PM EST, with Lawrence, Iris, Xiaolong, Safi, and Chloe, and the plan approval in the team chat at 2:56 PM EST. The issue matches the branch record through commit 52f21ca. The later local plan corrections, including Xiaolong writing the word index in his own plan and Lawrence's later plan for US-10 and US-26, are not in that issue. No teammate acceptance comment is on the issue yet. No commit and no pull request.
+**Context**: Meeting record for the December 5 Construction work session. The issue is the notes. The local plan edits are still unpushed.
+
+---
+
+## Code Generation — Start the Library Slice
+**Timestamp**: 2026-12-05T21:01:00Z
+**User Input**: "the plan is approved by the team. we can continue with code generation? 
+
+if so, commit and push, and then continue. any questions?"
+**AI Response**: No open question blocks the twelve library steps. The word index, the semantic-score port, US-10, US-23, US-25, and US-26 stay out of this pass. Committed and pushed the approval record and the plan corrections, then started the twelve steps. No pull request.
+**Context**: Code Generation Part 2 for the U-01 library slice.
 
 ---

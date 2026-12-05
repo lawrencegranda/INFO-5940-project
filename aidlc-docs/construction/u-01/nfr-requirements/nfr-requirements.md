@@ -2,7 +2,7 @@
 
 **Stage:** Construction / NFR Requirements
 **Unit:** U-01 Local Course Copilot
-**Status:** Approved on 2026-12-04. This applies NFR-01 through NFR-07 to the save, version, extraction, and course-reading design. It does not add a cloud service or a numeric latency target.
+**Status:** Approved on 2026-12-04. This applies NFR-01 through NFR-07 to the save, version, extraction, and course-reading design. It does not add a cloud service or a numeric latency target. A later module adds a new quality constraint to this folder. It does not redo these requirements.
 
 ## Scalability
 

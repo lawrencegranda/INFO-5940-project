@@ -7,7 +7,7 @@
 - **Project Type**: Greenfield
 - **Start Date**: 2026-11-19T17:28:00Z
 - **Current Phase**: CONSTRUCTION
-- **Current Stage**: Code Generation planning for U-01. The plan is awaiting approval. Application source is not written.
+- **Current Stage**: Code Generation for U-01. The library plan was approved by the team on 2026-12-05. The twelve library steps follow this commit. No pull request to `main`.
 - **Historical Inception Completed At**: 2026-11-20T04:20:19Z
 - **Working Integration Branch**: `main` (candidate integrated through PR #10; local Construction branch is based on `main` at `642bd9e7d73d41c6587d4c6cb17b59f852a1b918`)
 - **Active Stage Branch**: `construction/01-functional-design`, tracking `origin/construction/01-functional-design`. This commit records the approved infrastructure design and the code-generation plan.
@@ -69,10 +69,10 @@ The integration used PR #8 to bring in the earlier stage commits, followed by PR
 - [x] **NFR Requirements** — Approved on 2026-12-04 after a consistency review of the save, version, and course-reading design.
 - [x] **NFR Design** — Approved on 2026-12-04. Local save, background jobs, optional semantic score, and the course gate.
 - [x] **Infrastructure Design** — Approved on 2026-12-05. `data/` at the project root, library on `127.0.0.1` port 4310.
-- [ ] **Code Generation** — Plan written for the save, version, and course-reading slice. Approval pending. The uncommitted source started on 2026-12-05 was removed.
+- [ ] **Code Generation** — Library plan approved by the team on 2026-12-05. The library slice is not written. Safi, Iris, Chloe, and Xiaolong add their own code-generation plans before their code. See `u-01-code-generation-plan.md`, "After this pass."
 - [ ] **Build and Test** — EXECUTE later; deferred.
 
-**The November 24 milestone stop is complete.** Construction has resumed. Functional Design, NFR Requirements, NFR Design, and Infrastructure Design for the U-01 save slice are approved. The code-generation plan is awaiting approval. Application source is not written.
+**The November 24 milestone stop is complete.** Construction has resumed. Functional Design, NFR Requirements, NFR Design, Infrastructure Design, and the code-generation plan are approved. The library slice is not written. No pull request to `main` is open.
 
 ### OPERATIONS PHASE
 
@@ -85,8 +85,8 @@ The integration used PR #8 to bring in the earlier stage commits, followed by PR
 - **Completed selected stages**: Workspace Detection, Requirements Analysis, User Stories, Workflow Planning, Application Design, Units Generation, Functional Design, NFR Requirements, NFR Design, Infrastructure Design.
 - **Remaining milestone work**: Corrective Inception documentation and integration into `main` are complete. The final README is merged through PR #11; the team’s final verification/submission remain separate Issue #9 tasks.
 - **Skipped**: Reverse Engineering (Greenfield; no existing application).
-- **In review**: Code Generation plan.
-- **Future only**: Code Generation, Build and Test.
+- **In progress**: Code Generation. Lawrence's library plan is approved and the source is not written. Later modules add a missing rule to the existing functional-design or NFR files, and each owner adds a separate code-generation plan. They do not repeat Inception, the save design, or the laptop map.
+- **Future only**: Build and Test.
 - **Placeholder**: Operations (production deployment excluded; local demo setup remains required).
 - **Risk**: High; real LMS/extraction/model/MCP integrations unverified.
 

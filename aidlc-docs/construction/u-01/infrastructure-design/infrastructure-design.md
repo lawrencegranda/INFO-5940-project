@@ -2,7 +2,7 @@
 
 **Stage:** Construction / Infrastructure Design
 **Unit:** U-01 Local Course Copilot
-**Status:** Approved by the team on 2026-12-05. Saved courses live in gitignored `data/`. The extension and the library UI use `127.0.0.1` port 4310.
+**Status:** Approved by the team on 2026-12-05. Saved courses live in gitignored `data/`. The extension and the library UI use `127.0.0.1` port 4310. A later module adds a section here only when it adds a new machine or service. Work that uses this laptop map does not redo it.
 
 ## Placement
 

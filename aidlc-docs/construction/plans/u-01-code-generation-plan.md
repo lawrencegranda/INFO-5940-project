@@ -2,7 +2,7 @@
 
 **Stage:** Construction / Code Generation, Part 1
 **Unit:** U-01 Local Course Copilot
-**Status:** Awaiting approval. No application source is written by this plan until the team approves it.
+**Status:** Approved by the team on 2026-12-05. Application source is not written yet. No pull request to `main` is open.
 **Branch:** `construction/01-functional-design`
 
 This plan is the source of truth for the next generation pass. It builds the save, version, extraction handoff, retry, and course-reading slice that Functional Design, NFR Design, and Infrastructure Design approved. It does not build the Chrome extension, the library screens, text-extraction adapters, Ollama calls, Ask, or the coding-assistant connection.
@@ -34,7 +34,7 @@ Application code stays at the repository root, outside `aidlc-docs/`.
 | US-13 Recapture with history             | Same bytes stay one version. Changed bytes add a version and keep the older bytes.                                                |
 | US-01, US-02, US-03                      | The library side of a save: accept bytes, store them, and record a missing capture. The extension and the screens are later work. |
 
-US-04 through US-07, US-09 through US-11, and US-14 through US-26 stay with the later module work below. This pass does not mark them done.
+This pass does not mark the other stories done. US-10, correcting metadata, and US-26, Ask, belong to Lawrence's modules. They are not in the twelve steps, and they are not in Safi's, Iris's, Chloe's, or Xiaolong's plans. US-23 and US-25 are also primary to Lawrence's API module and have that same gap. Those four stories go in Lawrence's later plan. The other stories go in the plans named below.
 
 ## Model check
 
@@ -59,13 +59,30 @@ No file in this plan calls Ollama or any other model. Same-document comparison t
 
 These parts are not steps in this plan. They start after this slice is in the tree, on the owners' branches. One driver still updates `audit.md` and `aidlc-state.md`.
 
-| Owner    | Module                                                 | Starts from                                                                                  |
-| -------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Safi     | Capture, and the read-only coding-assistant connection | The save route and the course-scoped read routes.                                            |
-| Iris     | Library screens                                        | The inbox, job status, and course read routes.                                               |
-| Chloe    | Text extraction, filing, and summaries                 | The extraction handoff.                                                                      |
-| Xiaolong | Model gateway and search                               | The word index and the semantic-score port. A model call waits until the model is installed. |
-| Lawrence | API, workflow, and the evidence store                  | This plan.                                                                                   |
+U-01 is one unit. The stages already approved stay. A later module adds its own part to the section below. It does not start a second Inception, a second functional design, a second NFR design, or a second laptop map.
+
+| What is being added                                                                                          | Where it is added                                                                               | Who adds it                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A business rule that is not already in the approved save design or the Inception application design          | `aidlc-docs/construction/u-01/functional-design/`                                               | The module owner, before their code plan                                                                                                                                 |
+| A new quality constraint, such as an extension permission                                                    | `aidlc-docs/construction/u-01/nfr-requirements/` and `aidlc-docs/construction/u-01/nfr-design/` | The module owner, before their code plan                                                                                                                                 |
+| A new machine or service                                                                                     | `aidlc-docs/construction/u-01/infrastructure-design/`                                           | The module owner. The current laptop map stays for work that uses `data/` and port 4310                                                                                  |
+| The files and stories for capture and the read-only assistant connection                                     | A new plan, `aidlc-docs/construction/plans/u-01-capture-mcp-code-generation-plan.md`            | Safi, approved before that code is written                                                                                                                               |
+| The files and stories for the library screens                                                                | A new plan, `aidlc-docs/construction/plans/u-01-library-screens-code-generation-plan.md`        | Iris, approved before that code is written                                                                                                                               |
+| The files and stories for text extraction, filing, and summaries                                             | A new plan, `aidlc-docs/construction/plans/u-01-extraction-code-generation-plan.md`             | Chloe, approved before that code is written. Summaries also wait for the model gateway                                                                                   |
+| The files and stories for the model gateway and search, including the word index and the semantic-score port | A new plan, `aidlc-docs/construction/plans/u-01-model-search-code-generation-plan.md`           | Xiaolong, approved before that code is written. The twelve steps do not build the word index or the semantic-score port. A model call waits until the model is installed |
+| US-10 metadata correction, US-23 recovery, US-25 use without a model, and US-26 Ask                          | A new plan, `aidlc-docs/construction/plans/u-01-metadata-ask-code-generation-plan.md`           | Lawrence, after the twelve steps. These stories are not in the twelve, and they are not in the other four plans                                                          |
+| Build and Test                                                                                               | `aidlc-docs/construction/build-and-test/`, one shared stage                                     | The team, after the branches are together                                                                                                                                |
+
+Lawrence's twelve steps stay in this file. The other code plans are separate files. They are not checkboxes added to the twelve.
+
+| Owner    | Module                                                             | Starts after                                                                                                                                               |
+| -------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Safi     | Capture, and the read-only coding-assistant connection             | His plan is approved, and the save route and course-scoped read routes are on the branch.                                                                  |
+| Iris     | Library screens                                                    | Her plan is approved, and the inbox, job status, and course read routes are on the branch.                                                                 |
+| Chloe    | Text extraction, filing, and summaries                             | Her plan is approved, and the extraction handoff is on the branch. Summaries also wait for the model gateway.                                              |
+| Xiaolong | Model gateway, search, the word index, and the semantic-score port | His plan is approved. He writes those parts. This plan does not leave them for him to find already built. A model call waits until the model is installed. |
+| Lawrence | The twelve library steps                                           | This plan.                                                                                                                                                 |
+| Lawrence | US-10, US-23, US-25, and US-26                                     | His later plan, `u-01-metadata-ask-code-generation-plan.md`, after the twelve steps.                                                                       |
 
 Build and Test is shared. Operations is not part of this plan.
 

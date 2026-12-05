@@ -2,7 +2,7 @@
 
 **Stage:** Construction / NFR Design
 **Unit:** U-01 Local Course Copilot
-**Status:** Ready for team review. These patterns apply the approved NFR requirements to the save, version, and course-reading design.
+**Status:** Approved on 2026-12-04. These patterns apply the approved NFR requirements to the save, version, and course-reading design. A later module adds a new constraint here. It does not replace these patterns.
 
 ## Durable save, then background work
 
