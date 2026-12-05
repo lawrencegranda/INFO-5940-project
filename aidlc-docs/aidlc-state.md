@@ -7,10 +7,10 @@
 - **Project Type**: Greenfield
 - **Start Date**: 2026-11-19T17:28:00Z
 - **Current Phase**: CONSTRUCTION
-- **Current Stage**: NFR Design for U-01 approved on 2026-12-04. Infrastructure Design has not started. Application source is not written.
+- **Current Stage**: Code Generation for U-01. The plan was approved on 2026-12-05. Generation of the library slice follows the commit of this plan.
 - **Historical Inception Completed At**: 2026-11-20T04:20:19Z
 - **Working Integration Branch**: `main` (candidate integrated through PR #10; local Construction branch is based on `main` at `642bd9e7d73d41c6587d4c6cb17b59f852a1b918`)
-- **Active Stage Branch**: `construction/01-functional-design`, tracking `origin/construction/01-functional-design`. The approved checkpoint is `ffa72b8`. NFR Design is local until the next push.
+- **Active Stage Branch**: `construction/01-functional-design`, tracking `origin/construction/01-functional-design`. This commit records the approved infrastructure design and the code-generation plan.
 - **Module ownership recorded this session**: Lawrence owns M-03 API and Workflow and M-04 Evidence Store. Source: verbal team agreement during the INFO 5940 class period on Thursday, December 3, 2026, written in `aidlc-docs/construction/plans/construction-resumption-questions.md` Question 1 answer B. Other module leads remain the Inception proposals until their own acceptance is recorded.
 - **Latest Stage Review**: [Lawrence’s approval](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386), `lawrencegranda`, 2026-11-23T22:37:29Z, explicitly accepts the revised Inception artifacts, local Ask/read-only local MCP MVP and documented deferrals. No other reviewer is recorded as approving.
 - **Prior Stage Dependency**: Historical approvals remain in the audit. Chloe, Iris, Safi and Lawrence supplied their assigned substantive review inputs; the corrective pass reconciles them, and Lawrence’s separate revised-artifact approval closes Inception through Units Generation.
@@ -68,11 +68,11 @@ The integration used PR #8 to bring in the earlier stage commits, followed by PR
 - [x] **Functional Design** — U-01 save, version, extraction, retry, and course-reading design approved on 2026-12-04T03:35:00Z.
 - [x] **NFR Requirements** — Approved on 2026-12-04 after a consistency review of the save, version, and course-reading design.
 - [x] **NFR Design** — Approved on 2026-12-04. Local save, background jobs, optional semantic score, and the course gate.
-- [ ] **Infrastructure Design** — EXECUTE later with concise laptop-local mapping; deferred.
-- [ ] **Code Generation** — EXECUTE later; deferred.
+- [x] **Infrastructure Design** — Approved on 2026-12-05. `data/` at the project root, library on `127.0.0.1` port 4310.
+- [ ] **Code Generation** — Plan approved on 2026-12-05. Generation of the library slice follows this commit.
 - [ ] **Build and Test** — EXECUTE later; deferred.
 
-**The November 24 milestone stop is complete.** On 2026-12-03 Lawrence resumed the shared workflow. Functional Design for the U-01 save slice is approved. NFR Requirements is awaiting approval. Application source is not written.
+**The November 24 milestone stop is complete.** Construction has resumed. Functional Design, NFR Requirements, NFR Design, Infrastructure Design, and the code-generation plan for the U-01 save slice are approved. Generation follows the commit of that plan.
 
 ### OPERATIONS PHASE
 
@@ -82,10 +82,11 @@ The integration used PR #8 to bring in the earlier stage commits, followed by PR
 
 - **Plan**: `aidlc-docs/inception/plans/execution-plan.md` (historical baseline preserved; November 23 corrective artifacts separately approved).
 - **Stage slots**: 14 total; 12 selected for lifecycle execution, one skipped, one placeholder. Construction stages repeat as applicable to later approved units.
-- **Completed selected stages**: Workspace Detection, Requirements Analysis, User Stories, Workflow Planning, Application Design, Units Generation, Functional Design, NFR Requirements, NFR Design.
+- **Completed selected stages**: Workspace Detection, Requirements Analysis, User Stories, Workflow Planning, Application Design, Units Generation, Functional Design, NFR Requirements, NFR Design, Infrastructure Design.
 - **Remaining milestone work**: Corrective Inception documentation and integration into `main` are complete. The final README is merged through PR #11; the team’s final verification/submission remain separate Issue #9 tasks.
 - **Skipped**: Reverse Engineering (Greenfield; no existing application).
-- **Future only**: Infrastructure Design, Code Generation, Build and Test.
+- **In progress**: Code Generation.
+- **Future only**: Build and Test.
 - **Placeholder**: Operations (production deployment excluded; local demo setup remains required).
 - **Risk**: High; real LMS/extraction/model/MCP integrations unverified.
 

@@ -966,6 +966,7 @@ and also, how is the chrome extension saving the file/page/embedding. is this fe
 ---
 
 ## Course Checklist — Final Project
+
 **Timestamp**: 2026-12-04T14:52:00Z
 **User Input**: The team asked to add a short final-project checklist to `course-materials/final-project.md` and link it from the AI-DLC course rules. Canvas remains the source of truth: https://canvas.cornell.edu/courses/91792/assignments/1036183. The session included the Canvas page text so the checklist could be summarized. That page text is not copied into the repository.
 **AI Response**: Added `course-materials/final-project.md` as a short checklist for the working app and AI-DLC record, the README setup test, the presentation and demo, and the individual peer evaluation. Added INFO5940-07 so the Construction driver uses the applicable items when reviewing the code-generation plan, Build and Test results, and submission.
@@ -974,10 +975,76 @@ and also, how is the chrome extension saving the file/page/embedding. is this fe
 ---
 
 ## Course Checklist — Commit and Push
+
 **Timestamp**: 2026-12-04T14:55:00Z
 **User Input**: "once done, commit and push"
 **AI Response**: Committed the final-project checklist, the INFO5940-07 course-rule link, and this audit entry, then pushed `construction/01-functional-design`.
 **Context**: Public checklist stays in `course-materials/`. The Canvas handout was not copied into the repository.
+
+---
+
+## Infrastructure Design — Laptop Map
+
+**Timestamp**: 2026-12-05T18:32:00Z
+**User Input**: "let's get started"
+**AI Response**: Wrote the U-01 infrastructure design as a one-laptop map: Chrome extension, loopback Node library, SQLite and originals outside git, in-process jobs, optional local Ollama, and a read-only MCP process. No cloud service and no new product question. No application source, commit, or push.
+**Context**: Infrastructure Design for U-01, presented for approval. Next stage after approval is Code Generation.
+
+**Rules check**: INFO5940-01 logged. INFO5940-02 N/A after the milestone. INFO5940-04 local laptop only. INFO5940-05 documentation only. INFO5940-07 N/A until the code-generation plan. Property-based testing N/A at this stage. Security and resiliency baselines remain disabled.
+
+---
+
+## Infrastructure Design — Open Placement Questions
+
+**Timestamp**: 2026-12-05T18:38:00Z
+**User Input**: "how come already complete? do you have any questions for me?"
+**AI Response**: Explained that the stage heading means the draft is written, and approval is still open. The laptop, SQLite, one process, in-process jobs, loopback, and optional Ollama were already decided. Two proposals were not: where the data folder lives, and how the extension finds the library. Recorded those as Question 1 and Question 2 in aidlc-docs/construction/plans/u-01-infrastructure-design-questions.md and marked the matching sentences in the design as proposals.
+**Context**: Infrastructure Design for U-01, waiting on the two answers before approval.
+
+---
+
+## Infrastructure Design — Answers and Port Follow-up
+
+**Timestamp**: 2026-12-05T18:45:00Z
+**User Input**: "the team met together and answered the questions. anything else?"
+**Recorded answers**: Question 1: "I think B is better because we can inspect/debug during demo, and it's the same regardless of OS. We need to be careful with comitting them, and should be easy to reset state." Question 2: "I like B because it is fail-proof. But need to think if there are better ways? Or this is the best we can do? But dont want to complicate/overengineer. SO maybe that is good enough. And need to check no reserved ports or nothing weird."
+**AI Response**: Recorded Question 1 as `data/` inside the project, gitignored, and reset by deleting that folder. Did not lock Question 2. A Chrome extension cannot read a project file, so a port file needs extra machinery. Port 4310 is an ordinary application port, not a privileged port below 1024. Added Question 3: fixed port 4310, or the first free port from 4310 through 4319 with the extension trying that same list, or a port file plus a native helper.
+**Context**: Infrastructure Design for U-01. One follow-up remains. No other infrastructure question is open.
+
+---
+
+## Infrastructure Design — Fixed Port Recorded
+
+**Timestamp**: 2026-12-05T18:50:00Z
+**User Input**: "done.
+
+[Answer]: For the sake of simplicity, we will do (A), with a possilbe future extension to (B) if needed."
+**AI Response**: Recorded Question 3 as A. The library and the extension use 127.0.0.1 port 4310. If that port is taken, the library does not start and shows the reason. Trying ports 4310 through 4319 is a possible later change and is not part of this build. Updated the infrastructure design and deployment architecture. Presented the stage for approval.
+**Context**: Infrastructure Design for U-01, waiting for approval before Code Generation.
+
+---
+
+## Infrastructure Design — Approval
+**Timestamp**: 2026-12-05T18:54:00Z
+**User Input**: "the team just read through it during the zoom meeting, and approved"
+**AI Response**: Recorded team approval of the U-01 infrastructure design. Marked Infrastructure Design complete. Started the code-generation plan for the approved save, version, and course-reading slice.
+**Context**: Infrastructure Design approved. Code Generation planning is next.
+
+---
+
+## Code Generation — Plan Presented
+**Timestamp**: 2026-12-05T18:55:00Z
+**User Input**: ""
+**AI Response**: "Code Generation plan is ready for review at aidlc-docs/construction/plans/u-01-code-generation-plan.md. It has 12 steps for the library slice at the repository root. It does not generate the extension, screens, extraction adapters, or any file that calls a model. Please approve the plan or request changes. Generation waits for approval."
+**Context**: Code Generation Part 1, approval prompt. INFO5940-07 plan check: file list matches the approved slice, code is at the repository root, and no planned file calls a model. README trial, video, and peer evaluation are N/A at this gate.
+
+---
+
+## Code Generation — Commit Plan and Start
+**Timestamp**: 2026-12-05T18:56:00Z
+**User Input**: "commit and push current, then start next stage"
+**AI Response**: Treated the instruction to start the next stage as approval of the code-generation plan. Committed and pushed the infrastructure design, the placement answers, the `.gitignore` entry for `data/`, and the code-generation plan. Generation of the 12 library-slice steps starts after that push. The generated source is not part of this commit.
+**Context**: Code Generation Part 1 approved. Part 2 starts next.
 
 ---
 
