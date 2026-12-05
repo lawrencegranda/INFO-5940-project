@@ -9,13 +9,13 @@ Cornell University · **INFO 5940: Special Topics in Information Science (AI Cha
 
 ## Team Members & Tooling
 
-| Name | NetID | GitHub | Coding Agent(s) |
-| --- | --- | --- | --- |
-| Lawrence Granda Zarzuela | `lg626` | [`lawrencegranda`](https://github.com/lawrencegranda) | Claude Code, Codex, Cursor, Antigravity (`agy`) |
-| Jiaxin (Iris) Li | `jl2726` | [`irisli0926`](https://github.com/irisli0926) | Claude Code, Codex |
-| Xiaolong Lin | `xl2333` | [`xiaolonglin1124-bit`](https://github.com/xiaolonglin1124-bit) | Claude Code, Codex |
-| Safiullah Safdariyan | `ss3322` | [`safi902`](https://github.com/safi902) | Claude Code, Codex |
-| Chloe Wang | `sw2322` | [`chloeshixuanwang-bit`](https://github.com/chloeshixuanwang-bit) | Claude Code, Codex |
+| Name                     | NetID    | GitHub                                                            | Coding Agent(s)                                 |
+| ------------------------ | -------- | ----------------------------------------------------------------- | ----------------------------------------------- |
+| Lawrence Granda Zarzuela | `lg626`  | [`lawrencegranda`](https://github.com/lawrencegranda)             | Claude Code, Codex, Cursor, Antigravity (`agy`) |
+| Jiaxin (Iris) Li         | `jl2726` | [`irisli0926`](https://github.com/irisli0926)                     | Claude Code, Codex                              |
+| Xiaolong Lin             | `xl2333` | [`xiaolonglin1124-bit`](https://github.com/xiaolonglin1124-bit)   | Claude Code, Codex                              |
+| Safiullah Safdariyan     | `ss3322` | [`safi902`](https://github.com/safi902)                           | Claude Code, Codex                              |
+| Chloe Wang               | `sw2322` | [`chloeshixuanwang-bit`](https://github.com/chloeshixuanwang-bit) | Claude Code, Codex                              |
 
 ---
 
@@ -43,11 +43,23 @@ We schedule Zoom meetings as needed based on project needs and team availability
 
 ---
 
+## Library slice
+
+This slice stores saved files on the laptop. It does not include the Chrome extension, the screens, text extraction, a word index, or a model call.
+
+```bash
+npm install
+npm test
+npm start
+```
+
+The library listens on `http://127.0.0.1:4310`. Saved courses are in `data/`. Deleting `data/` resets the library. If port 4310 is already taken, the library does not start.
+
 ## Repository Quickstart & Layout
 
 - **Verify your agent loaded AI-DLC `v1.0.1`**:
-  - **Claude Code**: `CLAUDE.md` is at repo root (`/config` or ask *"What instructions are currently active in this project?"*)
-  - **Codex**: `AGENTS.md` is at repo root (ask *"Using AI-DLC, what workflow do you see?"*)
+  - **Claude Code**: `CLAUDE.md` is at repo root (`/config` or ask _"What instructions are currently active in this project?"_)
+  - **Codex**: `AGENTS.md` is at repo root (ask _"Using AI-DLC, what workflow do you see?"_)
   - **Cursor**: `.cursor/rules/ai-dlc-workflow.mdc` (check **Settings → Rules, Commands**)
   - **Antigravity**: `.agent/rules/ai-dlc.md` (and `GEMINI.md` for `agy` CLI)
 - **Shared rule details & rubric enforcement**: `.aidlc-rule-details/` (includes always-enforced [`extensions/course/info5940-rubric.md`](.aidlc-rule-details/extensions/course/info5940-rubric.md))

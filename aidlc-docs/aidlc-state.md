@@ -6,11 +6,12 @@
 - **AI-DLC Version**: 1.0.1
 - **Project Type**: Greenfield
 - **Start Date**: 2026-11-19T17:28:00Z
-- **Current Phase**: INCEPTION
-- **Current Stage**: Inception complete through Units Generation; integration into main complete; STOP before Construction
+- **Current Phase**: CONSTRUCTION
+- **Current Stage**: The library slice is committed on `construction/01-functional-design`. Safi, Iris, Chloe, and Xiaolong can branch from that commit and write their own plans. A live LMS save was not run. Operations has not started.
 - **Historical Inception Completed At**: 2026-11-20T04:20:19Z
-- **Working Integration Branch**: `main` (candidate integrated through PR #10)
-- **Active Stage Branch**: None; Inception is complete and Construction has not started
+- **Working Integration Branch**: `main` (candidate integrated through PR #10; local Construction branch is based on `main` at `642bd9e7d73d41c6587d4c6cb17b59f852a1b918`)
+- **Active Stage Branch**: `construction/01-functional-design`, tracking `origin/construction/01-functional-design`. This commit records the approved infrastructure design and the code-generation plan.
+- **Module ownership recorded this session**: Lawrence owns M-03 API and Workflow and M-04 Evidence Store. Source: verbal team agreement during the INFO 5940 class period on Thursday, December 3, 2026, written in `aidlc-docs/construction/plans/construction-resumption-questions.md` Question 1 answer B. Other module leads remain the Inception proposals until their own acceptance is recorded.
 - **Latest Stage Review**: [Lawrence’s approval](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386), `lawrencegranda`, 2026-11-23T22:37:29Z, explicitly accepts the revised Inception artifacts, local Ask/read-only local MCP MVP and documented deferrals. No other reviewer is recorded as approving.
 - **Prior Stage Dependency**: Historical approvals remain in the audit. Chloe, Iris, Safi and Lawrence supplied their assigned substantive review inputs; the corrective pass reconciles them, and Lawrence’s separate revised-artifact approval closes Inception through Units Generation.
 - **Course Checkpoint**: Inception through Units Generation due 2026-11-24T23:59:00-05:00; STOP before Construction
@@ -41,12 +42,12 @@ The integration used PR #8 to bring in the earlier stage commits, followed by PR
 
 ## Extension Configuration
 
-| Extension | Enabled | Decided At |
-|---|---|---|
-| INFO 5940 Course Rubric (mandatory) | Yes | Workflow start; always enforced |
-| Security Baseline (optional) | No | Requirements Analysis, Q41 = B |
-| Resiliency Baseline (optional) | No | Requirements Analysis, Q42 = B |
-| Property-Based Testing (optional) | Yes (Partial) | Requirements Analysis, Q43 = B |
+| Extension                           | Enabled       | Decided At                      |
+| ----------------------------------- | ------------- | ------------------------------- |
+| INFO 5940 Course Rubric (mandatory) | Yes           | Workflow start; always enforced |
+| Security Baseline (optional)        | No            | Requirements Analysis, Q41 = B  |
+| Resiliency Baseline (optional)      | No            | Requirements Analysis, Q42 = B  |
+| Property-Based Testing (optional)   | Yes (Partial) | Requirements Analysis, Q43 = B  |
 
 **Property-Based Testing scope:** Partial option B: pure transformations, serialization round trips, and versioning invariants.
 
@@ -64,14 +65,14 @@ The integration used PR #8 to bring in the earlier stage commits, followed by PR
 
 ### CONSTRUCTION PHASE
 
-- [ ] **Functional Design** — EXECUTE later per unit; deferred.
-- [ ] **NFR Requirements** — EXECUTE later per unit; deferred.
-- [ ] **NFR Design** — EXECUTE later per unit; deferred.
-- [ ] **Infrastructure Design** — EXECUTE later with concise laptop-local mapping; deferred.
-- [ ] **Code Generation** — EXECUTE later; deferred.
-- [ ] **Build and Test** — EXECUTE later; deferred.
+- [x] **Functional Design** — U-01 save, version, extraction, retry, and course-reading design approved on 2026-12-04T03:35:00Z.
+- [x] **NFR Requirements** — Approved on 2026-12-04 after a consistency review of the save, version, and course-reading design.
+- [x] **NFR Design** — Approved on 2026-12-04. Local save, background jobs, optional semantic score, and the course gate.
+- [x] **Infrastructure Design** — Approved on 2026-12-05. `data/` at the project root, library on `127.0.0.1` port 4310.
+- [x] **Code Generation** — Lawrence reviewed the twelve library steps and accepted them on 2026-12-05. The code is still local. The database test for measured X and Y stays in `tests/library/thresholds.later.test.ts` until those numbers exist.
+- [ ] **Build and Test** — Library-slice instructions and this run's results are written. 21 passed, 2 todo, 0 failed. The other modules are not built. Approval is pending. Operations has not started.
 
-**Construction is NOT AUTHORIZED at the November 24 milestone.** Stage selection is a future plan, not completion or permission to start.
+**The November 24 milestone stop is complete.** Construction has resumed. Lawrence accepted the twelve library steps on 2026-12-05. The code is not committed. The measured X and Y database test is still open. No pull request to `main` is open. Build and Test has not started.
 
 ### OPERATIONS PHASE
 
@@ -81,10 +82,11 @@ The integration used PR #8 to bring in the earlier stage commits, followed by PR
 
 - **Plan**: `aidlc-docs/inception/plans/execution-plan.md` (historical baseline preserved; November 23 corrective artifacts separately approved).
 - **Stage slots**: 14 total; 12 selected for lifecycle execution, one skipped, one placeholder. Construction stages repeat as applicable to later approved units.
-- **Completed selected stages**: Workspace Detection, Requirements Analysis, User Stories, Workflow Planning, Application Design, Units Generation.
+- **Completed selected stages**: Workspace Detection, Requirements Analysis, User Stories, Workflow Planning, Application Design, Units Generation, Functional Design, NFR Requirements, NFR Design, Infrastructure Design.
 - **Remaining milestone work**: Corrective Inception documentation and integration into `main` are complete. The final README is merged through PR #11; the team’s final verification/submission remain separate Issue #9 tasks.
 - **Skipped**: Reverse Engineering (Greenfield; no existing application).
-- **Future only**: Functional Design, NFR Requirements, NFR Design, Infrastructure Design, Code Generation, Build and Test.
+- **In review**: Library-slice Build and Test. The other modules and Operations are not started.
+- **Future only**: Build and Test.
 - **Placeholder**: Operations (production deployment excluded; local demo setup remains required).
 - **Risk**: High; real LMS/extraction/model/MCP integrations unverified.
 
@@ -106,6 +108,10 @@ Technical inputs contain proposed version ranges, the six-tool course scope, a q
 
 **Next handoff:** Inception integration into `main` is complete through PRs #8 and #10, and the final README is merged through PR #11. After this documentation follow-up is merged, Iris and Chloe perform the final incognito check and Lawrence submits the repository URL on Canvas under Issue #9. The actual approval remains recorded in [the review gate](inception/reviews/step2-approval.md). Final model selection, runtime benchmarks and proposed module-lead acceptance remain future work; they do not reopen the approved Inception gate.
 
-**Handoff:** Corrected Inception is complete through Units Generation and integrated into `main`. PR #8 included the commits from PRs #5–#7, PR #10 merged the candidate into `main`, and PR #11 merged the final README. STOP before Construction. Final verification/submission remain under Issue #9. The prototype remains separate.
+**Handoff:** Corrected Inception is complete through Units Generation and integrated into `main`. PR #8 included the commits from PRs #5–#7, PR #10 merged the candidate into `main`, and PR #11 merged the final README. The November 24 stop is historical. On 2026-12-03 there was no open Construction PR and no remote Construction branch, so work continues on local `construction/01-functional-design` from `main`. Final verification/submission remain under Issue #9. The prototype remains separate.
+
+**Construction resumption (2026-12-03T22:34:24Z):** Lawrence is the workflow driver for this session. He stated that the team agreed to the module assignments and that he owns M-03 API and Workflow and M-04 Evidence Store. The written record is the December 3 class agreement in `aidlc-docs/construction/plans/construction-resumption-questions.md`. No open pull requests were present. Remote branches did not include a Construction branch. Prototype branches `prototype/local-course-copilot` and `safi/prototype-improvements` are separate from this workflow.
+
+**Functional Design plan (2026-12-03T22:40:53Z):** The M-03/M-04 contract plan and questions are in `aidlc-docs/construction/plans/u-01-functional-design-plan.md`. Team review is open. Artifacts, application code, commits, and pushes are stopped.
 
 **Historical Ready handoff (2026-11-23T22:56:30Z):** PRs #5, #6 and #7 were changed from Draft to Ready through xiaolonglin1124-bit; #8 was already non-Draft. At that checkpoint, the PR descriptions linked the revised-artifact approval and planned integration sequence, and GitHub metadata reported all four unmerged and mergeable. The 26-file approval/status publication at `2b8a9eef52e8a9e1c23a6fa6c6f7a615bbd42994` matched the checked local files and preserved the audit prefix. Step 2 was complete and Step 3 was pending at that time; the completed integration is recorded above.

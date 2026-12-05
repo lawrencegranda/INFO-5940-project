@@ -8,13 +8,16 @@
 ---
 
 ## Workspace Detection — Repository Inspection & Rule Loading
+
 **Timestamp**: 2026-11-19T17:28:00Z  
 **User Input**:
+
 ```text
 read this https://github.com/lawrencegranda/INFO-5940-project
 
 we are going to do AI-DLC. make sure to have eveyrthing loaded
 ```
+
 **AI Response**: Accessed `lawrencegranda/INFO-5940-project` and loaded AI-DLC v1.0.1 core workflow rules (`AGENTS.md`, `.aidlc-rule-details/`), Inception stage instructions, process controls, and the mandatory Cornell INFO 5940 course rubric extension (`course-materials/mid-semester-milestone.md`). Inspected the repository structure and confirmed a greenfield workspace with no pre-existing application code.  
 **Context**: Repository rules and course rubric extension loaded; greenfield workspace detected.  
 **Evidence**: `AGENTS.md`, `.aidlc-rule-details/`, `course-materials/mid-semester-milestone.md`.
@@ -22,11 +25,14 @@ we are going to do AI-DLC. make sure to have eveyrthing loaded
 ---
 
 ## Workspace Detection — AI-DLC Workflow Readiness Confirmation
+
 **Timestamp**: 2026-11-19T17:30:05Z  
 **User Input**:
+
 ```text
 we want to brainstorm ideas, using AI-DLC. i want you to run AI-DLC on my idea. Can you? Are you ready? make sure to have all the AI-DLC loaded and ready
 ```
+
 **AI Response**: Confirmed readiness to execute AWS AI-DLC v1.0.1 for Cornell INFO 5940 (Fall 2026). Verified milestone constraints (complete Inception through Units Generation by November 24, 2026, 11:59 PM EST; stop before Construction; final Construction and demo due December 16, 2026). Marked Workspace Detection complete, skipped Reverse Engineering (Greenfield), and initialized Requirements Analysis.  
 **Context**: Workspace Detection completed; ready for initial product vision input.  
 **Evidence**: `aidlc-docs/aidlc-state.md`, `AGENTS.md`.
@@ -34,8 +40,10 @@ we want to brainstorm ideas, using AI-DLC. i want you to run AI-DLC on my idea. 
 ---
 
 ## Requirements Analysis — Initial Concept & Product Vision Input
+
 **Timestamp**: 2026-11-19T17:35:14Z  
 **User Input**:
+
 ```text
 COURSE COPILOT - Lawrence Granda Zarzuela
 Students already use ChatGPT, Claude, and other AI tools for coursework, but course materials are scattered across logged-in sites and hard to share with those tools. Course Copilot is a course library: a browser extension saves pages from Canvas, Gradescope, or EdStem into the right course and folder, keeps their sources and versions, and makes them searchable through MCP—so students can ask their preferred AI assistant questions grounded in course materials.
@@ -43,6 +51,7 @@ Capture and organize — Jev: Suggests the course and folder for each saved page
 Build course context — LLM: Summarizes saved materials and maintains a source-linked course index. It keeps original documents available and flags possible conflicts, such as a newer announcement changing a syllabus deadline, instead of silently replacing older information.
 Find and answer — ChatGPT, Claude, or another MCP-enabled assistant: Searches the course library and retrieves relevant passages and sources to answer the student’s question. The assistant handles the conversation; Course Copilot provides the organized, current course context.
 ```
+
 **AI Response**: Conducted initial AI-DLC Inception feasibility assessment. Identified core value proposition as a student-controlled, version-aware course knowledge library exposed via MCP rather than a standalone chatbot. Evaluated feasibility of browser extension capture across Canvas, Gradescope, and EdStem, LLM-assisted categorization with user correction, immutable version preservation, conflict detection, and local MCP retrieval.  
 **Context**: Initial product vision and architectural boundary assessment.  
 **Evidence**: `docs/vision.md`, `docs/technical-environment.md`.
@@ -50,14 +59,17 @@ Find and answer — ChatGPT, Claude, or another MCP-enabled assistant: Searches 
 ---
 
 ## Requirements Analysis — Technical Motivation & Retrieval Architecture Input
+
 **Timestamp**: 2026-11-19T17:40:10Z  
 **User Input**:
+
 ```text
 motivation is that raw/naive chatgpt or claude with all the files/context, #1 context overload, #2 naive rag does not work well with versions, so contradicitons or changes can go unnoticed. need for more robust categorization or indexing. similar to second brain or LLM Wiki or Obsidian vault. better retrieval and more organized. maybe using Jev for retrieval too?
 
 
 using all of this, think, then make sure to run AI-DLC on it
 ```
+
 **AI Response**: Analyzed technical motivation around three failure modes of naive RAG: (1) context overload from whole-course uploads, (2) version blindness when newer announcements supersede older syllabus deadlines, and (3) weak flat organization lacking typed relationships across courses, topics, documents, versions, and source passages. Framed Course Copilot as a structured, Obsidian/wiki-like knowledge layer with Jev assisting classification, routing, and reranking alongside explicit deterministic authority and versioning logic.  
 **Context**: Technical rationale and retrieval architecture refined in `docs/vision.md` and `docs/technical-environment.md`.  
 **Evidence**: `docs/vision.md`, `docs/technical-environment.md`.
@@ -65,11 +77,14 @@ using all of this, think, then make sure to run AI-DLC on it
 ---
 
 ## Requirements Analysis — Verification Question Set Generation
+
 **Timestamp**: 2026-11-19T17:49:35Z  
 **User Input**:
+
 ```text
 make sure to pose all questions/unresolved things, clearly. explaining the options clearly
 ```
+
 **AI Response**: Prepared the formal AI-DLC Requirements Analysis verification question gate (`aidlc-docs/inception/requirements/requirement-verification-questions.md`) with 43 structured multiple-choice questions across eight decision areas (product scope, capture, knowledge representation, versions/conflicts, retrieval/Jev, MCP/UX, implementation/privacy/testing, and optional AI-DLC extensions), explaining the decision impact, options, tradeoffs, and suggested starting points with all `[Answer]:` fields left blank for user selection.  
 **Context**: 43-question verification gate established; awaiting user responses.  
 **Evidence**: `aidlc-docs/inception/requirements/requirement-verification-questions.md`.
@@ -77,8 +92,10 @@ make sure to pose all questions/unresolved things, clearly. explaining the optio
 ---
 
 ## Requirements Analysis — User Answers (43 Verification Questions) & Initial Reconciliation
+
 **Timestamp**: 2026-11-19T18:18:40Z  
 **User Input**:
+
 ```text
 my answers. make sure to lock as decisions. make sure to review against the questions. reconcile. make sure good.
 
@@ -90,7 +107,7 @@ my answers. make sure to lock as decisions. make sure to review against the ques
 6 C / all
 7 chrome
 8 A - but need to indentify if a file is embeded or similar
-9 B 
+9 B
 10 C
 11 A
 12 B
@@ -126,6 +143,7 @@ my answers. make sure to lock as decisions. make sure to review against the ques
 42 B
 43 IDK, you think and pick
 ```
+
 **AI Response**: Recorded all 43 verbatim responses in `requirement-verification-questions.md` and updated extension opt-ins in `aidlc-state.md`. Locked 35 clear decisions (including single-student private library, Chrome MV3 extension, local file upload fallback, immutable version preservation, explicit conflict surfacing, two-stage progressive MCP retrieval, read-only local MCP, no built-in chatbot, TypeScript + Node.js + SQLite + local Ollama `gemma3:4b`, Security Baseline disabled [Q41=B], Resiliency Baseline disabled [Q42=B], and partial Property-Based Testing enabled [Q43=B]). Generated 8 targeted follow-up clarification questions in `requirements-clarification-questions.md` to resolve ambiguities in Q14 (metadata correction), Q17 (knowledge-graph scope), Q18 (semantic similarity vs. deterministic identity), Q24 (freshness representation), Q27 (Jev fallback), Q31 (first tested MCP host), Q37 (hosted Jev privacy boundary), and Q5/Q6 (content/media extraction depth).  
 **Context**: Initial 43 answers recorded; 8 targeted follow-up clarifications issued.  
 **Evidence**: `aidlc-docs/inception/requirements/requirement-verification-questions.md`, `aidlc-docs/inception/requirements/requirements-clarification-questions.md`, `aidlc-docs/aidlc-state.md`.
@@ -133,8 +151,10 @@ my answers. make sure to lock as decisions. make sure to review against the ques
 ---
 
 ## Requirements Analysis — Follow-Up Clarifications & Final Decision Lock
+
 **Timestamp**: 2026-11-19T18:36:12Z  
 **User Input**:
+
 ```text
 all yout decisions are good.
 
@@ -146,7 +166,9 @@ Q5/Q6 - fully extract the file / media / page. then maybe, if needed, not sure, 
 
 is anything else left?
 ```
+
 **AI Response**: Integrated all 8 clarification resolutions and the three specific refinements into `requirements-clarification-questions.md` and locked all 43 decisions in `decision-register.md`:
+
 - **Q14 (Clarification 1 = A):** Allow user correction of course, folder, title, tags, and source/authority metadata after saving while keeping original snapshots immutable.
 - **Q17 (Clarification 2 = A):** Implement graph-ready typed relationships (`related`, `duplicate-suggestion`, `updates`, `supersedes`) in SQLite relational tables without requiring a dedicated graph database.
 - **Q18 (Clarification 3 = A):** Use normalized source URL/ID + content hash for deterministic version identity; semantic similarity suggests links/duplicates for review and never silently merges originals.
@@ -163,108 +185,130 @@ Generated the complete requirements specification (`aidlc-docs/inception/require
 ---
 
 ## Requirements Analysis — Stage Review & Approval Gate
+
 **Timestamp**: 2026-11-19T19:26:39Z  
 **User Input**:
+
 ```text
 Reviewed docs/vision.md, docs/technical-environment.md, aidlc-docs/inception/requirements/decision-register.md, and aidlc-docs/inception/requirements/requirements.md. All 43 decisions and 8 clarifications are reconciled accurately and match the Course Copilot MVP scope. Approve Requirements Analysis and proceed to User Stories.
 ```
+
 **AI Response**: Recorded explicit approval of Requirements Analysis at `2026-11-19T19:26:39Z`. Marked Requirements Analysis complete (`[x]`) in `aidlc-docs/aidlc-state.md`, updated `Current Stage` to `User Stories`, and synchronized stage status across `decision-register.md` and `requirements.md`.  
 **Context**: Requirements Analysis approval gate passed. Transitioned to Inception Stage 4: User Stories.  
 **Evidence**: `aidlc-docs/aidlc-state.md`, `aidlc-docs/inception/requirements/requirements.md`, `aidlc-docs/inception/requirements/decision-register.md`.
 
-
 ---
 
 ## User Stories — Resume Handoff and User Request
+
 **Timestamp**: 2026-11-20T02:24:42Z
 **User Input**:
+
 ```text
 我们现在建立一个这个prototype吧，按照同学的要求开始建立
 ```
+
 **AI Response**: Resumed the existing Course Copilot workflow at the approved requirements baseline `485c52531f004b1e184fb595abe771cfbcd17003`. Cloned and fetched `candidate/course-copilot`, confirmed a clean checkout and no open PRs at preflight, and created local stage branch `inception/02-user-stories`. Loaded common AI-DLC rules, the User Stories stage, the mandatory course rubric and inherited extension selections. Read the approved requirements, decision register and prior audit; all 43 original verification answers and eight clarifications remain resolved. Interpreted the prototype request as the downstream product goal while preserving the explicit story-plan and subsequent review gates; no approval of an unseen plan is fabricated.
 **Context**: Existing shared workflow resumed; no new product-direction questionnaire or application code. Optional security/resiliency extensions remain disabled. Partial property testing remains enabled for later applicable stages.
 
 ## User Stories — Prior Account Instruction Recorded at Resume
+
 **Timestamp**: 2026-11-20T02:24:42Z
 **User Input**:
+
 ```text
 [https://github.com/xiaolonglin1124-bit/INFO-5940-Codespace](https://github.com/xiaolonglin1124-bit/INFO-5940-Codespace)
 用我这个账号而不是在codex里面这个账号
 ```
+
 **AI Response**: Preserved the user's earlier identity instruction as resume context. Verified the browser's signed-in GitHub identity as `xiaolonglin1124-bit`. The linked Codespace is a separate coursework repository; Course Copilot work stays based on `lawrencegranda/INFO-5940-project` and targets its `candidate/course-copilot` integration branch. GitHub writes for this stage use the requested browser account rather than the differently connected GitHub identity.
 **Context**: This timestamp records the instruction being captured at resume, not its original arrival time. No credential or token is recorded.
 
 ## User Stories — Assessment and Concrete Planning Proposal
+
 **Timestamp**: 2026-11-20T02:24:42Z
 **User Input**: No new user input; preparation under the request above.
 **AI Response**: Created `aidlc-docs/inception/plans/user-stories-assessment.md` and `story-generation-plan.md`. Proposed one primary multi-course student persona, journey-based story groups, INVEST review, Given/When/Then acceptance criteria and traceability across all 15 FRs and seven NFRs. Retained all three LMS sources, native/OCR/transcription breadth, immutable source identity, explicit supersession/conflict rules, read-only Codex MCP, hosted Jev opt-in and local fallback. Separated future controlled fixtures from actual runtime/integration evidence. No inherited decision requires re-answering; only the explicit approval of this concrete planning approach is new.
 **Context**: Part 1 planning prepared. Generation checkboxes, `stories.md`, `personas.md`, later stage completion and Construction remain pending. No prior audit content was overwritten.
 
 ## User Stories — Planning Review Prompt
+
 **Timestamp**: 2026-11-20T02:24:42Z
 **User Input**: Awaiting response.
 **AI Response**: 已准备好 User Stories 计划，请审阅 `aidlc-docs/inception/plans/story-generation-plan.md` 第 8 节。回复 A 表示批准这份具体计划并生成用户故事和 persona；回复 B 并说明要修改的地方。仓库的 `.aidlc-rule-details/inception/user-stories.md` 第 13 步明确要求："Do not proceed until the user explicitly approves the story approach." 因此当前只准备计划，尚不把用户故事标为完成或进入应用开发。
 **Context**: Planning approval requested for a concrete artifact. The `[Answer]:` field is intentionally blank, and no dependent generation has executed.
 
-
 ---
 
 ## User Stories — Single-Writer Draft PR and Publication Verification
+
 **Timestamp**: 2026-11-20T02:33:54Z
 **User Input**: No new user input; publication under the existing request and account instruction.
 **AI Response**: Created the public project fork `xiaolonglin1124-bit/INFO-5940-project`, retained the candidate branch, and published `inception/02-user-stories` through the GitHub browser session authenticated as the requested account. Opened Draft PR #5: https://github.com/lawrencegranda/INFO-5940-project/pull/5 targeting `lawrencegranda:candidate/course-copilot`. Verified the author, Draft status, intended base/head, four changed documentation files, and no conversation feedback at review time. Compared the four published blob hashes with local files; all matched exactly. The previous audit bytes remain intact. Independent read-only review found no blocking planning issue. Local Markdown/reference checks and `git diff --check` passed.
 **Context**: Single-writer review location established. The PR is not merged; planning approval, story generation, later gates and the prototype implementation remain pending.
 
 ## User Stories — Linked Planning Approval Presented
+
 **Timestamp**: 2026-11-20T02:33:54Z
 **User Input**: Awaiting response.
 **AI Response**:
+
 ```text
 请审阅 [User Stories 计划](https://github.com/xiaolonglin1124-bit/INFO-5940-project/blob/inception/02-user-stories/aidlc-docs/inception/plans/story-generation-plan.md#8-planning-approval)。是否批准按这份计划生成用户故事和 persona？
 A：批准计划并继续生成
 B：先修改计划
 ```
+
 **Context**: The existing plan contains Q1 and an unanswered `[Answer]:` field. This linked prompt requests approval of that concrete artifact, as required by User Stories Step 13. No approval is inferred from silence or from the earlier general prototype request.
 
 ---
 
 ## User Stories — Explicit Planning Approval and Part 2 Start
+
 **Timestamp**: 2026-11-20T02:44:10Z
 **User Input**:
+
 ```text
 A：批准计划并继续生成
 ```
+
 **AI Response**: Recorded the user's explicit answer to the linked approval question for `aidlc-docs/inception/plans/story-generation-plan.md`: approve this concrete plan and continue generating user stories and persona. Re-read the current state, plan and approved requirements, fetched the remotes, and verified a clean stage branch. Draft PR #5 remains the only open PR; its conversation, reviews and inline comments contain no teammate feedback at this preflight. Starting Part 2 using the approved one-persona, journey-based, INVEST and Given/When/Then approach with full FR/NFR traceability.
 **Context**: This is the complete user-authored selected response from the asynchronous approval prompt. It approves the existing story plan and generation only; generated-artifact approval, Workflow Planning and Construction are separate gates. No new product decision is introduced.
 
 ---
 
 ## User Stories — Generated Persona, Stories and Coverage
+
 **Timestamp**: 2026-11-20T02:52:21Z
 **User Input**: No new user input; generation under the explicit planning approval above.
 **AI Response**: Generated `aidlc-docs/inception/user-stories/personas.md` with one requirements-derived P-01 student persona and the approved capture/organize and retrieve/verify contexts. Generated `stories.md` with 25 stories across six journey groups, individual requirement references, prerequisites, at least three Given/When/Then acceptance criteria per story, and explicitly future evidence expectations. Added bidirectional coverage of all FR-01 through FR-15 and NFR-01 through NFR-07, an INVEST/dependency review and a source/format evidence register. No interviews, runtime results, model benchmarks or application capabilities are fabricated.
 **Context**: The primary user and approved product breadth remain unchanged. The milestone remains Inception-only; implementation and executable runtime tests are not part of this generation step.
 
 ## User Stories — Independent Review and Corrections
+
 **Timestamp**: 2026-11-20T02:52:21Z
 **User Input**: No new user input; quality review of generated artifacts.
 **AI Response**: Independent read-only review identified and resolved four substantive wording gaps: course-level summaries are explicitly included with topic/document summaries; lexical and semantic/vector retrieval and all required filters have affirmative acceptance outcomes; local-only imports use a source identity instead of an invented original URL; unknown separate effective dates do not negate an otherwise explicit authoritative supersession. Reconciled the affected story-header and coverage-table references. Targeted re-review found no remaining blocking issue. Automated document checks confirm 25 unique story IDs, persona/prerequisite/evidence fields, Given/When/Then structure, valid relative links, complete bidirectional requirement mappings and preservation of the original audit prefix.
 **Context**: These corrections enforce the approved baseline and do not introduce a new product decision. Runtime integrations remain specified and unverified, not marked passing.
 
 ## User Stories — Generated-Artifact Review Prompt
+
 **Timestamp**: 2026-11-20T02:52:21Z
 **User Input**: Awaiting response.
 **AI Response**:
+
 ```text
 25 个用户故事和 P-01 persona 已生成，请审阅 Draft PR #5 中的 stories.md 和 personas.md。是否批准这批生成产物并进入 Workflow Planning？
 A：批准用户故事和 persona，进入 Workflow Planning
 B：修改后再审批
 ```
+
 **Context**: This is the separate generated-artifact approval required by User Stories Steps 20–21. Planning approval does not substitute for it. User Stories stays unchecked in the stage tracker until an explicit response is recorded. No merge, Workflow Planning or Construction is performed by this prompt.
 
 ---
 
 ## User Stories — Published Generated Artifacts and Refreshed Review
+
 **Timestamp**: 2026-11-20T02:58:22Z
 **User Input**: No new user input; publication of artifacts under the approved generation plan.
 **AI Response**: Published `personas.md`, `stories.md`, the updated approved plan, assessment status and stage tracker to the existing `xiaolonglin1124-bit:inception/02-user-stories` branch through the requested GitHub browser identity. Verified that all five published file blob hashes exactly match their local counterparts. Updated Draft PR #5 title and description to the final generated-artifact scope. Refreshed its conversation, review and inline-comment channels; no teammate feedback was present at that check. The same PR continues to target `lawrencegranda:candidate/course-copilot` and remains Draft.
@@ -273,59 +317,72 @@ B：修改后再审批
 ---
 
 ## User Stories — Explicit Generated-Artifact Approval and Stage Completion
+
 **Timestamp**: 2026-11-20T03:04:34Z
 **User Input**:
+
 ```text
 A：批准用户故事和 persona，进入 Workflow Planning
 ```
+
 **AI Response**: Recorded the complete user-authored answer to the linked review of 25 stories and P-01 persona in PR #5. Filled the generated-artifact answer with A, marked the persona/stories approved and completed the final story-plan checkbox and User Stories tracker. Refetched both remotes and checked PR #5 feedback; no conversation, review or inline feedback was present. Preparing the single-writer handoff to Workflow Planning using the approved requirements and generated artifacts.
 **Context**: This explicit approval completes User Stories and authorizes entering Workflow Planning. It does not preapprove the unseen execution plan, later design artifacts or Construction. Account instruction remains xiaolonglin1124-bit; no application code or runtime tests are introduced.
 
 ---
 
 ## Workflow Planning — Context, Stage Selection and Independent Review
+
 **Timestamp**: 2026-11-20T03:12:46Z
 **User Input**: No new user input; entering Workflow Planning under the explicit generated-artifact approval above.
 **AI Response**: Loaded the Workflow Planning, adaptive-depth/content-validation, Application Design/Units and future Construction stage rules, plus the approved requirements and decision register. Prepared execution-plan.md with greenfield impact analysis, high integration risk, stage selection/depth, all required remaining Inception artifacts, dependency order, source/format/story evidence matrix and proposed milestone windows. Selected Application Design and Units Generation next; all six Construction stages are future plans only. Included an explicit stop after approved Units Generation. Structural diagram validation initially exposed a node-count checker that excluded rounded boundary nodes; corrected the checker before creating the document. Validated all 18 declared nodes/edge references and included a text alternative. Independent read-only review found no blocking scope/gate/privacy issue; clarified milestone success wording.
 **Context**: No application code, model call, runtime benchmark or live integration test. Reverse Engineering skipped for greenfield; production Operations remains placeholder. The twelve selected lifecycle stages are planning decisions, not twelve completed stages.
 
 ## Workflow Planning — Correct-Account Publication and Single-Writer Dependency
+
 **Timestamp**: 2026-11-20T03:14:21Z
 **User Input**: No new user input; publishing the authorized concrete execution plan.
 **AI Response**: Published the recorded User Stories approval through xiaolonglin1124-bit, verified all five approval-artifact blobs and the original audit prefix, and marked PR #5 ready for review. The signed-in account has no upstream merge control. Created inception/03-workflow-planning from the approved prior head b185e9d421e8e44c165d78ebe9e152fbbed65b82, retaining the same single driver. Published the execution plan and stage tracker and opened Draft PR #6 (https://github.com/lawrencegranda/INFO-5940-project/pull/6), targeting candidate/course-copilot. Disclosed its dependency on #5 and ordered integration. The exact course rule blocks competing documentation edits by another teammate; no such competing stage is open, and the prior self-driven gate is explicitly approved and complete. Re-fetched remotes, listed open PRs and refreshed both PRs' conversation, review and inline-comment channels; no feedback was present. No audit/state histories are hand-merged.
 **Context**: #5 remains open and unmerged, #6 is the sole active Draft gate. Merge #5 first; a maintainer handles upstream integration. This workflow does not substitute a different GitHub identity or imply project selection for the whole team.
 
 ## Workflow Planning — Execution-Plan Approval Prompt
+
 **Timestamp**: 2026-11-20T03:14:21Z
 **User Input**: Awaiting response.
 **AI Response**:
+
 ```text
 请审阅执行计划（Draft PR #6 的 execution-plan.md 第 10 节）。是否批准这份计划并进入 Application Design？
 A：批准执行计划，进入 Application Design
 B：先修改执行计划
 ```
+
 **Context**: This is the concrete plan review required by Workflow Planning Steps 9–10. Q1 remains unanswered, Workflow Planning remains unchecked and Application Design has not started. User Stories approval does not approve an unseen execution plan. INFO5940-02 still stops this milestone before Construction.
 
 ---
 
 ## Workflow Planning — Explicit Execution-Plan Approval
+
 **Timestamp**: 2026-11-20T03:18:17Z
 **User Input**:
+
 ```text
 A：批准执行计划，进入 Application Design
 ```
+
 **AI Response**: Recorded the complete user-authored answer to the linked execution-plan Q1 in Draft PR #6. Filled answer A, completed the Workflow Planning checklist and tracker, and authorized the next selected Inception stage, Application Design. At preflight re-fetched remotes and listed open PRs: only the same driver's completed #5 and current #6; no competing teammate Inception gate. PR #6 conversation, reviews and inline feedback were empty. Final published execution-plan/state/audit blobs matched local files; original and prior-stage audit prefixes were preserved. Full candidate-to-stage git diff --check passed after normalizing Markdown trailing whitespace.
 **Context**: This approval is for the concrete published execution plan, not inferred from earlier story approval. Application Design remains subject to its own generated-artifact approval; Construction is not authorized. The requested GitHub account remains xiaolonglin1124-bit.
 
 ---
 
 ## Application Design — Plan, Question Assessment and Stage Authorization
+
 **Timestamp**: 2026-11-20T03:29:56Z
 **User Input**: No new user input; continuing under the explicit execution-plan approval recorded above.
 **AI Response**: Entered Application Design on inception/04-application-design from approved planning head ae4ce29f207bf67bc1390a23e3efe06feb9a2dbc. Loaded the exact stage rules and prepared application-design-plan.md. Evaluated all five categories: component identification, methods, orchestration, dependencies and design patterns. Approved requirements, Q36's delegated engineering choice and the explicit execution-plan approval provide sufficient direction; no unresolved product question remains. Chose a local modular runtime, controlled loopback extension/UI commands, separate stdio read-only MCP composition, twelve logical components and four logical services. Proceeding to all mandatory artifacts without inventing a separate planning-approval answer; the required generated-design approval remains pending.
 **Context**: Application Design Steps 6–9 require answers to actual unresolved questions; none was created merely to force an extra gate. The user has not been represented as approving unseen detailed contracts. No application implementation or Construction.
 
 ## Application Design — Single-Writer Draft Publication
+
 **Timestamp**: 2026-11-20T03:29:56Z
 **User Input**: No new user input; authorized documentation generation/publication.
 **AI Response**: Marked explicitly approved Workflow Planning PR #6 ready for review and updated its description to the final approved scope. Published the Application Design plan and opened Draft PR #7 (https://github.com/lawrencegranda/INFO-5940-project/pull/7) under xiaolonglin1124-bit, targeting candidate/course-copilot. This stage discloses #5 then #6 as ordered dependencies; both are complete/approved but await upstream maintainer integration. No competing teammate Inception PR is open. Refreshed #7 conversation, reviews and inline comments; no feedback was present. Bounded artifact-writing/review tasks share the same root workflow driver; audit/state remain root-owned and are not hand-merged.
@@ -334,115 +391,139 @@ A：批准执行计划，进入 Application Design
 ---
 
 ## Application Design — Complete Artifacts, Review and Corrections
+
 **Timestamp**: 2026-11-20T03:36:36Z
 **User Input**: No new user input; generation under the approved execution plan.
 **AI Response**: Generated all five required artifacts: components.md, component-methods.md, services.md, component-dependency.md and consolidated application-design.md. Defined twelve component responsibilities, shared identity/status/results and method contracts, four logical services, a full dependency matrix, two structurally checked Mermaid flows with numbered text alternatives, all 25 story mappings and all 15 FR/seven NFR responsibilities. Preserved the full source/format breadth and read-only local MCP, with no runtime success claims. Updated the README to point to the current gate.
 **Context**: These are documentation contracts, including descriptive TypeScript declarations, not application implementation. No type compiler was available and none is claimed; local model/provider/source/client behavior remains unverified.
 
 ## Application Design — Independent Cross-Artifact Review
+
 **Timestamp**: 2026-11-20T03:36:36Z
 **User Input**: No new user input; quality review before the generated-artifact gate.
 **AI Response**: Independent read-only review and root reconciliation resolved contract gaps: derived full-text fetch requires an exact extraction revision; pending extraction returns course-independent stored identities until accepted membership; course index visibility follows accepted filing and lexical availability precedes optional AI; original viewing uses a scoped opaque resource handle with bounded byte/MIME reads; C-03 only edits review/metadata and queues derived work, C-04 commits enrichment drafts, C-11 owns index embedding production through the local gateway, and the hosted gateway receives only restricted permission validation. Reconciled dependency matrix and service wording. Preserved exact old references, separate unchanged-capture receipts, fact-scoped supersession and all fallback/trust boundaries. Document checks validate relative links, balanced fences, whitespace, twelve component groups, six MCP tool names, complete story/requirement maps, the sole pending review question and the full inherited audit prefix. Latest open-PR/feedback checks show only this driver's approved/ready #5/#6 and active Draft #7, with no teammate comments.
 **Context**: No remaining product-direction ambiguity or blocking design finding was identified. These checks validate documentation consistency, not executable security, provider compatibility or completed integration tests.
 
 ## Application Design — Generated-Artifact Approval Prompt
+
 **Timestamp**: 2026-11-20T03:36:36Z
 **User Input**: Awaiting response.
 **AI Response**:
+
 ```text
 请审阅 Draft PR #7 的五份应用设计文档（application-design.md 第 8 节）。是否批准这套设计并进入 Units Generation？
 A：批准应用设计，进入 Units Generation
 B：先修改应用设计
 ```
+
 **Context**: Application Design Step 13 requires explicit artifact approval before continuing. The current Q1 answer remains blank and the Application Design tracker remains unchecked. No Units or Construction is started; the course checkpoint still stops after approved Units Generation.
 
 ---
 
 ## Application Design — Explicit Generated-Design Approval
+
 **Timestamp**: 2026-11-20T03:43:36Z
 **User Input**:
+
 ```text
 A：批准应用设计，进入 Units Generation
 ```
+
 **AI Response**: Recorded the complete answer to the linked five-artifact review in Draft PR #7. Filled the consolidated design answer with A, completed the final design-plan checkbox and marked Application Design complete before starting Units planning. Final independent review confirmed scoped original-resource reading, restricted permission validation, index-side local embedding production and pending-item filing contracts; no blocking inconsistency remained. All nine stage-file blobs matched published local versions, inherited audit prefixes were preserved, full candidate-to-head git diff --check passed and the stage checkout was clean. PR #7 is correctly authored by xiaolonglin1124-bit, targets candidate/course-copilot and has no conflicts; feedback was empty at preflight.
 **Context**: This is explicit approval of the actual generated design, not merely approval of the execution plan. Units Generation Part 1 requires its own concrete plan approval before generation. The course milestone still stops before Construction; no prototype implementation is claimed.
 
 ---
 
 ## Units Generation — Part 1 Concrete Decomposition Proposal
+
 **Timestamp**: 2026-11-20T03:51:27Z
 **User Input**: No new user input; preparing Units Part 1 under the explicit Application Design approval.
 **AI Response**: Loaded the exact Units definition and planning/generation rules, the approved design and the code-generation Critical Rules. Prepared unit-of-work-plan.md with one U-01 local product unit, nine internal modules, full story/FR/NFR ownership, internal dependency/integration order, proposed technical responsibility areas and root src/tests/config greenfield organization. Evaluated all six required question categories with targeted questions and proposed answers consolidated under Q1. Named module owners remain explicitly unassigned for later teammate claiming. Independent read-only review found no blocking issue and clarified capture → original preservation → extraction → derived commit → retrieval ordering. No unit artifacts were generated before plan approval.
 **Context**: Browser/UI/library/MCP are distinct runtime entry points in the approved modular application, not fabricated independently hosted services. Greenfield multi-unit deployment questioning is N/A with explicit rationale; greenfield code organization itself remains mandatory. Full source/format breadth and later integrated acceptance remain required.
 
 ## Units Generation — Draft Publication and Plan Approval Prompt
+
 **Timestamp**: 2026-11-20T03:51:27Z
 **User Input**: Awaiting response.
 **AI Response**: Created inception/05-units-generation from approved design head 3acbe935f98d35512d07a4cffbf0bb21db0ea914, published the concrete plan through xiaolonglin1124-bit and opened Draft PR #8 (https://github.com/lawrencegranda/INFO-5940-project/pull/8) against candidate/course-copilot. Ordered dependencies #5→#6→#7 are disclosed; all prior stages are explicitly approved/ready. Latest open-PR and feedback checks show the same driver only, one active Draft gate and no conversation/review/inline feedback.
+
 ```text
 请审阅 Draft PR #8 的开发单元计划（unit-of-work-plan.md 第 8 节）。是否批准一个完整产品单元、九个内部模块的方案，并生成三份单元文档？
 A：批准开发单元计划并生成
 B：先修改开发单元计划
 ```
+
 **Context**: Units Generation Step 9 explicitly says not to proceed until the user confirms. Q1 remains blank; the three unit artifacts, later artifact approval and Construction are not inferred from Application Design approval. After generated-unit approval this milestone must stop before Construction under INFO5940-02.
 
 ---
 
 ## Units Generation — Explicit Plan Approval and Part 2 Start
+
 **Timestamp**: 2026-11-20T04:08:23Z
 **User Input**:
+
 ```text
 A：批准开发单元计划并生成
 ```
+
 **AI Response**: Recorded the complete user-authored answer to the concrete unit-of-work-plan Q1 in Draft PR #8. The answer unambiguously approves all six proposed decisions: one U-01, nine internal modules, full story/requirement scope, internal dependencies, root src/tests/config organization and named ownership left for later claiming. Completed Part 1 and began generation of the three specified unit artifacts. Re-fetched both remotes, verified a clean stage branch, listed open PRs and checked #8 feedback: only the same driver's completed/ready #5/#6/#7 and active Draft #8 are open; conversation/reviews/inline feedback are empty.
 **Context**: This is explicit planning approval, not inferred from Application Design approval. Generated-unit artifact approval remains separate. No application code or Construction is authorized; INFO5940-02 still stops this milestone before Construction.
 
 ---
 
 ## Units Generation — Three Artifacts and Complete Coverage
+
 **Timestamp**: 2026-11-20T04:15:32Z
 **User Input**: No new user input; generation under the explicit unit-plan approval above.
 **AI Response**: Generated unit-of-work.md, unit-of-work-dependency.md and unit-of-work-story-map.md exactly within the approved U-01/nine-module approach. Included unit definition/responsibilities, root src/tests/config greenfield strategy, one-unit and nine-module capability matrices, a structurally validated 13-node dataflow with text alternative, internal/external dependency and integration order, all 25 single-unit/single-primary story assignments, all 15 FR/seven NFR verification responsibilities and explicit source/format success evidence. Named owners remain unassigned for later claiming. Runtime acceptance is specified, not run.
 **Context**: All three mandatory artifacts are documentation; no application code, source directories, installed models, provider calls or runtime tests are generated. The unit map does not select this candidate for the whole team or assign teammates.
 
 ## Units Generation — Independent Review and Validation
+
 **Timestamp**: 2026-11-20T04:15:32Z
 **User Input**: No new user input; review before the generated-unit gate.
 **AI Response**: Independent cross-review found no blocking issue across the unit, dependencies and story map. Reconciled the distinction between consent-bound pre-filing classification and post-filing lexical availability before optional summary/claim/vector enrichment; manual filing remains available. Clarified offline acceptance as local import and saved-library use rather than impossible live-site access. Preserved original-first processing, current membership checks, immutable version/extraction/passage references, claim-scoped precedence, the read-only MCP composition, explicit Jev limits and external Codex/model boundary. Automated document checks confirm valid relative links/fences/newlines, all 25 unique one-unit/one-primary mappings, all 22 requirement rows, valid module IDs, declared diagram references, the full prior audit prefix and one pending generated-artifact question. Refreshed PR #8 conversation/review/inline feedback; no teammate feedback was present.
 **Context**: Documentation checks are not evidence that the future implementation or any model/source/client integration works. The approved Vitest/manual E2E and partial property-testing obligations remain future work.
 
 ## Units Generation — Generated-Artifact Review Prompt
+
 **Timestamp**: 2026-11-20T04:15:32Z
 **User Input**: Awaiting response.
 **AI Response**:
+
 ```text
 三份单元文档已生成，请审阅 Draft PR #8 的 unit-of-work.md 及依赖/故事映射。是否批准这些产物，完成 Inception 文档阶段并停在 Construction 之前？
 A：批准单元文档，完成 Inception
 B：先修改单元文档
 ```
+
 **Context**: This is the separate generated-artifact approval required by Units Generation Step 17. Unit-plan approval does not substitute for it. Units/Inception remain incomplete until the explicit answer is recorded. INFO5940-02 overrides the generic continue-to-Construction message; after approval STOP before Construction.
 
 ---
 
 ## Units Generation — Explicit Artifact Approval and Inception Completion
+
 **Timestamp**: 2026-11-20T04:20:19Z
 **User Input**:
+
 ```text
 A：批准单元文档，完成 Inception
 ```
+
 **AI Response**: Recorded the complete user-authored answer to the separate generated-unit artifact review in PR #8. Filled Q1 with A, marked all three unit artifacts approved, completed the remaining unit-plan checkboxes and marked Units Generation/Inception documentation complete. Re-fetched both remotes and checked a clean local stage plus all PR feedback channels; no teammate feedback or competing driver was present. All seven final unit-stage files had exactly matched their published Git blobs, original/approved-design audit prefixes were preserved and the full candidate-to-head git diff --check passed. The approved final decomposition is one U-01 with nine internal modules, covering all 25 stories, 15 FRs and seven NFRs.
 **Context**: This is actual generated-artifact approval, not inferred from plan approval. The user's reviewed choice explicitly completes Inception and stops before Construction. No application implementation, runtime/model/LMS/Codex verification, course submission or whole-team candidate selection is claimed. Approved PRs #5→#6→#7→#8 still require ordered upstream maintainer integration; the requested account remains xiaolonglin1124-bit and has no upstream merge control.
 
 ## Inception Closure — Status Consistency and Handoff Check
+
 **Timestamp**: 2026-11-20T04:20:19Z
 **User Input**: No new user input; closure under the final approval above.
 **AI Response**: Independent final status review confirmed both Units Q1 answers are A, zero unchecked unit-plan steps, every Inception stage complete, every Construction stage deferred and the exact final approval preserved. Reconciled stale approval-status headers in the four Application Design companion documents and its plan using the already-recorded 2026-11-20T03:43:36Z approval; no contracts or scope changed. Replaced final-stage Draft link labels with PR labels for ready-for-integration handoff. The canonical state/README explicitly distinguish completed documentation from unimplemented prototype, pending ordered upstream integration and unclaimed team selection/submission.
 **Context**: These are status-only consistency updates through the same single-writer workflow, not new product decisions or fabricated approvals. The workflow stops before Construction; no further approval question is opened.
 
-
 ---
 
 ## Corrective Review — Step 2 Preparation Authorized
+
 **Timestamp**: 2026-11-23T14:01:33Z
 **Stage**: INCEPTION corrective review; preparation only, no revised gate completion.
 **User Input (faithful English translation, not verbatim English)**: "Yes, let's start preparing this. I remember there was a prompt for me, right?"
@@ -450,6 +531,7 @@ A：批准单元文档，完成 Inception
 **Context**: This instruction authorizes available preparatory work. It does not supply missing team decisions, technical-member review, owner acceptance, meeting attendance, revised plan/artifact approval, push/ready/merge authorization or Construction authorization.
 
 ## Corrective Review — Actual Published Feedback Intake
+
 **Timestamp**: 2026-11-23T14:01:33Z
 **User Input**: No additional user reply; factual intake under the preparation instruction above.
 **AI Response**: Recorded every published request in inception/reviews/step2-review-package.md with source, author, affected artifacts and disposition. Chloe's PR #5 comment addresses a concrete synthetic persona, CLI suitability, instructor/student authority and format priorities. Iris's three PR #6 inline comments and COMMENTED summary address the model probe, extraction checkpoints and design depth/calendar. Lawrence's three PR #8 comments and review summaries address proposed module leads, Jev/local filing and five Open questions. Issue #9 adds the paired function/test and capture response request, reading all comment channels, the proposed timeline, Iris's reported local README work and Chloe's README scope follow-up. PR #7 still has zero comments/reviews.
@@ -457,39 +539,42 @@ A：批准单元文档，完成 Inception
 **Context**: PR comments are real review inputs, not automatic acceptance or a team vote. No published final decisions on model, Jev, Ask/remote MCP, CLI audience, format reduction, filing proposals, named leads or actual meeting evidence were found in the checked threads. Their absence from those threads is not a claim about unobserved off-platform conversations.
 
 ## Corrective Review — Concrete Preparation and Contract Reconciliation
+
 **Timestamp**: 2026-11-23T14:01:33Z
 **User Input**: No additional user reply; preparing reviewable changes without advancing a gate.
 **AI Response**: Added the preparation checklist and source-linked review package. Reconciled the technical input with the already-approved six MCP tools, mandatory course scope and required hybrid acceptance versus keyword fallback. Added five attributed Open questions to the vision. Added Iris's pending-review execution-plan amendment with separate proposed model/evaluation, extraction/live-LMS checkpoints and provisional dates. Prepared proposed named stack versions, a paired illustrative deadline function/test and a capture response that separates original capture from queued extraction. Prepared exact synthetic Maya and US-17/18 authority additions in the review package; canonical persona/stories and all FR/NFR IDs remain unchanged pending the revised approach review.
 **Context**: Proposed frameworks/models/latency targets, illustrative provenance fields and example wire encoding are not final technical decisions or implemented contracts. No model benchmark, live extraction, LMS or Codex integration was run here. Document examples are not application code generation. The older local Q1–Q3 responses remain unanswered and preserved; their answers are not inferred from current feedback. No revised gate, publication, ready transition, merge, course submission or whole-team selection is claimed.
 
 ## Corrective Review — Retrospective Web-Commit Reconciliation
+
 **Timestamp**: 2026-11-23T14:01:33Z
 **User Input**: No additional user reply; addressing the actual commit-note request in Issue #9.
 **AI Response**: Inspected the four exact historical Git diffs and commit metadata. a7cf0c3 updated the Application Design plan to artifacts-generated/approval-pending and checked generation/validation/presentation tasks, leaving approval unchecked. 0f82712 changed state from Workflow Planning handoff to Application Design artifacts generated/approval-pending, branch/PR #7 and the next review action. 1c064e3 removed only one trailing blank line from component-dependency.md; it did not change a contract or plan/state. 489de94 marked the Application Design plan complete and its final task checked against the already-recorded 2026-11-20T03:43:36Z explicit approval.
 **Context**: This note is written now, not backdated. The diffs support these file changes; they do not establish author intent, missing contemporaneous discussions or new approvals. The generic Issue #9 description of all four as plan/state edits is narrower than the actual blank-line-only diff for 1c064e3. The historical audit prefix remains unchanged.
 
-
 ## Corrective Review — Preparation Validation and Remaining Handoff
+
 **Timestamp**: 2026-11-23T14:04:49Z
 **User Input**: No additional user reply; verification of the authorized preparation.
 **AI Response**: Checked all seven changed/new Markdown files for balanced fences, existing relative-link targets and final newlines. Git diff --check passed. Verified that the entire 45,685-byte HEAD audit prefix is unchanged and that canonical requirements, all 25 story IDs, persona, design and unit/story map are unchanged. No application, Construction, README or rule-file changes were made. Both illustrative HTTP bodies parse as JSON. Extracted the exact current two TypeScript Markdown blocks into an isolated temporary fixture outside this repository: strict TypeScript checking passed and Vitest 5.1.1 reported one test passed. That example checks the supported instructor date/version and preserved sources plus the student non-override; it is not an application or pipeline test.
 **Independent Review**: An AI reviewer inspected the tracked diff and both new documents, confirmed source/approval/scope boundaries and the original audit prefix, and found no blocking misleading factual claim. The reviewer requested distinct document/version IDs for the student reply in the illustrative test; those IDs and a conflicting November 24 value were added and the isolated typecheck/example test passed again. AI review is not teammate participation or gate approval. An initial generic whitespace check only flagged pre-existing intentional Markdown two-space hard breaks; the corrected Markdown-aware check passed without changing those breaks.
 **Context**: The available preparation checklist is complete. Safi's PR #7 input and actual team decisions/meeting evidence remain pending, followed by explicit revised approach/artifact review in sequence. No model/extraction/LMS/Codex benchmark or application validation was run, no integration hold was released and no commit, push, PR status change, merge or submission was performed.
 
-
 ## Corrective Review — Safi Technical Input Received
+
 **Timestamp**: 2026-11-23T17:43:34Z
 **User Input (faithful English translation, not verbatim English)**: "Safi says his review comments are ready. Please take a look."
 **AI Response**: Re-read PR #7 conversation, inline comments and review submissions, plus Issue #9 and current PR metadata. Safi has now posted three actual technical comments: versions/tools (discussion_r4669544807), endpoint/test example (discussion_r4669553328), and model/local scope/wording (discussion_r4669558415). Updated the existing Step 2 checklist, state and review package to mark his input received, replacing the earlier current missing-input status while preserving the historical audit. Added his proposed Zod/pdf.js/linkedom/supertest baselines, corrected the illustrative default port to 4310 and recorded his model comparison and Jev/ChatGPT positions without inferring whole-team approval.
 **Technical Evaluation**: Independently re-ran Safi's exact two example tests in a temporary fixture outside the repository: two tests passed. Separate synthetic probes show his proposed resolver chooses a student note if it supplies a matching supersedes reference, and returns November 22 or November 25 for the same three-source update chain depending on array order. The technical draft records these limits and retains a clearly limited same-course/prevalidated-authority pair example, rather than claiming the sample is a complete precedence algorithm. Source inspection confirms port 4310 but shows the current prototype uses /api/capture or /api/import with content and an ImportResult, not the proposed plural route/capturedText/flat receipt. Proposed future transport and existing implementation are now explicitly distinguished; 201 is not rejected for a genuinely completed synchronous import.
 **Context**: These are actual technical-member review inputs and independent example checks, not a final team vote, revised gate approval, implemented fix or application acceptance result. All four assigned reviewers have now supplied inputs. Team scope/model/Jev/CLI/format/owner decisions, meeting evidence and revised approvals remain pending. No prototype code, original requirements/stories/design/unit map, remote files, PR status or integration hold was changed.
 
-
 ## Corrective Review — Bounded Story Approach Prompt
+
 **Timestamp**: 2026-11-23T17:48:38Z
 **User Input (faithful English translation, not verbatim English)**: "Follow Issue #9 and the rubric."
 **AI Response**: Re-read the official assignment/rubric and narrowed the active correction route to changes that preserve the approved product scope. Final model/OCR choices, unadopted Jev/media/CLI changes and proposed module leads are not all mandatory current blockers; retain the approved baseline and explicit Open questions instead of manufacturing decisions. Prepared one concrete bounded story-amendment question covering the synthetic Maya profile, source-authority acceptance and dependent consistency checks. The wider old local questionnaire remains historical and unanswered; this proposal does not retroactively complete it.
 **Approval Prompt (English record; the same question is presented to Xiaolong in Chinese)**:
+
 ```text
 Approve or revise this bounded story-amendment approach
 
@@ -499,29 +584,36 @@ B) Request changes to this amendment approach before generation. State the speci
 
 C) Other. Describe an alternative approach and its reason.
 ```
+
 **Context**: User Stories step 13 requires an actual approach answer before revised persona/story generation. This is an approach-generation gate only, not whole-team artifact approval, meeting evidence, publication authorization, PR-ready authorization or permission to enter Construction. Actual answer is pending; no option is preselected in the record.
 
-
 ## Corrective Review — Earlier Approach Question Withdrawn
+
 **Timestamp**: 2026-11-23T19:11:04Z
 **User Input (faithful English translation, not verbatim English)**: "What are you working on now? I only wanted to ask what else we need to do before entering Step 2."
 **AI Response**: Withdrew the premature bounded story-amendment question. Its A option was not selected and the older wider local questions remain unanswered. Explained prerequisites rather than treating this clarification as approval. The corresponding current question file now records withdrawal and the later separate instruction.
 **Context**: Recorded now as a retrospective clarification, not backdated to the earlier conversation. No gate approval or team engagement is invented.
 
 ## Corrective Review — Ask and Local MCP Direction; Approach Authorized
+
 **Timestamp**: 2026-11-23T19:11:04Z
 **User Input (verbatim English)**:
+
 ```text
 our team has settled on doing Ask and local MCP tell us what we need to do next according to the Issue
 ```
+
 **AI Response**: Explained that Step 2 proceeds on the existing inception/05-units-generation / PR #8 branch: record the reported decision, reconcile requirements/stories/planning/design/units, apply actual feedback, validate and publish for team review. Team artifact approval remains separate, followed by Ready transitions, Lawrence's ordered merges and Iris's final README. No Construction or prototype merge.
 **User Follow-up (verbatim English)**:
+
 ```text
 ok go on
 ```
+
 **Interpretation**: This is explicit authorization of the described corrective approach and generation/publication for review, distinct from approval of unseen artifacts. D-44/D-45 in the decision register supersede historical Q34 only for focused local course Ask. Local read-only MCP remains; remote ChatGPT/hosted MCP remains excluded. The team direction is reported by Xiaolong; no votes, meeting date, attendees or unanimous artifact approval are inferred.
 
 ## Corrective Review — Coordinated Artifacts Generated from Actual Pushback
+
 **Timestamp**: 2026-11-23T19:11:04Z
 **User Input**: No additional user answer; work under the approach authorization above.
 **AI Response**: Applied RC-05-01/02/03 to the concrete synthetic Maya persona, UI-versus-CLI-pilot distinction and instructor/student/unknown-publisher authority criteria. Preserved FR-05 breadth because RC-05-04's media/OCR reduction is not adopted. Incorporated Iris's RC-06-01/02/03 model/extraction evaluation and provisional stage/calendar proposals without claiming benchmarks or accepted numerical budgets. Applied Safi's RC-07-01/02 technical versions, six scoped tools, port/response and meaningful paired function/test, preserving its documented authority/chain/API limits. RC-07-03's model/Jev positions remain attributed proposals; Ask is included by the new separately reported decision and remote ChatGPT remains excluded. Recorded Lawrence's RC-08-01 proposed leads with acceptance pending, defined Jev with provider-owned examples for RC-08-02 while leaving deferral/changed filing unadopted, and added all five RC-08-03 Open questions. RC-09-01/02/03/04 remain source-linked in the review ledger with actual technical-example, README-role, comment-intake and timeline dispositions. PF-02 becomes US-26's future per-course Ask-continuity criterion; no prototype bug fix is claimed.
@@ -529,6 +621,7 @@ ok go on
 **Context**: All revised artifacts are a corrective draft pending actual team review. High-level TypeScript contracts/Markdown examples are documentation, not application code. Existing prototype branches/worktrees remain isolated; no new branch/PR, Ready transition, merge, assignment submission or Construction is claimed.
 
 ## Corrective Review — Coordinated Documentation Validation
+
 **Timestamp**: 2026-11-23T19:11:04Z
 **User Input**: No additional user answer; verification under the same authorization.
 **AI Response**: Validated all 25 changed/new Markdown files for balanced fences, existing relative-link targets, final newlines, nonblank answer markers and English additions. Confirmed 16 unique FRs/seven NFRs/26 ordered stories and complete unique unit-story/FR mappings. Strict TypeScript checking of the extracted design contracts passed. Re-extracted the current paired technical example: strict TypeScript checking and one Vitest test passed; both HTTP JSON bodies parse. Dependency dimensions/declared-node structure and text alternatives were checked; no rendered-diagram or runtime acceptance is claimed. Git diff --check passed; no rule/application/Construction files changed. The original 45,685-byte audit prefix remains unchanged, SHA-256 9662b073ae16980105e3c15aef80b51dbbc9c05ae4c0126fb8f351fa0c7c48e4.
@@ -536,50 +629,50 @@ ok go on
 **Publication Plan**: Existing command-line/connector credentials do not match the requested publishing account, so they are not used for writes. The browser user menu was verified as xiaolonglin1124-bit. Publish the validated files through that existing session to the existing PR #8 head branch, then compare remote Git blobs with local files. No credential settings, new access grants or PR status changes are required.
 **Next Gate**: inception/reviews/step2-approval.md contains the concrete English Request Changes/Approve/Other prompt with a pending answer. The team must actually review/respond, and separately supply genuine problem-meeting date/format/attendees and cadence. Future model/embedding choices, unadopted scope reductions and proposed owners are not fabricated to close the gate.
 
-
 ## Corrective Review — Existing PR Branch Publication Verified
+
 **Timestamp**: 2026-11-23T19:15:43Z
 **User Input**: No additional user answer; publication under the recorded Step 2 authorization.
 **AI Response**: Published the validated 25-file corrective package through GitHub's existing browser session, verified as xiaolonglin1124-bit, on the existing inception/05-units-generation branch. Used eight directory-grouped commits because command-line/connector credentials belonged to the other account and were not used for writes. Fetched origin at c1202512668fea2d22d0154b466b830bae1174c6 and compared all 25 remote Git blobs byte-for-byte with local validated files: zero mismatches. All eight new commit authors are xiaolonglin1124-bit. Updated this current state/checklist record to reflect the observed publication; no new branch or PR was created.
 **Context**: The new English review prompt is a document with its answer still pending, not a posted team approval. No review comment, email or chat message was sent. Historical audit bytes remain unchanged. PR platform status does not approve this corrective draft; Ready/merge, actual team artifact approval and required meeting evidence remain pending. Stop before Construction.
 
-
 ## Corrective Review — Meeting Details Recorded
+
 **Timestamp**: 2026-11-23T19:43:12Z
 **Meeting**: November 23, 2026, 10:00 AM EST, on Zoom.
 **Attendees**: Lawrence Granda Zarzuela, Jiaxin (Iris) Li, Xiaolong Lin, Safiullah Safdariyan and Chloe Wang.
 **Record Update**: Added the meeting details to the current README, state, corrective checklist and review/approval records in English. Iris is preparing the minutes and detailed discussion decisions. The recurring working cadence remains pending. The product scope remains Ask + local MCP; revised artifact approval remains pending.
 **Boundary**: Recording these details does not change PR status, merge documents or authorize Construction.
 
-
 ## Collaboration Plan — Flexible Meeting Schedule
+
 **Timestamp**: 2026-11-23T19:59:05Z
 **Decision**: Meetings are scheduled as needed, based on project needs and team availability.
 **Status**: Collaboration schedule recorded in the README, state, corrective checklist and review records. Iris's meeting minutes and revised artifact approval remain pending.
 
-
 ## Inception Scope Allocation — Current MVP and Retained Later Features
+
 **Timestamp**: 2026-11-23T20:24:24Z
 **Decision D-46**: The current MVP centers on local course Ask and read-only local MCP with native HTML/text/PDF capture/import, local/manual organization, exact evidence/provenance, versions, supported authority/conflict handling and local hybrid retrieval. Jev classification/routing/reranking and its hosted-permission workflow, scan/image OCR, advanced math/diagram recognition, audio/video acquisition/transcription and remote assistant integration are retained for later iterations. These features are deferred, not removed or rejected; no later delivery date is committed.
 **Artifact Update**: Added inception/requirements/mvp-scope.md as the delivery-allocation reference and reconciled requirements, story phases, technical inputs, high-level design, dependencies, execution planning, unit mappings and review records. Existing FR-01–FR-16, NFR-01–NFR-07, US-01–US-26, C-01–C-13, S-01–S-05 and U-01/nine modules remain in the design catalog. US-05/US-06 are post-MVP; US-07 retains MVP original-viewing/native-text obligations and later recognition. Jev portions of US-09/US-19/US-24 and C-08 are later-work paths, not MVP dependencies.
 **Acceptance Boundary**: Current MVP acceptance does not require successful deferred provider/adapters. It still requires native source integration, exact citations, honest unsupported/partial status, original fidelity, local Ask/MCP course isolation and safe fallback. Retaining an original or a planned contract does not establish OCR/transcription/provider implementation. Local AI/embedding quality and actual Codex/source tests remain later authorized Construction work.
 **Review Status**: Revised artifact approval remains pending; existing historical approvals do not approve this allocation. The November 24 checkpoint stops before Construction. No application code, new branch/PR, Ready transition, merge or submission is included.
 
-
 ## Inception Delivery Allocation — Documentation Validation
+
 **Timestamp**: 2026-11-23T20:26:19Z
 **Validation**: All 25 changed/new documents passed English-addition, relative-link, fence, final-newline, nonblank-answer and whitespace checks. The retained catalog and unit maps contain 26 unique story IDs, 16 FRs and seven NFRs with explicit delivery phases. Strict TypeScript checking passed for the 18 extracted design-contract blocks. Dependency-matrix dimensions, phase labels and declared diagram edges were checked; no diagram rendering or application acceptance is claimed. The earlier audit prefix remains unchanged, and no application/rule files were modified.
 **Consistency Review**: Two independent read-only reviews found no material phase mismatch, missing feature or accidental core deferral. One privacy wording issue was corrected: local library storage/application processing does not imply that an external Codex model processes passages locally. All Jev/advanced-media features remain planned post-MVP, not removed; native evidence, local Ask/MCP and citation/authority/fallback obligations remain current MVP work.
 **Gate**: Revised artifact review is pending. Iris's minutes and actual team review responses remain to be incorporated; no Ready transition, merge or Construction is recorded.
 
-
 ## Inception Delivery Allocation — Publication Verified
+
 **Timestamp**: 2026-11-23T20:30:41Z
 **Publication**: The coordinated 25-file MVP/later-work allocation was published to the existing inception/05-units-generation branch and PR #8 in eight commits by xiaolonglin1124-bit. Fetch and exact remote/local Git-blob comparison at f5ee67fad2e003bd3900cf58d6e01cd4c70cee6d found zero mismatches. The PR description now states the current MVP and retained post-MVP capabilities explicitly.
 **Result**: Jev and advanced media requirements/stories/contracts remain planned later work, not removed features or current-MVP dependencies. The native evidence library, local Ask and six-tool local MCP remain current acceptance scope. Revised artifact approval and Iris's minutes remain pending; no new branch/PR, Ready transition, merge or Construction.
 
-
 ## Inception Corrective Review — Published Team Meeting Minutes Incorporated
+
 **Timestamp**: 2026-11-23T22:32:51Z
 **Source**: Iris (irisli0926), PR #8 comment 7115423294, published 2026-11-23T22:10:38Z: https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115423294.
 **Meeting Record**: November 23, 2026, 10:00–10:10 AM EST (America/New_York), Zoom. Attendees: Lawrence Granda Zarzuela, Jiaxin (Iris) Li, Xiaolong Lin, Safiullah Safdariyan and Chloe Wang. Added inception/reviews/meeting-minutes-2026-11-23.md and linked it from the review package, README, state and corrective checklist. Earlier audit content is preserved; the present entry is recorded at incorporation time, not backdated to the meeting.
@@ -587,11 +680,12 @@ ok go on
 **Remaining Confirmation**: Updated the existing concrete review gate to cover the itemized MVP/post-MVP allocation, documented local generation/embedding evaluation approach and revised Inception artifacts together. The D-46 allocation remains the current review proposal; it is not attributed as a detailed feature-by-feature vote during the meeting. Runtime model selection and measurements remain future authorized work.
 **Current State**: All four assigned PR inputs and the meeting minutes are incorporated. PRs #5–#7 remain Draft, #8 is non-Draft and all are unmerged. No actual approval response to the revised package is present in the checked PR #8/Issue #9 threads. Keep corrected Inception closure/Ready transitions pending, STOP before Construction, and retain Lawrence's ordered merge role after approval.
 
-
 ## Inception Corrective Review — Actual Revised-Artifact Approval
+
 **Timestamp**: 2026-11-23T22:43:30Z
 **Reviewer and Source**: Lawrence Granda Zarzuela (`lawrencegranda`), PR #8 comment 7115984386, published 2026-11-23T22:37:29Z: https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386.
 **Actual Response**:
+
 > Approve. I approve the revised Inception artifacts through Units Generation, including local Ask and read-only local MCP for the MVP and the documented deferrals. Stop before Construction. Please record my approval and link Iris’s meeting minutes in the audit.
 
 **Meeting Evidence**: Iris’s November 23, 10:00–10:10 AM EST Zoom minutes with all five attendees are incorporated in inception/reviews/meeting-minutes-2026-11-23.md, sourced from https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115423294.
@@ -599,16 +693,16 @@ ok go on
 **Chronology**: The substantive phased scope and evaluation approach were already published when the approval was posted. Later minutes incorporation and gate packaging added no substantive product change; this entry does not claim approval of a particular commit published after the comment. Earlier audit entries, including their pending statuses at those checkpoints, remain preserved.
 **Boundary and Handoff**: Update current status metadata without changing product requirements/contracts, then complete Issue #9’s Ready transitions for the existing PRs. Lawrence retains ordered merge-commit integration; Iris retains final README work. STOP before Construction. Final model selection, runtime measurements, proposed module-lead acceptance and application implementation remain future work.
 
-
 ## Inception Corrective Review — Publication Verified and Ready Handoff Complete
+
 **Timestamp**: 2026-11-23T22:56:30Z
 **Publication Evidence**: The 26 approval/status documentation files were published on the existing inception/05-units-generation branch at 2b8a9eef52e8a9e1c23a6fa6c6f7a615bbd42994 in eight commits authored by xiaolonglin1124-bit. Fetch and byte-for-byte Git-blob comparison found zero mismatches; only intended documentation changed. The earlier audit prefix, product IDs, design contracts and technical examples are preserved. English, relative links/fences and whitespace checks passed; an independent read-only closure review found no material issue.
 **Ready Actions and Observation**: Through the xiaolonglin1124-bit browser session, updated existing PR #5–#8 descriptions to cite Lawrence’s actual approval and explain the historical stage baselines/current coordinated correction. Changed PR #5, #6 and #7 from Draft to Ready. PR #8 was already non-Draft. GitHub metadata checked at this timestamp reports all four draft=false, merged=false and mergeable=true: https://github.com/lawrencegranda/INFO-5940-project/pull/5, https://github.com/lawrencegranda/INFO-5940-project/pull/6, https://github.com/lawrencegranda/INFO-5940-project/pull/7 and https://github.com/lawrencegranda/INFO-5940-project/pull/8.
 **Result**: Xiaolong’s Issue #9 Step 2 is complete: real review feedback applied, meeting minutes incorporated, actual approval recorded, corrected Inception complete through Units Generation, and all existing stage PRs Ready. Platform Ready status is recorded as an observed action, separate from Lawrence’s substantive approval at https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386.
 **Next Owner and Boundary**: Lawrence performs Step 3, merging #5, #6, #7 and #8 in order using merge commits, then the integration branch into main. Iris’s final README and team final verification/submission follow. No merge, new branch/PR, prototype integration, application implementation or Construction was performed in this handoff. STOP before Construction.
 
-
 ## Inception Integration — Main Branch Status Reconciliation
+
 **Timestamp**: 2026-11-24T01:15:38Z
 **Scope**: AI-DLC documentation follow-up based on `main` at `232507efdd73d32335dbabefffe5534f454de852`; reconcile the workflow state with the completed Inception integration.
 **Integration Evidence**:
@@ -619,10 +713,597 @@ ok go on
 **State Update**: Inception is complete through Units Generation and integration into `main` is complete. Corrected current branch/handoff metadata and marked the earlier Ready checkpoint as historical. The actual integration path was PR #8 followed by PR #10; the earlier stage commits were included through #8.
 **Milestone Boundary**: STOP before Construction. The final README and final verification/submission remain separate Issue #9 tasks.
 
-
 ## Inception Follow-up — Expanded Meeting Minutes and Final README
+
 **Timestamp**: 2026-11-24T01:36:11Z
 **Meeting Source**: [Iris's expanded November 23 minutes](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7119034325), published by `irisli0926` at 2026-11-24T01:22:30Z, supplement the [original minutes](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115423294) from the same 10:00–10:10 AM EST Zoom meeting with all five team members.
 **Meeting Update**: Expanded inception/reviews/meeting-minutes-2026-11-23.md with the discussion of fragmented course information, changing instructions and version history, exam-week workload, a dedicated workspace for each course and the rationale for LLM-supported retrieval and natural-language questions. The original meeting decisions and follow-up boundaries remain intact. Email and calendar examples describe student problems; they do not introduce new integration requirements.
 **README Evidence**: [PR #11](https://github.com/lawrencegranda/INFO-5940-project/pull/11) merged the final milestone README into `main` at 2026-11-24T01:28:17Z, merge commit `4a70c2ba8c1114203f14e8f943321830b341d571`. Updated current state/handoff wording to reflect its completion.
 **Approval and Milestone Boundary**: The expanded meeting record adds problem context and LLM rationale, not a new feature allocation, final model selection, benchmark result or artifact approval. Lawrence's separately recorded revised-artifact approval remains the approval of record. Inception integration is complete through Units Generation; STOP before Construction. After this documentation follow-up is merged, Iris and Chloe perform the final incognito check and Lawrence submits the repository URL on Canvas under Issue #9.
+
+## Construction Resumption — Session Continuity and Module Ownership
+
+**Timestamp**: 2026-12-03T22:34:24Z
+**User Input**: "Use the repository’s AI-DLC v1.0.1 workflow. Confirm that Cursor loaded .cursor/rules/ai-dlc-workflow.mdc and the INFO 5940 course rules.
+
+Read aidlc-docs/aidlc-state.md, the Inception execution plan, and the unit-of-work and dependency documents. Check for an active Construction PR so we can use the team’s existing workflow if one has already started. Otherwise, create a local Construction branch from main.
+
+The team has agreed to the module assignments, and I’m driving this session. I am Lawrence. Lawrence owns M-03 API and Workflow and M-04 Evidence Store. Record the ownership agreement in the audit and ask me for the source link or any details you need.
+
+Resume the single shared workflow. Where are we?"
+**AI Response**: Confirmed Cursor loaded `.cursor/rules/ai-dlc-workflow.mdc` and the INFO 5940 course rules from `.aidlc-rule-details/extensions/course/info5940-rubric.md`. Loaded common process, session-continuity, content-validation, and question-format rules. Security and resiliency baselines stay disabled. No open pull request and no remote Construction branch existed. Created local branch `construction/01-functional-design` from `main` at `642bd9e7d73d41c6587d4c6cb17b59f852a1b918`. Recorded Lawrence's ownership statement for M-03 and M-04 and asked for the source in `aidlc-docs/construction/plans/construction-resumption-questions.md`. Functional Design has not started.
+**Context**: Construction resumption. Lawrence Granda is the driver for this session. Ownership below is his statement in this session, not a newly verified teammate acceptance.
+
+**Ownership statement recorded**: Lawrence says the team has agreed to the module assignments. Lawrence owns M-03 API and Workflow and M-04 Evidence Store. The earlier Inception proposals remain: Safi M-01/M-09, Iris M-02, Lawrence M-03/M-04, Chloe M-05/M-07, Xiaolong M-06/M-08. This entry does not record acceptance by Safi, Iris, Chloe, or Xiaolong, and it does not yet cite a source link.
+
+**Continuity prompt**: Welcome back. Project Course Copilot. Phase CONSTRUCTION, just resumed. Last completed stage is Units Generation, integrated to `main`. Next step is Functional Design for U-01 after the ownership-source answer.
+
+**Rules check**: INFO5940-01 followed for this log. INFO5940-02 November 24 stop is already satisfied; this session is the later resumption Lawrence requested, with no application code. INFO5940-03 the new question file is unanswered, so the next gate is not passed. INFO5940-04 and INFO5940-05 are N/A for this status step; no code or secrets were added. INFO5940-06 preflight found `main` equal to `origin/main` and no open pull request. Property-based testing remains partial and is N/A until design or tests.
+
+---
+
+## Construction — Resumption Answers Checked
+
+**Timestamp**: 2026-12-03T22:40:53Z
+**User Input**: "I just answered. Check.
+
+We are on Functional Design for U-01. Start with the contracts other teammates need from M-03 and M-04: capture input, original and version storage, extraction handoff, retry behavior, and course-scoped reads. Prepare the Functional Design plan and questions, then stop for team review. Do not generate application code, commit, or push yet."
+**AI Response**: Checked both answers. Question 1 is B with a clear source: verbal agreement during the Thursday, December 3, 2026 INFO 5940 class period, recorded in the question file. Question 2 is A. No ambiguity required a follow-up. Wrote the U-01 Functional Design plan and nine unanswered team questions. Did not generate functional design artifacts, application code, a commit, or a push.
+**Context**: Functional Design plan gate for U-01, limited to the M-03 and M-04 contracts named by Lawrence.
+
+**Answer disposition**:
+
+- Question 1 `[Answer]: B; We met in class during Thu Dec 3 INFO class period, and agreed in person, verbally. We record the decision written in here.` Recorded as the ownership source. Lawrence owns M-03 and M-04. This does not record acceptance by the other teammates.
+- Question 2 `[Answer]: A` Starts Functional Design planning for U-01. Planning is this plan. Artifact generation waits for the new team answers.
+
+**Review prompt**: The team reviews `aidlc-docs/construction/plans/u-01-functional-design-plan.md` and answers Questions 1 through 9 there. Artifact generation stays stopped.
+
+**Rules check**: INFO5940-01 logged. INFO5940-02 N/A for this post-milestone plan; no application code. INFO5940-03 resumption answers are complete; the new plan questions are empty, so artifacts stay unwritten. INFO5940-04 N/A; no model choice in this plan. INFO5940-05 compliant; documentation only. INFO5940-06 N/A to Inception; no open pull request and the local Construction branch is the single writer. Security and resiliency baselines remain disabled. Partial property-based testing: PBT-01 is advisory and is scheduled inside the later artifacts; PBT-02, PBT-03, PBT-07, PBT-08, and PBT-09 are N/A until code and tests.
+
+---
+
+## Functional Design — Questions Rewritten for the Team
+
+**Timestamp**: 2026-12-03T23:05:00Z
+**User Input**: "okay, the team were here together, and we are all working on it together.
+
+1. what are passages? and the ids/refs?
+
+Q1. We need to be careful there. It's possible that sometimes a capture might not fully work. Maybe the Canvas page embeds some other page, and what's important is what's in the embedded page, not in the Canvas page itself. The capture might not work. In those cases, we need to be careful, and we cannot just blindly say it didn't work. We need to explain why, and we need to be able to detect that it failed because of the embedding. I don't know. Maybe we should give this to an LLM or a model. What do you think?
+
+Also, need to think about under what cases there would be no bytes.
+
+Q2. explain this question better.
+
+Q3. what would make an importIdentity? what would be better design? could bytes change but still be the same? maybe a two step fallback approach?
+
+Q4-Q9: explain....
+
+You are doing a really bad job of making these questions. They are way too low-level, and I'm not able to understand what you mean. I don't know what all these Ms mean and things like that. You need to make it obvious in the question. Make sure your question is self-contained for each of them. Remember."
+**AI Response**: Explained passages, IDs, missing-byte cases, and the recommended embed-failure behavior. Replaced Questions 1 through 9 in the functional design plan with self-contained questions. No answers were recorded. Artifacts, application code, commits, and pushes were not created.
+**Context**: In-room team review of the U-01 Functional Design plan. The first question draft was not understandable and is superseded by section 6 of `aidlc-docs/construction/plans/u-01-functional-design-plan.md`.
+
+---
+
+## Functional Design — Partial Team Answers
+
+**Timestamp**: 2026-12-03T23:12:00Z
+**User Input**: "Q1. A
+
+Q2. A
+
+Q3. We can't be naive. There are multiple cases, and we need to fail correctly in all of them or act correctly in all of them.
+
+- Could be the exact same file, and then we just save it again. In that case, we need to make sure that if it's byte-identical, then we save it in the same thing and we update the date that it was updated to today's date, because now we know it's current.
+- We might go to the same URL. We might save the same file, but now it has revised as a different file. In that case, we need to make sure we add a new version or update the file to the correct version and save the correct date.
+- Another thing that might happen, which is more tricky and we need to think about explicitly, is what happens when (let's put an example of a syllabus): the syllabus is on Canvas, and I save it today, but maybe in a month, the syllabus appears on a different source, and I save it. I need to make sure that I reconcile them as the same two files, even though they might have been revised and might be a different syllabus at this point, and they come from different sources. The first one is older, and the second one is newer and should overwrite the older one. We can decide whether we have a method that does this automatically, or whether we then try to detect it and then ask the user, or things like that, but need to be aware of this case. It could be the same ref, this reference to the same object, but in two different versions in two different places.
+
+Q4. First of all, there are steps that fail in the Chrome extension, and those steps are the ones that have to do with extracting the file and taking that file to our database. Once the data is there in the library, then that's a different system. The good thing is, once we have the file in the library, then we can retry those failed jobs in the library multiple times because we already have everything in a safe place, so maybe we can retry there. Any extraction error or mistake should be surfaced to the user from the extension, and any indexing or summary problems should be surfaced to the user, not from the Chrome extensions, but maybe from the library.
+
+Q5. B. Try twice, and if both fail, then tell the user.
+
+working on the others"
+**AI Response**: Recorded Questions 1, 2, and 5 as clear. Recorded the Question 3 and Question 4 narratives and opened three follow-up questions for the ambiguous parts. Questions 6 through 9 remain unanswered. No functional design artifacts, application code, commit, or push.
+**Context**: Functional Design answer review for U-01. The team is together and still working through the remaining questions.
+
+**Answer disposition**:
+
+- Question 1: A. A wrapper and each embedded item have separate results. The browser records why an embed has no bytes. A model does not decide the failure.
+- Question 2: A. The browser extension cleans the address before the save. The library compares that cleaned address.
+- Question 3: Three cases, not a letter choice. Byte-identical repeat stays the same saved file and refreshes a currency date. Same address with different bytes becomes a new version with that save's date. A later save from a different source may be the same document in two places. Follow-up questions ask which date moves, and whether a cross-source match asks the student, merges automatically, or overwrites the older file.
+- Question 4: Capture and transfer problems are shown from the Chrome extension. After the file is stored, library jobs can be retried because the file is safe. Indexing and summary problems are shown in the library. Follow-up asks whether text-extraction problems are shown in the extension or the library.
+- Question 5: B, clarified by the team. The app makes two attempts. If both fail, it tells the user.
+- Questions 6, 7, 8, and 9: Still being answered. No answer is inferred.
+
+---
+
+## Functional Design — Question 8 Recorded; Questions 6 and 7 Explained
+
+**Timestamp**: 2026-12-03T23:15:00Z
+**User Input**: "Q6. Why do we care about the history of failure versus not?
+
+Q7. What is the setting here? I'm not understanding. Does that mean that we tried once, exported some stuff, then something else failed, then we tried again, exported some stuff, and this one went through, but the things that we extracted are different? Is this the setting? Give me an example of how it would happen.
+
+Q8. Yeah, it could be in the status screen, but there could also be, in the library, an inbox where just everything is there."
+**AI Response**: Explained Question 6 and Question 7 with examples and rewrote those questions in the plan. Recorded Question 8 as B. Questions 6, 7, and 9 remain unanswered. No functional design artifacts, application code, commit, or push.
+**Context**: Functional Design answer review for U-01.
+
+**Answer disposition**:
+
+- Question 6: Not answered. The team asked why a failed attempt that stored nothing should remain visible after a later success.
+- Question 7: Not answered. The team asked for the setting. It is one stored file read twice, not two saved versions.
+- Question 8: B. An unfiled file is on that save's status screen and in a library inbox of unfiled material. Search, answers, and the assistant still wait until it is filed in a course.
+
+---
+
+## Functional Design — Questions 6 and 7 Recorded
+
+**Timestamp**: 2026-12-03T23:17:00Z
+**User Input**: "Q6. no need to keep failed attempts. can log, at most.
+
+Q7. No, we overwrite. The reason is, if something failed in the first one, then it's basically a no-confidence state, so we should not have that searchable, especially if later on it all went through and then they disagree. It's very hard to reconcile, so no, we can just use the latest success state.
+
+Is anything else unanswered?"
+**AI Response**: Recorded Question 6 as B with a log at most, and Question 7 as overwrite with the latest successful read. Reported the remaining open items: follow-up Questions A, B, and C, plus plan Question 9. No functional design artifacts, application code, commit, or push.
+**Context**: Functional Design answer review for U-01.
+
+**Answer disposition**:
+
+- Question 6: A failed save that stored nothing does not remain as visible history after a later success. A log is the most that is kept.
+- Question 7: The latest successful text read replaces the earlier one. A failed or partial earlier read is not kept searchable, including when the two reads disagree.
+
+---
+
+## Functional Design — Follow-ups A, B, and C Recorded
+
+**Timestamp**: 2026-12-03T23:21:00Z
+**User Input**: "QA. A
+
+QB. C; how are we detecting if they are the same file? Is an LLM deciding, or who is deciding?
+
+QC. A; this is because text extraction can take some time, and we want to make the Chrome extension fast. Text extraction can happen away from the user, so the user can continue his normal flow. Text extraction happens in the background, and then we can show that problem somewhere else in the library.
+
+Review all the answers and let me know if you have any other RELEVANT questions."
+**AI Response**: Recorded follow-ups A, B, and C. Reviewed the full answer set. One relevant question remains: who decides that a later file from a different place is the same document. No functional design artifacts, application code, commit, or push.
+**Context**: Functional Design answer review for U-01.
+
+**Answer disposition**:
+
+- Follow-up A: A. A byte-identical repeat keeps the first-saved date and sets last-confirmed to today.
+- Follow-up B: C. Different place, possibly different bytes: merge automatically, keep both files, show the newer as current, and tell the student so a wrong match can be split. The detector is not yet chosen.
+- Follow-up C: A. The extension shows capture and transfer problems only. Text extraction runs in the background so the extension stays fast. Text extraction, search, and summary problems are shown in the library.
+- Question D was added because the team asked who detects the same document.
+
+---
+
+## Functional Design — Question D Recorded and Artifacts Written
+
+**Timestamp**: 2026-12-03T23:25:00Z
+**User Input**: "QD: A. However, nearly the same is interesting. We can use some semantic similarity of the files to define it, not just keyword similarity, but semantic, maybe even a mixture of semantic and keyword. We expect files that are the same but different revisions to have, over some threshold, similarity in keywords, like literal word similarity. There might be some difference, but semantically it should be very similar. I don't know what you thought."
+**AI Response**: Recorded Question D as A with both literal and semantic similarity required. Wrote the functional design artifacts for the save, version, extraction, retry, and course-reading slice. No application code, commit, or push.
+**Context**: Functional Design artifact review for U-01.
+
+**Answer disposition**:
+
+- Question D: A, with the team's definition of nearly the same. Inside one course, after background text extraction, automatic merge requires literal word overlap above a later-measured threshold and very high semantic similarity. Both are required. If semantic similarity cannot be computed, the files stay separate.
+- No further relevant question was asked. Threshold numbers wait for measurement.
+
+**Rules check**: INFO5940-01 logged. INFO5940-02 N/A after the milestone; no application code. INFO5940-03 the reviewed answers are recorded. INFO5940-04 semantic comparison is local and does not merge when it cannot run. INFO5940-05 documentation only. INFO5940-06 N/A; this local Construction branch remains the single writer. Security and resiliency baselines remain disabled. Partial property-based testing: the testable-properties table is in the business rules. PBT-02, PBT-03, PBT-07, PBT-08, and PBT-09 wait for code and tests.
+
+---
+
+## Functional Design — Similarity Fallback Amended
+
+**Timestamp**: 2026-12-03T23:28:00Z
+**User Input**: "i agree. if semantic not avilalbe, can fallback to just keyword, and if very high confidence, can merge, otherwise, flag.
+
+like if keyword <X% auto deny. if keywoprd >=X% AND semantic >= Y%, automerge. if no semantic confidence, or no semantic avaiallbe, flag/manual"
+**AI Response**: Updated the similarity rules. Literal overlap below X stays separate. Both thresholds merge. A confident semantic score below Y stays separate. A missing or unconfident semantic score flags the pair for a manual decision. No application code, commit, or push.
+**Context**: Functional Design change request for U-01, before approval.
+
+---
+
+## Functional Design — Approval and NFR Requirements
+
+**Timestamp**: 2026-12-04T03:35:00Z
+**User Input**: "This sounds perfect. You did a great job. Thank you. Let's continue to the next step."
+**AI Response**: Recorded approval of the U-01 functional design, including the X/Y similarity rule. Wrote the NFR requirements and tech stack from NFR-01 through NFR-07 and the approved design. Selected Vitest and fast-check and installed them as dev dependencies. No application source and no push.
+**Context**: NFR Requirements for U-01, presented for approval. Next stage after approval is NFR Design.
+
+**Answer disposition**: The message approves the functional design and starts NFR Requirements. No new NFR question was opened because the approved requirements and the approved save flow already settle scalability, performance, availability, security, reliability, maintainability, usability, and the stack.
+
+---
+
+## NFR Requirements — Review and Approval
+
+**Timestamp**: 2026-12-04T03:41:00Z
+**User Input**: "sounds great.
+
+i approve. do a full review and let me know if something seems bad, weird, contradictory or very ambiguous. otherwise, approved"
+**AI Response**: Reviewed the functional design and NFR documents together. Found no product contradiction. Recorded approval. Aligned three sentences that still described the older draft: the extension tries a transfer twice, the property tests use Vitest and fast-check, and a missing semantic score flags a match only when literal overlap is already at least X.
+**Context**: NFR Requirements approval for U-01. NFR Design has not started.
+
+---
+
+## Construction Checkpoint — Commit and Push
+
+**Timestamp**: 2026-12-04T03:55:00Z
+**User Input**: "go. do a checkpoint and commit and push, and continue"
+**AI Response**: Committed the approved U-01 functional design, NFR requirements, audit, state, and test-tool manifest, then pushed `construction/01-functional-design`. No pull request was opened.
+**Context**: Checkpoint before NFR Design. `node_modules` stays untracked.
+
+---
+
+## NFR Design — Patterns and Components
+
+**Timestamp**: 2026-12-04T13:28:00Z
+**User Input**: "continue"
+**AI Response**: Wrote the U-01 NFR design from the approved requirements and save flow. No new product question was opened. No application source, commit, or push.
+**Context**: NFR Design for U-01, presented for approval. Next stage after approval is Infrastructure Design.
+
+---
+
+## NFR Design — Review
+
+**Timestamp**: 2026-12-04T13:34:00Z
+**User Input**: "do a review, and tell me if anything is ambigous or want to ask me, or if all clear"
+**AI Response**: Reviewed the NFR design against the approved save rules. No product question remains. Corrected the component diagram so ordinary course reading does not depend on the semantic score, and stated that a missing score is the only flag case when a numeric score can be compared with Y.
+**Context**: NFR Design review for U-01. Approval is still pending.
+
+---
+
+## NFR Design — Approval
+
+**Timestamp**: 2026-12-04T14:27:00Z
+**User Input**: "okay, perfect. approved. what is next?
+
+also, could we expect a lot of URL collisions that actually are not the same file?
+
+and also, how is the chrome extension saving the file/page/embedding. is this feasible?"
+**AI Response**: Recorded NFR Design approval. Explained that the next stage is Infrastructure Design. Explained deterministic URL identity, the limited collision risk from over-cleaning an address, and the feasible Chrome capture boundary for the main page, same-site files, and blocked cross-origin embeds.
+**Context**: NFR Design approval for U-01. Infrastructure Design has not started.
+
+---
+
+## Construction Checkpoint — NFR Design Commit and Push
+
+**Timestamp**: 2026-12-04T14:51:00Z
+**User Input**: "go fo rit. then tell me what is next"
+**AI Response**: Committed the approved U-01 NFR design, state, and audit, then pushed `construction/01-functional-design`. Infrastructure Design has not started.
+**Context**: Checkpoint after NFR Design approval.
+
+---
+
+## Course Checklist — Final Project
+
+**Timestamp**: 2026-12-04T14:52:00Z
+**User Input**: The team asked to add a short final-project checklist to `course-materials/final-project.md` and link it from the AI-DLC course rules. Canvas remains the source of truth: https://canvas.cornell.edu/courses/91792/assignments/1036183. The session included the Canvas page text so the checklist could be summarized. That page text is not copied into the repository.
+**AI Response**: Added `course-materials/final-project.md` as a short checklist for the working app and AI-DLC record, the README setup test, the presentation and demo, and the individual peer evaluation. Added INFO5940-07 so the Construction driver uses the applicable items when reviewing the code-generation plan, Build and Test results, and submission.
+**Context**: Course-material update outside `aidlc-docs/`. Infrastructure Design has not started. INFO5940-07 items for code generation, Build and Test, and submission are N/A until those gates.
+
+---
+
+## Course Checklist — Commit and Push
+
+**Timestamp**: 2026-12-04T14:55:00Z
+**User Input**: "once done, commit and push"
+**AI Response**: Committed the final-project checklist, the INFO5940-07 course-rule link, and this audit entry, then pushed `construction/01-functional-design`.
+**Context**: Public checklist stays in `course-materials/`. The Canvas handout was not copied into the repository.
+
+---
+
+## Infrastructure Design — Laptop Map
+
+**Timestamp**: 2026-12-05T18:32:00Z
+**User Input**: "let's get started"
+**AI Response**: Wrote the U-01 infrastructure design as a one-laptop map: Chrome extension, loopback Node library, SQLite and originals outside git, in-process jobs, optional local Ollama, and a read-only MCP process. No cloud service and no new product question. No application source, commit, or push.
+**Context**: Infrastructure Design for U-01, presented for approval. Next stage after approval is Code Generation.
+
+**Rules check**: INFO5940-01 logged. INFO5940-02 N/A after the milestone. INFO5940-04 local laptop only. INFO5940-05 documentation only. INFO5940-07 N/A until the code-generation plan. Property-based testing N/A at this stage. Security and resiliency baselines remain disabled.
+
+---
+
+## Infrastructure Design — Open Placement Questions
+
+**Timestamp**: 2026-12-05T18:38:00Z
+**User Input**: "how come already complete? do you have any questions for me?"
+**AI Response**: Explained that the stage heading means the draft is written, and approval is still open. The laptop, SQLite, one process, in-process jobs, loopback, and optional Ollama were already decided. Two proposals were not: where the data folder lives, and how the extension finds the library. Recorded those as Question 1 and Question 2 in aidlc-docs/construction/plans/u-01-infrastructure-design-questions.md and marked the matching sentences in the design as proposals.
+**Context**: Infrastructure Design for U-01, waiting on the two answers before approval.
+
+---
+
+## Infrastructure Design — Answers and Port Follow-up
+
+**Timestamp**: 2026-12-05T18:45:00Z
+**User Input**: "the team met together and answered the questions. anything else?"
+**Recorded answers**: Question 1: "I think B is better because we can inspect/debug during demo, and it's the same regardless of OS. We need to be careful with comitting them, and should be easy to reset state." Question 2: "I like B because it is fail-proof. But need to think if there are better ways? Or this is the best we can do? But dont want to complicate/overengineer. SO maybe that is good enough. And need to check no reserved ports or nothing weird."
+**AI Response**: Recorded Question 1 as `data/` inside the project, gitignored, and reset by deleting that folder. Did not lock Question 2. A Chrome extension cannot read a project file, so a port file needs extra machinery. Port 4310 is an ordinary application port, not a privileged port below 1024. Added Question 3: fixed port 4310, or the first free port from 4310 through 4319 with the extension trying that same list, or a port file plus a native helper.
+**Context**: Infrastructure Design for U-01. One follow-up remains. No other infrastructure question is open.
+
+---
+
+## Infrastructure Design — Fixed Port Recorded
+
+**Timestamp**: 2026-12-05T18:50:00Z
+**User Input**: "done.
+
+[Answer]: For the sake of simplicity, we will do (A), with a possilbe future extension to (B) if needed."
+**AI Response**: Recorded Question 3 as A. The library and the extension use 127.0.0.1 port 4310. If that port is taken, the library does not start and shows the reason. Trying ports 4310 through 4319 is a possible later change and is not part of this build. Updated the infrastructure design and deployment architecture. Presented the stage for approval.
+**Context**: Infrastructure Design for U-01, waiting for approval before Code Generation.
+
+---
+
+## Infrastructure Design — Approval
+
+**Timestamp**: 2026-12-05T18:54:00Z
+**User Input**: "the team just read through it during the zoom meeting, and approved"
+**AI Response**: Recorded team approval of the U-01 infrastructure design. Marked Infrastructure Design complete. Started the code-generation plan for the approved save, version, and course-reading slice.
+**Context**: Infrastructure Design approved. Code Generation planning is next.
+
+---
+
+## Code Generation — Plan Presented
+
+**Timestamp**: 2026-12-05T18:55:00Z
+**User Input**: ""
+**AI Response**: "Code Generation plan is ready for review at aidlc-docs/construction/plans/u-01-code-generation-plan.md. It has 12 steps for the library slice at the repository root. It does not generate the extension, screens, extraction adapters, or any file that calls a model. Please approve the plan or request changes. Generation waits for approval."
+**Context**: Code Generation Part 1, approval prompt. INFO5940-07 plan check: file list matches the approved slice, code is at the repository root, and no planned file calls a model. README trial, video, and peer evaluation are N/A at this gate.
+
+---
+
+## Code Generation — Commit Plan and Start
+
+**Timestamp**: 2026-12-05T18:56:00Z
+**User Input**: "commit and push current, then start next stage"
+**AI Response**: Treated the instruction to start the next stage as approval of the code-generation plan. Committed and pushed the infrastructure design, the placement answers, the `.gitignore` entry for `data/`, and the code-generation plan. Generation of the 12 library-slice steps starts after that push. The generated source is not part of this commit.
+**Context**: Code Generation Part 1 approved. Part 2 starts next.
+
+---
+
+## Code Generation — Source Removed
+
+**Timestamp**: 2026-12-05T19:05:00Z
+**User Input**: "we want to go back, cleanly, before code was written, what do we do?"
+**AI Response**: Removed the uncommitted library source, the example test, and tsconfig.json, and restored package.json. The pushed commit 673d23a never contained that source. Corrected the plan status and workflow state so the code-generation plan is awaiting approval again. Those corrections are local and are not committed.
+**Context**: Code Generation Part 1. No application source remains in the working tree.
+
+---
+
+## Construction — Team Status for Interfaces and Split
+
+**Timestamp**: 2026-12-05T19:07:00Z
+**User Input**: "the team is currently on zoom, and want to talk about the interfaces, splitting the work, and next steps for everyone.
+
+tell us where we are, and what is next."
+**AI Response**: Reported the approved save slice, the code-generation plan awaiting approval, the laptop interfaces, and the proposed module split. No application source. No new approval recorded.
+**Context**: Code Generation Part 1, team review on Zoom.
+
+---
+
+## Audit Order — Reorder Question
+
+**Timestamp**: 2026-12-05T19:08:00Z
+**User Input**: "should we fix/reorder the mistake on the audit file? one block seems out of order, and that might have been an earlier mistake of yours. tell me if whether we should move or keep as is"
+**AI Response**: Recommended moving the unchanged 2026-12-04T03:55:00Z checkpoint to sit between the NFR requirements approval and the NFR design, and adding a new end entry that records the move. Did not move it yet.
+**Context**: Audit sequence repair, waiting for the team to say to do it.
+
+---
+
+## Audit Order — Checkpoint Moved
+
+**Timestamp**: 2026-12-05T19:09:00Z
+**User Input**: "go for it"
+**AI Response**: Moved the unchanged Construction Checkpoint — Commit and Push entry, timestamp 2026-12-04T03:55:00Z, to sit between the NFR requirements approval and the NFR design. Its text was not changed. No other entry was moved.
+**Context**: Audit sequence repair.
+
+---
+
+## Audit Order — Sequence Check
+
+**Timestamp**: 2026-12-05T19:10:00Z
+**User Input**: "is anything else out of order, or is everything correct now?"
+**AI Response**: Checked all 89 entries. No timestamp goes backwards. The December 4 checkpoint is between the NFR requirements approval and the NFR design. Older Inception notes use Decision, Meeting, and Record Update labels instead of User Input. Those notes are in time order.
+**Context**: Audit sequence check after the checkpoint move.
+
+---
+
+## Audit Repair — Commit and Push
+
+**Timestamp**: 2026-12-05T19:12:00Z
+**User Input**: "commit and push"
+**AI Response**: Committed the audit sequence repair, the code-generation plan status set back to awaiting approval, and the workflow state. Pushed `construction/01-functional-design`. No application source.
+**Context**: Local record correction after the uncommitted library source was removed.
+
+---
+
+## Construction — Coordination and Gates
+
+**Timestamp**: 2026-12-05T19:23:00Z
+**User Input**: "now, tell us, the team, where are we, what is the team supposed to do now, and how do we split work, and who gates who.
+
+we want to know how we can coordinarte, and when to let other person know to go, etc."
+**AI Response**: Explained the current gate, the proposed split, and the order in which one person tells the next to start. No application source and no new approval.
+**Context**: Code Generation plan still awaiting team approval on Zoom.
+
+---
+
+## Construction — Push Coordination Note
+
+**Timestamp**: 2026-12-05T19:55:00Z
+**User Input**: "push the local edit."
+**AI Response**: Committed the coordination-and-gates audit note and pushed `construction/01-functional-design`. No application source.
+**Context**: The note was the only uncommitted change.
+
+---
+
+## Code Generation — Plan Approved, No Pull Request
+
+**Timestamp**: 2026-12-05T19:56:00Z
+**User Input**: "the plan is approved by the team. should we open PR to main? or not yet?"
+**AI Response**: Recorded team approval of the U-01 code-generation plan. Recommended not opening a pull request to main yet. The branch has no application source. The next work is the library slice on `construction/01-functional-design`. A pull request fits after that slice is pushed and before it is merged. No pull request was opened. No application source was written.
+**Context**: Code Generation Part 1 approved. Part 2 has not started.
+
+---
+
+## Code Generation — Plan Scope
+
+**Timestamp**: 2026-12-05T20:29:00Z
+**User Input**: "question, the plan we made now, is this for everyone (all work in this branch), is it only for the lawrence's library work, or for everything?"
+**AI Response**: The 12 steps are Lawrence's library slice on the shared construction branch. The plan names the other four work areas and says they are not steps in this plan. They start later on their own branches.
+**Context**: Code Generation plan scope, during the team Zoom.
+
+---
+
+## Code Generation — Later Plans
+
+**Timestamp**: 2026-12-05T20:33:00Z
+**User Input**: "so after I commit the library, do they have to start again for planning, right?"
+**AI Response**: The other four do not repeat Inception or the library plan. Each writes a short plan for their own files before coding, using the approved rules and Lawrence's committed routes. Coding waits for both that plan and the library commit.
+**Context**: Code Generation scope for the branches after the library slice.
+
+---
+
+## Construction — Which Stages Repeat
+
+**Timestamp**: 2026-12-05T20:34:00Z
+**User Input**: "so, tell me the phases / steps we did in this branch, and whether they need to be redone for the later modules/units, for each person"
+**AI Response**: Listed the Inception stages and the Construction stages done on this branch. Inception, the save-slice design, and the laptop map are not redone. Each later owner writes a short code-generation plan. Build and Test stays one shared stage.
+**Context**: Team Zoom, explaining the stages after the library slice.
+
+---
+
+## Construction — Unit Scope Check
+
+**Timestamp**: 2026-12-05T20:36:00Z
+**User Input**: "what does AI-DLC tells them to do?
+
+should our AI-DLC have been about the whole project or all modules? or not? did we do wrong?
+
+did we do these steps correctly?
+
+```
+Stage	Where it stands
+Workspace, requirements, stories, workflow, application design, and the unit split
+Done in Inception, on main. They cover the whole product.
+Functional design
+Done on this branch for saving, versions, extraction handoff, retry, and course reading.
+NFR requirements and NFR design
+Done on this branch for that same slice: one laptop, two tries, an optional semantic score, and the course check.
+Infrastructure
+Done on this branch for the whole laptop: data/, port 4310, loopback, and no cloud.
+Code-generation plan
+Done and approved for Lawrence's library slice only. The 12 steps are not written yet.
+```
+
+do any need to be re-done or done especiafically for any other modules? what does AI-DLC guidelines say?"
+**AI Response**: Construction is per unit, and U-01 is the whole product with nine modules. Inception and the laptop infrastructure stay as they are. The functional design, NFR design, and code-generation plan are complete for the library slice and are not yet the whole unit. Other modules add their missing rules and their own approved code steps. They do not repeat the finished stages.
+**Context**: Team Zoom, checking the stage scope against the AI-DLC unit rules and the execution plan.
+
+---
+
+## Construction — Where Later Modules Add
+
+**Timestamp**: 2026-12-05T20:39:00Z
+**User Input**: "okay. make sure this is marked, that they need to add to different sections or plans or parts"
+**AI Response**: Marked the code-generation plan, the workflow state, the functional design, the NFR requirements, the NFR design, and the infrastructure design. Later modules add a missing rule or a new constraint to the existing folder, and Safi, Iris, Chloe, and Xiaolong each get a separate code-generation plan. Lawrence's twelve steps stay in the library plan.
+**Context**: Code Generation plan approved. Library source is not written.
+
+---
+
+## Code Generation — Plan Gaps
+
+**Timestamp**: 2026-12-05T20:45:00Z
+**User Input**: "two things are off:
+
+1. the table directly under that section, at lines 77–83, still says Xiaolong starts from a word index and a semantic-score port. The twelve steps do not build either one. Lines 64–73 are the ones to follow: he writes both in his own plan. The issue follows 64–73.
+2. US-10, correcting metadata, and US-26, Ask, belong to Lawrence’s modules. They are not in the twelve steps, and they are not in Safi’s, Iris’s, Chloe’s, or Xiaolong’s plan files. ?"
+   **AI Response**: Corrected the later-work table. Xiaolong writes the word index and the semantic-score port in his own plan. The twelve steps do not build them. US-10 and US-26 are assigned to Lawrence's later plan, `u-01-metadata-ask-code-generation-plan.md`, with US-23 and US-25 because those are also primary to his API module and were in the same gap. No code was written.
+   **Context**: Code Generation plan scope correction.
+
+---
+
+## Construction — December 5 Meeting Notes
+
+**Timestamp**: 2026-12-05T20:50:00Z
+**User Input**: "i wrote meeting notes from our team zoom meeting + work session today. and what we did together: https://github.com/lawrencegranda/INFO-5940-project/issues/14"
+**AI Response**: Read issue 14. It records the December 5 Zoom, 1:30–2:30 PM EST, with Lawrence, Iris, Xiaolong, Safi, and Chloe, and the plan approval in the team chat at 2:56 PM EST. The issue matches the branch record through commit 52f21ca. The later local plan corrections, including Xiaolong writing the word index in his own plan and Lawrence's later plan for US-10 and US-26, are not in that issue. No teammate acceptance comment is on the issue yet. No commit and no pull request.
+**Context**: Meeting record for the December 5 Construction work session. The issue is the notes. The local plan edits are still unpushed.
+
+---
+
+## Code Generation — Start the Library Slice
+
+**Timestamp**: 2026-12-05T21:01:00Z
+**User Input**: "the plan is approved by the team. we can continue with code generation?
+
+if so, commit and push, and then continue. any questions?"
+**AI Response**: No open question blocks the twelve library steps. The word index, the semantic-score port, US-10, US-23, US-25, and US-26 stay out of this pass. Committed and pushed the approval record and the plan corrections, then started the twelve steps. No pull request.
+**Context**: Code Generation Part 2 for the U-01 library slice.
+
+---
+
+## Code Generation — Review Against the Plan
+
+**Timestamp**: 2026-12-05T21:09:00Z
+**User Input**: "1. do a review against plans 2. look at tricky or complex or hard steps 3. tell me, anything wrong, any other questions? or are we ready?
+
+give me a tldr; of the implementation"
+**AI Response**: Reviewed the twelve library steps against the plan and the save rules. The slice matches the plan. The running library does not merge files because the thresholds are still unmeasured, and that merge path is not covered by a test. No new product question. The code is still local and uncommitted.
+**Context**: Code Generation review before the team accepts the library slice.
+
+---
+
+## Code Generation — Library Slice Accepted
+
+**Timestamp**: 2026-12-05T21:27:00Z
+**User Input**: "i have reviewed it and lgtm. we might want to test \"X and Y\" later. make sure we do not forget"
+**AI Response**: Recorded Lawrence's acceptance of the twelve library steps. Left two todo tests in tests/library/thresholds.later.test.ts for the database merge and the missing-score flag, to be written when X and Y are measured. Noted the same reminder in the business rules, the code-generation plan, the code summary, and the workflow state. Did not start Build and Test. The library code is still local and uncommitted.
+**Context**: Code Generation for the U-01 library slice accepted, with the threshold store test explicitly deferred.
+
+---
+
+## Build and Test — Library Slice
+
+**Timestamp**: 2026-12-05T21:54:00Z
+**User Input**: "let's continue"
+**Build Status**: Typecheck exited 0. The library source is local and is not in remote commit 5fda531.
+**Test Status**: `npm test` on Node 22.23.3 reported 21 passed, 2 todo, 0 failed. Seed 20261205. Coverage was not measured.
+**Files Generated**:
+
+- aidlc-docs/construction/build-and-test/build-instructions.md
+- aidlc-docs/construction/build-and-test/unit-test-instructions.md
+- aidlc-docs/construction/build-and-test/integration-test-instructions.md
+- aidlc-docs/construction/build-and-test/performance-test-instructions.md
+- aidlc-docs/construction/build-and-test/build-and-test-summary.md
+  **Context**: Library-slice Build and Test only. Extension, screens, extraction, model, and the coding-assistant connection were not run. Operations has not started.
+
+---
+
+## Build and Test — Local Live Check
+
+**Timestamp**: 2026-12-05T22:18:00Z
+**User Input**: "okay. everything else seems good. are we ready to do alive test?
+
+if yes, let's do it, if not, let's continue"
+**AI Response**: A live save from Canvas, Gradescope, or Ed is not ready because the Chrome extension is not built. Started the library on 127.0.0.1 port 4310, saved one page, listed the course, confirmed another course returned found false, and saw the extraction job fail because no reader is connected. Stopped the library and deleted the temporary files. Did not start Operations.
+**Context**: Library-slice live check. LMS capture remains later work.
+
+---
+
+## Library Slice — Handoff Commit
+
+**Timestamp**: 2026-12-05T22:20:00Z
+**User Input**: "go for it"
+**AI Response**: Committed the library slice, its tests, the build-and-test record, and the X and Y todo reminder, then pushed `construction/01-functional-design`. No pull request was opened. The other four can branch from this commit and write their own code plans.
+**Context**: Handoff after the local live check. A live LMS save is still later.
+
+---
+
+## Library Slice — Pull Request and Issue Update
+
+**Timestamp**: 2026-12-05T22:28:00Z
+**User Input**: "1. open PR to main 2. send update in the issue, liking to the PR and saying to branch from that one (all brnaches branch from this one) and that they are ready to start. 3. update the audit, and once ready, commit, save, and then stage. i will commit and push manually 4. after i push, we will make a new branch, off of this one, to contunue"
+**AI Response**: Opened https://github.com/lawrencegranda/INFO-5940-project/pull/15 from `construction/01-functional-design` into `main`. Commented on issue 14 that every feature branch starts from that branch, the library commit is 555b833, and Safi, Iris, Chloe, and Xiaolong can start their code plans. Staged this audit entry. Did not commit or push. The next branch waits until Lawrence pushes.
+**Context**: Handoff pull request. Operations has not started.
+
+---

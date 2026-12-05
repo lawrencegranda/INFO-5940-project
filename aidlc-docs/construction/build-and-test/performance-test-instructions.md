@@ -1,0 +1,7 @@
+# Performance Test Instructions
+
+**Status:** Not applicable to this slice.
+
+The approved NFR design sets no millisecond response target, no throughput target, and no concurrent-user target. The performance rule is the split itself: the save response returns before text extraction, and a missing model does not block a save.
+
+No load test, stress test, or performance report was run. Do not invent a number for this slice. A measured X, Y, or model timing belongs to the later module that introduces that number.
