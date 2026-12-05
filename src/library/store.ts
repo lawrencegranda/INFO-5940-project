@@ -2,7 +2,15 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Course, DocumentMetadata, MemoryRow, SaveInput, SaveResult, SourcePlace, TextReadStatus } from "./domain.ts";
+import type {
+  Course,
+  DocumentMetadata,
+  MemoryRow,
+  SaveInput,
+  SaveResult,
+  SourcePlace,
+  TextReadStatus,
+} from "./domain.ts";
 import { placeKey } from "./domain.ts";
 import { classifySave, latestSearchableText } from "./rules.ts";
 
@@ -52,17 +60,32 @@ export type LibraryStore = {
   listVersions(documentId: string): StoredVersion[];
   openBytes(versionId: string): Uint8Array | null;
   searchableText(documentId: string): string | null;
-  searchStoredText(courseId: string, query: string): Array<{ documentId: string; text: string }>;
+  searchStoredText(
+    courseId: string,
+    query: string,
+  ): Array<{ documentId: string; text: string }>;
   recordExtraction(
     versionId: string,
     draft: { status: TextReadStatus; text: string; reason: string | null },
     day: string,
   ): void;
-  comparableTexts(courseId: string, exceptDocumentId: string): Array<{ documentId: string; text: string }>;
-  mergeInto(targetDocumentId: string, sourceDocumentId: string, message: string): void;
+  comparableTexts(
+    courseId: string,
+    exceptDocumentId: string,
+  ): Array<{ documentId: string; text: string }>;
+  mergeInto(
+    targetDocumentId: string,
+    sourceDocumentId: string,
+    message: string,
+  ): void;
   flagPair(courseId: string, documentId: string, message: string): void;
   getJob(jobId: string): LibraryJob | null;
-  updateJob(jobId: string, attempts: number, status: string, message: string | null): void;
+  updateJob(
+    jobId: string,
+    attempts: number,
+    status: string,
+    message: string | null,
+  ): void;
   resetJob(jobId: string): void;
   close(): void;
 };
@@ -155,13 +178,17 @@ export function openStore(dataDir: string): LibraryStore {
       return saveBytes(database, dataDir, input);
     },
     listCourses() {
-      return database.prepare("SELECT id, title FROM courses ORDER BY title").all() as Course[];
+      return database
+        .prepare("SELECT id, title FROM courses ORDER BY title")
+        .all() as Course[];
     },
     listInbox() {
       return documentsWhere(database, "documents.course_id IS NULL");
     },
     getDocument(documentId) {
-      return documentsWhere(database, "documents.id = ?", documentId)[0] ?? null;
+      return (
+        documentsWhere(database, "documents.id = ?", documentId)[0] ?? null
+      );
     },
     updateMetadata(documentId, input) {
       return applyMetadata(database, documentId, input);
@@ -172,13 +199,15 @@ export function openStore(dataDir: string): LibraryStore {
           `SELECT id, first_saved AS firstSaved, last_confirmed AS lastConfirmed, current
            FROM versions WHERE document_id = ? ORDER BY first_saved, id`,
         )
-        .all(documentId) as Array<Omit<StoredVersion, "current"> & { current: number }>;
+        .all(documentId) as Array<
+        Omit<StoredVersion, "current"> & { current: number }
+      >;
       return rows.map((row) => ({ ...row, current: row.current === 1 }));
     },
     openBytes(versionId) {
-      const row = database.prepare("SELECT byte_hash FROM versions WHERE id = ?").get(versionId) as
-        | { byte_hash: string }
-        | undefined;
+      const row = database
+        .prepare("SELECT byte_hash FROM versions WHERE id = ?")
+        .get(versionId) as { byte_hash: string } | undefined;
       if (!row) {
         return null;
       }
@@ -193,7 +222,9 @@ export function openStore(dataDir: string): LibraryStore {
         return [];
       }
       const rows = database
-        .prepare("SELECT id FROM documents WHERE course_id = ? ORDER BY created_on, id")
+        .prepare(
+          "SELECT id FROM documents WHERE course_id = ? ORDER BY created_on, id",
+        )
         .all(courseId) as Array<{ id: string }>;
       return rows.flatMap((row) => {
         const text = latestSuccess(database, row.id);
@@ -201,7 +232,9 @@ export function openStore(dataDir: string): LibraryStore {
           return [];
         }
         const haystack = text.toLowerCase();
-        return words.every((word) => haystack.includes(word)) ? [{ documentId: row.id, text }] : [];
+        return words.every((word) => haystack.includes(word))
+          ? [{ documentId: row.id, text }]
+          : [];
       });
     },
     recordExtraction(versionId, draft, day) {
@@ -209,7 +242,14 @@ export function openStore(dataDir: string): LibraryStore {
         .prepare(
           "INSERT INTO text_reads (id, version_id, status, body, reason, created_on) VALUES (?, ?, ?, ?, ?, ?)",
         )
-        .run(randomUUID(), versionId, draft.status, draft.text, draft.reason, day);
+        .run(
+          randomUUID(),
+          versionId,
+          draft.status,
+          draft.text,
+          draft.reason,
+          day,
+        );
     },
     comparableTexts(courseId, exceptDocumentId) {
       const rows = database
@@ -221,25 +261,45 @@ export function openStore(dataDir: string): LibraryStore {
       });
     },
     mergeInto(targetDocumentId, sourceDocumentId, message) {
-      const target = database.prepare("SELECT course_id FROM documents WHERE id = ?").get(targetDocumentId) as
-        | { course_id: string | null }
-        | undefined;
+      const target = database
+        .prepare("SELECT course_id FROM documents WHERE id = ?")
+        .get(targetDocumentId) as { course_id: string | null } | undefined;
       const newer = database
-        .prepare("SELECT id FROM versions WHERE document_id = ? AND current = 1")
+        .prepare(
+          "SELECT id FROM versions WHERE document_id = ? AND current = 1",
+        )
         .get(sourceDocumentId) as { id: string } | undefined;
       database.exec("BEGIN");
       try {
-        database.prepare("UPDATE places SET document_id = ? WHERE document_id = ?").run(targetDocumentId, sourceDocumentId);
-        database.prepare("UPDATE versions SET document_id = ? WHERE document_id = ?").run(targetDocumentId, sourceDocumentId);
-        database.prepare("UPDATE versions SET current = 0 WHERE document_id = ?").run(targetDocumentId);
+        database
+          .prepare("UPDATE places SET document_id = ? WHERE document_id = ?")
+          .run(targetDocumentId, sourceDocumentId);
+        database
+          .prepare("UPDATE versions SET document_id = ? WHERE document_id = ?")
+          .run(targetDocumentId, sourceDocumentId);
+        database
+          .prepare("UPDATE versions SET current = 0 WHERE document_id = ?")
+          .run(targetDocumentId);
         if (newer) {
-          database.prepare("UPDATE versions SET current = 1 WHERE id = ?").run(newer.id);
+          database
+            .prepare("UPDATE versions SET current = 1 WHERE id = ?")
+            .run(newer.id);
         }
-        database.prepare("DELETE FROM documents WHERE id = ?").run(sourceDocumentId);
+        database
+          .prepare("DELETE FROM documents WHERE id = ?")
+          .run(sourceDocumentId);
         if (target?.course_id) {
           database
-            .prepare("INSERT INTO notices (id, course_id, document_id, kind, message) VALUES (?, ?, ?, ?, ?)")
-            .run(randomUUID(), target.course_id, targetDocumentId, "same-document", message);
+            .prepare(
+              "INSERT INTO notices (id, course_id, document_id, kind, message) VALUES (?, ?, ?, ?, ?)",
+            )
+            .run(
+              randomUUID(),
+              target.course_id,
+              targetDocumentId,
+              "same-document",
+              message,
+            );
         }
         database.exec("COMMIT");
       } catch (error) {
@@ -249,7 +309,9 @@ export function openStore(dataDir: string): LibraryStore {
     },
     flagPair(courseId, documentId, message) {
       database
-        .prepare("INSERT INTO notices (id, course_id, document_id, kind, message) VALUES (?, ?, ?, ?, ?)")
+        .prepare(
+          "INSERT INTO notices (id, course_id, document_id, kind, message) VALUES (?, ?, ?, ?, ?)",
+        )
         .run(randomUUID(), courseId, documentId, "same-document-flag", message);
     },
     getJob(jobId) {
@@ -262,10 +324,18 @@ export function openStore(dataDir: string): LibraryStore {
       return row ?? null;
     },
     updateJob(jobId, attempts, status, message) {
-      database.prepare("UPDATE jobs SET attempts = ?, status = ?, message = ? WHERE id = ?").run(attempts, status, message, jobId);
+      database
+        .prepare(
+          "UPDATE jobs SET attempts = ?, status = ?, message = ? WHERE id = ?",
+        )
+        .run(attempts, status, message, jobId);
     },
     resetJob(jobId) {
-      database.prepare("UPDATE jobs SET attempts = 0, status = 'pending', message = NULL WHERE id = ?").run(jobId);
+      database
+        .prepare(
+          "UPDATE jobs SET attempts = 0, status = 'pending', message = NULL WHERE id = ?",
+        )
+        .run(jobId);
     },
     close() {
       database.close();
@@ -277,13 +347,19 @@ export function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-function saveBytes(database: DatabaseSync, dataDir: string, input: SaveInput): SaveResult {
+function saveBytes(
+  database: DatabaseSync,
+  dataDir: string,
+  input: SaveInput,
+): SaveResult {
   const day = input.day;
   if (input.bytes.byteLength === 0) {
     const reason = input.failureReason ?? "No bytes arrived.";
     const place = placeParts(input.place);
     database
-      .prepare("INSERT INTO capture_logs (id, place_kind, place_identity, reason, recorded_on) VALUES (?, ?, ?, ?, ?)")
+      .prepare(
+        "INSERT INTO capture_logs (id, place_kind, place_identity, reason, recorded_on) VALUES (?, ?, ?, ?, ?)",
+      )
       .run(randomUUID(), place.kind, place.identity, reason, day);
     return { stored: false, reason };
   }
@@ -298,13 +374,22 @@ function saveBytes(database: DatabaseSync, dataDir: string, input: SaveInput): S
   });
 
   if (decision.kind === "same-bytes") {
-    database.prepare("UPDATE versions SET current = 0 WHERE document_id = ?").run(decision.documentId);
-    database.prepare("UPDATE versions SET last_confirmed = ?, current = 1 WHERE id = ?").run(day, decision.versionId);
+    database
+      .prepare("UPDATE versions SET current = 0 WHERE document_id = ?")
+      .run(decision.documentId);
+    database
+      .prepare(
+        "UPDATE versions SET last_confirmed = ?, current = 1 WHERE id = ?",
+      )
+      .run(day, decision.versionId);
     attachPlace(database, decision.documentId, input.place);
     fileIfUnfiled(database, decision.documentId, input.course);
     const version = database
       .prepare("SELECT first_saved, last_confirmed FROM versions WHERE id = ?")
-      .get(decision.versionId) as { first_saved: string; last_confirmed: string };
+      .get(decision.versionId) as {
+      first_saved: string;
+      last_confirmed: string;
+    };
     return {
       stored: true,
       documentId: decision.documentId,
@@ -315,19 +400,24 @@ function saveBytes(database: DatabaseSync, dataDir: string, input: SaveInput): S
     };
   }
 
-  const documentId = decision.kind === "new-version" ? decision.documentId : randomUUID();
+  const documentId =
+    decision.kind === "new-version" ? decision.documentId : randomUUID();
   if (decision.kind === "new-version") {
     fileIfUnfiled(database, documentId, input.course);
   } else {
     ensureCourse(database, input.course);
     database
-      .prepare("INSERT INTO documents (id, course_id, created_on) VALUES (?, ?, ?)")
+      .prepare(
+        "INSERT INTO documents (id, course_id, created_on) VALUES (?, ?, ?)",
+      )
       .run(documentId, input.course?.id ?? null, day);
     attachPlace(database, documentId, input.place);
   }
 
   const versionId = randomUUID();
-  database.prepare("UPDATE versions SET current = 0 WHERE document_id = ?").run(documentId);
+  database
+    .prepare("UPDATE versions SET current = 0 WHERE document_id = ?")
+    .run(documentId);
   database
     .prepare(
       "INSERT INTO versions (id, document_id, byte_hash, first_saved, last_confirmed, current) VALUES (?, ?, ?, ?, ?, 1)",
@@ -336,14 +426,25 @@ function saveBytes(database: DatabaseSync, dataDir: string, input: SaveInput): S
   writeFileSync(join(dataDir, "originals", hash), input.bytes);
   const jobId = randomUUID();
   database
-    .prepare("INSERT INTO jobs (id, document_id, version_id, attempts, status, message) VALUES (?, ?, ?, 0, 'pending', NULL)")
+    .prepare(
+      "INSERT INTO jobs (id, document_id, version_id, attempts, status, message) VALUES (?, ?, ?, 0, 'pending', NULL)",
+    )
     .run(jobId, documentId, versionId);
-  return { stored: true, documentId, versionId, firstSaved: day, lastConfirmed: day, jobId };
+  return {
+    stored: true,
+    documentId,
+    versionId,
+    firstSaved: day,
+    lastConfirmed: day,
+    jobId,
+  };
 }
 
 function loadRows(database: DatabaseSync): MemoryRow[] {
   const versions = database
-    .prepare("SELECT id, document_id, byte_hash, first_saved, last_confirmed, current FROM versions")
+    .prepare(
+      "SELECT id, document_id, byte_hash, first_saved, last_confirmed, current FROM versions",
+    )
     .all() as Array<{
     id: string;
     document_id: string;
@@ -352,7 +453,9 @@ function loadRows(database: DatabaseSync): MemoryRow[] {
     last_confirmed: string;
     current: number;
   }>;
-  const places = database.prepare("SELECT document_id, kind, identity FROM places").all() as Array<{
+  const places = database
+    .prepare("SELECT document_id, kind, identity FROM places")
+    .all() as Array<{
     document_id: string;
     kind: string;
     identity: string;
@@ -374,27 +477,47 @@ function loadRows(database: DatabaseSync): MemoryRow[] {
   });
 }
 
-function attachPlace(database: DatabaseSync, documentId: string, place: SourcePlace): void {
+function attachPlace(
+  database: DatabaseSync,
+  documentId: string,
+  place: SourcePlace,
+): void {
   const parts = placeParts(place);
-  const existing = database.prepare("SELECT id FROM places WHERE kind = ? AND identity = ?").get(parts.kind, parts.identity);
+  const existing = database
+    .prepare("SELECT id FROM places WHERE kind = ? AND identity = ?")
+    .get(parts.kind, parts.identity);
   if (existing) {
     return;
   }
   database
-    .prepare("INSERT INTO places (id, document_id, kind, identity, display_name) VALUES (?, ?, ?, ?, ?)")
-    .run(randomUUID(), documentId, parts.kind, parts.identity, parts.displayName);
+    .prepare(
+      "INSERT INTO places (id, document_id, kind, identity, display_name) VALUES (?, ?, ?, ?, ?)",
+    )
+    .run(
+      randomUUID(),
+      documentId,
+      parts.kind,
+      parts.identity,
+      parts.displayName,
+    );
 }
 
-function fileIfUnfiled(database: DatabaseSync, documentId: string, course: Course | null): void {
+function fileIfUnfiled(
+  database: DatabaseSync,
+  documentId: string,
+  course: Course | null,
+): void {
   if (!course) {
     return;
   }
-  const row = database.prepare("SELECT course_id FROM documents WHERE id = ?").get(documentId) as
-    | { course_id: string | null }
-    | undefined;
+  const row = database
+    .prepare("SELECT course_id FROM documents WHERE id = ?")
+    .get(documentId) as { course_id: string | null } | undefined;
   if (row?.course_id === null) {
     ensureCourse(database, course);
-    database.prepare("UPDATE documents SET course_id = ? WHERE id = ?").run(course.id, documentId);
+    database
+      .prepare("UPDATE documents SET course_id = ? WHERE id = ?")
+      .run(course.id, documentId);
   }
 }
 
@@ -402,17 +525,31 @@ function ensureCourse(database: DatabaseSync, course: Course | null): void {
   if (!course) {
     return;
   }
-  database.prepare("INSERT OR IGNORE INTO courses (id, title) VALUES (?, ?)").run(course.id, course.title);
+  database
+    .prepare("INSERT OR IGNORE INTO courses (id, title) VALUES (?, ?)")
+    .run(course.id, course.title);
 }
 
-function placeParts(place: SourcePlace): { kind: string; identity: string; displayName: string | null } {
+function placeParts(place: SourcePlace): {
+  kind: string;
+  identity: string;
+  displayName: string | null;
+} {
   if (place.kind === "web") {
     return { kind: "web", identity: place.address, displayName: null };
   }
-  return { kind: "local", identity: place.importIdentity, displayName: place.displayName };
+  return {
+    kind: "local",
+    identity: place.importIdentity,
+    displayName: place.displayName,
+  };
 }
 
-function documentsWhere(database: DatabaseSync, clause: string, ...params: string[]): StoredDocument[] {
+function documentsWhere(
+  database: DatabaseSync,
+  clause: string,
+  ...params: string[]
+): StoredDocument[] {
   const rows = database
     .prepare(
       `SELECT documents.id, documents.course_id AS courseId, courses.title AS title,
@@ -427,7 +564,9 @@ function documentsWhere(database: DatabaseSync, clause: string, ...params: strin
        WHERE ${clause}
        ORDER BY documents.created_on, documents.id`,
     )
-    .all(...params) as Array<Omit<StoredDocument, "notices" | "tags"> & { tagsJson: string }>;
+    .all(...params) as Array<
+    Omit<StoredDocument, "notices" | "tags"> & { tagsJson: string }
+  >;
   return rows.map((row) => ({
     id: row.id,
     courseId: row.courseId,
@@ -441,15 +580,23 @@ function documentsWhere(database: DatabaseSync, clause: string, ...params: strin
     firstSaved: row.firstSaved,
     lastConfirmed: row.lastConfirmed,
     notices: database
-      .prepare("SELECT kind, message FROM notices WHERE document_id = ? ORDER BY id")
+      .prepare(
+        "SELECT kind, message FROM notices WHERE document_id = ? ORDER BY id",
+      )
       .all(row.id) as Array<{ kind: string; message: string }>,
   }));
 }
 
-function applyMetadata(database: DatabaseSync, documentId: string, input: DocumentMetadata): MetadataUpdate {
+function applyMetadata(
+  database: DatabaseSync,
+  documentId: string,
+  input: DocumentMetadata,
+): MetadataUpdate {
   const current = database
     .prepare("SELECT revision, course_id FROM documents WHERE id = ?")
-    .get(documentId) as { revision: number; course_id: string | null } | undefined;
+    .get(documentId) as
+    | { revision: number; course_id: string | null }
+    | undefined;
   if (!current) {
     return { kind: "missing" };
   }
@@ -508,18 +655,25 @@ function normalizeTags(tags: string[]): string[] {
 
 function parseTags(value: string): string[] {
   const parsed = JSON.parse(value) as unknown;
-  return Array.isArray(parsed) ? parsed.filter((tag): tag is string => typeof tag === "string") : [];
+  return Array.isArray(parsed)
+    ? parsed.filter((tag): tag is string => typeof tag === "string")
+    : [];
 }
 
-function latestSuccess(database: DatabaseSync, documentId: string): string | null {
-  const current = database.prepare("SELECT id FROM versions WHERE document_id = ? AND current = 1").get(documentId) as
-    | { id: string }
-    | undefined;
+function latestSuccess(
+  database: DatabaseSync,
+  documentId: string,
+): string | null {
+  const current = database
+    .prepare("SELECT id FROM versions WHERE document_id = ? AND current = 1")
+    .get(documentId) as { id: string } | undefined;
   if (!current) {
     return null;
   }
   const reads = database
-    .prepare("SELECT status, body AS text FROM text_reads WHERE version_id = ? ORDER BY created_on, id")
+    .prepare(
+      "SELECT status, body AS text FROM text_reads WHERE version_id = ? ORDER BY created_on, id",
+    )
     .all(current.id) as Array<{ status: TextReadStatus; text: string }>;
   return latestSearchableText(reads);
 }

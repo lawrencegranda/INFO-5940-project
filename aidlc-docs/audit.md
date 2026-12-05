@@ -1363,11 +1363,24 @@ q2. think about what cases would ever need to do this? through this route? maybe
 ---
 
 ## Metadata and Ask — Approved and Implemented
+
 **Timestamp**: 2026-12-05T22:49:00Z
 **User Input**: "i approve.
 
 do a review yourself, then commit the continue"
 **AI Response**: Reviewed the spec against the answers. A missing field is 400. Unfiling requires course null and an empty folder. Implemented steps 1–6. npm test reported 26 passed and 2 todo. Ask steps 7–8 were not written. Committed on lawrence/metadata-ask. Did not push.
 **Context**: Follow-on library code for US-10, US-23, and US-25. US-26 remains planned.
+
+---
+
+## Metadata and Ask — Format
+**Timestamp**: 2026-12-05T22:55:00Z
+**User Input**: "commit and push the formatting changes.
+
+make sure to always formatt before committing to make sure
+
+then, what is next?"
+**AI Response**: Formatted the library TypeScript with Prettier, committed that formatting, and pushed `lawrence/metadata-ask`. Future commits on this work will be formatted before they are committed.
+**Context**: Formatting only. Ask steps 7 and 8 remain unwritten.
 
 ---

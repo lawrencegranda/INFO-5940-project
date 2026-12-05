@@ -7,7 +7,10 @@ describe("recovery status", () => {
     const { store, cleanup } = tempStore();
     try {
       const saved = store.save({
-        place: { kind: "web", address: "https://canvas.example.edu/files/recover" },
+        place: {
+          kind: "web",
+          address: "https://canvas.example.edu/files/recover",
+        },
         bytes: Buffer.from("original"),
         course: { id: "info-5940", title: "INFO 5940" },
         failureReason: null,
@@ -18,7 +21,11 @@ describe("recovery status", () => {
       }
       const unsupported: TextExtractor = {
         async read() {
-          return { status: "unsupported", text: "", reason: "This file has no text layer." };
+          return {
+            status: "unsupported",
+            text: "",
+            reason: "This file has no text layer.",
+          };
         },
       };
       await createJobRunner(store, unsupported).schedule(saved.jobId);
@@ -30,7 +37,9 @@ describe("recovery status", () => {
       };
       await createJobRunner(store, reader).retry(saved.jobId);
       expect(store.getJob(saved.jobId)?.status).toBe("succeeded");
-      expect(Buffer.from(store.openBytes(saved.versionId) ?? [])).toEqual(Buffer.from("original"));
+      expect(Buffer.from(store.openBytes(saved.versionId) ?? [])).toEqual(
+        Buffer.from("original"),
+      );
       expect(store.searchableText(saved.documentId)).toBe("recovered text");
     } finally {
       cleanup();

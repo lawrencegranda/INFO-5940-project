@@ -1,4 +1,8 @@
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import type { CourseGate } from "./course-gate.ts";
 import type { Course, DocumentMetadata, SourcePlace } from "./domain.ts";
 import type { JobRunner } from "./jobs.ts";
@@ -35,7 +39,8 @@ export function startLibraryServer(
     });
     server.listen(port, host, () => {
       const address = server.address();
-      const bound = typeof address === "object" && address ? address.port : port;
+      const bound =
+        typeof address === "object" && address ? address.port : port;
       resolve({
         port: bound,
         close: () =>
@@ -47,7 +52,11 @@ export function startLibraryServer(
   });
 }
 
-async function handle(app: LibraryApp, request: IncomingMessage, response: ServerResponse): Promise<void> {
+async function handle(
+  app: LibraryApp,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
   try {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     const path = url.pathname;
@@ -68,14 +77,25 @@ async function handle(app: LibraryApp, request: IncomingMessage, response: Serve
       sendJson(response, 200, app.gate.listCourses());
       return;
     }
-    const history = path.match(/^\/courses\/([^/]+)\/documents\/([^/]+)\/history$/);
+    const history = path.match(
+      /^\/courses\/([^/]+)\/documents\/([^/]+)\/history$/,
+    );
     if (request.method === "GET" && history) {
-      sendRead(response, app.gate.readHistory(decode(history[1]), decode(history[2])));
+      sendRead(
+        response,
+        app.gate.readHistory(decode(history[1]), decode(history[2])),
+      );
       return;
     }
-    const original = path.match(/^\/courses\/([^/]+)\/documents\/([^/]+)\/original$/);
+    const original = path.match(
+      /^\/courses\/([^/]+)\/documents\/([^/]+)\/original$/,
+    );
     if (request.method === "GET" && original) {
-      const result = app.gate.readOriginal(decode(original[1]), decode(original[2]), url.searchParams.get("version") ?? "");
+      const result = app.gate.readOriginal(
+        decode(original[1]),
+        decode(original[2]),
+        url.searchParams.get("version") ?? "",
+      );
       if (!result.found) {
         sendJson(response, 404, { found: false });
         return;
@@ -86,12 +106,19 @@ async function handle(app: LibraryApp, request: IncomingMessage, response: Serve
     }
     const search = path.match(/^\/courses\/([^/]+)\/search$/);
     if (request.method === "GET" && search) {
-      sendJson(response, 200, app.gate.search(decode(search[1]), url.searchParams.get("q") ?? ""));
+      sendJson(
+        response,
+        200,
+        app.gate.search(decode(search[1]), url.searchParams.get("q") ?? ""),
+      );
       return;
     }
     const document = path.match(/^\/courses\/([^/]+)\/documents\/([^/]+)$/);
     if (request.method === "GET" && document) {
-      sendRead(response, app.gate.readDocument(decode(document[1]), decode(document[2])));
+      sendRead(
+        response,
+        app.gate.readDocument(decode(document[1]), decode(document[2])),
+      );
       return;
     }
     const retry = path.match(/^\/jobs\/([^/]+)\/retry$/);
@@ -113,7 +140,10 @@ async function handle(app: LibraryApp, request: IncomingMessage, response: Serve
     }
     sendJson(response, 404, { found: false });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "The library could not complete that request.";
+    const message =
+      error instanceof Error
+        ? error.message
+        : "The library could not complete that request.";
     sendJson(response, 400, { error: message });
   }
 }
@@ -135,11 +165,16 @@ async function editMetadata(
     return;
   }
   if (result.kind === "conflict") {
-    sendJson(response, 409, { error: "revision-conflict", revision: result.revision });
+    sendJson(response, 409, {
+      error: "revision-conflict",
+      revision: result.revision,
+    });
     return;
   }
   if (result.kind === "invalid") {
-    sendJson(response, 400, { error: "An inbox document cannot have a folder." });
+    sendJson(response, 400, {
+      error: "An inbox document cannot have a folder.",
+    });
     return;
   }
   sendJson(response, 200, {
@@ -153,14 +188,39 @@ async function editMetadata(
   });
 }
 
-function parseMetadata(body: unknown): { ok: true; value: DocumentMetadata } | { ok: false; error: string } {
-  if (!isRecord(body) || !("title" in body) || !("folder" in body) || !("tags" in body) || !("authorityNote" in body) || !("course" in body) || !("expectedRevision" in body)) {
-    return { ok: false, error: "The metadata edit must include title, folder, tags, authorityNote, course, and expectedRevision." };
+function parseMetadata(
+  body: unknown,
+): { ok: true; value: DocumentMetadata } | { ok: false; error: string } {
+  if (
+    !isRecord(body) ||
+    !("title" in body) ||
+    !("folder" in body) ||
+    !("tags" in body) ||
+    !("authorityNote" in body) ||
+    !("course" in body) ||
+    !("expectedRevision" in body)
+  ) {
+    return {
+      ok: false,
+      error:
+        "The metadata edit must include title, folder, tags, authorityNote, course, and expectedRevision.",
+    };
   }
-  if (typeof body.title !== "string" || typeof body.folder !== "string" || typeof body.authorityNote !== "string" || typeof body.expectedRevision !== "number") {
-    return { ok: false, error: "Title, folder, and authority note must be strings." };
+  if (
+    typeof body.title !== "string" ||
+    typeof body.folder !== "string" ||
+    typeof body.authorityNote !== "string" ||
+    typeof body.expectedRevision !== "number"
+  ) {
+    return {
+      ok: false,
+      error: "Title, folder, and authority note must be strings.",
+    };
   }
-  if (!Array.isArray(body.tags) || body.tags.some((tag) => typeof tag !== "string")) {
+  if (
+    !Array.isArray(body.tags) ||
+    body.tags.some((tag) => typeof tag !== "string")
+  ) {
     return { ok: false, error: "Tags must be a list of strings." };
   }
   const course = parseCourse(body.course);
@@ -187,7 +247,13 @@ function parseCourse(value: unknown): Course | null | undefined {
   if (value === null) {
     return null;
   }
-  if (!isRecord(value) || typeof value.id !== "string" || typeof value.title !== "string" || value.id === "" || value.title === "") {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== "string" ||
+    typeof value.title !== "string" ||
+    value.id === "" ||
+    value.title === ""
+  ) {
     return undefined;
   }
   return { id: value.id, title: value.title };
@@ -197,15 +263,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-async function save(app: LibraryApp, request: IncomingMessage, response: ServerResponse): Promise<void> {
+async function save(
+  app: LibraryApp,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
   const body = JSON.parse(await readBody(request)) as {
     place?: SourcePlace;
     bytesBase64?: string;
     course?: Course | null;
     failureReason?: string | null;
   };
-  if (!body.place || (body.place.kind !== "web" && body.place.kind !== "local")) {
-    sendJson(response, 400, { error: "The save needs a web address or a remembered local file." });
+  if (
+    !body.place ||
+    (body.place.kind !== "web" && body.place.kind !== "local")
+  ) {
+    sendJson(response, 400, {
+      error: "The save needs a web address or a remembered local file.",
+    });
     return;
   }
   const result = app.store.save({
@@ -221,7 +296,10 @@ async function save(app: LibraryApp, request: IncomingMessage, response: ServerR
   }
 }
 
-function sendRead(response: ServerResponse, result: { found: boolean; value?: unknown }): void {
+function sendRead(
+  response: ServerResponse,
+  result: { found: boolean; value?: unknown },
+): void {
   if (!result.found) {
     sendJson(response, 404, { found: false });
     return;
@@ -229,8 +307,14 @@ function sendRead(response: ServerResponse, result: { found: boolean; value?: un
   sendJson(response, 200, result);
 }
 
-function sendJson(response: ServerResponse, status: number, body: unknown): void {
-  response.writeHead(status, { "content-type": "application/json; charset=utf-8" });
+function sendJson(
+  response: ServerResponse,
+  status: number,
+  body: unknown,
+): void {
+  response.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+  });
   response.end(JSON.stringify(body));
 }
 

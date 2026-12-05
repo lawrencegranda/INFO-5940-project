@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { createCourseGate } from "../../src/library/course-gate.ts";
-import { createJobRunner, extractionNotConnected } from "../../src/library/jobs.ts";
+import {
+  createJobRunner,
+  extractionNotConnected,
+} from "../../src/library/jobs.ts";
 import { startLibraryServer } from "../../src/library/server.ts";
 import { tempStore } from "./helpers.ts";
 
-const place = { kind: "web" as const, address: "https://canvas.example.edu/files/meta" };
+const place = {
+  kind: "web" as const,
+  address: "https://canvas.example.edu/files/meta",
+};
 
 describe("metadata edits", () => {
   it("changes labels and moves the course without rewriting the bytes", () => {
@@ -34,10 +40,16 @@ describe("metadata edits", () => {
       expect(updated.document.revision).toBe(2);
       expect(updated.document.courseId).toBe("info-5940");
       expect(updated.document.tags).toEqual(["deadline"]);
-      expect(Buffer.from(store.openBytes(saved.versionId) ?? [])).toEqual(Buffer.from("original bytes"));
-      expect(store.listVersions(saved.documentId).map((version) => version.id)).toEqual([saved.versionId]);
+      expect(Buffer.from(store.openBytes(saved.versionId) ?? [])).toEqual(
+        Buffer.from("original bytes"),
+      );
+      expect(
+        store.listVersions(saved.documentId).map((version) => version.id),
+      ).toEqual([saved.versionId]);
       const gate = createCourseGate(store);
-      expect(gate.readDocument("old-course", saved.documentId)).toEqual({ found: false });
+      expect(gate.readDocument("old-course", saved.documentId)).toEqual({
+        found: false,
+      });
       expect(gate.readDocument("info-5940", saved.documentId).found).toBe(true);
     } finally {
       cleanup();
@@ -91,7 +103,9 @@ describe("metadata edits", () => {
       }
       expect(unfiled.document.courseId).toBeNull();
       expect(createCourseGate(store).listInbox()).toHaveLength(1);
-      expect(createCourseGate(store).readDocument("info-5940", saved.documentId)).toEqual({ found: false });
+      expect(
+        createCourseGate(store).readDocument("info-5940", saved.documentId),
+      ).toEqual({ found: false });
     } finally {
       cleanup();
     }
@@ -100,7 +114,11 @@ describe("metadata edits", () => {
   it("rejects a request that leaves out a field", async () => {
     const { store, cleanup } = tempStore();
     const server = await startLibraryServer(
-      { store, gate: createCourseGate(store), jobs: createJobRunner(store, extractionNotConnected) },
+      {
+        store,
+        gate: createCourseGate(store),
+        jobs: createJobRunner(store, extractionNotConnected),
+      },
       0,
     );
     try {
@@ -114,11 +132,14 @@ describe("metadata edits", () => {
       if (!saved.stored) {
         throw new Error("expected a stored file");
       }
-      const response = await fetch(`http://127.0.0.1:${server.port}/documents/${saved.documentId}/metadata`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ expectedRevision: 1, title: "Only title" }),
-      });
+      const response = await fetch(
+        `http://127.0.0.1:${server.port}/documents/${saved.documentId}/metadata`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ expectedRevision: 1, title: "Only title" }),
+        },
+      );
       expect(response.status).toBe(400);
       expect(store.getDocument(saved.documentId)?.revision).toBe(1);
     } finally {
