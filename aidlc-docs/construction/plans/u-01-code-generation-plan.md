@@ -2,7 +2,7 @@
 
 **Stage:** Construction / Code Generation, Part 1
 **Unit:** U-01 Local Course Copilot
-**Status:** Approved on 2026-12-05 by the instruction to start the next stage. Generation follows this commit.
+**Status:** Awaiting approval. No application source is written by this plan until the team approves it.
 **Branch:** `construction/01-functional-design`
 
 This plan is the source of truth for the next generation pass. It builds the save, version, extraction handoff, retry, and course-reading slice that Functional Design, NFR Design, and Infrastructure Design approved. It does not build the Chrome extension, the library screens, text-extraction adapters, Ollama calls, Ask, or the coding-assistant connection.
@@ -11,28 +11,28 @@ This plan is the source of truth for the next generation pass. It builds the sav
 
 Application code stays at the repository root, outside `aidlc-docs/`.
 
-| Path | Purpose |
-|---|---|
-| `src/library/domain.ts` | Course, source place, document, version, text read, passage, capture log, unfiled item, and course reference. |
-| `src/library/rules.ts` | Identity, version, retry, and same-document decisions. |
-| `src/library/store.ts` | SQLite and original files under `data/`. |
-| `src/library/course-gate.ts` | Course listing is open. Every other read checks the filed course. |
-| `src/library/jobs.ts` | Background jobs after a durable save. Two tries, then a visible failure. |
-| `src/library/server.ts` | Loopback HTTP on `127.0.0.1` port 4310, using Node's HTTP module. |
-| `src/library/main.ts` | Starts the library and creates `data/` when needed. |
-| `tests/library/` | Example tests and separate property tests. |
-| `aidlc-docs/construction/u-01/code/` | Markdown summary only. |
+| Path                                 | Purpose                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `src/library/domain.ts`              | Course, source place, document, version, text read, passage, capture log, unfiled item, and course reference. |
+| `src/library/rules.ts`               | Identity, version, retry, and same-document decisions.                                                        |
+| `src/library/store.ts`               | SQLite and original files under `data/`.                                                                      |
+| `src/library/course-gate.ts`         | Course listing is open. Every other read checks the filed course.                                             |
+| `src/library/jobs.ts`                | Background jobs after a durable save. Two tries, then a visible failure.                                      |
+| `src/library/server.ts`              | Loopback HTTP on `127.0.0.1` port 4310, using Node's HTTP module.                                             |
+| `src/library/main.ts`                | Starts the library and creates `data/` when needed.                                                           |
+| `tests/library/`                     | Example tests and separate property tests.                                                                    |
+| `aidlc-docs/construction/u-01/code/` | Markdown summary only.                                                                                        |
 
 `package.json` and `tsconfig.json` stay at the repository root. The library uses Node's built-in SQLite. This pass does not add Express. `data/` stays gitignored. Deleting `data/` resets the library.
 
 ## Stories this pass covers
 
-| Story | What this pass builds |
-|---|---|
-| US-08 Separate courses | The course gate. An unfiled file and another course's file are not returned. |
-| US-12 Inspect source and capture details | Stored address, first-saved date, and last-confirmed date. |
-| US-13 Recapture with history | Same bytes stay one version. Changed bytes add a version and keep the older bytes. |
-| US-01, US-02, US-03 | The library side of a save: accept bytes, store them, and record a missing capture. The extension and the screens are later work. |
+| Story                                    | What this pass builds                                                                                                             |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| US-08 Separate courses                   | The course gate. An unfiled file and another course's file are not returned.                                                      |
+| US-12 Inspect source and capture details | Stored address, first-saved date, and last-confirmed date.                                                                        |
+| US-13 Recapture with history             | Same bytes stay one version. Changed bytes add a version and keep the older bytes.                                                |
+| US-01, US-02, US-03                      | The library side of a save: accept bytes, store them, and record a missing capture. The extension and the screens are later work. |
 
 US-04 through US-07, US-09 through US-11, and US-14 through US-26 stay with the later module work below. This pass does not mark them done.
 
@@ -59,13 +59,13 @@ No file in this plan calls Ollama or any other model. Same-document comparison t
 
 These parts are not steps in this plan. They start after this slice is in the tree, on the owners' branches. One driver still updates `audit.md` and `aidlc-state.md`.
 
-| Owner | Module | Starts from |
-|---|---|---|
-| Safi | Capture, and the read-only coding-assistant connection | The save route and the course-scoped read routes. |
-| Iris | Library screens | The inbox, job status, and course read routes. |
-| Chloe | Text extraction, filing, and summaries | The extraction handoff. |
-| Xiaolong | Model gateway and search | The word index and the semantic-score port. A model call waits until the model is installed. |
-| Lawrence | API, workflow, and the evidence store | This plan. |
+| Owner    | Module                                                 | Starts from                                                                                  |
+| -------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Safi     | Capture, and the read-only coding-assistant connection | The save route and the course-scoped read routes.                                            |
+| Iris     | Library screens                                        | The inbox, job status, and course read routes.                                               |
+| Chloe    | Text extraction, filing, and summaries                 | The extraction handoff.                                                                      |
+| Xiaolong | Model gateway and search                               | The word index and the semantic-score port. A model call waits until the model is installed. |
+| Lawrence | API, workflow, and the evidence store                  | This plan.                                                                                   |
 
 Build and Test is shared. Operations is not part of this plan.
 
