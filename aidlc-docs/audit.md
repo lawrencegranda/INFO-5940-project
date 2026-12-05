@@ -1385,3 +1385,21 @@ then, what is next?"
 **Context**: Formatting only. Ask steps 7 and 8 remain unwritten.
 
 ---
+
+## Lawrence — Branch Does Not Block the Others
+
+**Timestamp**: 2026-12-05T23:20:00Z
+**User Input**: "does this branch, block on anyone? should we notify?"
+**AI Response**: `lawrence/metadata-ask` does not block Safi, Iris, Chloe, or Xiaolong. They start from `construction/01-functional-design`. Ask on this branch waits for Chloe's text read and Xiaolong's search and model gateway. A short clarification is worth sending so nobody waits on this branch. No issue comment was posted.
+**Context**: Coordination. Issue 14 already says the four can start from the construction branch.
+
+---
+
+## Lawrence — Issue 14 Clarification Sent
+
+**Timestamp**: 2026-12-05T23:24:00Z
+**User Input**: "ok, send"
+**AI Response**: Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7447553762. It says feature branches start from `construction/01-functional-design`, not from `lawrence/metadata-ask`, and that Ask waits for Chloe and Xiaolong.
+**Context**: Coordination comment on issue 14. Not committed.
+
+---
