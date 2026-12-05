@@ -1,0 +1,37 @@
+# Unit Test Execution
+
+**Scope:** The library slice. Run this from the repository root.
+
+## Run the tests
+
+### 1. Execute the suite
+
+```bash
+npm test
+```
+
+Property tests log `fast-check seed 20261205` unless `FAST_CHECK_SEED` is set. To repeat a run:
+
+```bash
+FAST_CHECK_SEED=20261205 npm test
+```
+
+### 2. Result of the run on 2026-12-05 at 16:54 local time
+
+- **Command:** `npm test`
+- **Node:** 22.23.3
+- **Passed:** 21
+- **Todo:** 2
+- **Failed:** 0
+- **Files:** 7 passed, 1 skipped
+- **Coverage:** Not measured. This run did not produce a coverage percentage.
+- **Report:** Printed in the terminal. Vitest did not write a report file.
+
+The two todo tests are `tests/library/thresholds.later.test.ts`. They wait until X and Y are measured.
+
+### 3. When a test fails
+
+1. Read the failing test name in the terminal output.
+2. Fix the library code or the test.
+3. Run `npm test` again.
+4. Keep the fast-check seed from the failure so the same case can be repeated.

@@ -1217,8 +1217,8 @@ do any need to be re-done or done especiafically for any other modules? what doe
 
 1. the table directly under that section, at lines 77–83, still says Xiaolong starts from a word index and a semantic-score port. The twelve steps do not build either one. Lines 64–73 are the ones to follow: he writes both in his own plan. The issue follows 64–73.
 2. US-10, correcting metadata, and US-26, Ask, belong to Lawrence’s modules. They are not in the twelve steps, and they are not in Safi’s, Iris’s, Chloe’s, or Xiaolong’s plan files. ?"
-**AI Response**: Corrected the later-work table. Xiaolong writes the word index and the semantic-score port in his own plan. The twelve steps do not build them. US-10 and US-26 are assigned to Lawrence's later plan, `u-01-metadata-ask-code-generation-plan.md`, with US-23 and US-25 because those are also primary to his API module and were in the same gap. No code was written.
-**Context**: Code Generation plan scope correction.
+   **AI Response**: Corrected the later-work table. Xiaolong writes the word index and the semantic-score port in his own plan. The twelve steps do not build them. US-10 and US-26 are assigned to Lawrence's later plan, `u-01-metadata-ask-code-generation-plan.md`, with US-23 and US-25 because those are also primary to his API module and were in the same gap. No code was written.
+   **Context**: Code Generation plan scope correction.
 
 ---
 
@@ -1232,11 +1232,68 @@ do any need to be re-done or done especiafically for any other modules? what doe
 ---
 
 ## Code Generation — Start the Library Slice
+
 **Timestamp**: 2026-12-05T21:01:00Z
-**User Input**: "the plan is approved by the team. we can continue with code generation? 
+**User Input**: "the plan is approved by the team. we can continue with code generation?
 
 if so, commit and push, and then continue. any questions?"
 **AI Response**: No open question blocks the twelve library steps. The word index, the semantic-score port, US-10, US-23, US-25, and US-26 stay out of this pass. Committed and pushed the approval record and the plan corrections, then started the twelve steps. No pull request.
 **Context**: Code Generation Part 2 for the U-01 library slice.
+
+---
+
+## Code Generation — Review Against the Plan
+
+**Timestamp**: 2026-12-05T21:09:00Z
+**User Input**: "1. do a review against plans 2. look at tricky or complex or hard steps 3. tell me, anything wrong, any other questions? or are we ready?
+
+give me a tldr; of the implementation"
+**AI Response**: Reviewed the twelve library steps against the plan and the save rules. The slice matches the plan. The running library does not merge files because the thresholds are still unmeasured, and that merge path is not covered by a test. No new product question. The code is still local and uncommitted.
+**Context**: Code Generation review before the team accepts the library slice.
+
+---
+
+## Code Generation — Library Slice Accepted
+
+**Timestamp**: 2026-12-05T21:27:00Z
+**User Input**: "i have reviewed it and lgtm. we might want to test \"X and Y\" later. make sure we do not forget"
+**AI Response**: Recorded Lawrence's acceptance of the twelve library steps. Left two todo tests in tests/library/thresholds.later.test.ts for the database merge and the missing-score flag, to be written when X and Y are measured. Noted the same reminder in the business rules, the code-generation plan, the code summary, and the workflow state. Did not start Build and Test. The library code is still local and uncommitted.
+**Context**: Code Generation for the U-01 library slice accepted, with the threshold store test explicitly deferred.
+
+---
+
+## Build and Test — Library Slice
+
+**Timestamp**: 2026-12-05T21:54:00Z
+**User Input**: "let's continue"
+**Build Status**: Typecheck exited 0. The library source is local and is not in remote commit 5fda531.
+**Test Status**: `npm test` on Node 22.23.3 reported 21 passed, 2 todo, 0 failed. Seed 20261205. Coverage was not measured.
+**Files Generated**:
+
+- aidlc-docs/construction/build-and-test/build-instructions.md
+- aidlc-docs/construction/build-and-test/unit-test-instructions.md
+- aidlc-docs/construction/build-and-test/integration-test-instructions.md
+- aidlc-docs/construction/build-and-test/performance-test-instructions.md
+- aidlc-docs/construction/build-and-test/build-and-test-summary.md
+  **Context**: Library-slice Build and Test only. Extension, screens, extraction, model, and the coding-assistant connection were not run. Operations has not started.
+
+---
+
+## Build and Test — Local Live Check
+
+**Timestamp**: 2026-12-05T22:18:00Z
+**User Input**: "okay. everything else seems good. are we ready to do alive test?
+
+if yes, let's do it, if not, let's continue"
+**AI Response**: A live save from Canvas, Gradescope, or Ed is not ready because the Chrome extension is not built. Started the library on 127.0.0.1 port 4310, saved one page, listed the course, confirmed another course returned found false, and saw the extraction job fail because no reader is connected. Stopped the library and deleted the temporary files. Did not start Operations.
+**Context**: Library-slice live check. LMS capture remains later work.
+
+---
+
+## Library Slice — Handoff Commit
+**Timestamp**: 2026-12-05T22:20:00Z
+**User Input**: "go for it"
+**AI Response**: Committed the library slice, its tests, the build-and-test record, and the X and Y todo reminder, then pushed `construction/01-functional-design`. No pull request was opened. The other four can branch from this commit and write their own code plans.
+**Context**: Handoff after the local live check. A live LMS save is still later.
 
 ---

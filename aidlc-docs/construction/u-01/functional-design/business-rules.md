@@ -51,4 +51,6 @@ Partial property-based testing applies to these properties when tests are writte
 | Course boundary holds                             | Invariant   | A file filed in one course is not returned for another course. An unfiled file is not returned as course evidence.                                                                                              |
 | Both thresholds gate a merge                      | Invariant   | Inside one course, overlap below X stays separate. Overlap of at least X merges only when semantic similarity is also at least Y. A missing or unconfident semantic score flags the pair and does not merge it. |
 
+The pure threshold table is tested. The database path is not, because X and Y are still unmeasured and the running library does not take it. When X and Y are measured, add the store tests named in `tests/library/thresholds.later.test.ts`. Do not drop that file.
+
 The capture log, the extension screen, and the library inbox have no property-based test of their own. They follow the rules above. No PBT properties are identified for screen layout.

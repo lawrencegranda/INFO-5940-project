@@ -42,18 +42,18 @@ No file in this plan calls Ollama or any other model. Same-document comparison t
 
 ## Generation steps
 
-- [ ] **Step 1. Project setup.** Add a TypeScript config and a `start` script at the repository root. Create `src/library/` and `tests/library/`.
-- [ ] **Step 2. Domain types.** Write `src/library/domain.ts` from the approved domain entities.
-- [ ] **Step 3. Business rules and example tests.** Write `src/library/rules.ts` and example tests for the save, version, retry, and same-document rules.
-- [ ] **Step 4. Property tests for the pure rules.** Write `tests/library/rules.property.test.ts` with fast-check. Generators draw bytes, cleaned addresses, course ids, and text-read outcomes. Cover one version when the bytes repeat, older bytes kept when the file changes, search following the latest successful text read, the course boundary, and both similarity thresholds. Log the fast-check seed. Keep these tests in a file separate from the example tests.
-- [ ] **Step 5. Store.** Write `src/library/store.ts`. On startup it creates `data/library.sqlite` and `data/originals/`. Identical bytes stay one version. Changed bytes add a version. Example tests cover a failed save that stores nothing.
-- [ ] **Step 6. Byte round-trip property.** Write `tests/library/store.property.test.ts`. Random bytes stored and opened again come back unchanged. Log the seed.
-- [ ] **Step 7. Course gate.** Write `src/library/course-gate.ts` and example tests. Course listing needs no course. Search, history, and the original file do.
-- [ ] **Step 8. Jobs and the extraction handoff.** Write `src/library/jobs.ts`. A job starts after the save has returned. It tries twice, then records the failure. The student can retry it. The handoff is an interface. This step does not parse a PDF and does not call a model.
-- [ ] **Step 9. Loopback API.** Write `src/library/server.ts` and `src/library/main.ts`. Bind `127.0.0.1` port 4310. If the port is taken, exit and say so. Routes cover a save, the unfiled inbox, course listing, a course-scoped read, job status, and retry.
-- [ ] **Step 10. API example tests.** Start the server on a test port and check the routes, including a read that must return nothing for another course.
-- [ ] **Step 11. Code summary.** Write `aidlc-docs/construction/u-01/code/code-summary.md` with the paths above and the rules each file carries.
-- [ ] **Step 12. Run note.** Add a short library-slice section to `README.md` with the start command and `npm test`. Leave the existing milestone sections in place.
+- [x] **Step 1. Project setup.** Add a TypeScript config and a `start` script at the repository root. Create `src/library/` and `tests/library/`.
+- [x] **Step 2. Domain types.** Write `src/library/domain.ts` from the approved domain entities.
+- [x] **Step 3. Business rules and example tests.** Write `src/library/rules.ts` and example tests for the save, version, retry, and same-document rules.
+- [x] **Step 4. Property tests for the pure rules.** Write `tests/library/rules.property.test.ts` with fast-check. Generators draw bytes, cleaned addresses, course ids, and text-read outcomes. Cover one version when the bytes repeat, older bytes kept when the file changes, search following the latest successful text read, the course boundary, and both similarity thresholds. Log the fast-check seed. Keep these tests in a file separate from the example tests.
+- [x] **Step 5. Store.** Write `src/library/store.ts`. On startup it creates `data/library.sqlite` and `data/originals/`. Identical bytes stay one version. Changed bytes add a version. Example tests cover a failed save that stores nothing.
+- [x] **Step 6. Byte round-trip property.** Write `tests/library/store.property.test.ts`. Random bytes stored and opened again come back unchanged. Log the seed.
+- [x] **Step 7. Course gate.** Write `src/library/course-gate.ts` and example tests. Course listing needs no course. Search, history, and the original file do.
+- [x] **Step 8. Jobs and the extraction handoff.** Write `src/library/jobs.ts`. A job starts after the save has returned. It tries twice, then records the failure. The student can retry it. The handoff is an interface. This step does not parse a PDF and does not call a model.
+- [x] **Step 9. Loopback API.** Write `src/library/server.ts` and `src/library/main.ts`. Bind `127.0.0.1` port 4310. If the port is taken, exit and say so. Routes cover a save, the unfiled inbox, course listing, a course-scoped read, job status, and retry.
+- [x] **Step 10. API example tests.** Start the server on a test port and check the routes, including a read that must return nothing for another course.
+- [x] **Step 11. Code summary.** Write `aidlc-docs/construction/u-01/code/code-summary.md` with the paths above and the rules each file carries.
+- [x] **Step 12. Run note.** Add a short library-slice section to `README.md` with the start command and `npm test`. Leave the existing milestone sections in place.
 
 ## After this pass
 
@@ -85,6 +85,10 @@ Lawrence's twelve steps stay in this file. The other code plans are separate fil
 | Lawrence | US-10, US-23, US-25, and US-26                                     | His later plan, `u-01-metadata-ask-code-generation-plan.md`, after the twelve steps.                                                                       |
 
 Build and Test is shared. Operations is not part of this plan.
+
+## Later test, do not drop
+
+X and Y are unmeasured, so the running library does not merge or flag a pair. The pure table is tested. The database path is not. When X and Y are measured, implement the two cases in `tests/library/thresholds.later.test.ts`: a pair at or above both thresholds keeps both byte copies and makes the newer one current, and overlap at or above X with a missing semantic score flags the pair and does not merge it. Lawrence accepted the library slice on 2026-12-05 with this test still open.
 
 ## Checklist for this review
 
