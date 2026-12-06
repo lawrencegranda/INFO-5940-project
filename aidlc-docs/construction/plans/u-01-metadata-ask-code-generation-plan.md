@@ -85,12 +85,12 @@ A request that names a course keeps or moves the document there. Folder may be s
 
 The extraction handoff may return `success`, `partial`, `failed`, or `unsupported`. The library still tries twice. The job status after those tries is:
 
-| Handoff results                                       | Job status    | Original file                                           |
-| ----------------------------------------------------- | ------------- | ------------------------------------------------------- |
-| One `success`                                         | `succeeded`   | Kept. Search can use that text.                         |
-| `partial` and no later `success`                      | `failed`      | Kept. The partial text is stored and is not searchable. |
-| Two `failed`                                          | `failed`      | Kept. The reason is the latest handoff reason.          |
-| Two `unsupported`, or `unsupported` with no `success` | `unsupported` | Kept. The reason is the latest handoff reason.          |
+| Handoff results                                                                                     | Job status    | Original file                                           |
+| --------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------- |
+| One `success`, including a PDF whose pages all parsed and whose empty pages are listed as omissions | `succeeded`   | Kept. Search can use the passages joined in order.      |
+| `partial` and no later `success`                                                                    | `failed`      | Kept. The partial text is stored and is not searchable. |
+| Two `failed`                                                                                        | `failed`      | Kept. The reason is the latest handoff reason.          |
+| Two `unsupported`, or `unsupported` with no `success`                                               | `unsupported` | Kept. The reason is the latest handoff reason.          |
 
 `GET /jobs/:jobId` returns that status. `POST /jobs/:jobId/retry` resets the attempts and runs again. A retry does not delete versions or originals.
 

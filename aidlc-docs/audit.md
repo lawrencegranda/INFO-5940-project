@@ -1403,3 +1403,76 @@ then, what is next?"
 **Context**: Coordination comment on issue 14. Not committed.
 
 ---
+
+## Lawrence / Chloe — Extraction Plan Review
+
+**Timestamp**: 2026-12-06T16:55:00Z
+**User Input**: "read this from Chloe: \"My code plan is on chloe/extraction: aidlc-docs/construction/plans/u-01-extraction-code-generation-plan.md. Please review. @lawrencegranda : open questions 1 (storing passages with page numbers) and 2 (a PDF with some pages that have no text shouldn't become unsearchable) affect your store and job status. Should I log my plan in audit.md, or will you? @xiaolonglin1124-bit : does the gateway shape in open question 4 match your plan?\""
+**AI Response**: Read the plan on origin/chloe/extraction. Recommended that Lawrence add passage storage, that a fully parsed PDF with empty pages stay a successful searchable read, that Chloe not edit audit.md, and that fact and summary tables be added on her branch under his review. No code and no GitHub reply were sent.
+**Context**: Review of Chloe's extraction plan for Lawrence.
+
+---
+
+## Lawrence / Chloe — Extraction Review Answers
+
+**Timestamp**: 2026-12-06T17:02:00Z
+**User Input**: "save all of this to a file, following AI-DLC so we have the questions answewred, etc.
+
+Q1. why do we need this? cant we just store as passages? what do you recommend? when do we generate passages list vs not? why? will all of them have it?
+
+Q2. A
+
+Q3. A
+
+Q5. B. she can do it. we will merge by timestamp later because we are not working on parallel.
+
+Q6. A
+
+what do we do now?"
+**AI Response**: Saved the answers in aidlc-docs/construction/plans/u-01-extraction-review-questions.md. A successful read is stored as passages. The list is created when the reader finishes, not later. Failed and unsupported reads have none. Empty PDF pages are omissions on a successful read. Chloe adds fact and summary tables under review, and she appends audit.md. Unsupported waits for the metadata branch to merge. Question 4 remains Xiaolong's. No application code.
+**Context**: Decisions for Chloe's extraction plan. The passages table is Lawrence's next store change, before her Step 6.
+
+---
+
+## Passages — Why and the Order of Work
+
+**Timestamp**: 2026-12-06T17:04:00Z
+**User Input**: "for Q1. tell me more. what should we do, think. and why.
+
+also, we need to do the plan for the passages table? then push, and then merge?"
+**AI Response**: A successful read is stored as passages because a page number cannot be recovered from a text blob later. Wrote aidlc-docs/construction/plans/u-01-passages-code-generation-plan.md. The order is approve that plan, implement it on lawrence/metadata-ask, push, then merge that branch into construction/01-functional-design. No passages code was written.
+**Context**: Passages store plan, awaiting approval.
+
+---
+
+## Passages — Original File Stays
+
+**Timestamp**: 2026-12-06T17:06:00Z
+**User Input**: "1. for Q1. don't we save the original file too? like both?"
+**AI Response**: Yes. The original bytes stay in data/originals/. Passages are the extracted quotes with locations, not a replacement for that file. The plan does not keep a second copy of the extracted words beside the passages. Updated the passages plan and the extraction review answer.
+**Context**: Question 1 clarification. The passages plan is still awaiting approval.
+
+---
+
+## Passages — Review of What Is Already Built
+
+**Timestamp**: 2026-12-06T17:06:30Z
+**User Input**: "now. do a full review. does anything we implemented need revisiting? any plans need change because of this?"
+**AI Response**: Original bytes, metadata, course moves, and job retry do not need to be rewritten. `text_reads.body` is the current extracted text and is replaced when the passages plan is implemented. Chloe's extraction plan still describes a body with no passages, so she updates that plan. The passages plan now says the existing body column stops being the source of the words.
+**Context**: Review before the passages plan is approved. No application code was changed.
+
+---
+
+## Passages — Approved to Build
+**Timestamp**: 2026-12-06T17:08:00Z
+**User Input**: "what is next? are we ready to build?
+
+if so, commit and push, then build, then review.
+
+follow AI-DLC. 
+
+then tell me what next"
+**AI Response**: The passages plan is approved. Committed and pushed the review answers and the plan. Implementation of the passages table follows this commit. The original file stays. Search will use the passages joined in order.
+**Context**: Passages store implementation after the plan commit.
+
+---
