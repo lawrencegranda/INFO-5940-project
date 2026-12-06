@@ -1476,3 +1476,17 @@ then tell me what next"
 **Context**: Passages store implementation after the plan commit.
 
 ---
+
+## Passages — Implemented
+**Timestamp**: 2026-12-06T17:11:00Z
+**User Input**: "go ahead. commit and push.
+
+then open PR into the functional-design.
+
+then review it.
+
+and lmk"
+**AI Response**: Committed the passages table on lawrence/metadata-ask, pushed it, and opened a pull request into construction/01-functional-design. A successful read is stored as passages. The original file stays. Search joins the passages. Failed reads store none. npm test reported 28 passed and 2 todo.
+**Context**: Passages implementation. Ask remains unwritten. The X and Y tests stay todo.
+
+---

@@ -6,13 +6,14 @@ import type {
   Course,
   DocumentMetadata,
   MemoryRow,
+  PassageDraft,
   SaveInput,
   SaveResult,
   SourcePlace,
   TextReadStatus,
 } from "./domain.ts";
 import { placeKey } from "./domain.ts";
-import { classifySave, latestSearchableText } from "./rules.ts";
+import { classifySave } from "./rules.ts";
 
 export type StoredDocument = {
   id: string;
@@ -66,9 +67,15 @@ export type LibraryStore = {
   ): Array<{ documentId: string; text: string }>;
   recordExtraction(
     versionId: string,
-    draft: { status: TextReadStatus; text: string; reason: string | null },
+    draft: {
+      status: TextReadStatus;
+      text: string;
+      reason: string | null;
+      passages?: PassageDraft[];
+    },
     day: string,
   ): void;
+  listPassages(versionId: string): PassageDraft[];
   comparableTexts(
     courseId: string,
     exceptDocumentId: string,
@@ -132,6 +139,16 @@ export function openStore(dataDir: string): LibraryStore {
       body TEXT NOT NULL,
       reason TEXT,
       created_on TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS passages (
+      id TEXT PRIMARY KEY,
+      text_read_id TEXT NOT NULL,
+      position INTEGER NOT NULL,
+      quote TEXT NOT NULL,
+      location_kind TEXT NOT NULL,
+      range_start INTEGER,
+      range_end INTEGER,
+      page INTEGER
     );
     CREATE TABLE IF NOT EXISTS capture_logs (
       id TEXT PRIMARY KEY,
@@ -238,18 +255,50 @@ export function openStore(dataDir: string): LibraryStore {
       });
     },
     recordExtraction(versionId, draft, day) {
+      const readId = randomUUID();
+      const passages = passagesForDraft(draft);
       database
         .prepare(
           "INSERT INTO text_reads (id, version_id, status, body, reason, created_on) VALUES (?, ?, ?, ?, ?, ?)",
         )
-        .run(
+        .run(readId, versionId, draft.status, "", draft.reason, day);
+      const insert = database.prepare(
+        `INSERT INTO passages
+         (id, text_read_id, position, quote, location_kind, range_start, range_end, page)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      );
+      passages.forEach((passage, position) => {
+        insert.run(
           randomUUID(),
-          versionId,
-          draft.status,
-          draft.text,
-          draft.reason,
-          day,
+          readId,
+          position,
+          passage.text,
+          passage.location.kind,
+          passage.location.kind === "range" ? passage.location.start : null,
+          passage.location.kind === "range" ? passage.location.end : null,
+          passage.location.kind === "page" ? passage.location.page : null,
         );
+      });
+    },
+    listPassages(versionId) {
+      const rows = database
+        .prepare(
+          `SELECT passages.quote, passages.location_kind AS locationKind,
+                  passages.range_start AS rangeStart, passages.range_end AS rangeEnd,
+                  passages.page AS page
+           FROM passages
+           JOIN text_reads ON text_reads.id = passages.text_read_id
+           WHERE text_reads.version_id = ?
+           ORDER BY text_reads.created_on, text_reads.id, passages.position`,
+        )
+        .all(versionId) as Array<{
+        quote: string;
+        locationKind: string;
+        rangeStart: number | null;
+        rangeEnd: number | null;
+        page: number | null;
+      }>;
+      return rows.map(rowToPassage);
     },
     comparableTexts(courseId, exceptDocumentId) {
       const rows = database
@@ -672,8 +721,70 @@ function latestSuccess(
   }
   const reads = database
     .prepare(
-      "SELECT status, body AS text FROM text_reads WHERE version_id = ? ORDER BY created_on, id",
+      "SELECT id, status FROM text_reads WHERE version_id = ? ORDER BY created_on, id",
     )
-    .all(current.id) as Array<{ status: TextReadStatus; text: string }>;
-  return latestSearchableText(reads);
+    .all(current.id) as Array<{ id: string; status: TextReadStatus }>;
+  let latestId: string | null = null;
+  for (const read of reads) {
+    if (read.status === "success") {
+      latestId = read.id;
+    }
+  }
+  if (!latestId) {
+    return null;
+  }
+  const quotes = database
+    .prepare(
+      "SELECT quote FROM passages WHERE text_read_id = ? ORDER BY position",
+    )
+    .all(latestId) as Array<{ quote: string }>;
+  if (quotes.length > 0) {
+    return quotes.map((row) => row.quote).join("");
+  }
+  const earlier = database
+    .prepare("SELECT body FROM text_reads WHERE id = ?")
+    .get(latestId) as { body: string } | undefined;
+  return earlier && earlier.body.length > 0 ? earlier.body : null;
+}
+
+function passagesForDraft(draft: {
+  status: TextReadStatus;
+  text: string;
+  passages?: PassageDraft[];
+}): PassageDraft[] {
+  if (draft.status === "failed" || draft.status === "unsupported") {
+    return [];
+  }
+  if (draft.passages) {
+    return draft.passages;
+  }
+  if (draft.text.length === 0) {
+    return [];
+  }
+  return [
+    {
+      text: draft.text,
+      location: { kind: "range", start: 0, end: draft.text.length },
+    },
+  ];
+}
+
+function rowToPassage(row: {
+  quote: string;
+  locationKind: string;
+  rangeStart: number | null;
+  rangeEnd: number | null;
+  page: number | null;
+}): PassageDraft {
+  if (row.locationKind === "page") {
+    return { text: row.quote, location: { kind: "page", page: row.page ?? 0 } };
+  }
+  return {
+    text: row.quote,
+    location: {
+      kind: "range",
+      start: row.rangeStart ?? 0,
+      end: row.rangeEnd ?? 0,
+    },
+  };
 }

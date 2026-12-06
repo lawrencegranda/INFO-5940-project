@@ -1,4 +1,9 @@
-import type { SemanticScore, TextReadStatus, Thresholds } from "./domain.ts";
+import type {
+  PassageDraft,
+  SemanticScore,
+  TextReadStatus,
+  Thresholds,
+} from "./domain.ts";
 import { UNMEASURED_THRESHOLDS } from "./domain.ts";
 import { decideSameDocument, literalOverlap, recordAttempt } from "./rules.ts";
 import type { LibraryStore } from "./store.ts";
@@ -7,6 +12,7 @@ export type ExtractionDraft = {
   status: TextReadStatus;
   text: string;
   reason: string | null;
+  passages?: PassageDraft[];
 };
 
 export type TextExtractor = {

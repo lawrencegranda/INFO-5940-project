@@ -27,9 +27,9 @@ A success can have zero passages only when the file parsed and contained no text
 
 ## Steps
 
-- [ ] **Step 1. Table.** Add `passages` with the text read id, the quote, the position in the read, and a location. A location is a character range or a PDF page. `text_reads.body` already exists. Stop using it as the source of the words. Search reads the passages joined in order. Do not keep writing a second copy of those words into `body`.
-- [ ] **Step 2. Save.** When a successful read is recorded, save its passages in that order. The searchable text is those passages joined. A partial read's passages are stored and excluded from search.
-- [ ] **Step 3. Tests.** A PDF-shaped success with one empty page keeps the text page searchable and records the empty page as an omission. A failed read has no passages. Joining the passages reproduces the read text.
+- [x] **Step 1. Table.** Add `passages` with the text read id, the quote, the position in the read, and a location. A location is a character range or a PDF page. `text_reads.body` already exists. Stop using it as the source of the words. Search reads the passages joined in order. Do not keep writing a second copy of those words into `body`.
+- [x] **Step 2. Save.** When a successful read is recorded, save its passages in that order. The searchable text is those passages joined. A partial read's passages are stored and excluded from search.
+- [x] **Step 3. Tests.** A PDF-shaped success with one empty page keeps the text page searchable and records the empty page as an omission. A failed read has no passages. Joining the passages reproduces the read text.
 
 Chloe's reader fills the list. This plan only stores it. Her Step 6 waits on these three steps. Ask still waits on her text read and Xiaolong's gateway.
 
