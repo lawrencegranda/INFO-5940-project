@@ -1,4 +1,9 @@
-import type { SemanticScore, TextReadStatus, Thresholds } from "./domain.ts";
+import type {
+  PassageDraft,
+  SemanticScore,
+  TextReadStatus,
+  Thresholds,
+} from "./domain.ts";
 import { UNMEASURED_THRESHOLDS } from "./domain.ts";
 import { decideSameDocument, literalOverlap, recordAttempt } from "./rules.ts";
 import type { LibraryStore } from "./store.ts";
@@ -7,6 +12,7 @@ export type ExtractionDraft = {
   status: TextReadStatus;
   text: string;
   reason: string | null;
+  passages?: PassageDraft[];
 };
 
 export type TextExtractor = {
@@ -19,7 +25,11 @@ export type SemanticScorer = {
 
 export const extractionNotConnected: TextExtractor = {
   async read() {
-    return { status: "failed", text: "", reason: "Text extraction is not connected yet." };
+    return {
+      status: "failed",
+      text: "",
+      reason: "Text extraction is not connected yet.",
+    };
   },
 };
 
@@ -65,25 +75,46 @@ async function runJob(
   let attempts = job.attempts;
   let status = job.status;
   let message: string | null = job.message;
+  let sawUnsupported = false;
   while (status === "pending" && attempts < 2) {
     let draft: ExtractionDraft;
     try {
       const bytes = store.openBytes(job.versionId);
       draft = bytes
         ? await extractor.read(bytes)
-        : { status: "failed", text: "", reason: "The original file is missing." };
+        : {
+            status: "failed",
+            text: "",
+            reason: "The original file is missing.",
+          };
     } catch (error) {
       draft = {
         status: "failed",
         text: "",
-        reason: error instanceof Error ? error.message : "Text extraction failed.",
+        reason:
+          error instanceof Error ? error.message : "Text extraction failed.",
       };
     }
     const outcome = recordAttempt(attempts, draft.status === "success");
     attempts = outcome.attempts;
-    status = outcome.status;
-    message = draft.status === "success" ? null : draft.reason;
-    store.recordExtraction(job.versionId, draft, new Date().toISOString().slice(0, 10));
+    if (draft.status === "unsupported") {
+      sawUnsupported = true;
+    }
+    if (draft.status === "success") {
+      status = "succeeded";
+      message = null;
+    } else if (outcome.status === "pending") {
+      status = "pending";
+      message = draft.reason;
+    } else {
+      status = sawUnsupported ? "unsupported" : "failed";
+      message = draft.reason;
+    }
+    store.recordExtraction(
+      job.versionId,
+      draft,
+      new Date().toISOString().slice(0, 10),
+    );
     store.updateJob(jobId, attempts, status, message);
     if (draft.status === "success") {
       await compareWithinCourse(store, scorer, thresholds, job.documentId);
@@ -99,7 +130,12 @@ async function compareWithinCourse(
 ): Promise<void> {
   const document = store.getDocument(documentId);
   const ownText = store.searchableText(documentId);
-  if (!document?.courseId || !ownText || thresholds.literal === null || thresholds.semantic === null) {
+  if (
+    !document?.courseId ||
+    !ownText ||
+    thresholds.literal === null ||
+    thresholds.semantic === null
+  ) {
     return;
   }
   const others = store.comparableTexts(document.courseId, documentId);

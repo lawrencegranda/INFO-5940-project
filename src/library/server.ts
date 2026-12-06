@@ -1,6 +1,10 @@
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import type { CourseGate } from "./course-gate.ts";
-import type { Course, SourcePlace } from "./domain.ts";
+import type { Course, DocumentMetadata, SourcePlace } from "./domain.ts";
 import type { JobRunner } from "./jobs.ts";
 import type { LibraryStore } from "./store.ts";
 
@@ -35,7 +39,8 @@ export function startLibraryServer(
     });
     server.listen(port, host, () => {
       const address = server.address();
-      const bound = typeof address === "object" && address ? address.port : port;
+      const bound =
+        typeof address === "object" && address ? address.port : port;
       resolve({
         port: bound,
         close: () =>
@@ -47,12 +52,21 @@ export function startLibraryServer(
   });
 }
 
-async function handle(app: LibraryApp, request: IncomingMessage, response: ServerResponse): Promise<void> {
+async function handle(
+  app: LibraryApp,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
   try {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     const path = url.pathname;
     if (request.method === "POST" && path === "/saves") {
       await save(app, request, response);
+      return;
+    }
+    const metadata = path.match(/^\/documents\/([^/]+)\/metadata$/);
+    if (request.method === "POST" && metadata) {
+      await editMetadata(app, decode(metadata[1]), request, response);
       return;
     }
     if (request.method === "GET" && path === "/inbox") {
@@ -63,14 +77,25 @@ async function handle(app: LibraryApp, request: IncomingMessage, response: Serve
       sendJson(response, 200, app.gate.listCourses());
       return;
     }
-    const history = path.match(/^\/courses\/([^/]+)\/documents\/([^/]+)\/history$/);
+    const history = path.match(
+      /^\/courses\/([^/]+)\/documents\/([^/]+)\/history$/,
+    );
     if (request.method === "GET" && history) {
-      sendRead(response, app.gate.readHistory(decode(history[1]), decode(history[2])));
+      sendRead(
+        response,
+        app.gate.readHistory(decode(history[1]), decode(history[2])),
+      );
       return;
     }
-    const original = path.match(/^\/courses\/([^/]+)\/documents\/([^/]+)\/original$/);
+    const original = path.match(
+      /^\/courses\/([^/]+)\/documents\/([^/]+)\/original$/,
+    );
     if (request.method === "GET" && original) {
-      const result = app.gate.readOriginal(decode(original[1]), decode(original[2]), url.searchParams.get("version") ?? "");
+      const result = app.gate.readOriginal(
+        decode(original[1]),
+        decode(original[2]),
+        url.searchParams.get("version") ?? "",
+      );
       if (!result.found) {
         sendJson(response, 404, { found: false });
         return;
@@ -81,12 +106,19 @@ async function handle(app: LibraryApp, request: IncomingMessage, response: Serve
     }
     const search = path.match(/^\/courses\/([^/]+)\/search$/);
     if (request.method === "GET" && search) {
-      sendJson(response, 200, app.gate.search(decode(search[1]), url.searchParams.get("q") ?? ""));
+      sendJson(
+        response,
+        200,
+        app.gate.search(decode(search[1]), url.searchParams.get("q") ?? ""),
+      );
       return;
     }
     const document = path.match(/^\/courses\/([^/]+)\/documents\/([^/]+)$/);
     if (request.method === "GET" && document) {
-      sendRead(response, app.gate.readDocument(decode(document[1]), decode(document[2])));
+      sendRead(
+        response,
+        app.gate.readDocument(decode(document[1]), decode(document[2])),
+      );
       return;
     }
     const retry = path.match(/^\/jobs\/([^/]+)\/retry$/);
@@ -108,20 +140,147 @@ async function handle(app: LibraryApp, request: IncomingMessage, response: Serve
     }
     sendJson(response, 404, { found: false });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "The library could not complete that request.";
+    const message =
+      error instanceof Error
+        ? error.message
+        : "The library could not complete that request.";
     sendJson(response, 400, { error: message });
   }
 }
 
-async function save(app: LibraryApp, request: IncomingMessage, response: ServerResponse): Promise<void> {
+async function editMetadata(
+  app: LibraryApp,
+  documentId: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const parsed = parseMetadata(JSON.parse(await readBody(request)));
+  if (!parsed.ok) {
+    sendJson(response, 400, { error: parsed.error });
+    return;
+  }
+  const result = app.store.updateMetadata(documentId, parsed.value);
+  if (result.kind === "missing") {
+    sendJson(response, 404, { found: false });
+    return;
+  }
+  if (result.kind === "conflict") {
+    sendJson(response, 409, {
+      error: "revision-conflict",
+      revision: result.revision,
+    });
+    return;
+  }
+  if (result.kind === "invalid") {
+    sendJson(response, 400, {
+      error: "An inbox document cannot have a folder.",
+    });
+    return;
+  }
+  sendJson(response, 200, {
+    documentId: result.document.id,
+    revision: result.document.revision,
+    courseId: result.document.courseId,
+    title: result.document.documentTitle,
+    folder: result.document.folder,
+    tags: result.document.tags,
+    authorityNote: result.document.authorityNote,
+  });
+}
+
+function parseMetadata(
+  body: unknown,
+): { ok: true; value: DocumentMetadata } | { ok: false; error: string } {
+  if (
+    !isRecord(body) ||
+    !("title" in body) ||
+    !("folder" in body) ||
+    !("tags" in body) ||
+    !("authorityNote" in body) ||
+    !("course" in body) ||
+    !("expectedRevision" in body)
+  ) {
+    return {
+      ok: false,
+      error:
+        "The metadata edit must include title, folder, tags, authorityNote, course, and expectedRevision.",
+    };
+  }
+  if (
+    typeof body.title !== "string" ||
+    typeof body.folder !== "string" ||
+    typeof body.authorityNote !== "string" ||
+    typeof body.expectedRevision !== "number"
+  ) {
+    return {
+      ok: false,
+      error: "Title, folder, and authority note must be strings.",
+    };
+  }
+  if (
+    !Array.isArray(body.tags) ||
+    body.tags.some((tag) => typeof tag !== "string")
+  ) {
+    return { ok: false, error: "Tags must be a list of strings." };
+  }
+  const course = parseCourse(body.course);
+  if (course === undefined) {
+    return { ok: false, error: "Course must be null or an id and a title." };
+  }
+  if (course === null && body.folder !== "") {
+    return { ok: false, error: "An inbox document cannot have a folder." };
+  }
+  return {
+    ok: true,
+    value: {
+      title: body.title,
+      folder: body.folder,
+      tags: body.tags,
+      authorityNote: body.authorityNote,
+      course,
+      expectedRevision: body.expectedRevision,
+    },
+  };
+}
+
+function parseCourse(value: unknown): Course | null | undefined {
+  if (value === null) {
+    return null;
+  }
+  if (
+    !isRecord(value) ||
+    typeof value.id !== "string" ||
+    typeof value.title !== "string" ||
+    value.id === "" ||
+    value.title === ""
+  ) {
+    return undefined;
+  }
+  return { id: value.id, title: value.title };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+async function save(
+  app: LibraryApp,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
   const body = JSON.parse(await readBody(request)) as {
     place?: SourcePlace;
     bytesBase64?: string;
     course?: Course | null;
     failureReason?: string | null;
   };
-  if (!body.place || (body.place.kind !== "web" && body.place.kind !== "local")) {
-    sendJson(response, 400, { error: "The save needs a web address or a remembered local file." });
+  if (
+    !body.place ||
+    (body.place.kind !== "web" && body.place.kind !== "local")
+  ) {
+    sendJson(response, 400, {
+      error: "The save needs a web address or a remembered local file.",
+    });
     return;
   }
   const result = app.store.save({
@@ -137,7 +296,10 @@ async function save(app: LibraryApp, request: IncomingMessage, response: ServerR
   }
 }
 
-function sendRead(response: ServerResponse, result: { found: boolean; value?: unknown }): void {
+function sendRead(
+  response: ServerResponse,
+  result: { found: boolean; value?: unknown },
+): void {
   if (!result.found) {
     sendJson(response, 404, { found: false });
     return;
@@ -145,8 +307,14 @@ function sendRead(response: ServerResponse, result: { found: boolean; value?: un
   sendJson(response, 200, result);
 }
 
-function sendJson(response: ServerResponse, status: number, body: unknown): void {
-  response.writeHead(status, { "content-type": "application/json; charset=utf-8" });
+function sendJson(
+  response: ServerResponse,
+  status: number,
+  body: unknown,
+): void {
+  response.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+  });
   response.end(JSON.stringify(body));
 }
 
