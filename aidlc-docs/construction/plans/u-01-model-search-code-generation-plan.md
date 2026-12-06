@@ -1,0 +1,259 @@
+# U-01 Model Gateway, Word Index, and Search — Code Generation Plan
+
+**Stage:** Construction / Code Generation, Part 1 — personal module plan.
+**Owner:** Xiaolong; M-06 Model Gateways / C-07 and M-08 Index and Query / C-11.
+**Branch:** `xiaolong/model-search`, cut from `construction/01-functional-design` at `f52b8619c06c1b8cba828a6ef4b41d9ed387634e` on December 6, 2026.
+**Status:** Draft for team review. Plan approval and application implementation are pending. Publishing this plan does not approve its implementation steps.
+
+## Review summary
+
+- Deliver the published gateway contract and fakeGateway first; deliver the real gateway/Gate 2 before FTS work.
+- Build persistent FTS5 keyword search and exact, course-scoped passage reads on the existing library.
+- Use Gemma for structured generation and a separate Nomic embedding model for pair scores; hybrid retrieval remains open.
+- Lawrence reviews this plan, the store integration and the agreed team Node runtime before implementation.
+- Lawrence, Safi and Iris review the search/fetch payload in Section 4.2; coordinate shared files and dependency merge order with Chloe.
+- Existing design, audit/state ownership and source-capture gates stay; all 12 implementation steps remain unchecked.
+
+## 1. Correct baseline and scope
+
+Use the existing approved U-01 [Functional Design](../u-01/functional-design/business-rules.md), [NFR Requirements](../u-01/nfr-requirements/nfr-requirements.md), [NFR Design](../u-01/nfr-design/nfr-design-patterns.md), and [Infrastructure Design](../u-01/infrastructure-design/infrastructure-design.md). Do not generate a second functional design, reopen the folder/mapping questions, or restart the shared library's twelve-step plan.
+
+Xiaolong clarified the boundary on December 6:
+
+- A saved file goes into the unfiled inbox. The student chooses a course when filing. Course is the filing boundary for this slice. This plan adds no default folders, folder tree, or remembered LMS-to-course mapping.
+- Filing suggestions can name only courses the student already has. Local-model processing of an authorized inbox item does not make it available to course search or Ask.
+- Live Canvas, Gradescope and Ed saves wait for Safi's Chrome extension. Fixtures/imports and an extraction handoff are not evidence that these live integrations work.
+- Xiaolong's part is the model gateway, word index, search, and semantic-score port. Ask orchestration/routes belong to Lawrence; extraction and knowledge/finding/summary callers belong to Chloe; capture and MCP transport belong to Safi; screens belong to Iris.
+
+Sources and handoff:
+
+- [Issue #14](https://github.com/lawrencegranda/INFO-5940-project/issues/14) and [Xiaolong's acceptance](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7446548921).
+- [Shared-branch clarification](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7447553762): branch from `construction/01-functional-design`, not `main` or `lawrence/metadata-ask`.
+- [PR #15](https://github.com/lawrencegranda/INFO-5940-project/pull/15) remains the shared work's PR to `main`. [PR #16](https://github.com/lawrencegranda/INFO-5940-project/pull/16) is merged into the shared branch; it supplies metadata, recovery and passage storage.
+- [Library code plan](u-01-code-generation-plan.md), [metadata/Ask plan](u-01-metadata-ask-code-generation-plan.md), [passages plan](u-01-passages-code-generation-plan.md), and [extraction review](u-01-extraction-review-questions.md).
+
+Lawrence remains the shared audit/state driver under Issue #14. Chloe's permission to append her own audit entries does not hand that role to Xiaolong. This draft records its own planning/review status here; it does not rewrite `aidlc-state.md` or append to `audit.md`. Give the approved plan and actual review response to the shared driver for recording.
+
+## 2. What is present and what is missing
+
+| Existing code at this baseline | Consequence for this plan |
+|---|---|
+| `store.ts` stores originals, versions, text reads and passages; successful passage text is joined in order. | Reuse the stored passages and their IDs/locations. Do not recreate page numbers from a joined blob or restore a second authoritative text body. |
+| `searchStoredText()` scans course documents with `includes`; there is no FTS5 table. | Replace the scan with the approved persistent SQLite word index; preserve the existing synchronous search adapter for its consumers. |
+| `latestSuccess()` sorts by day and random UUID; `listPassages()` includes all reads for a version. | Before indexing, select the latest successful read deterministically. Do not mix earlier, failed or partial reads into search. |
+| `CourseGate.search()` returns `{ documentId, text }[]`; HTTP already exposes `GET /courses/:courseId/search?q=...`. | Keep that compatibility surface while adding a bounded evidence-query port for Ask/MCP. Coordinate richer consumers with their owners. |
+| `SemanticScorer.score(left, right)` and the `missing / unconfident / score` union already exist. | Implement against that port; model failure must resolve to a safe non-score, not throw through the save job. |
+| X/Y remain null; two database threshold tests are todo. | Do not choose thresholds, enable automatic matching with guesses, delete those tests, or claim semantic acceptance. |
+
+## 3. Story coverage and dependencies
+
+| Story / requirement | This module's evidence | Boundary |
+|---|---|---|
+| US-15 / FR-15: applicable saved evidence | Default word search uses the current version's latest successful text read, with current course checks. | History UI and fact precedence remain their owners' work. |
+| US-19 / FR-12: retrieval | Actual FTS5 word search, empty/no-match handling and local-model-independent operation. | Full semantic/hybrid retrieval is not complete merely because the score port exists; it needs an installed, measured embedding path. |
+| US-20 / FR-13: compact previews | Bounded ranked previews with exact evidence references and source locations. | Do not send whole-course text in a search result. |
+| US-21 / FR-13: selected evidence | A course-scoped exact passage fetch; no implicit upgrade to another version/read. | Safi supplies MCP framing and the actual Codex smoke test. |
+| US-11 / US-24 / US-25 / US-26, supporting | Local structured-generation port, safe failure, untrusted-input treatment, keyword fallback and reference validation. | This plan does not implement Chloe's summaries/facts or Lawrence's Ask state and route. |
+| NFR-01–07 | Same local SQLite/files, bounded calls, explicit errors, repeatable fixtures/properties and later measured model smoke test. | No cloud endpoint, paid fallback, live capture claim or invented latency target. |
+
+PR #16's passage storage is available. Fixtures can test the index after plan approval; real HTML/PDF search waits for Chloe's Gate 1. Gateway/types/fake work does not depend on FTS5 or Gate 1. The direct local-model preflight below has run; the application gateway is still unwritten and Gate 2 has not been announced. Runtime quality and X/Y remain unaccepted.
+
+## 4. Proposed cross-module contracts
+
+Q4 was answered through [Xiaolong's published reply](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7465169283). Section 4.3 uses that exact method, scope and result shape. Publishing the reply did not deliver executable code or approve this code plan. The search/fetch payloads below still need Lawrence, Safi and Iris to review; shared-store integration needs Lawrence and Chloe to coordinate.
+
+### 4.1 Stored evidence and latest successful read
+
+Expose a narrow read projection from the existing store: document ID, version ID, text-read ID, passage ID, passage position, original quote, location, source places, first-saved and last-confirmed dates, and current course membership.
+
+The proposed ordering fix is the one-line change from `ORDER BY created_on, id` to `ORDER BY created_on, rowid` in `latestSuccess()`. `text_reads` is an ordinary SQLite table, so rowid breaks the same-day tie without a new column, backfill or migration. Give Lawrence the same-day counterexample and this diff before changing his code. This preserves the approved latest-success rule; it does not change version, date or filing policy. The current path records the actual extraction day; backdating is not introduced. Rowid is only an internal ordering aid, never an EvidenceRef or a promised permanent sequence across table rebuilds.
+
+The current version is chosen first; its last successful read under that order is searchable. A later failed/partial attempt does not erase an earlier success. If the current version has no success, do not fall back to a previous version as current evidence. A successful empty read has no searchable words. Keep original bytes and all stored reads intact. Ask Lawrence for a narrow projection containing stable UUIDs for the selected read/passages; do not index the all-read output of `listPassages()` as if it were the latest successful read.
+
+An exact `EvidenceRef` is `{ courseId, documentId, versionId, textReadId, passageId }`. Default search validates membership, the current version and its selected successful read. Exact fetch separately validates current course membership and the full document/version/successful-read/passage ID chain. A retained historical successful read may be fetched by its original reference; it does not become a current search candidate and never silently redirects to newer text. A missing, failed/partial, unavailable, foreign or unfiled reference returns the same `{ found: false }` result without revealing another course. Original/history access remains with the existing course gate. This preserves the earlier exact-evidence contract in [Evidence Query](../../inception/application-design/services.md).
+
+### 4.2 Word index and search
+
+- Use FTS5 in the same `data/library.sqlite`. The FTS body is a derived search projection of the successful passages in order, with separators between passages for tokenization. Authoritative quotes and PDF/range locations remain in `passages`; the index is disposable derived data, not another authoritative extracted body.
+- The writer receives committed successful reads and replaces affected document entries. Capture of a new version, a later successful read, merge/split and explicit rebuild refresh or invalidate affected entries. Rebuilding is a write-side/startup task, never a side effect of search or exact fetch.
+- Query current membership from `documents` at read time. Do not trust an indexed copy of the course ID. Filing, moving and unfiling must take effect immediately, even if a queued refresh has not run.
+- Treat user query text as literal words, using safe token normalization and quoted bound MATCH terms. This slice does not expose raw FTS operators. Empty/punctuation-only input yields `[]`; repeated words are deduplicated. All query tokens must match the document's indexed read. Ranking is deterministic with a stable document-ID tie break.
+- `searchCourse({ courseId, query, limit })` returns a maximum of 50 results, default 10; previews are at most 320 Unicode code points. Each result names the document/version/read and an actual representative matching passage/reference/location. If tokens span passages, the preview is not claimed to contain the whole answer. Consumers fetch selected passages next.
+- `fetchPassages({ courseId, refs })` accepts at most 50 refs and returns each requested passage in order. Each quote is capped at 8,000 Unicode code points; a longer quote returns its actual prefix, `complete: false`, the original location, returned range and total character count. Never label a shortened quote complete. Missing/foreign refs have the same missing result. There is no 64-KiB response protocol, cursor or continuation token in this slice. The student can inspect the original through the existing original/history path; text continuation is later work. Ask uses only the quote actually returned and rechecks current course membership before displaying evidence.
+- Preserve the current `{ documentId, text }[]` compatibility adapter for the existing HTTP/course-gate consumers; its text comes from the selected successful passages. New Ask/MCP consumers use the bounded port. Changing that existing HTTP response or adding MCP tools is outside this plan.
+- Word-index failure leaves originals readable and is visible through the library's job status. Integrate bounded index attempts with the existing library job/retry path; do not add nested retries that multiply the approved two automatic attempts. Manual retry may be requested again. No model is needed to build or query FTS5.
+
+**Search/fetch payload for consumer review:** These are internal read ports; they do not add a seventh MCP tool or change an HTTP response without its owner's review. Reuse `PassageLocation` from `domain.ts`.
+
+```ts
+type EvidenceRef = {
+  courseId: string; documentId: string; versionId: string;
+  textReadId: string; passageId: string;
+};
+type SearchRequest = { courseId: string; query: string; limit?: number };
+type SearchHit = {
+  ref: EvidenceRef; title: string; preview: string;
+  location: PassageLocation; firstSaved: string; lastConfirmed: string;
+};
+type SearchResult = {
+  status: "ok" | "index_unavailable";
+  mode: "keyword"; items: SearchHit[];
+};
+type FetchRequest = { courseId: string; refs: EvidenceRef[] };
+type FetchedPassage = {
+  ref: EvidenceRef; quote: string; location: PassageLocation;
+  complete: boolean;
+  returnedRange: { start: number; end: number };
+  totalCharacters: number;
+};
+type FetchResult = { items: FetchedPassage[]; missing: EvidenceRef[] };
+```
+
+`returnedRange` uses Unicode code-point offsets within the stored passage; `location` remains its original PDF page or source range. `title` is the document's editable title, not the course title. An unknown title stays empty. Search results never include a full document; original source details remain available via the existing document read. Lawrence's Ask, Safi's MCP and Iris's screen should consume the same result/reference fields. Before coding these consumers, request agreement or a concrete revision from all three. The gateway's shorter passage input is prepared from a successful fetch; the caller keeps the complete EvidenceRef-to-passageId mapping.
+
+### 4.3 Local generation — Chloe's Q4 and Lawrence's Ask
+
+The published Q4 contract is the source of truth. Export these types from `src/library/gateways/contracts.ts`, reusing `PassageLocation` from `domain.ts`:
+
+```ts
+type GatewayScope =
+  | { kind: "course"; courseId: string }
+  | { kind: "unfiled"; itemId: string };
+type GatewayRequest = {
+  scope: GatewayScope;
+  prompt: string;
+  passages: { passageId: string; text: string; location: PassageLocation }[];
+  schema: object;
+};
+type GatewayResult<T> =
+  | { status: "ok"; data: T; model: string }
+  | { status: "unavailable"; reason: string }
+  | { status: "invalid_output"; reason: string };
+interface ModelGateway {
+  generate<T>(req: GatewayRequest): Promise<GatewayResult<T>>;
+}
+```
+
+`generate` never throws to the caller. Transport, parsing and validation failures are caught and mapped to the result union. There is no second `generateStructured` method or `json`/hyphenated status union. The caller supplies only the selected course's passages or, for filing, one explicitly identified unfiled item's passages. The gateway receives these data and has no database, retrieval, save, filing or retry capability.
+
+The result union distinguishes:
+
+| Result | Meaning and caller behavior |
+|---|---|
+| `ok` with `data` and model identity | Runtime-validated JSON of the requested shape; the generic T alone does not validate it. |
+| `unavailable` with a safe reason | Disabled/missing model, connection failure or timeout. Chloe retains manual behavior; Ask can show its disclosed retrieval-only path. |
+| `invalid_output` with a safe reason | The model answered but its JSON is malformed or fails the requested schema. Do not display it as a verified answer. |
+
+**Responsibilities match the published reply.** The gateway checks JSON/schema shape. Chloe's `claims.ts` checks that a fact cites an available input passage and that its date/claim is supported. Chloe's `filing.ts` supplies the existing-course candidates and rejects an unknown course suggestion. The gateway does not take ownership of that allowlist or create courses. Claims/summaries use course scope; only filing suggestions use the unfiled scope. Authorized processing of an inbox item does not make it visible to course queries.
+
+Lawrence's Ask validates answer references against the actual retrieved passages before display. If a caller supplies a schema with enum-constrained passage IDs, the gateway validates that schema too; it does not infer facts or repair citations. Source text is delimited untrusted data and cannot grant actions.
+
+Use local Ollama only. The first generation candidate remains `gemma3:4b`; it is not a measured final selection. Use an injected HTTP transport, `POST /api/generate`, `stream: false`, and the `format` schema, then parse and validate the returned JSON locally. Bound request duration, input/output sizes and aborts through named configuration. These are protective limits, not claimed performance measurements. Allow only a configured loopback endpoint, reject redirects/off-machine endpoints, and do not pull a model or switch providers in a request.
+
+Use Ajv 8 for runtime JSON Schema validation; add the dependency and lockfile only after plan approval. Pin its resolved version then. It is internal and does not add a `validate` callback to the public GatewayRequest. An invalid/unsupported schema is a safe caller-visible configuration failure, never an unchecked exception.
+
+**First code delivery after approval:** `src/library/gateways/fake.ts` exports `fakeGateway` and a configurable fake factory with fixed `ok`, `unavailable` and `invalid_output` modes, plus a minimal calling example in the gateway test/README. It makes no model/network call and is published with the contract first so Chloe can write Steps 9–12 against it. It is a test double, not Gate 2.
+
+**Gate 2:** After the real adapter can be called, its smoke test passes and the commit is accessible on `xiaolong/model-search`, notify Chloe on Issue #14 with that exact commit hash, import path and test command. A direct Ollama API probe or a working fake does not open Gate 2.
+
+API references checked December 6: [Ollama generate](https://docs.ollama.com/api/generate), [structured outputs](https://docs.ollama.com/capabilities/structured-outputs), [Ajv validation](https://ajv.js.org/guide/getting-started.html). A schema-constrained API response still requires application validation.
+
+### 4.4 Semantic-score port
+
+Keep `SemanticScorer.score(left, right): Promise<SemanticScore>` and its existing union. Use a separate local embedding model: the first candidate is the already installed `nomic-embed-text:latest`, called through `/api/embed`. `gemma3:4b` generates text/JSON and is not asked to invent a numeric similarity score. Validate vector count, dimensions, finite values and nonzero norms before computing cosine similarity. Record the model identity and use its raw cosine scale [-1, 1] when later calibrating Y. Missing/invalid vectors and transport errors resolve to `missing` or `unconfident`, never a thrown exception or a generated confidence number.
+
+An installed embedding adapter may be connected only after its input/output and numeric scale are measured and documented. X/Y stay unmeasured until their own evaluation; an embedding's existence cannot activate merging. Preserve the approved rule: below X stays separate; at/above X requires a usable score at/above measured Y to merge; a missing/unconfident score flags only when the thresholds have actually been measured. Current null thresholds leave the database comparison inactive.
+
+**Hybrid-search gap is explicit:** This plan delivers keyword search and the embedding-based pair-score port. It does not yet implement a persistent vector index or hybrid result fusion. Its SearchResult therefore says `mode: "keyword"`. US-19/FR-12 hybrid acceptance remains open; a successful embedding probe does not close it. Tell the team this at review and do not describe this slice as hybrid search in the README or video. Completing hybrid retrieval remains an MVP gap requiring later work or an explicit team scope decision. Reference: [nomic-embed-text](https://ollama.com/library/nomic-embed-text), [Ollama embeddings API](https://docs.ollama.com/api/embed).
+
+### 4.5 Shared-file coordination before implementation
+
+Before editing any planned `src/library/` path, announce the exact paths and intent in the INFO 5940 team group as Issue #14 requires. A plan or Issue comment alone is not recorded as that group notice.
+
+For `store.ts`, give Lawrence the ordering counterexample, the one-line rowid proposal, the read projection and FTS-table/transaction diff for review. Chloe is adding fact/summary storage there; agree which branch merges first and refresh from the shared branch before applying the other diff. Coordinate `main.ts` with Chloe's extractor wiring. Review `jobs.ts` and `course-gate.ts` integration with Lawrence. Do not change save identity, version policy, filing rules or retry rules under an index fix. If a change alters a business rule, stop that change for the existing unit's review; do not treat it as a one-line bug fix.
+
+Coordinate `package.json` and `package-lock.json` with Chloe too: this branch adds Ajv, while her branch adds pdfjs-dist and linkedom. Agree which dependency change merges first. The later branch refreshes from the shared branch, preserves all agreed dependencies in the combined package.json, and runs npm install to regenerate the lockfile on the agreed team Node/npm toolchain. Review and commit that generated lockfile; do not hand-merge lockfile entries or drop either branch's dependencies.
+
+Keep the current @types/node ^26 unchanged in this plan. Ask Lawrence which Node and npm versions the team uses, then run the FTS5 probe on that actual runtime before the shared-store implementation. The isolated Node 22 result below demonstrates availability there; it does not select the team's runtime or justify downgrading type definitions.
+
+## 5. Exact implementation paths
+
+All application code stays outside `aidlc-docs/`. Paths below are planned, not created by this document.
+
+| Path | Planned change |
+|---|---|
+| `src/library/query/contracts.ts` | Evidence refs, stored-read projection, search/fetch DTOs and read-only port types. |
+| `src/library/query/word-search.ts` | Safe literal query normalization, bounded ranked search, exact fetch and compatibility adapter. |
+| `src/library/index/word-index.ts` | FTS5 schema/migration helpers, affected-document writer and explicit rebuild. Writer construction is separate from query construction. |
+| `src/library/gateways/contracts.ts` | Structured-generation request/result and passage-validation contracts for Chloe/Ask. |
+| `src/library/gateways/fake.ts` | First delivery: exported fakeGateway and configurable fixed-result modes for Chloe's tests. |
+| `src/library/gateways/validate.ts` | Internal JSON Schema compilation/validation; no fact or filing-policy decisions. |
+| `src/library/gateways/ollama.ts` | Loopback-only generation adapter, injected transport, cancellation, limits and safe validation/failure. Model-calling implementation waits for installation. |
+| `src/library/gateways/semantic-score.ts` | Nomic embedding adapter for the existing score port, vector checks and missing/unconfident fallback; X/Y stay open. |
+| `src/library/store.ts` | Review with Lawrence first: created_on/rowid tie-breaker, selected successful-passage projection, FTS writer hooks/transactions. No read_sequence column/backfill. Coordinate Chloe's fact/summary diff. |
+| `src/library/course-gate.ts` | Adapt word search and exact evidence reads while retaining current compatibility signatures and denials. |
+| `src/library/jobs.ts` | Wire index work and safe score results into existing background processing/retry; expose failures without erasing originals. Coordinate with Chloe's extraction handoff. |
+| `src/library/main.ts` | Compose writer and read-only ports at startup; wire installed-model adapter explicitly. Keep loopback 4310 and `data/` placement. |
+| `tests/library/model-search.helpers.ts` | Sanitized read/passage/course fixtures and injected fake transport; temporary SQLite only. |
+| `tests/library/word-index.example.test.ts` | Actual FTS5 index, refresh, re-extraction, restart, no-model and failure/retry tests. |
+| `tests/library/search.example.test.ts` | Search/fetch, input handling, exact IDs, bounds, compatibility and course moves/unfiling. |
+| `tests/library/model-gateway.example.test.ts` | Published contract/fake example, transport success, missing/timeout, invalid JSON/schema, and no action/write capability. Fact/reference support and existing-course policy remain caller tests. |
+| `package.json`, `package-lock.json` | Planned Ajv 8 addition, coordinated with Chloe's pdfjs-dist/linkedom changes. Preserve @types/node ^26. Confirm team Node/npm with Lawrence; regenerate the combined lockfile after the agreed merge order. |
+| `tests/library/model-search.property.test.ts` | Domain-generated reference round trips, query normalization, bounds, read-selection and course-scope invariants. Shrinking remains enabled and the seed is reported. |
+| `README.md` | Append model/search setup, fallback and measured-run instructions; retain existing team/library documentation. |
+| `aidlc-docs/construction/u-01/code/model-search-summary.md` | Actual implementation results, shared contracts, limitations and real test/model evidence after generation. |
+
+Reuse Node, SQLite and the existing test dependencies; Ajv 8 is the one planned runtime dependency addition. No second database, hosted service, server route, MCP transport, UI, extraction adapter or default-folder setup is planned. Keep `tests/library/thresholds.later.test.ts`. Shared-file edits wait for the coordination above; contract/fake and real-gateway work do not wait for a store migration or the FTS implementation.
+
+## 6. Numbered implementation sequence — pending approval
+
+- [ ] **Step 1. Deliver the published contract and fake first.** After code-plan approval and the required team-group notice, implement the exact generate/status/scope types, fakeGateway/configurable modes, synthetic fixtures and a minimal import/calling example. Test all three result modes without a model. Publish this first code commit and send Chloe its accessible hash so her Steps 9–12 can use it immediately. This is not Gate 2.
+- [ ] **Step 2. Confirm team-runtime/FTS5 and local-model prerequisites.** Ask Lawrence for the team's actual Node/npm versions and run the FTS5 probe on that runtime; retain the isolated Node 22 observation without downgrading @types/node. Reuse the model preflight below unless the environment changes, and add safe failure cases in the application tests. Installing/testing a model does not deliver the application gateway. FTS and gateway work are independent after their own prerequisites.
+- [ ] **Step 3. Implement the real local gateway before FTS.** Write the loopback-only adapter and internal Ajv schema validation against the already published interface. Keep schema checking in the gateway, fact support in claims.ts and existing-course suggestions in filing.ts. Catch transport, parsing and validation failures; return unavailable or invalid_output without throwing.
+- [ ] **Step 4. Test the real adapter and open Gate 2 when real.** Run fake-transport and actual local-adapter tests, including missing model, timeout/abort and invalid JSON/schema. When the application gateway can actually be called and its commit is accessible, notify Chloe on Issue #14 with the commit hash, import path and smoke-test command. Do not wait for FTS5 or Chloe's Gate 1 to deliver this gateway.
+- [ ] **Step 5. Implement the separate embedding score port.** Call the installed nomic-embed-text candidate, validate vectors and compute cosine, retaining missing/unconfident fallback. Record the model and score scale. No Gemma self-rating, guessed X/Y or automatic merge activation. The search mode in this slice stays explicitly keyword; report full hybrid retrieval as open work.
+- [ ] **Step 6. Agree the shared-store integration and fix the same-day tie.** Notify the group and coordinate merge order with Lawrence and Chloe. With Lawrence's review, change the latest-success ordering to created_on,rowid and expose stable UUID read/passage projections. Add the same-day success A → success B → partial/failed example. Do not add read_sequence, backfill or change save/version/filing semantics.
+- [ ] **Step 7. Build the persistent FTS5 writer.** Add the derived index in the same SQLite through the reviewed store bridge. Refresh affected documents, replace obsolete entries and test reopen/idempotence. Retain original bytes and authoritative passages. Start with fixtures; this step does not require Chloe's real extractor.
+- [ ] **Step 8. Connect indexing jobs and compatibility reads.** Coordinate jobs.ts and main.ts wiring with their owners. Keep save response independent of extraction/index/model work, preserve two automatic attempts and visible failures/manual retry, and adapt CourseGate.search without changing its current HTTP response. No query-triggered rebuild, model call or write.
+- [ ] **Step 9. Implement the consumer-reviewed search/fetch payload.** Ask Lawrence, Safi and Iris to accept or revise Section 4.2 before wiring consumers. Implement literal FTS queries, deterministic ranking, current-membership filtering, 320-code-point previews and exact historical successful references. Fetch at most 50 passages; cap each quote at 8,000 code points with complete:false and location/range metadata when shortened. No cursor/continuation protocol.
+- [ ] **Step 10. Verify persistence, source references and properties.** Test inbox → course, course A → B, unfile, stale index rows, unchanged historical quotes, missing/foreign refs, same-day reads, long-passage truncation disclosure and restart. Use realistic fast-check generators with shrinking and reported seeds. Confirm source bytes and query read-only behavior remain unchanged.
+- [ ] **Step 11. Integrate real extracted text after Gate 1.** Once Chloe posts a successful stored read with its commit hash, exercise PDF/HTML keyword search and source locations, including omissions. Share search contracts/results with Lawrence, Safi and Iris. Actual live LMS saves still wait for Safi. Record no-model fallback, observed latency and failures; do not call keyword retrieval hybrid search.
+- [ ] **Step 12. Run regression and prepare the shared review.** Run typecheck, targeted examples/properties and the existing library suite on the agreed team runtime. Keep threshold todos until X/Y are measured. Write the actual code summary/README limits, hand real audit/state facts to Lawrence, and integrate one branch at a time after the group notice/review. Coordinate shared source and package/lockfile changes with Chloe. Shared Build and Test follows integration; Operations is out of scope.
+
+Checkboxes reflect actual generation only. Approving the plan does not complete a step or a story. Record the first unchecked step on each resume. Do not claim U-01, US-19 hybrid retrieval, actual Codex use or all-source acceptance from this module's fixture tests.
+
+## 7. Verification and review gate
+
+The published Q4 contract is fixed for implementation. New search/fetch details and shared-store hooks remain integration review items, not a second functional-design phase. Gateway work proceeds first; unresolved store integration must not hold the independent fake or real gateway behind FTS. No application implementation starts until this code plan is approved.
+
+Planned automated checks after generation: `npm run typecheck`; targeted model/search example and property files; then `npm test`, all on a supported Node runtime. `FAST_CHECK_SEED` must reproduce property failures. Document actual failing cases and keep minimized regressions. These application checks have not run for this unwritten module. The separate environment probes below are not application acceptance.
+
+Before presenting generated-code completion, report which stories are covered, which module dependencies are still missing, which real model/source tests ran, and any remaining semantic/X/Y/actual-Codex gaps. INFO5940 workflow integrity, local scope and documentation/code separation remain applicable; the historical Inception-only stop does not restart. Partial PBT covers the pure/read/reference invariants here; disabled Security/Resiliency extensions are not silently enabled.
+
+### Plan approval — implementation has not started
+
+A) Approve this model/search code plan and its sequence. Deliver the contract/fake first, then the real gateway without waiting for FTS. Shared-source changes still require group notice, owner review and agreed merge order.
+
+B) Request changes. Name the path, contract, dependency or step to revise before implementation.
+
+C) Other — describe the requested next action.
+
+[Answer]:
+
+The actual review response and approval prompt must be handed to Lawrence for the shared audit/state record. This draft is not team approval and does not modify the approved design or the shared audit/state.
+
+## Planning verification — December 6
+
+The local branch/base and shared audit/state/source preservation were checked. This revision aligns the published Q4 contract, adds fake-first/Gate 2 handoffs, moves the real gateway before FTS, proposes the rowid-only ordering fix, removes the fetch continuation protocol, and makes keyword-versus-hybrid limits explicit. It preserves @types/node ^26, asks Lawrence to confirm the team runtime, and coordinates dependency manifests/lockfiles with Chloe. The plan is prepared for the requested publication/review; approval and all 12 generation steps remain pending.
+
+## Environment preflight — December 6, outside application code
+
+| Check | Actual result | Limit |
+|---|---|---|
+| Default executable Node | v20.13.1; importing node:sqlite failed with ERR_UNKNOWN_BUILTIN_MODULE. | Current default cannot run this library. No global Node setting was changed. |
+| Isolated Node 22 | v22.23.5 with SQLite 3.54.1; created an in-memory FTS5 table, inserted text and retrieved it with MATCH. | Capability check only. Re-run FTS5 and project checks on the team Node/npm versions confirmed by Lawrence; @types/node 26 alone is not runtime proof. |
+| Ollama | Service/client 0.30.11 reachable. gemma3:4b was installed during preflight; nomic-embed-text:latest was already installed. | Model files are outside the source repository. |
+| Gemma structured output | Direct /api/generate call with synthetic evidence and JSON Schema returned exactly deadline=2026-12-16 and passageId=p1; local checks passed. Observed 6.632 seconds. | One API compatibility probe, not application gateway delivery, answer-quality acceptance or Gate 2. |
+| Nomic embeddings | /api/embed returned three finite 768-dimensional vectors in 0.712 seconds. Synthetic same-topic cosine 0.800654, different-topic 0.466524. | A three-text capability probe does not calibrate Y, prove retrieval quality or complete hybrid search. |
+
+The probes used synthetic text on local Ollama. No private course material, module source changes, shared audit/state edits or application-model acceptance are claimed.
