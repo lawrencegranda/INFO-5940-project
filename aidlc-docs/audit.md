@@ -1490,3 +1490,43 @@ and lmk"
 **Context**: Passages implementation. Ask remains unwritten. The X and Y tests stay todo.
 
 ---
+
+## Extraction and Knowledge Plan — Drafted
+**Timestamp**: 2026-12-06T00:12:27Z
+**User Input**: "im chloe"
+**AI Response**: Drafted `aidlc-docs/construction/plans/u-01-extraction-code-generation-plan.md` for M-05 Extraction and M-07 Knowledge (C-06, C-09, C-10) from Lawrence's approved code-generation plan, issue 14, the U-01 functional design, and the Inception component descriptions. The plan was then checked against the course requirements, the prototype branches, and Lawrence's metadata and Ask plan. `pdfjs-dist` and `linkedom` were tried on Node 22. Four open questions went to Lawrence and one to Xiaolong. The draft was pushed to `chloe/extraction` at `da299a6`, and review was requested on issue 14.
+**Context**: Construction / Code Generation Part 1 for Chloe's modules. No application code was written.
+
+---
+
+## Extraction and Knowledge Plan — Review Answers Received
+**Timestamp**: 2026-12-06T18:59:38Z
+**User Input**: "check these pages again. i think lawrence posted something new. what should i do nwo"
+**AI Response**: Lawrence answered questions 1, 2, 3, 5, and 6 in `u-01-extraction-review-questions.md` and in pull request 16. Chloe ran pull request 16 (28 passed, 2 todo, type check clean), approved it, and merged it into `construction/01-functional-design` at `f52b861`. `chloe/extraction` was then updated from that branch. Question 4, the gateway shape, was asked of Xiaolong on issue 14.
+**Context**: Plan review. Passage storage and `unsupported` are now on the shared branch.
+
+---
+
+## Extraction and Knowledge Plan — Revised
+**Timestamp**: 2026-12-06T19:20:28Z
+**User Input**: "done"
+**AI Response**: Revised the plan with Lawrence's answers. Added a Decisions section. Passages now use `PassageDraft` from `domain.ts`. A PDF whose pages all parsed is a `success`, with pages without text named as omissions. Added Step 8 for the fact and summary tables in `store.ts`, reviewed by Lawrence. Step 0 now appends `audit.md` on this branch. Steps were renumbered 0–14. Question 4 remains open for Xiaolong; Steps 0–8 do not depend on it. Team approval was requested on issue 14.
+**Context**: Construction / Code Generation Part 1. Waiting for team approval. No application code was written.
+
+---
+
+## Extraction and Knowledge Plan — Step 0 Rule Range Corrected
+**Timestamp**: 2026-12-06T19:21:00Z
+**User Input**: "which one is better?" then "Yes, both"
+**AI Response**: Checked the revised plan against `chloe/extraction` at `96a4b26`. `PassageDraft`, `PassageLocation`, `unsupported`, `listPassages`, and `extractionNotConnected` match the plan. `npm test` reported 28 passed and 2 todo, and `npm run typecheck` was clean. Found that plan rules 8 (a summary is a derived draft) and 9 (filing suggests only existing courses) are not in `business-rules.md`, so Step 0 now adds rules 3–12 instead of 3–7 and 10–12. Also noted that `u-01-extraction-review-questions.md` and the issue 14 comment to Xiaolong name Steps 8–11 as the gateway steps; after renumbering they are Steps 9–12. Lawrence's file was not edited. Chloe's earlier entries were appended after Lawrence's 17:11 entry and will be ordered by timestamp at merge (Decision 5).
+**Context**: Construction / Code Generation Part 1. Plan revision written and waiting for Chloe's review of the diff, then team approval. No application code was written.
+
+---
+
+## Extraction and Knowledge Plan — Revision Commit Approved
+**Timestamp**: 2026-12-06T19:21:30Z
+**User Input**: "Yes, commit and push"
+**AI Response**: Chloe approved the diff of the revised plan and the audit entries. Committed both files on `chloe/extraction` and pushed them. Next, a comment on issue 14 asks the team to approve the revised plan.
+**Context**: Construction / Code Generation Part 1. The plan revision is committed. The team has not approved the plan yet. No application code was written.
+
+---
