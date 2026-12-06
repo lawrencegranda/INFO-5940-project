@@ -1307,3 +1307,186 @@ if yes, let's do it, if not, let's continue"
 **Context**: Handoff pull request. Operations has not started.
 
 ---
+
+## Lawrence — Next Branch
+
+**Timestamp**: 2026-12-05T22:34:00Z
+**User Input**: "okay, i pushed.
+
+now, we make new branch to continue with the rest of my, lawrence, part. what are we working on next?
+
+what else do we need to plan?"
+**AI Response**: Confirmed `2b89666` is on `construction/01-functional-design`. Created and pushed `lawrence/metadata-ask` from that commit. The next work is a code plan for US-10, US-23, US-25, and US-26 before any of that code. No new code was written.
+**Context**: Lawrence's later slice. The other four still branch from `construction/01-functional-design`.
+
+---
+
+## Metadata and Ask — Plan Draft
+
+**Timestamp**: 2026-12-05T22:36:00Z
+**User Input**: "1. make sure we follow AI-DLC correctly, and everything setup correctly. 2. let's start with the plan. follow AI-DLC. ask me any questions needed."
+**AI Response**: Confirmed `lawrence/metadata-ask` is the follow-on branch for one unit, U-01, and that the other four still use `construction/01-functional-design`. Wrote `aidlc-docs/construction/plans/u-01-metadata-ask-code-generation-plan.md`. No new question: the stories and the application design already name the editable fields, the expected revision, and the Ask limits. Ask steps stay planned until search text and the model gateway exist. No application code was written.
+**Context**: Code-generation plan for US-10, US-23, US-25, and US-26, awaiting approval.
+
+---
+
+## Metadata and Ask — Detailed Plan
+
+**Timestamp**: 2026-12-05T22:40:00Z
+**User Input**: "the plan should be slightly more detailed. think about the questions or problems that could arise, that the code shpould have figured out. more like spec/prd/implementation plan. follow AI-DLC.
+
+then, review it, and ask me any questions, if any"
+**AI Response**: Rewrote the metadata and Ask plan as an implementation spec: revision conflicts, course moves, recovery statuses, the no-model test, and the Ask contract that stays unwritten. Two choices are not specified by the stories. They are Question 1 and Question 2 in u-01-metadata-ask-questions.md. No application code.
+**Context**: Follow-on code-generation plan, waiting on the two answers before approval.
+
+---
+
+## Metadata and Ask — Questions Rewritten
+
+**Timestamp**: 2026-12-05T22:43:00Z
+**User Input**: "q1. what are the fields? make sure to put ALL the context needed when asking a question...
+
+q2. think about what cases would ever need to do this? through this route? maybe we want to say no and moving filed docs to inbox should be core explicit"
+**AI Response**: Rewrote both questions so each one stands alone. Question 1 names title, folder, tags, authority note, and course, and says what each one is not. Question 2 says a course move already names the destination course. The only inbox case is a wrong filing when the student does not yet know the right course. Option A keeps that off this route and makes it a separate explicit action. Answers are not recorded yet.
+**Context**: Metadata plan questions, waiting on answers.
+
+---
+
+## Metadata and Ask — Answers Recorded
+
+**Timestamp**: 2026-12-05T22:48:00Z
+**User Input**: "answered"
+**Recorded answers**: Question 1: "B. requests must always contain all fields, even if unchanged." Question 2: "B - but need to be careful. only accept empty destination course if the folder is empty. cannot have a folder within an inbox, correct?"
+**AI Response**: Recorded Question 1 as a required full body. A missing field is 400 and changes nothing. Recorded Question 2 as unfile only when course is null and folder is empty. A folder on an inbox document is rejected. Title, tags, and the authority note may remain. No further question. No application code.
+**Context**: Metadata and Ask plan, ready for approval.
+
+---
+
+## Metadata and Ask — Approved and Implemented
+
+**Timestamp**: 2026-12-05T22:49:00Z
+**User Input**: "i approve.
+
+do a review yourself, then commit the continue"
+**AI Response**: Reviewed the spec against the answers. A missing field is 400. Unfiling requires course null and an empty folder. Implemented steps 1–6. npm test reported 26 passed and 2 todo. Ask steps 7–8 were not written. Committed on lawrence/metadata-ask. Did not push.
+**Context**: Follow-on library code for US-10, US-23, and US-25. US-26 remains planned.
+
+---
+
+## Metadata and Ask — Format
+
+**Timestamp**: 2026-12-05T22:55:00Z
+**User Input**: "commit and push the formatting changes.
+
+make sure to always formatt before committing to make sure
+
+then, what is next?"
+**AI Response**: Formatted the library TypeScript with Prettier, committed that formatting, and pushed `lawrence/metadata-ask`. Future commits on this work will be formatted before they are committed.
+**Context**: Formatting only. Ask steps 7 and 8 remain unwritten.
+
+---
+
+## Lawrence — Branch Does Not Block the Others
+
+**Timestamp**: 2026-12-05T23:20:00Z
+**User Input**: "does this branch, block on anyone? should we notify?"
+**AI Response**: `lawrence/metadata-ask` does not block Safi, Iris, Chloe, or Xiaolong. They start from `construction/01-functional-design`. Ask on this branch waits for Chloe's text read and Xiaolong's search and model gateway. A short clarification is worth sending so nobody waits on this branch. No issue comment was posted.
+**Context**: Coordination. Issue 14 already says the four can start from the construction branch.
+
+---
+
+## Lawrence — Issue 14 Clarification Sent
+
+**Timestamp**: 2026-12-05T23:24:00Z
+**User Input**: "ok, send"
+**AI Response**: Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7447553762. It says feature branches start from `construction/01-functional-design`, not from `lawrence/metadata-ask`, and that Ask waits for Chloe and Xiaolong.
+**Context**: Coordination comment on issue 14. Not committed.
+
+---
+
+## Lawrence / Chloe — Extraction Plan Review
+
+**Timestamp**: 2026-12-06T16:55:00Z
+**User Input**: "read this from Chloe: \"My code plan is on chloe/extraction: aidlc-docs/construction/plans/u-01-extraction-code-generation-plan.md. Please review. @lawrencegranda : open questions 1 (storing passages with page numbers) and 2 (a PDF with some pages that have no text shouldn't become unsearchable) affect your store and job status. Should I log my plan in audit.md, or will you? @xiaolonglin1124-bit : does the gateway shape in open question 4 match your plan?\""
+**AI Response**: Read the plan on origin/chloe/extraction. Recommended that Lawrence add passage storage, that a fully parsed PDF with empty pages stay a successful searchable read, that Chloe not edit audit.md, and that fact and summary tables be added on her branch under his review. No code and no GitHub reply were sent.
+**Context**: Review of Chloe's extraction plan for Lawrence.
+
+---
+
+## Lawrence / Chloe — Extraction Review Answers
+
+**Timestamp**: 2026-12-06T17:02:00Z
+**User Input**: "save all of this to a file, following AI-DLC so we have the questions answewred, etc.
+
+Q1. why do we need this? cant we just store as passages? what do you recommend? when do we generate passages list vs not? why? will all of them have it?
+
+Q2. A
+
+Q3. A
+
+Q5. B. she can do it. we will merge by timestamp later because we are not working on parallel.
+
+Q6. A
+
+what do we do now?"
+**AI Response**: Saved the answers in aidlc-docs/construction/plans/u-01-extraction-review-questions.md. A successful read is stored as passages. The list is created when the reader finishes, not later. Failed and unsupported reads have none. Empty PDF pages are omissions on a successful read. Chloe adds fact and summary tables under review, and she appends audit.md. Unsupported waits for the metadata branch to merge. Question 4 remains Xiaolong's. No application code.
+**Context**: Decisions for Chloe's extraction plan. The passages table is Lawrence's next store change, before her Step 6.
+
+---
+
+## Passages — Why and the Order of Work
+
+**Timestamp**: 2026-12-06T17:04:00Z
+**User Input**: "for Q1. tell me more. what should we do, think. and why.
+
+also, we need to do the plan for the passages table? then push, and then merge?"
+**AI Response**: A successful read is stored as passages because a page number cannot be recovered from a text blob later. Wrote aidlc-docs/construction/plans/u-01-passages-code-generation-plan.md. The order is approve that plan, implement it on lawrence/metadata-ask, push, then merge that branch into construction/01-functional-design. No passages code was written.
+**Context**: Passages store plan, awaiting approval.
+
+---
+
+## Passages — Original File Stays
+
+**Timestamp**: 2026-12-06T17:06:00Z
+**User Input**: "1. for Q1. don't we save the original file too? like both?"
+**AI Response**: Yes. The original bytes stay in data/originals/. Passages are the extracted quotes with locations, not a replacement for that file. The plan does not keep a second copy of the extracted words beside the passages. Updated the passages plan and the extraction review answer.
+**Context**: Question 1 clarification. The passages plan is still awaiting approval.
+
+---
+
+## Passages — Review of What Is Already Built
+
+**Timestamp**: 2026-12-06T17:06:30Z
+**User Input**: "now. do a full review. does anything we implemented need revisiting? any plans need change because of this?"
+**AI Response**: Original bytes, metadata, course moves, and job retry do not need to be rewritten. `text_reads.body` is the current extracted text and is replaced when the passages plan is implemented. Chloe's extraction plan still describes a body with no passages, so she updates that plan. The passages plan now says the existing body column stops being the source of the words.
+**Context**: Review before the passages plan is approved. No application code was changed.
+
+---
+
+## Passages — Approved to Build
+**Timestamp**: 2026-12-06T17:08:00Z
+**User Input**: "what is next? are we ready to build?
+
+if so, commit and push, then build, then review.
+
+follow AI-DLC. 
+
+then tell me what next"
+**AI Response**: The passages plan is approved. Committed and pushed the review answers and the plan. Implementation of the passages table follows this commit. The original file stays. Search will use the passages joined in order.
+**Context**: Passages store implementation after the plan commit.
+
+---
+
+## Passages — Implemented
+**Timestamp**: 2026-12-06T17:11:00Z
+**User Input**: "go ahead. commit and push.
+
+then open PR into the functional-design.
+
+then review it.
+
+and lmk"
+**AI Response**: Committed the passages table on lawrence/metadata-ask, pushed it, and opened a pull request into construction/01-functional-design. A successful read is stored as passages. The original file stays. Search joins the passages. Failed reads store none. npm test reported 28 passed and 2 todo.
+**Context**: Passages implementation. Ask remains unwritten. The X and Y tests stay todo.
+
+---
