@@ -3,7 +3,7 @@
 **Stage:** Construction / Code Generation, Part 1
 **Unit:** U-01 Local Course Copilot
 **Owner:** Safi (M-01 Capture, M-09 MCP; C-01, C-12)
-**Status:** Draft. Questions open in `aidlc-docs/construction/plans/u-01-capture-mcp-questions.md` (Safi answers them first). Then team review. No code is written until this plan is approved and the approval is logged in `aidlc-docs/audit.md`.
+**Status:** Draft. Safi answered the questions in `aidlc-docs/construction/plans/u-01-capture-mcp-questions.md` on 2026-12-07. Waiting for team review on issue 14. No code is written until this plan is approved and the approval is logged in `aidlc-docs/audit.md`.
 **Record note:** A first draft of this file was committed at `dc9f3f5` through the GitHub web upload, outside the AI-DLC workflow. This version replaces it through the workflow, and `audit.md` records both.
 **Branch:** `safi/capture`, started from `construction/01-functional-design` at `7d470b1` (after pull request 17). Not from `main`, and not from `lawrence/metadata-ask`.
 
@@ -24,33 +24,34 @@ This plan builds the Chrome extension that saves the page the student is viewing
 
 ## Decisions to confirm
 
-Each row is a question in `u-01-capture-mcp-questions.md`. The proposed answer below is option A there. This table is updated from Safi's answers.
+Each row is a question in `u-01-capture-mcp-questions.md`, with Safi's answer.
 
 | Question | Proposed answer |
 | --- | --- |
-| 1. How does the MCP process read the library? | Through the library's HTTP routes on `127.0.0.1:4310`, not by opening SQLite. This keeps the course gate in one place and makes the process read-only by construction: it only sends `GET` requests and the one read-only `POST /courses/:courseId/passages`. |
-| 2. Where does the extension pick the course? | The popup lists courses from `GET /courses` and offers "Leave unfiled". The chosen course goes in the save body. Unfiled saves go to Iris's inbox (rule 21). |
-| 3. Embedded files | The popup lists linked or embedded PDFs and files found on the page, all unselected by default (US-03). Each selected file is fetched with the browser's own session in the page context and sent as its own save, so each gets its own row and result. A file the browser will not expose gets a row with the browser's reason and no bytes. |
-| 4. `get_conflicts` | Depends on Chloe's precedence view having an HTTP route. Until then the tool is not registered, rather than returning an empty list that looks like "no conflicts". I will ask Lawrence and Chloe for a route in the group chat. |
-| 5. Extension language | Plain JavaScript with no build step, loaded unpacked from `src/extension/`. The library page link Iris sends after her Step 7 is added when it exists. |
-| 6. New dependencies | `@modelcontextprotocol/sdk` and `zod` for the MCP process. The extension has no dependency. I will say so in the group chat before touching `package.json`, and regenerate the lockfile with npm after updating from the shared branch. |
-| 7. Library not running | The MCP process does not start the library. It returns "library is not running" and never writes `data/`. |
+| 1. How does the MCP process read the library? (A) | Through the library's HTTP routes on `127.0.0.1:4310`, not by opening SQLite. This keeps the course gate in one place and makes the process read-only by construction: it only sends `GET` requests and the one read-only `POST /courses/:courseId/passages`. For review: `components.md` C-12 describes the adapter as composed from store read ports. This plan follows Lawrence's 2026-12-07 note on issue 14 instead, and asks the team to confirm. |
+| 2. Where does the extension pick the course? (A) | The popup lists courses from `GET /courses` and offers "Leave unfiled". The chosen course goes in the save body. Unfiled saves go to Iris's inbox (rule 21). |
+| 3. Embedded files (A) | The popup lists linked or embedded PDFs and files found on the page, all unselected by default (US-03). Each selected file is fetched with the browser's own session in the page context and sent as its own save, so each gets its own row and result. A file the browser will not expose gets a row with the browser's reason and no bytes. |
+| 4. `get_conflicts` (B) | The tool is registered with the other five, so the MCP keeps its six tools. Until Chloe's precedence view has an HTTP route, it returns the error `not_available_yet` with "Not available yet", the same pattern as Iris's disabled Split button. It never returns an empty list, which would look like "no conflicts". I will ask Lawrence and Chloe for the route. |
+| 5. Extension language (B) | TypeScript under `src/extension/`, bundled with esbuild into `dist/extension/`, which is loaded unpacked in Chrome. This matches the library and Iris's screens. The library page link Iris sends after her Step 7 is added when it exists. |
+| 6. New dependencies (A) | `@modelcontextprotocol/sdk` and `zod` for the MCP process. The extension build uses `esbuild`, which Iris also adds; whichever branch merges second keeps one entry. I will say so in the group chat before touching `package.json`, and regenerate the lockfile with npm after updating from the shared branch. |
+| 7. Library not running (A) | The MCP process does not start the library. It returns "library is not running" and never writes `data/`. |
 
 ## Where the code goes
 
 | Path | Purpose |
 | --- | --- |
-| `src/extension/manifest.json` | Manifest V3. Permissions: `activeTab`, `scripting`. Host permission: `http://127.0.0.1:4310/*` only. No `cookies` permission. |
-| `src/extension/popup.html`, `popup.css`, `popup.js` | Save button, course picker, embedded-file list with checkboxes, and the result rows. |
-| `src/extension/capture.js` | Runs in the page on the student's click. Returns the page HTML and the list of embedded or linked files. Fetches only the files the student selected. |
-| `src/extension/clean-url.js` | Pure function. Removes the `#fragment`, login tokens, and session query parameters. Keeps a parameter that identifies the file. |
-| `src/extension/transfer.js` | Sends one save to `POST /saves`. Tries twice, then reports the failure. Reads the `stored` result to show "Saved" or "Nothing stored". |
-| `src/extension/README.md` | How to load the unpacked extension in Chrome. |
+| `src/extension/manifest.json` | Manifest V3, copied into `dist/extension/` by the build. Permissions: `activeTab`, `scripting`. Host permission: `http://127.0.0.1:4310/*` only. No `cookies` permission. |
+| `src/extension/popup.html`, `popup.css`, `popup.ts` | Save button, course picker, embedded-file list with checkboxes, and the result rows. |
+| `src/extension/capture.ts` | Runs in the page on the student's click. Returns the page HTML and the list of embedded or linked files. Fetches only the files the student selected. |
+| `src/extension/clean-url.ts` | Pure function. Removes the `#fragment`, login tokens, and session query parameters. Keeps a parameter that identifies the file. |
+| `src/extension/transfer.ts` | Sends one save to `POST /saves`. Tries twice, then reports the failure. Reads the `stored` result to show "Saved" or "Nothing stored". |
+| `src/extension/README.md` | How to build the extension and load `dist/extension/` unpacked in Chrome. |
+| `scripts/build-extension.mjs` | esbuild script that bundles the extension into `dist/extension/`. `npm run build:extension` runs it. `dist/` stays gitignored. |
 | `src/mcp/library-client.ts` | Small HTTP client for `127.0.0.1:4310`. Only `GET` and the passages `POST`. Returns "library not running" when the port is closed. |
 | `src/mcp/tools.ts` | Tool definitions, `zod` input schemas, result limits, and error mapping. All tools are marked read-only. |
 | `src/mcp/main.ts` | Starts the stdio server. |
 | `src/mcp/README.md` | Codex CLI setup (`codex mcp add`) and a sample search-then-fetch session. |
-| `tests/extension/` | Example and property tests for `clean-url.js` and `transfer.js` (fake `fetch`). |
+| `tests/extension/` | Example and property tests for `clean-url.ts` and `transfer.ts` (fake `fetch`). |
 | `tests/mcp/` | Tool tests against a library started on a free port with a temporary `data/` folder. |
 
 I do not edit `src/library/`. If a tool needs a route that is not there, I ask the route's owner in the group chat.
@@ -61,7 +62,7 @@ I do not edit `src/library/`. If a tool needs a route that is not there, I ask t
 | --- | --- |
 | US-01 Save the page I am viewing | The extension saves the current page only when the student clicks Save, with the cleaned address and the course they chose. No automatic saving and no login. |
 | US-03 Choose embedded resources | Discovered files are listed and unselected. Only selected files are fetched. A file that fails keeps its row and reason. Media is listed as not supported in this build. |
-| US-22 Read-only Codex MCP | `list_courses`, `search_course`, `fetch_document`, `fetch_passages`, `get_document_history`, and later `get_conflicts`, over stdio, with no write tool. |
+| US-22 Read-only Codex MCP | All six tools over stdio: `list_courses`, `search_course`, `fetch_document`, `fetch_passages`, `get_document_history`, and `get_conflicts` ("Not available yet" until its route exists). No write tool. |
 | US-20, US-21 (MCP side) | The tools return Xiaolong's `SearchResult` and `FetchResult` unchanged. The search and fetch logic is his. |
 | US-23 (capture side) | The extension shows a transfer failure after two tries, and shows "Nothing stored" when the library stored nothing. |
 
@@ -84,11 +85,11 @@ Each step is marked [x] in the same session it is finished. Steps run in order i
 **Part A: does not wait for anyone**
 
 - [ ] **Step 0.** Log this plan's approval in `aidlc-docs/audit.md` on `safi/capture`.
-- [ ] **Step 1.** `clean-url.js` with example tests (Canvas, Gradescope, and Ed addresses with tokens, fragments, and session parameters) and a property test: cleaning twice gives the same address, and no known token parameter survives.
-- [ ] **Step 2.** `transfer.js` with tests: success on the first try, success on the second try, failure after two tries, and `200` with nothing stored.
-- [ ] **Step 3.** `manifest.json`, the popup, and `capture.js`: Save button, course picker from `GET /courses`, and the page save. Manual check on an ordinary web page with the library running.
+- [ ] **Step 1.** The esbuild script and `npm run build:extension`, then `clean-url.ts` with example tests (Canvas, Gradescope, and Ed addresses with tokens, fragments, and session parameters) and a property test: cleaning twice gives the same address, and no known token parameter survives.
+- [ ] **Step 2.** `transfer.ts` with tests: success on the first try, success on the second try, failure after two tries, and `200` with nothing stored.
+- [ ] **Step 3.** `manifest.json`, the popup, and `capture.ts`: Save button, course picker from `GET /courses`, and the page save. Manual check on an ordinary web page with the library running.
 - [ ] **Step 4.** Embedded-file discovery and selection (US-03), with one row per file and the browser's reason for a file that cannot be read.
-- [ ] **Step 5.** `library-client.ts` and the MCP server with `list_courses`, `fetch_document`, and `get_document_history`. Tests start a library on a free port, save a document into a course, and check: the course list, the document read, the history, a foreign-course reference returning not found, and that the tool list has no write tool.
+- [ ] **Step 5.** `library-client.ts` and the MCP server with `list_courses`, `fetch_document`, and `get_document_history`. Tests start a library on a free port, save a document into a course, and check: the course list, the document read, the history, a foreign-course reference returning not found, `get_conflicts` returning `not_available_yet`, and that the tool list has exactly the six read tools and no write tool. `get_conflicts` is registered in this step.
 
 **Part B: waits for Xiaolong's `searchCourse` and `fetchPassages` and Iris's `/hits` and `/passages` routes**
 
@@ -96,7 +97,7 @@ Each step is marked [x] in the same session it is finished. Steps run in order i
 
 **Part C: waits for a conflicts route**
 
-- [ ] **Step 7.** `get_conflicts`, once Chloe's precedence view has an HTTP route.
+- [ ] **Step 7.** Connect `get_conflicts` to Chloe's precedence route once it exists, replacing `not_available_yet`.
 
 **Part D: end-to-end evidence**
 
@@ -106,7 +107,7 @@ Each step is marked [x] in the same session it is finished. Steps run in order i
 
 ## Testing
 
-`npm test` and `npm run typecheck` pass before each push. Extension logic that does not need Chrome (`clean-url.js`, `transfer.js`) has unit and property tests. The popup and the real LMS saves are checked by hand in Step 8 and recorded in Build and Test.
+`npm test` and `npm run typecheck` pass before each push. Extension logic that does not need Chrome (`clean-url.ts`, `transfer.ts`) has unit and property tests. The popup and the real LMS saves are checked by hand in Step 8 and recorded in Build and Test.
 
 ## Not in this plan
 

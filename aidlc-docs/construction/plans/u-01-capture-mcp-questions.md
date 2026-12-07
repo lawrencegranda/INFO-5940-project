@@ -4,7 +4,9 @@
 **Owner:** Safi (M-01 Capture, M-09 MCP; C-01, C-12)
 **Plan:** `aidlc-docs/construction/plans/u-01-capture-mcp-code-generation-plan.md`
 
-Safi answers each question after the `[Answer]:` tag. A letter plus a short reason is enough. The plan is updated from these answers before it goes to the team for approval. No code is written before that approval.
+Safi answers each question after the `[Answer]:` tag. A letter plus a short reason is enough.
+
+**Answered 2026-12-07.** Safi asked for each option to be explained and for the team's earlier decisions on each, then said: "just follow the group and do it". Each answer below follows the cited team record. The plan is updated from these answers before it goes to the team for approval. No code is written before that approval.
 
 ## Question 1
 How should the read-only MCP process read the library?
@@ -15,7 +17,7 @@ B) By opening `data/library.sqlite` directly in read-only mode and calling the c
 
 X) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A — Lawrence's 2026-12-07 note on issue 14 says the search and fetch tools call `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages`. The library's course gate stays in one place. Note for review: `components.md` C-12 describes the adapter as composed from the store's read ports, so the team should confirm HTTP replaces that.
 
 ## Question 2
 Where does the student choose the course when saving from the extension?
@@ -26,7 +28,7 @@ B) Always save unfiled. The student files everything later in the library.
 
 X) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A — the prototype extension had a course picker, and US-01 depends on a selected course or the filing flow, so "Leave unfiled" stays as a choice.
 
 ## Question 3
 How should embedded or linked files on a page be handled (US-03)?
@@ -39,7 +41,7 @@ C) Save only the page in this build. Embedded files come later.
 
 X) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A — US-03 says discovery alone does not authorize fetching every linked resource, and business rule 2 lists "not selected" as a reason.
 
 ## Question 4
 C-12 lists a `get_conflicts` tool, but there is no HTTP route for Chloe's precedence view yet. What should the MCP process do until there is one?
@@ -50,7 +52,7 @@ B) Register it and return a clear "not available yet" error.
 
 X) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: B — same pattern Lawrence set for Iris's Split button ("Not available yet"), and the decision register keeps the six read-only tools.
 
 ## Question 5
 How should the extension code be written?
@@ -61,7 +63,7 @@ B) TypeScript bundled with esbuild into a `dist/extension/` folder.
 
 X) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: B — the library is TypeScript and Iris bundles her screens with esbuild, so the extension follows the team's stack.
 
 ## Question 6
 Which dependencies may this plan add to `package.json`?
@@ -72,7 +74,7 @@ B) No new dependency. Write the stdio MCP protocol by hand.
 
 X) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A — Safi proposed Zod and the MCP SDK 1.x in PR #7, recorded in `step2-review-package.md`.
 
 ## Question 7
 Should the MCP process start the library itself if port 4310 is closed?
@@ -83,4 +85,4 @@ B) Yes. It starts the library in the background.
 
 X) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A — `infrastructure-design.md` says the coding-assistant connection can read and cannot save or change files.
