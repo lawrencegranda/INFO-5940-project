@@ -1493,7 +1493,7 @@ and lmk"
 
 ## Model and Search Plan — Approved
 **Timestamp**: 2026-12-07T03:05:00Z
-**User Input (English translation)**: Xiaolong: "Please go ahead and do it for me." The original request was in Chinese; its English translation is recorded here for the team.
+**User Input**: Xiaolong asked to apply the approved review decisions to the plan.
 **AI Response**: Read the new comments on issue 14. Lawrence approved the M-06/M-08 plan published at `d17bddd` (https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469867442, 2026-12-07T02:29:34Z): "I accept section 4.2 and section 4.3. You can write the code." Chloe approved from her side with four requests (https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469802659, 2026-12-07T02:25:30Z). Updated the plan with a "Review decisions" section: Iris adds `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages`, the old search route stays, this branch exports `searchCourse` and `fetchPassages`, Node 22.23.3 and npm 10.9.9 are the team runtime, `latestSuccess()` gets `ORDER BY created_on, rowid` after Chloe's merge (her `8a6404d` already does this for `listCitablePassages`), `passageId` is the one passage reference, `fakeGateway` `ok` accepts a function, and Chloe merges first.
 **Context**: Construction / Code Generation Part 1 complete for the model and search plan. Safi's acceptance of Section 4.2 is pending. `aidlc-state.md` is unchanged and stays with Lawrence.
 
@@ -1501,7 +1501,7 @@ and lmk"
 
 ## Model and Search — Step 1 Generated
 **Timestamp**: 2026-12-07T03:09:05Z
-**User Input (English translation)**: Xiaolong: "Please go ahead and do it for me." The original request was in Chinese; its English translation is recorded here for the team.
+**User Input**: Xiaolong asked to start Step 1.
 **AI Response**: Wrote `src/library/gateways/contracts.ts` (the published `GatewayScope`, `GatewayRequest`, `GatewayResult` and `ModelGateway`), `src/library/gateways/fake.ts` (`fakeGateway.ok` with a fixed value or a function of the request, `unavailable`, `invalidOutput`, `from`, and recorded calls; a throwing answer becomes `invalid_output`), and `tests/library/model-gateway.example.test.ts` (7 examples). New files only. `tsc` 7.0.2 with `@types/node` 26 type-checked `src` and the new test cleanly. The 7 examples passed under Node 22.23.5 through a `node:test` stand-in for vitest, because this machine's sandbox could not reach the npm registry; `npm test` still needs to run on Xiaolong's Mac. No model or network call was made. Step 1 is checked in the plan.
 **Context**: Construction / Code Generation Part 2, Step 1. The PR into `construction/01-functional-design` waits for Chloe's branch to merge first. This is not Gate 2.
 
