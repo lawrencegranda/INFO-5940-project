@@ -1771,22 +1771,6 @@ and lmk"
 
 ---
 
-## Model and Search Plan — Approved
-**Timestamp**: 2026-12-07T03:05:00Z
-**User Input**: Xiaolong asked to apply the approved review decisions to the plan.
-**AI Response**: Read the new comments on issue 14. Lawrence approved the M-06/M-08 plan published at `d17bddd` (https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469867442, 2026-12-07T02:29:34Z): "I accept section 4.2 and section 4.3. You can write the code." Chloe approved from her side with four requests (https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469802659, 2026-12-07T02:25:30Z). Updated the plan with a "Review decisions" section: Iris adds `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages`, the old search route stays, this branch exports `searchCourse` and `fetchPassages`, Node 22.23.3 and npm 10.9.9 are the team runtime, `latestSuccess()` gets `ORDER BY created_on, rowid` after Chloe's merge (her `8a6404d` already does this for `listCitablePassages`), `passageId` is the one passage reference, `fakeGateway` `ok` accepts a function, and Chloe merges first.
-**Context**: Construction / Code Generation Part 1 complete for the model and search plan. Safi's acceptance of Section 4.2 is pending. `aidlc-state.md` is unchanged and stays with Lawrence.
-
----
-
-## Model and Search — Step 1 Generated
-**Timestamp**: 2026-12-07T03:09:05Z
-**User Input**: Xiaolong asked to start Step 1.
-**AI Response**: Wrote `src/library/gateways/contracts.ts` (the published `GatewayScope`, `GatewayRequest`, `GatewayResult` and `ModelGateway`), `src/library/gateways/fake.ts` (`fakeGateway.ok` with a fixed value or a function of the request, `unavailable`, `invalidOutput`, `from`, and recorded calls; a throwing answer becomes `invalid_output`), and `tests/library/model-gateway.example.test.ts` (7 examples). New files only. `tsc` 7.0.2 with `@types/node` 26 type-checked `src` and the new test cleanly. The 7 examples passed under Node 22.23.5 through a `node:test` stand-in for vitest, because this machine's sandbox could not reach the npm registry; `npm test` still needs to run on Xiaolong's Mac. No model or network call was made. Step 1 is checked in the plan.
-**Context**: Construction / Code Generation Part 2, Step 1. The PR into `construction/01-functional-design` waits for Chloe's branch to merge first. This is not Gate 2.
-
----
-
 ## Extraction and Knowledge — Lawrence's Gate 1 and Store Review
 **Timestamp**: 2026-12-07T03:40:28Z
 **User Input**: "anything i need to do now?" then "Yes, do it"
@@ -1800,6 +1784,38 @@ and lmk"
 **User Input**: "Yes, do it"
 **AI Response**: Step 6a done. Changed one line in `runJob` in `src/library/jobs.ts`: on a successful read, `message = draft.reason ? draft.reason : null` in place of `message = null`, with a one-line comment. Status stays `succeeded`. Added `tests/library/extraction/job-message.example.test.ts` with 4 tests: a saved PDF with a page without text ends `succeeded` with "Page 2 has no text layer and was not read."; a fully read PDF ends `succeeded` with no message; an empty reason gives no message; a retry that succeeds replaces the earlier failure message. Lawrence's existing job tests still pass. `npm test`: 140 passed, 2 todo. `npm run typecheck`: clean. Marked Step 6a [x]. Lawrence reviews the `jobs.ts` diff.
 **Context**: Construction / Code Generation Part 2, Step 6a. Next: commit, reply on issue 14, group-chat notice, and the merge into `construction/01-functional-design`.
+
+---
+
+## Step 6a — Commit, Issue 14 Reply, and Pull Request
+**Timestamp**: 2026-12-07T15:23:25Z
+**User Input**: "Yes, all three"
+**AI Response**: Committed and pushed Step 6a on `chloe/extraction`, replied on issue 14 for Lawrence's review of the `jobs.ts` diff (noting the `rowid` fix to `listCitablePassages` is already in `8a6404d`), and opened https://github.com/lawrencegranda/INFO-5940-project/pull/17 from `chloe/extraction` into `construction/01-functional-design` (Step 6a commit `db6c309`; issue comment https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7486772813, whose Xiaolong mention was corrected from `@xiaolong`, a different GitHub user, to `@xiaolonglin1124-bit`). Not merged: the merge waits until Chloe has posted the group-chat notice Lawrence asked for.
+**Context**: Construction / Code Generation Part 2, after Step 6a. Merge order per Lawrence: Chloe's branch first.
+
+---
+
+## Merge of PR 17 into the Shared Branch
+**Timestamp**: 2026-12-07T15:25:05Z
+**User Input**: "yes do it"
+**AI Response**: Chloe confirmed the go-ahead to merge after the group-chat notice Lawrence asked for. Merging https://github.com/lawrencegranda/INFO-5940-project/pull/17 (`chloe/extraction` into `construction/01-functional-design`) with a merge commit, the same way PR 16 was merged, then running `npm test` and `npm run typecheck` on the merged shared branch. Lawrence's review of the `jobs.ts` diff (Step 6a) was still pending at merge time.
+**Context**: Construction / Code Generation Part 2. Merge order per Lawrence: Chloe's branch first; Xiaolong's Step 1 next.
+
+---
+
+## Model and Search Plan — Approved
+**Timestamp**: 2026-12-07T03:05:00Z
+**User Input**: Xiaolong asked to apply the approved review decisions to the plan.
+**AI Response**: Read the new comments on issue 14. Lawrence approved the M-06/M-08 plan published at `d17bddd` (https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469867442, 2026-12-07T02:29:34Z): "I accept section 4.2 and section 4.3. You can write the code." Chloe approved from her side with four requests (https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469802659, 2026-12-07T02:25:30Z). Updated the plan with a "Review decisions" section: Iris adds `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages`, the old search route stays, this branch exports `searchCourse` and `fetchPassages`, Node 22.23.3 and npm 10.9.9 are the team runtime, `latestSuccess()` gets `ORDER BY created_on, rowid` after Chloe's merge (her `8a6404d` already does this for `listCitablePassages`), `passageId` is the one passage reference, `fakeGateway` `ok` accepts a function, and Chloe merges first.
+**Context**: Construction / Code Generation Part 1 complete for the model and search plan. Safi's acceptance of Section 4.2 is pending. `aidlc-state.md` is unchanged and stays with Lawrence.
+
+---
+
+## Model and Search — Step 1 Generated
+**Timestamp**: 2026-12-07T03:09:05Z
+**User Input**: Xiaolong asked to start Step 1.
+**AI Response**: Wrote `src/library/gateways/contracts.ts` (the published `GatewayScope`, `GatewayRequest`, `GatewayResult` and `ModelGateway`), `src/library/gateways/fake.ts` (`fakeGateway.ok` with a fixed value or a function of the request, `unavailable`, `invalidOutput`, `from`, and recorded calls; a throwing answer becomes `invalid_output`), and `tests/library/model-gateway.example.test.ts` (7 examples). New files only. `tsc` 7.0.2 with `@types/node` 26 type-checked `src` and the new test cleanly. The 7 examples passed under Node 22.23.5 through a `node:test` stand-in for vitest, because this machine's sandbox could not reach the npm registry; `npm test` still needs to run on Xiaolong's Mac. No model or network call was made. Step 1 is checked in the plan.
+**Context**: Construction / Code Generation Part 2, Step 1. The PR into `construction/01-functional-design` waits for Chloe's branch to merge first. This is not Gate 2.
 
 ---
 
@@ -1818,26 +1834,18 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, Step 2 follow-up. Earlier installation-pending entries remain historical. Step 3 and Gate 2 remain pending under the agreed merge order. No application source, dependency manifests, lockfile or aidlc-state.md changed.
 
 ---
-## Step 6a — Commit, Issue 14 Reply, and Pull Request
-**Timestamp**: 2026-12-07T15:23:25Z
-**User Input**: "Yes, all three"
-**AI Response**: Committed and pushed Step 6a on `chloe/extraction`, replied on issue 14 for Lawrence's review of the `jobs.ts` diff (noting the `rowid` fix to `listCitablePassages` is already in `8a6404d`), and opened https://github.com/lawrencegranda/INFO-5940-project/pull/17 from `chloe/extraction` into `construction/01-functional-design` (Step 6a commit `db6c309`; issue comment https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7486772813, whose Xiaolong mention was corrected from `@xiaolong`, a different GitHub user, to `@xiaolonglin1124-bit`). Not merged: the merge waits until Chloe has posted the group-chat notice Lawrence asked for.
-**Context**: Construction / Code Generation Part 2, after Step 6a. Merge order per Lawrence: Chloe's branch first.
-
----
-
-## Merge of PR 17 into the Shared Branch
-**Timestamp**: 2026-12-07T15:25:05Z
-**User Input**: "yes do it"
-**AI Response**: Chloe confirmed the go-ahead to merge after the group-chat notice Lawrence asked for. Merging https://github.com/lawrencegranda/INFO-5940-project/pull/17 (`chloe/extraction` into `construction/01-functional-design`) with a merge commit, the same way PR 16 was merged, then running `npm test` and `npm run typecheck` on the merged shared branch. Lawrence's review of the `jobs.ts` diff (Step 6a) was still pending at merge time.
-**Context**: Construction / Code Generation Part 2. Merge order per Lawrence: Chloe's branch first; Xiaolong's Step 1 next.
-
----
-
 ## Model and Search - Step 1 Shared-Baseline Update
 **Timestamp**: 2026-12-07T17:19:59Z
 **User Input**: Xiaolong asked to continue the model and search handoff after Chloe's merge.
 **AI Response**: Updated xiaolong/model-search from construction/01-functional-design at 7d470b1, which includes Chloe's PR #17. Preserved the audit's shared prefix and all 43 appended entries from both branches, ordering those entries by timestamp. The combined Node 22.23.3/npm 10.9.9 suite passed with 147 tests and 2 threshold todos, and typecheck passed. Prepared the small Step 1 PR containing the gateway contract, fake, seven examples and the personal workflow records.
 **Context**: Construction / Code Generation Part 2, Step 1 integration. The group-chat notice must precede merging back to the shared branch. The merged hash and Gate 2 are not yet available; Steps 3-12 remain pending.
+
+---
+
+## Model and Search - Audit Review Ordering Corrected
+**Timestamp**: 2026-12-07T17:34:07Z
+**User Input**: Xiaolong asked to address the audit-ordering feedback on PR #18.
+**AI Response**: Kept the complete shared audit from 7d470b1 unchanged, including Chloe's final PR #17 merge record, and placed all five existing Model and Search entries together after it. Preserved each personal entry's content and chronological order. Verified the shared prefix byte-for-byte and confirmed that the PR's audit diff only appends personal records.
+**Context**: PR #18 documentation review only. Earlier ordering notes remain historical. No application code, tests, dependencies, plan steps or shared state changed; the group notice still precedes merging.
 
 ---
