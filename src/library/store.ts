@@ -895,11 +895,13 @@ function rowToPassage(row: {
 
 // --- Course facts and document summaries (plan Step 8) ---
 
+// The latest successful read of a version. created_on is only a day and id is
+// a random UUID, so rowid (insertion order) breaks a same-day tie.
 function citablePassages(database: DatabaseSync, versionId: string): PassageDraft[] {
   const read = database
     .prepare(
       `SELECT id FROM text_reads WHERE version_id = ? AND status = 'success'
-       ORDER BY created_on DESC, id DESC LIMIT 1`,
+       ORDER BY created_on DESC, rowid DESC LIMIT 1`,
     )
     .get(versionId) as { id: string } | undefined;
   if (!read) {

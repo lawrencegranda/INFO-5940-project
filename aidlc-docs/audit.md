@@ -1762,3 +1762,11 @@ and lmk"
 **Context**: Construction / Code Generation, teammate plan review. Next for Chloe: fix the same-day read order from Step 8 through the plan first.
 
 ---
+
+## Extraction and Knowledge Code Generation — Step 8 Same-Day Read Fix
+**Timestamp**: 2026-12-07T02:26:50Z
+**User Input**: "Yes, fix it"
+**AI Response**: Fixed through the plan first. Added to the plan's Step 8 design note that the latest successful read is chosen by `created_on`, then SQLite `rowid`, matching Xiaolong's proposed tie-break for `latestSuccess()`. Regenerated the one query in `citablePassages` in `src/library/store.ts` from `ORDER BY created_on DESC, id DESC` to `ORDER BY created_on DESC, rowid DESC`. Added the test "picks the later of two successful reads made on the same day" to `store-knowledge.example.test.ts`. Against the old query the new test passed once by chance on the first run, then failed 5 of 5 runs; against the fixed query it passed 5 of 5. `npm test`: 136 passed, 2 todo. `npm run typecheck`: clean. Lawrence's `latestSuccess()` has the same tie and was not changed; that is his and Xiaolong's Step 6.
+**Context**: Construction / Code Generation Part 2, correction to Step 8 found in review of Xiaolong's plan.
+
+---

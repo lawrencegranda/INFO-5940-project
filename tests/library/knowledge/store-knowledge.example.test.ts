@@ -231,6 +231,37 @@ describe("rebuilding facts and summaries", () => {
     }
   });
 
+  it("picks the later of two successful reads made on the same day", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = await savedAndRead(store);
+      const later = { text: "Read again today.\n", location: { kind: "page" as const, page: 1 } };
+      // Several same-day reads, so a random-id order would fail most runs.
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        store.recordExtraction(
+          saved.versionId,
+          { status: "success", text: later.text, reason: null, passages: [later] },
+          "2026-12-07",
+        );
+      }
+      store.recordExtraction(
+        saved.versionId,
+        {
+          status: "success",
+          text: "Last read today.\n",
+          reason: null,
+          passages: [{ text: "Last read today.\n", location: { kind: "page", page: 1 } }],
+        },
+        "2026-12-07",
+      );
+      expect(store.listCitablePassages(saved.versionId)).toEqual([
+        { text: "Last read today.\n", location: { kind: "page", page: 1 } },
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("cites the latest successful read when a version was read twice", async () => {
     const { store, cleanup } = tempStore();
     try {
