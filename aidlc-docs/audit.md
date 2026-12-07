@@ -1770,3 +1770,27 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, correction to Step 8 found in review of Xiaolong's plan.
 
 ---
+
+## Extraction and Knowledge — Lawrence's Gate 1 and Store Review
+**Timestamp**: 2026-12-07T03:40:28Z
+**User Input**: "anything i need to do now?" then "Yes, do it"
+**AI Response**: Read Lawrence's reply on issue 14 (2026-12-07T02:29:10Z). He wrote "Gate 1 is good." He confirmed rule 23: a PDF with no text on any page is `unsupported`, and a PDF with some empty pages stays `succeeded` with the empty pages as omissions. He wrote "The `store.ts` diff in `6843ec9` is accepted." and that `listCitablePassages` is the right read for facts. He asked: "On a success, set the job `message` to `draft.reason` when that reason is a non-empty string. A success with no omission still has no message. The status stays `succeeded`. Put that in `jobs.ts` on `chloe/extraction`." He asked Chloe to say so in the group chat and then merge into `construction/01-functional-design`, Chloe's branch first. He also told Xiaolong to apply `created_on, rowid` to `listCitablePassages`, which Chloe already did in `8a6404d`. Xiaolong pushed `8cc9621` (gateway contract and `fakeGateway`) to `xiaolong/model-search`; it is not on the shared branch. Because `jobs.ts` was not in the approved plan, added plan Step 6a quoting Lawrence's request, and added `jobs.ts` to the plan's file list and checklist, before changing code.
+**Context**: Construction / Code Generation Part 2. Plan amendment for Step 6a at the reviewer's request.
+
+---
+
+## Extraction and Knowledge Code Generation — Step 6a
+**Timestamp**: 2026-12-07T03:41:01Z
+**User Input**: "Yes, do it"
+**AI Response**: Step 6a done. Changed one line in `runJob` in `src/library/jobs.ts`: on a successful read, `message = draft.reason ? draft.reason : null` in place of `message = null`, with a one-line comment. Status stays `succeeded`. Added `tests/library/extraction/job-message.example.test.ts` with 4 tests: a saved PDF with a page without text ends `succeeded` with "Page 2 has no text layer and was not read."; a fully read PDF ends `succeeded` with no message; an empty reason gives no message; a retry that succeeds replaces the earlier failure message. Lawrence's existing job tests still pass. `npm test`: 140 passed, 2 todo. `npm run typecheck`: clean. Marked Step 6a [x]. Lawrence reviews the `jobs.ts` diff.
+**Context**: Construction / Code Generation Part 2, Step 6a. Next: commit, reply on issue 14, group-chat notice, and the merge into `construction/01-functional-design`.
+
+---
+
+## Step 6a — Commit, Issue 14 Reply, and Pull Request
+**Timestamp**: 2026-12-07T15:23:25Z
+**User Input**: "Yes, all three"
+**AI Response**: Committed and pushed Step 6a on `chloe/extraction`, replied on issue 14 for Lawrence's review of the `jobs.ts` diff (noting the `rowid` fix to `listCitablePassages` is already in `8a6404d`), and opened a pull request from `chloe/extraction` into `construction/01-functional-design`. Not merged: the merge waits until Chloe has posted the group-chat notice Lawrence asked for.
+**Context**: Construction / Code Generation Part 2, after Step 6a. Merge order per Lawrence: Chloe's branch first.
+
+---
