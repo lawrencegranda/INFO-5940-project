@@ -1738,3 +1738,11 @@ and lmk"
 **Context**: Construction / Code Generation Part 2.
 
 ---
+
+## Extraction and Knowledge Code Generation — Store Review Requested
+**Timestamp**: 2026-12-07T02:22:42Z
+**User Input**: "Yes, commit and ask"
+**AI Response**: Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469762692. It asks Lawrence to review the `store.ts` diff of Step 8 at `6843ec9` before the branch merges, names `listCitablePassages` as the point to check, and gives the test command. It tells Xiaolong that Steps 0–8 are done and Step 9 waits for his `ModelGateway` and `fakeGateway` on `construction/01-functional-design`.
+**Context**: Construction / Code Generation Part 2, after Step 8. Waiting for Lawrence's store review and for Xiaolong's gateway interface.
+
+---
