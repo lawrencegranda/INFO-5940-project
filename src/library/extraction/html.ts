@@ -1,4 +1,5 @@
 import { parseHTML } from "linkedom";
+import { splitPassages } from "./passages.ts";
 import { decodeUtf8 } from "./text.ts";
 import type { Omission, ReaderResult } from "./types.ts";
 
@@ -91,8 +92,7 @@ function wrapFragment(html: string): string {
   return /<html[\s>]/i.test(html) ? html : `<!doctype html><html><body>${html}</body></html>`;
 }
 
-// HTML reader. Keeps visible text in reading order. The whole read is one
-// range passage here; Step 4 splits text into smaller passages.
+// HTML reader. Keeps visible text in reading order, split into range passages.
 export async function readHtml(bytes: Uint8Array): Promise<ReaderResult> {
   const { text: source } = decodeUtf8(bytes);
   const { document } = parseHTML(wrapFragment(source));
@@ -119,7 +119,7 @@ export async function readHtml(bytes: Uint8Array): Promise<ReaderResult> {
 
   return {
     status: "success",
-    passages: [{ text, location: { kind: "range", start: 0, end: text.length } }],
+    passages: splitPassages(text),
     omissions,
     reason: null,
   };

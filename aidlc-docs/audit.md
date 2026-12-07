@@ -1650,3 +1650,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2.
 
 ---
+
+## Extraction and Knowledge Code Generation — Step 4
+**Timestamp**: 2026-12-07T02:09:47Z
+**User Input**: "Yes, go on"
+**AI Response**: Step 4 done. Wrote `src/library/extraction/passages.ts`: `splitPassages` cuts a read into range passages of at most 600 characters (`MAX_PASSAGE_LENGTH`). It groups whole lines, ends a passage at a paragraph break once it has at least 200 characters, cuts a long line after a sentence end or a space, cuts at the limit only when a line has no space, and never splits a surrogate pair. Passages cover the text with no gap or overlap, so joining them gives the text back, matching `store.ts`, which joins with no separator. Regenerated the passage line in `text.ts` and `html.ts` to call `splitPassages` in place of one whole-text passage. PDF pages stay one passage per page. Added `passages.example.test.ts` with 10 tests. `npm test`: 82 passed, 2 todo. `npm run typecheck`: clean. Marked Step 4 [x].
+**Context**: Construction / Code Generation Part 2, Step 4 of 0–14. Next: Step 5, extraction property tests.
+
+---
+
+## Extraction and Knowledge Code Generation — Step 4 Committed
+**Timestamp**: 2026-12-07T02:10:33Z
+**User Input**: "Yes, go on"
+**AI Response**: Chloe approved Step 4. Committed and pushed Step 4 on `chloe/extraction`. Starting Step 5.
+**Context**: Construction / Code Generation Part 2.
+
+---

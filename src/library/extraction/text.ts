@@ -1,4 +1,5 @@
 import { isBinaryByte } from "./detect.ts";
+import { splitPassages } from "./passages.ts";
 import type { ReaderResult } from "./types.ts";
 
 const UTF8_BOM = [0xef, 0xbb, 0xbf];
@@ -41,8 +42,7 @@ function failed(reason: string): ReaderResult {
   return { status: "failed", passages: [], omissions: [], reason };
 }
 
-// Plain-text reader. The whole read is one range passage here; Step 4 splits
-// text into smaller passages.
+// Plain-text reader. The read is split into range passages.
 export async function readText(bytes: Uint8Array): Promise<ReaderResult> {
   if (bytes.some(isBinaryByte)) {
     return {
@@ -61,7 +61,7 @@ export async function readText(bytes: Uint8Array): Promise<ReaderResult> {
 
   return {
     status: "success",
-    passages: [{ text, location: { kind: "range", start: 0, end: text.length } }],
+    passages: splitPassages(text),
     omissions: unreadable > 0 ? [{ kind: "unreadable-bytes", count: unreadable }] : [],
     reason: null,
   };
