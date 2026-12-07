@@ -38,6 +38,21 @@
 21. An unfiled file is visible on its save status screen and in the library inbox. It is absent from course reading, search, answers, and the assistant until the student files it.
 22. A reference into another course returns no file and does not reveal that the other course has it.
 
+## Extraction outcomes and course knowledge
+
+Added on 2026-12-07 by Step 0 of `aidlc-docs/construction/plans/u-01-extraction-code-generation-plan.md` (M-05 Extraction, M-07 Knowledge; C-06, C-09, C-10). Rules 23–32 here are rules 3–12 of that plan.
+
+23. A PDF whose pages all parsed is a `success`, and the read stays searchable. A page without a text layer is an omission named in the reason, not a passage. `partial` means the read stopped before the end, and a partial read is not searchable.
+24. A reader that cannot handle a format returns `unsupported` with a plain reason. Generated text never replaces the source's pixels or words.
+25. A course fact cites a stored passage. A model draft that cites a missing passage, or gives a date that is not in that passage, is rejected.
+26. Similar wording alone does not merge claims or settle authority. Capture time alone does not settle precedence. A student note does not override an instructor instruction.
+27. An update affects only the claim it is about. A new assignment deadline does not erase the other syllabus facts.
+28. A summary is a derived draft. It cites passages and never replaces them. A failed summary leaves the file and word search usable.
+29. A filing suggestion names only a course the student already has. A course name taken from the source does not create a course.
+30. Claims, summaries, and suggestions stay inside one course. Unfiled files get no summaries or claims.
+31. The authority note on a document is a student label. The precedence view does not treat it as instructor authority.
+32. A course move through the metadata route marks the moved document's facts and summary for rebuilding in the new course and removes them from the old course's view.
+
 ## Testable properties
 
 Partial property-based testing applies to these properties when tests are written. Vitest and fast-check are the tools named in the NFR tech stack.

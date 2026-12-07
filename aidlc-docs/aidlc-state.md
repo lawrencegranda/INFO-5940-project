@@ -70,6 +70,7 @@ The integration used PR #8 to bring in the earlier stage commits, followed by PR
 - [x] **NFR Design** — Approved on 2026-12-04. Local save, background jobs, optional semantic score, and the course gate.
 - [x] **Infrastructure Design** — Approved on 2026-12-05. `data/` at the project root, library on `127.0.0.1` port 4310.
 - [x] **Code Generation** — Lawrence reviewed the twelve library steps and accepted them on 2026-12-05. The code is still local. The database test for measured X and Y stays in `tests/library/thresholds.later.test.ts` until those numbers exist.
+  - [ ] **Chloe — M-05 Extraction, M-07 Knowledge** (`chloe/extraction`) — Part 1 (plan) approved on 2026-12-07 by Lawrence and Xiaolong. Part 2 in progress: Step 0 of 0–14 done.
 - [ ] **Build and Test** — Library-slice instructions and this run's results are written. 21 passed, 2 todo, 0 failed. The other modules are not built. Approval is pending. Operations has not started.
 
 **The November 24 milestone stop is complete.** Construction has resumed. Lawrence accepted the twelve library steps on 2026-12-05. The code is not committed. The measured X and Y database test is still open. No pull request to `main` is open. Build and Test has not started.

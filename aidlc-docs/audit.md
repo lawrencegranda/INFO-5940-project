@@ -1578,3 +1578,27 @@ and lmk"
 **Context**: Construction / Code Generation Part 1. Waiting for team approval. No application code was written.
 
 ---
+
+## Extraction and Knowledge Plan — Approved by the Team
+**Timestamp**: 2026-12-07T02:00:00Z
+**User Input**: "so is thre anyting i need to do now?" then "start"
+**AI Response**: Read issue 14. Lawrence replied to the question 4 note at 2026-12-07T01:58:58Z: "@chloeshixuanwang-bit sgtm!! please go ahead". Xiaolong wrote earlier, at 2026-12-06T21:21:29Z: "Your revised plan looks good to me too." The only later change records his own answer to question 4. Asked Chloe whether to start now or wait for Safi and Iris, who had not replied. Chloe chose to start. The plan at `548d95d` is approved for Code Generation Part 2. If Safi or Iris later ask for a change, the plan is fixed first and the affected code is regenerated.
+**Context**: Construction / Code Generation Part 1 complete for M-05 and M-07. Part 2 starts with Step 0.
+
+---
+
+## Extraction and Knowledge Code Generation — Step 0
+**Timestamp**: 2026-12-07T02:00:25Z
+**User Input**: "start"
+**AI Response**: Step 0 done. The plan, its review, and the team approval are in this file. Added "Extraction outcomes and course knowledge" to `aidlc-docs/construction/u-01/functional-design/business-rules.md` as rules 23–32, which are plan rules 3–12. Marked Step 0 [x] and set the plan status to approved. Added a Chloe line under Code Generation in `aidlc-state.md`. No application code yet.
+**Context**: Construction / Code Generation Part 2, Step 0 of 0–14. Next: Step 1, extraction types and format detection.
+
+---
+
+## Extraction and Knowledge Code Generation — Step 0 Committed
+**Timestamp**: 2026-12-07T02:01:40Z
+**User Input**: "Yes, go on"
+**AI Response**: Chloe approved the Step 0 diff. Committed and pushed Step 0 on `chloe/extraction`. Starting Step 1.
+**Context**: Construction / Code Generation Part 2.
+
+---
