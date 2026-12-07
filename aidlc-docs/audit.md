@@ -1794,3 +1794,11 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, after Step 6a. Merge order per Lawrence: Chloe's branch first.
 
 ---
+
+## Merge of PR 17 into the Shared Branch
+**Timestamp**: 2026-12-07T15:25:05Z
+**User Input**: "yes do it"
+**AI Response**: Chloe confirmed the go-ahead to merge after the group-chat notice Lawrence asked for. Merging https://github.com/lawrencegranda/INFO-5940-project/pull/17 (`chloe/extraction` into `construction/01-functional-design`) with a merge commit, the same way PR 16 was merged, then running `npm test` and `npm run typecheck` on the merged shared branch. Lawrence's review of the `jobs.ts` diff (Step 6a) was still pending at merge time.
+**Context**: Construction / Code Generation Part 2. Merge order per Lawrence: Chloe's branch first; Xiaolong's Step 1 next.
+
+---
