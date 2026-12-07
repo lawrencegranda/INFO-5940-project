@@ -223,7 +223,7 @@ Reuse Node, SQLite and the existing test dependencies; Ajv 8 is the one planned 
 ## 6. Numbered implementation sequence
 
 - [x] **Step 1. Deliver the published contract and fake first.** Implement the exact generate/status/scope types in `src/library/gateways/contracts.ts` and `fakeGateway` in `src/library/gateways/fake.ts`, with `ok` accepting a fixed value or a function of the request, plus `unavailable`, `invalid_output` and a `from()` escape hatch. Tests and a calling example are in `tests/library/model-gateway.example.test.ts`. New files only, so no shared-file notice is needed. After Chloe's branch merges, open a small PR into `construction/01-functional-design`, say so in the group chat, and send Chloe the merged hash so her Steps 9–12 can use it. This is not Gate 2.
-- [ ] **Step 2. Confirm team-runtime/FTS5 and local-model prerequisites.** Lawrence confirmed the recorded runtime, Node 22.23.3 and npm 10.9.9, and accepted the isolated Node 22.23.5 FTS5 check; keep @types/node ^26. Reuse the model preflight below unless the environment changes, and add safe failure cases in the application tests. Installing/testing a model does not deliver the application gateway. FTS and gateway work are independent after their own prerequisites.
+- [x] **Step 2. Confirm team-runtime/FTS5 and local-model prerequisites.** Verified the official Node 22.23.3 macOS installer against its published SHA256 and trusted Apple signature/notarization, then used its extracted arm64 runtime with npm 10.9.9 for the full project checks: 35 tests passed, 2 threshold todos, and typecheck passed. SQLite 3.51.3 passed an in-memory FTS5 create/insert/MATCH probe. Local Ollama 0.30.11 passed Gemma structured-JSON and Nomic embedding probes; see the Step 2 verification below. Keep @types/node ^26. System-wide installation still requires macOS administrator authorization; these checks used the explicitly selected official runtime. Application transport/schema failure tests remain in Steps 3-4. Installing/testing a model does not deliver the application gateway or open Gate 2.
 - [ ] **Step 3. Implement the real local gateway before FTS.** Write the loopback-only adapter and internal Ajv schema validation against the already published interface. Adding Ajv changes `package.json`, so first wait for Chloe's merge and update from `construction/01-functional-design`. Keep schema checking in the gateway, fact support in claims.ts and existing-course suggestions in filing.ts. Catch transport, parsing and validation failures; return unavailable or invalid_output without throwing.
 - [ ] **Step 4. Test the real adapter and open Gate 2 when real.** Run fake-transport and actual local-adapter tests, including missing model, timeout/abort and invalid JSON/schema. When the application gateway can actually be called and its commit is accessible, notify Chloe on Issue #14 with the commit hash, import path and smoke-test command. Do not wait for FTS5 or Chloe's Gate 1 to deliver this gateway.
 - [ ] **Step 5. Implement the separate embedding score port.** Call the installed nomic-embed-text candidate, validate vectors and compute cosine, retaining missing/unconfident fallback. Record the model and score scale. No Gemma self-rating, guessed X/Y or automatic merge activation. The search mode in this slice stays explicitly keyword; report full hybrid retrieval as open work.
@@ -241,7 +241,7 @@ Checkboxes reflect actual generation only. Approving the plan does not complete 
 
 The published Q4 contract is fixed for implementation. New search/fetch details and shared-store hooks remain integration review items, not a second functional-design phase. Gateway work proceeds first; unresolved store integration must not hold the independent fake or real gateway behind FTS. No application implementation starts until this code plan is approved.
 
-Planned automated checks after generation: `npm run typecheck`; targeted model/search example and property files; then `npm test`, all on a supported Node runtime. `FAST_CHECK_SEED` must reproduce property failures. Document actual failing cases and keep minimized regressions. These application checks have not run for this unwritten module. The separate environment probes below are not application acceptance.
+Automated checks on the current Step 1 branch passed under the explicitly selected official Node 22.23.3 runtime: `npm test` reported 35 passed and 2 threshold todos, and `npm run typecheck` passed. The property tests reported seed 20261205. Targeted real-gateway/search examples and properties follow their implementation steps; those modules remain unwritten. `FAST_CHECK_SEED` must reproduce property failures. Document actual failing cases and keep minimized regressions. The separate model environment probes below are not application-model acceptance.
 
 Before presenting generated-code completion, report which stories are covered, which module dependencies are still missing, which real model/source tests ran, and any remaining semantic/X/Y/actual-Codex gaps. INFO5940 workflow integrity, local scope and documentation/code separation remain applicable; the historical Inception-only stop does not restart. Partial PBT covers the pure/read/reference invariants here; disabled Security/Resiliency extensions are not silently enabled.
 
@@ -257,11 +257,11 @@ C) Other — describe the requested next action.
 
 The approval is logged in `aidlc-docs/audit.md` on this branch. It does not modify the approved design or `aidlc-state.md`.
 
-## Planning verification — December 6
+## Historical planning verification — December 6, before approval
 
 The local branch/base and shared audit/state/source preservation were checked. This revision aligns the published Q4 contract, adds fake-first/Gate 2 handoffs, moves the real gateway before FTS, proposes the rowid-only ordering fix, removes the fetch continuation protocol, and makes keyword-versus-hybrid limits explicit. It preserves @types/node ^26, asks Lawrence to confirm the team runtime, and coordinates dependency manifests/lockfiles with Chloe. The plan is prepared for the requested publication/review; approval and all 12 generation steps remain pending.
 
-## Environment preflight — December 6, outside application code
+## Historical environment preflight — December 6, before Step 2
 
 | Check | Actual result | Limit |
 |---|---|---|
@@ -272,3 +272,15 @@ The local branch/base and shared audit/state/source preservation were checked. T
 | Nomic embeddings | /api/embed returned three finite 768-dimensional vectors in 0.712 seconds. Synthetic same-topic cosine 0.800654, different-topic 0.466524. | A three-text capability probe does not calibrate Y, prove retrieval quality or complete hybrid search. |
 
 The probes used synthetic text on local Ollama. No private course material, module source changes, shared audit/state edits or application-model acceptance are claimed.
+
+## Step 2 verification — December 6
+
+- **Workspace and Git:** the lasting clone is on `xiaolong/model-search`. Its local author is `xiaolonglin1124-bit`; its SSH push target uses that account's existing key. A push dry run succeeded.
+- **Official runtime:** Node 22.23.3, arm64, and bundled npm 10.9.9 were extracted from the verified official macOS installer. The installer SHA256 is `55c853a53b4bf88c1d8fd70e6add0b22b49c0e76352d4044caaa90512734ab7e`; trusted signature and notarization checks passed. The default system executable is still Node 20.13.1 pending administrator installation. The test process explicitly selected Node 22.23.3 for npm and its script subprocesses.
+- **Full current-branch checks:** 12 test files passed and the threshold file retained 2 todos; 35 tests passed, none failed. All 7 fake-gateway examples passed under Vitest. Typecheck passed. No package or lockfile change was needed.
+- **FTS5:** Node's SQLite 3.51.3 created an in-memory virtual table, inserted a synthetic passage and retrieved the expected passage with MATCH.
+- **Generation:** Ollama 0.30.11 with `gemma3:4b` returned the schema-conforming synthetic deadline and passage id through `/api/generate` in 5.090 seconds.
+- **Embeddings:** `nomic-embed-text:latest` returned 3 finite, nonzero 768-dimensional vectors through `/api/embed` in 0.577 seconds. Synthetic same-topic cosine was 0.923084 and unrelated-topic cosine was 0.475782. These values do not calibrate Y or establish retrieval quality.
+- **Team handoff:** [Issue #14 update](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7471450136) identifies Step 1 at `8cc9621`, confirms the passage/order/fake decisions and Lawrence's Chloe-first merge order, and keeps the Step 1 PR after her merge. The real adapter and Gate 2 remain pending.
+
+Only synthetic local model inputs were used. Step 2 confirms runtime and model capabilities; it does not implement a real gateway, an embedding scorer, FTS indexing or hybrid retrieval.

@@ -1506,3 +1506,11 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, Step 1. The PR into `construction/01-functional-design` waits for Chloe's branch to merge first. This is not Gate 2.
 
 ---
+
+## Model and Search - Step 2 Prerequisites Verified
+**Timestamp**: 2026-12-07T04:10:23Z
+**User Input**: Xiaolong asked to prepare the development environment, verify the full test suite and local models, publish the Step 1 handoff, and complete Step 2.
+**AI Response**: Created the lasting repository clone and configured its author and SSH push target for xiaolonglin1124-bit; a push dry run succeeded. Downloaded the official Node 22.23.3 macOS installer and verified its published SHA256, trusted signature and notarization. Used its extracted arm64 runtime with npm 10.9.9 to run the full current-branch suite: 35 tests passed, 2 threshold todos, and typecheck passed; the property seed was 20261205. The default Node executable remains 20.13.1 until administrator installation. Node's SQLite 3.51.3 passed an in-memory FTS5 probe. Local Ollama 0.30.11 passed a synthetic Gemma structured-JSON request in 5.090 seconds and a Nomic embedding request in 0.577 seconds, with 3 finite, nonzero 768-dimensional vectors. Published the English Step 1 update on Issue #14 at https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7471450136 and marked Step 2 complete with these results.
+**Context**: Construction / Code Generation Part 2, prerequisite verification only. System-wide Node installation requires macOS administrator authorization. Step 1 still waits for Chloe's merge before its small PR; the real adapter, Gate 2, embedding scorer, persistent FTS, calibrated thresholds and shared integration remain pending. No shared application source, dependencies, lockfile or aidlc-state.md changed.
+
+---
