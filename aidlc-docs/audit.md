@@ -1570,3 +1570,11 @@ and lmk"
 **Context**: Construction / Code Generation Part 1. The team approval is not logged yet. No application code was written.
 
 ---
+
+## Extraction and Knowledge Plan — Question 4 Update Announced
+**Timestamp**: 2026-12-07T01:57:21Z
+**User Input**: "Yes, post it"
+**AI Response**: Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469360030. It names the question 4 change at `548d95d` as the only change since `2327498`, asks Lawrence and Xiaolong whether their approvals still stand, and asks Safi and Iris to approve or request changes.
+**Context**: Construction / Code Generation Part 1. Waiting for team approval. No application code was written.
+
+---
