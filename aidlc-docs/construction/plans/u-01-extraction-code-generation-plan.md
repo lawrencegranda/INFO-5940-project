@@ -5,7 +5,7 @@
 **Owner:** Chloe (M-05 Extraction, M-07 Knowledge; C-06, C-09, C-10)
 **Status:** Revised on 2026-12-06 with Lawrence's review answers. Waiting for team approval. No code is written until this plan is approved and the approval is recorded in `aidlc-docs/audit.md`.
 **Branch:** `chloe/extraction`, started from `construction/01-functional-design` and updated from it after pull request 16 merged (`f52b861`). Not from `main`, and not from `lawrence/metadata-ask`.
-**Review answers:** `aidlc-docs/construction/plans/u-01-extraction-review-questions.md` (Lawrence, 2026-12-06). Question 4 is open for Xiaolong.
+**Review answers:** `aidlc-docs/construction/plans/u-01-extraction-review-questions.md` (Lawrence, 2026-12-06). Question 4 was answered by Xiaolong on issue 14 on 2026-12-06.
 
 This plan builds text extraction, filing suggestions, course facts, and summaries. It plugs into the extraction handoff in `src/library/jobs.ts` and fills the passage list that Lawrence's store saves. It does not change the save, version, course-gate, metadata, or loopback rules that Lawrence built. It does not build the model gateway, the word index, search, or Ask.
 
@@ -27,13 +27,14 @@ A local check on 2026-12-05 with Node 22 confirmed that `pdfjs-dist` returns pag
 
 ## Decisions
 
-From Lawrence's review answers on 2026-12-06:
+From Lawrence's review answers on 2026-12-06, and Xiaolong's answer to question 4 on issue 14 the same day:
 
 | Question                         | Decision                                                                                                                                                                                                 |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Passages in the store         | B. A successful read is stored as passages, each with a page or a character range. The reader fills the list when the read finishes. Lawrence's store saves it. The table is on the shared branch.        |
 | 2. A PDF with pages without text | A. If every page parsed, the read is `success` and stays searchable. Pages without a text layer are listed as omissions in the reason. `partial` means the read stopped before the end, and it is not searchable. |
 | 3. Fact and summary tables       | A. Chloe adds the tables in `src/library/store.ts` on this branch. Lawrence reviews that diff before it merges.                                                                                           |
+| 4. Gateway shape                 | Yes, from Xiaolong. `ModelGateway.generate(req)` takes a scope (`{ kind: "course", courseId }` for facts and summaries, `{ kind: "unfiled", itemId }` for filing), a prompt, passages with `passageId`, `text`, and `location`, and a JSON Schema. It never throws. It returns `ok` with data and the model name, `unavailable` (Ollama off, model missing, timeout), or `invalid_output` (the answer does not match the schema). The gateway checks only the JSON shape. Checking facts against passages stays in `claims.ts`, and limiting suggestions to existing courses stays in `filing.ts`. Xiaolong's Step 1 exports the interface and a `fakeGateway`. |
 | 5. `audit.md`                    | B. Chloe appends `audit.md` on `chloe/extraction`. At merge, both branches' entries are kept and ordered by timestamp.                                                                                    |
 | 6. `unsupported`                 | A. Merged with pull request 16, so the reader returns `unsupported` directly.                                                                                                                             |
 
@@ -93,7 +94,7 @@ These come from the approved Inception design (C-06, C-09, C-10), the U-01 busin
 
 ## Model check
 
-Extraction (Steps 1–6), the precedence view (Step 7), and the tables (Step 8) do not call a model. Course facts, summaries, and filing suggestions call the local model (`gemma3:4b`, the team's candidate) only through Xiaolong's gateway. Until Gate 2, they use a "model not connected" stub and a fake model in tests. Without the model, course facts come from the rule-based path, filing is manual, and no summaries are drafted (US-25).
+Extraction (Steps 1–6), the precedence view (Step 7), and the tables (Step 8) do not call a model. Course facts, summaries, and filing suggestions call the local model (`gemma3:4b`, the team's candidate) only through Xiaolong's `ModelGateway`. Until Gate 2, they are tested with his `fakeGateway`, including its `unavailable` and `invalid_output` modes. `unavailable` means the no-model path. `invalid_output` means the draft is rejected and the error is shown. Without the model, course facts come from the rule-based path, filing is manual, and no summaries are drafted (US-25).
 
 The demo needs the model to do visible work. Course facts with conflicts, and document summaries, are this module's model features, so they come before filing suggestions and the stretch items. Chloe installs Ollama and pulls `gemma3:4b` before Step 9, so Step 12 can test against the real model.
 
@@ -110,10 +111,10 @@ All code is generated by the coding agent with the AI-DLC rules loaded, one step
 - [ ] **Step 6. Connect the extractor.** Implement `TextExtractor` in `extractor.ts`, and pass it to `createJobRunner` in `src/library/main.ts` in place of `extractionNotConnected`. Add an example test: a saved PDF ends with a succeeded job, and `listPassages` returns its pages. Run the full `npm test`. **Gate 1:** tell Xiaolong and Lawrence on issue 14, with the commit hash.
 - [ ] **Step 7. Precedence view.** Write `precedence.ts` with tests. It is pure and needs no model, so it does not wait for Gate 2. Property tests cover: claims from another course never appear; an instructor update replaces only the matching claim; claims without an established basis stay a conflict with both sources; the result does not depend on input order.
 - [ ] **Step 8. Fact and summary tables.** Add the tables and their save and read methods to `src/library/store.ts` (Decision 3). A fact row names its course, document, version, and passage. A summary row names its document and the passages it used. A course move or a new version marks them for rebuilding. Example tests cover saving, reading inside the course, and nothing returned for another course. Ask Lawrence to review the `store.ts` diff before the branch merges.
-- [ ] **Step 9. Course facts.** Write `claims.ts`. The rule-based path finds deadline sentences with a date and a subject, like the prototype's. The model path asks the gateway for structured facts and checks each against its passage (rule 5). Tests use a fake model, including one that returns a wrong date.
-- [ ] **Step 10. Document summaries.** Write `summaries.ts`. Changing a document marks only its summary for rebuilding. Tests use a fake model.
-- [ ] **Step 11. Filing suggestions.** Write `filing.ts`. Example tests check that a suggestion outside the student's courses is rejected and that no model means manual filing.
-- [ ] **Step 12. Gate 2, then the real model.** When Xiaolong reports that the gateway can be called, replace the stubs in Steps 9–11 with his gateway. Run one smoke test with `gemma3:4b` on a sample syllabus and an announcement that moves a deadline. Record what it returned, including wrong answers.
+- [ ] **Step 9. Course facts.** Write `claims.ts`. The rule-based path finds deadline sentences with a date and a subject, like the prototype's. The model path calls the gateway with the course scope and a fact schema, and checks each returned fact against its passage (rule 5). On `unavailable`, only the rule-based facts are kept. On `invalid_output`, the model draft is rejected, the error is shown, and the rule-based facts stay. Tests use `fakeGateway`, including a fake answer with a wrong date, `unavailable`, and `invalid_output`.
+- [ ] **Step 10. Document summaries.** Write `summaries.ts`. Changing a document marks only its summary for rebuilding. On `unavailable`, no summary is drafted. On `invalid_output`, no summary is saved and the error is shown. The file and word search stay usable in both cases (rule 8). Tests use `fakeGateway`.
+- [ ] **Step 11. Filing suggestions.** Write `filing.ts`. It calls the gateway with the unfiled scope. Example tests check that a suggestion outside the student's courses is rejected, and that `unavailable` and `invalid_output` both leave manual filing.
+- [ ] **Step 12. Gate 2, then the real model.** When Xiaolong reports that the gateway can be called, connect Steps 9–11 to his real gateway in place of `fakeGateway`. Run one smoke test with `gemma3:4b` on a sample syllabus and an announcement that moves a deadline. Record what it returned, including wrong answers.
 - [ ] **Step 13. Stretch, only if time allows.** Typed relations between claims (US-14), and topic and course summaries (US-11).
 - [ ] **Step 14. Code summary.** Add an extraction and knowledge section to `aidlc-docs/construction/u-01/code/code-summary.md`. Leave Lawrence's section in place.
 
@@ -122,15 +123,16 @@ All code is generated by the coding agent with the AI-DLC rules loaded, one step
 | Gate   | Direction         | Signal                                                                                                     |
 | ------ | ----------------- | ---------------------------------------------------------------------------------------------------------- |
 | Gate 1 | Chloe to Xiaolong | After Step 6: a saved file has a successful text read with stored passages.                                |
+| —      | Xiaolong to Chloe | After his Step 1: the `ModelGateway` interface and `fakeGateway` are on `construction/01-functional-design`. Step 9 starts then. |
 | Gate 2 | Xiaolong to Chloe | The model gateway can be called. Step 12 starts then.                                                      |
 | —      | Chloe to Lawrence | After Step 6: his Ask route can start. After Step 8: he reviews the `store.ts` diff. After Steps 7 and 9: Ask can show course facts and conflicts. |
 | —      | Chloe to Iris     | After Steps 6–10: the screens can show extraction status, omissions, course facts, conflicts, and summaries. |
 
 This branch merges into `construction/01-functional-design` one branch at a time, as agreed on issue 14. Build and Test is shared. Operations is not part of this plan.
 
-## Open question
+## Open questions
 
-4. **Gateway shape.** Xiaolong, Steps 9–12 assume a call that takes a prompt plus passages and returns structured JSON or an "unavailable" result. Does that match your plan? Asked on issue 14 on 2026-12-06. Steps 0–8 do not depend on the answer.
+None. Question 4 was answered by Xiaolong on issue 14 on 2026-12-06 (Decision 4).
 
 ## Checklist for this review
 
