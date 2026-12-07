@@ -1802,3 +1802,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2. Merge order per Lawrence: Chloe's branch first; Xiaolong's Step 1 next.
 
 ---
+
+## Capture and MCP Code Generation — Session Start (Safi)
+**Timestamp**: 2026-12-07T18:05:00Z
+**User Input**: "ok can you login in my git and try to do all of them"
+**AI Response**: Safi is the driver for M-01 Capture and M-09 MCP (C-01, C-12; US-01, US-03, US-22), as assigned in issue 14. Created branch `safi/capture` from `construction/01-functional-design` at `7d470b1` through the GitHub web page. A first draft of `aidlc-docs/construction/plans/u-01-capture-mcp-code-generation-plan.md` was written in a chat assistant outside this repository's AI-DLC rules and committed at `dc9f3f5` through the GitHub web upload. That draft was not produced through the workflow and is not an approved artifact. It is replaced by the plan below. No comment was posted on issue 14.
+**Context**: Construction / Code Generation Part 1 for Safi's modules. Record correction: `dc9f3f5` was made outside the workflow.
+
+---
+
+## Capture and MCP Code Generation — Part 1 Planning
+**Timestamp**: 2026-12-07T18:20:00Z
+**User Input**: "ok what part assign for me can you continue and do it"
+**AI Response**: Resumed with the AI-DLC rules loaded from `CLAUDE.md` and `.aidlc-rule-details/construction/code-generation.md`. Read issue 14 (Safi's part, Lawrence's 2026-12-07 note that search and fetch use `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages`, and that Safi still owes his accept of Xiaolong's section 4.2), `infrastructure-design.md` (capture boundary, coding-assistant connection), `frontend-components.md` (extension save status), `business-rules.md` rules 1–5 and 19–22, `components.md` C-01 and C-12, stories US-01, US-03 and US-22, `src/library/server.ts` and `src/library/domain.ts` at `7d470b1`, and section 4.2 of Xiaolong's plan. Updated the plan: status set to Draft with questions open, a record note about `dc9f3f5`, decisions tied to the questions file, a seventh decision (the MCP process does not start the library), and checkboxes on Steps 0–10. Created `aidlc-docs/construction/plans/u-01-capture-mcp-questions.md` with seven questions for Safi. No application code was written.
+**Context**: Construction / Code Generation Part 1. Waiting for Safi's answers in the questions file, then team review on issue 14.
+
+---
