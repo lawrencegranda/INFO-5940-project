@@ -1,0 +1,107 @@
+# U-01 Capture and Read-only MCP Code Generation Plan
+
+**Stage:** Construction / Code Generation, Part 1
+**Unit:** U-01 Local Course Copilot
+**Owner:** Safi (M-01 Capture, M-09 MCP; C-01, C-12)
+**Status:** Draft, awaiting team approval. No code is written until this plan is approved and the approval is logged in `aidlc-docs/audit.md`.
+**Branch:** `safi/capture`, started from `construction/01-functional-design` at `7d470b1` (after pull request 17). Not from `main`, and not from `lawrence/metadata-ask`.
+
+This plan builds the Chrome extension that saves the page the student is viewing (and the embedded files they pick), and the read-only MCP process that lets Codex CLI list courses, search, and fetch saved evidence. Both are clients of Lawrence's library on `127.0.0.1:4310`. Neither opens the database. This plan does not change the save, version, course-gate, extraction, index, or screen rules.
+
+## What this plan starts from
+
+| Source | What it gives this plan |
+| --- | --- |
+| `construction/01-functional-design` at `7d470b1` | `POST /saves` takes `{ place, bytesBase64, course, failureReason }`, where `place` is `{ kind: "web", address }`. It returns `201` when stored and `200` when nothing was stored. `GET /courses`, `GET /courses/:courseId/documents/:documentId`, `.../history`, and `.../original?version=` are course-gated reads. |
+| `infrastructure-design.md`, capture boundary and placement | Chrome Manifest V3. A save starts from the student's click. The extension sends page HTML or the bytes of a same-site file it may download. It never sends cookies, tokens, or passwords. The coding-assistant connection is a separate stdio process that can read and cannot save or change files. Port 4310 is built in. |
+| `frontend-components.md`, extension save status | The wrapper and each embed are separate rows. A missing embed shows the browser's reason. A transfer tries twice, and the failure shows after both tries fail. No extraction progress in the extension. |
+| `business-rules.md` rules 1–5 and 19–22 | The extension cleans the address and the library does not clean it again. Missing-embed reasons are: blocked embed, login wall, empty file, cancelled capture, not selected. Two tries. Course listing is the only unscoped read, and a reference into another course returns nothing. |
+| `components.md`, C-01 and C-12 | C-01 submits only through the library API. C-12 exposes six read tools: `list_courses` (unscoped), and `search_course`, `fetch_document`, `fetch_passages`, `get_document_history`, `get_conflicts` (all need `courseId`). |
+| Issue 14, Lawrence's comment on 2026-12-07 | Search and fetch go through `GET /courses/:courseId/hits?q=&limit=` (`SearchResult`) and `POST /courses/:courseId/passages` with `{ refs }` (`FetchResult`). Iris adds those routes after Xiaolong exports `searchCourse` and `fetchPassages`. The old `/search` route stays the whole-document list. |
+| Xiaolong's plan, section 4.2 | `EvidenceRef`, `SearchHit`, `SearchResult`, `FetchedPassage`, and `FetchResult`. At most 50 hits, 320-code-point previews, at most 50 refs per fetch, quotes capped at 8,000 code points with `complete: false` when shortened. `mode` is `"keyword"`. |
+| The prototype (`safi/prototype-improvements`) | Reference only, not copied. Its extension used `activeTab`, `scripting`, and `storage`, with host permission for `127.0.0.1:4310` only. Its MCP server used `@modelcontextprotocol/sdk` over stdio with `zod` input schemas and read-only tool annotations. |
+
+## Decisions to confirm
+
+| Question | Proposed answer |
+| --- | --- |
+| 1. How does the MCP process read the library? | Through the library's HTTP routes on `127.0.0.1:4310`, not by opening SQLite. This keeps the course gate in one place and makes the process read-only by construction: it only sends `GET` requests and the one read-only `POST /courses/:courseId/passages`. |
+| 2. Where does the extension pick the course? | The popup lists courses from `GET /courses` and offers "Leave unfiled". The chosen course goes in the save body. Unfiled saves go to Iris's inbox (rule 21). |
+| 3. Embedded files | The popup lists linked or embedded PDFs and files found on the page, all unselected by default (US-03). Each selected file is fetched with the browser's own session in the page context and sent as its own save, so each gets its own row and result. A file the browser will not expose gets a row with the browser's reason and no bytes. |
+| 4. `get_conflicts` | Depends on Chloe's precedence view having an HTTP route. Until then the tool is not registered, rather than returning an empty list that looks like "no conflicts". I will ask Lawrence and Chloe for a route in the group chat. |
+| 5. Where does the extension open after a save? | The library page link Iris sends after her Step 7. Until then the popup shows the result rows only. |
+| 6. New dependencies | `@modelcontextprotocol/sdk` and `zod` for the MCP process. The extension is plain JavaScript with no build step and no dependency. I will say so in the group chat before touching `package.json`, and regenerate the lockfile with npm after updating from the shared branch. |
+
+## Where the code goes
+
+| Path | Purpose |
+| --- | --- |
+| `src/extension/manifest.json` | Manifest V3. Permissions: `activeTab`, `scripting`. Host permission: `http://127.0.0.1:4310/*` only. No `cookies` permission. |
+| `src/extension/popup.html`, `popup.css`, `popup.js` | Save button, course picker, embedded-file list with checkboxes, and the result rows. |
+| `src/extension/capture.js` | Runs in the page on the student's click. Returns the page HTML and the list of embedded or linked files. Fetches only the files the student selected. |
+| `src/extension/clean-url.js` | Pure function. Removes the `#fragment`, login tokens, and session query parameters. Keeps a parameter that identifies the file. |
+| `src/extension/transfer.js` | Sends one save to `POST /saves`. Tries twice, then reports the failure. Reads the `stored` result to show "Saved" or "Nothing stored". |
+| `src/extension/README.md` | How to load the unpacked extension in Chrome. |
+| `src/mcp/library-client.ts` | Small HTTP client for `127.0.0.1:4310`. Only `GET` and the passages `POST`. Returns "library not running" when the port is closed. |
+| `src/mcp/tools.ts` | Tool definitions, `zod` input schemas, result limits, and error mapping. All tools are marked read-only. |
+| `src/mcp/main.ts` | Starts the stdio server. |
+| `src/mcp/README.md` | Codex CLI setup (`codex mcp add`) and a sample search-then-fetch session. |
+| `tests/extension/` | Example and property tests for `clean-url.js` and `transfer.js` (fake `fetch`). |
+| `tests/mcp/` | Tool tests against a library started on a free port with a temporary `data/` folder. |
+
+I do not edit `src/library/`. If a tool needs a route that is not there, I ask the route's owner in the group chat.
+
+## Stories this plan covers
+
+| Story | What this plan builds |
+| --- | --- |
+| US-01 Save the page I am viewing | The extension saves the current page only when the student clicks Save, with the cleaned address and the course they chose. No automatic saving and no login. |
+| US-03 Choose embedded resources | Discovered files are listed and unselected. Only selected files are fetched. A file that fails keeps its row and reason. Media is listed as not supported in this build. |
+| US-22 Read-only Codex MCP | `list_courses`, `search_course`, `fetch_document`, `fetch_passages`, `get_document_history`, and later `get_conflicts`, over stdio, with no write tool. |
+| US-20, US-21 (MCP side) | The tools return Xiaolong's `SearchResult` and `FetchResult` unchanged. The search and fetch logic is his. |
+| US-23 (capture side) | The extension shows a transfer failure after two tries, and shows "Nothing stored" when the library stored nothing. |
+
+## Rules this plan follows
+
+1. A save starts only from the student's click (US-01).
+2. The extension never reads or sends cookies, tokens, passwords, or credential headers. The manifest has no `cookies` permission.
+3. The extension cleans the address before sending (rule 1). The library does not clean it again.
+4. Each embed is its own row. An embed with no bytes shows one of the reasons in rule 2. The wrapper can still be saved.
+5. A transfer tries twice (rule 5). The extension shows no extraction, search, or summary progress.
+6. The MCP process cannot save, edit, move, file, retry, or delete anything. It has no tool that sends a write route.
+7. Every tool except `list_courses` needs a `courseId`. A document from another course returns the same "not found" as a missing one (rule 22).
+8. Tool results keep the library's limits: at most 50 hits, at most 50 refs per fetch, and `complete: false` passed through unchanged.
+9. The process talks only to `127.0.0.1`. There is no hosted MCP.
+
+## Steps
+
+**Part A: does not wait for anyone**
+
+0. Log this plan's approval in `aidlc-docs/audit.md` on `safi/capture`.
+1. `clean-url.js` with example tests (Canvas, Gradescope, and Ed addresses with tokens, fragments, and session parameters) and a property test: cleaning twice gives the same address, and no known token parameter survives.
+2. `transfer.js` with tests: success on the first try, success on the second try, failure after two tries, and `200` with nothing stored.
+3. `manifest.json`, the popup, and `capture.js`: Save button, course picker from `GET /courses`, and the page save. Manual check on an ordinary web page with the library running.
+4. Embedded-file discovery and selection (US-03), with one row per file and the browser's reason for a file that cannot be read.
+5. `library-client.ts` and the MCP server with `list_courses`, `fetch_document`, and `get_document_history`. Tests start a library on a free port, save a document into a course, and check: the course list, the document read, the history, a foreign-course reference returning not found, and that the tool list has no write tool.
+
+**Part B: waits for Xiaolong's `searchCourse` and `fetchPassages` and Iris's `/hits` and `/passages` routes**
+
+6. `search_course` (calls `GET /courses/:courseId/hits`) and `fetch_passages` (calls `POST /courses/:courseId/passages`). Tests: a hit's `ref` fetches the same passage, an empty result is "no match", `index_unavailable` is reported as such, and a shortened quote stays `complete: false`.
+
+**Part C: waits for a conflicts route**
+
+7. `get_conflicts`, once Chloe's precedence view has an HTTP route.
+
+**Part D: end-to-end evidence**
+
+8. Real saves on Canvas, Gradescope, Ed, and one ordinary page, with the saved record checked for absent cookies and tokens (US-01 evidence).
+9. A Codex CLI session: discover the tools, search, then fetch, with the library compared before and after to show nothing changed (US-22 evidence).
+10. Update `aidlc-docs/construction/u-01/code/code-summary.md` and the README sections for the extension and MCP setup.
+
+## Testing
+
+`npm test` and `npm run typecheck` pass before each push. Extension logic that does not need Chrome (`clean-url.js`, `transfer.js`) has unit and property tests. The popup and the real LMS saves are checked by hand in Step 8 and recorded in Build and Test.
+
+## Not in this plan
+
+Automatic saving, OCR, media capture, a hosted MCP, any write tool, ChatGPT plugin support, and changes to `src/library/`.
