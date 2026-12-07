@@ -1818,3 +1818,27 @@ and lmk"
 **Context**: Construction / Code Generation Part 1. Waiting for Safi's answers in the questions file, then team review on issue 14.
 
 ---
+
+## Capture and MCP Plan Questions — Explanation Requested
+**Timestamp**: 2026-12-07T18:23:00Z
+**User Input**: "explain all the question then i will answer"
+**AI Response**: Explained the seven questions in `u-01-capture-mcp-questions.md` in plain language, with what each option means for the extension and the MCP process. No document was changed.
+**Context**: Construction / Code Generation Part 1, questions open.
+
+---
+
+## Capture and MCP Plan Questions — Team Record Requested
+**Timestamp**: 2026-12-07T18:25:00Z
+**User Input**: "ok which one my team want based on the past"
+**AI Response**: Checked the team record for each question. Q1: Lawrence's 2026-12-07 issue 14 note uses HTTP routes for search and fetch, while `components.md` C-12 describes store read ports (a mismatch to raise). Q2: the prototype extension had a course picker; US-01 allows the filing flow. Q3: US-03 and business rule 2 ("not selected"). Q4: no decision; Lawrence told Iris to keep Split disabled with "Not available yet", and the decision register keeps the six read-only tools. Q5: no decision; the library is TypeScript and Iris bundles with esbuild, while the prototype extension was plain JavaScript. Q6: Safi proposed Zod and the MCP SDK 1.x in PR #7 (`step2-review-package.md`). Q7: `infrastructure-design.md` says the coding-assistant connection cannot save or change files. No document was changed.
+**Context**: Construction / Code Generation Part 1, questions open.
+
+---
+
+## Capture and MCP Plan Questions — Answers
+**Timestamp**: 2026-12-07T18:28:00Z
+**User Input**: "just follow the group and do it"
+**AI Response**: Recorded answers that follow the team record: 1 A, 2 A, 3 A, 4 B, 5 B, 6 A, 7 A, each with its source, in `u-01-capture-mcp-questions.md`. Updated the plan: decisions table marked with each answer; `get_conflicts` is registered and returns `not_available_yet` until Chloe's route exists (Step 5 registers it, Step 7 connects it); the extension is TypeScript bundled by esbuild into gitignored `dist/extension/`, with `scripts/build-extension.mjs` and `npm run build:extension`; `esbuild` noted as shared with Iris's branch; the Q1 mismatch with `components.md` C-12 is flagged for the team. Status: Draft, waiting for team review on issue 14. No application code was written.
+**Context**: Construction / Code Generation Part 1. Next: request team review and approval of the plan on issue 14.
+
+---
