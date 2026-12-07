@@ -1307,3 +1307,72 @@ if yes, let's do it, if not, let's continue"
 **Context**: Handoff pull request. Operations has not started.
 
 ---
+
+## Library Screens — Code Generation Plan Draft
+
+**Timestamp**: 2026-12-06T17:40:20Z
+**User Input**: "你看一下项目最新进展，是不是到我做了？先不要改任何东西啊，先我们就 inspect 一下。" then "好，开始吧"
+**AI Response**: Read issue 14, pull requests 15 and 16, and `construction/01-functional-design` at `2b89666`. Created `iris/library-screens` from that commit. Wrote `aidlc-docs/construction/plans/u-01-library-screens-code-generation-plan.md` (draft, twelve steps) and `aidlc-docs/construction/plans/u-01-library-screens-questions.md` (eight open questions; three are for Lawrence). No application code written. Not committed or pushed. `aidlc-state.md` not changed; Lawrence keeps it.
+**Context**: Construction / Code Generation Part 1 for M-02 Library UI. Approval prompt: the team answers the eight questions, then reviews the plan on issue 14. Code waits for that approval.
+
+---
+
+## Library Screens — Question Walkthrough Start
+
+**Timestamp**: 2026-12-07T00:19:23Z
+**User Input**: "你现在看一下是什么情况今天有人更新了项目，然后我们要回答问题，能不能我们俩一起过一遍？一共有多少题啊？问题不多的话，我们就一起过一遍吧。因为我觉得有些题目我不是很理解，但是一定要确保问题都是我自己答的，你不准替我回答。"
+**AI Response**: Fetched the remote. Pull request 16 is merged into `construction/01-functional-design` at `f52b861`; it adds the metadata route but no page route, no job id on documents, no split route, and no content type on originals, so all eight questions stay open. Started explaining the eight questions one at a time. The AI does not fill any `[Answer]:` tag; Iris gives every answer in her own words.
+**Context**: Construction / Code Generation Part 1, M-02 Library UI question review.
+
+---
+
+## Library Screens — Question 1 Answer
+
+**Timestamp**: 2026-12-07T00:24:13Z
+**User Input**: "嗯，那我觉得选 B 吧。因为之前它原型就是这么做的嘛，而且我感觉这个 DOM 有点麻烦，因为它没有 React 这种框架嘛，你像你说的那样。"
+**AI Response**: Recorded Iris's answer B (React with an esbuild build step) verbatim in `u-01-library-screens-questions.md` Question 1. Before she answered, the AI explained options A–C plus the Vite and Preact variants without choosing for her. Noted follow-ups: `tsconfig.json` needs a JSX setting (Lawrence's file), and the plan's file list and Step 1 change from type stripping to an esbuild build.
+**Context**: Construction / Code Generation Part 1, M-02 Library UI, Question 1 of 8.
+
+---
+
+## Library Screens — Question 2 Answer
+
+**Timestamp**: 2026-12-07T00:27:47Z
+**User Input**: "后面的两题两题来吧
+我想问的是，你这个 A 它是有什么后果？我不知道，我感觉让他看也行啊。就是我觉得 A 可以，但是我不知道这有什么后果嘛，就反正单独做一个呗。那我确实肯定是要跟他说嘛" then "那就a吧2
+我感觉你这三题也是 A 啊，就因为照你这个说法的话，只有 A 是，这是对用户来说体验最好的、效率最高的，对于我们来说改也是比较好改，是这样吗？"
+**AI Response**: Explained the consequences of Question 2 option A (Step 1 waits for Lawrence; `serve.ts` must serve only built files; build runs inside `npm start`; no infrastructure change). Recorded Iris's answer A verbatim, pending Lawrence's confirmation. For Question 3 Iris asked whether A is best; no answer recorded yet. The AI pointed out that option A as written returns one latest job, while `frontend-components.md` lists four job kinds per file.
+**Context**: Construction / Code Generation Part 1, M-02 Library UI, Questions 2 and 3 of 8. Iris asked to go two questions at a time from here.
+
+---
+
+## Library Screens — Question 3 Answer
+
+**Timestamp**: 2026-12-07T02:00:27Z
+**User Input**: "我其实就是想找一个办法，让他能把能改的一次性都改掉，然后之后就少改一点嘛。" then "A吧 接下来的问题都给我 我们一起过"
+**AI Response**: Compared the options against Iris's goal of one change now and fewer changes later: A as first written needs a second change; the per-kind version of A and option B do not. Iris chose "A" from those two. Recorded as D (A changed to the latest job per job kind) with her words, pending Lawrence's confirmation, and asked Iris to confirm that reading. Presented Questions 4–8 together at her request.
+**Context**: Construction / Code Generation Part 1, M-02 Library UI, Question 3 of 8.
+
+---
+
+## Library Screens — Questions 4 to 8 Answers
+
+**Timestamp**: 2026-12-07T02:04:49Z
+**User Input**: "4. for now i would say just do a for mvp 
+5. 目前来说最好的是A吧 但是是不是需要make a note就是之后chloe做了再加东西？
+6. A
+7. A 这个我感觉目前只能这么选？
+8. A吧 我觉得也够了？"
+**AI Response**: Recorded Iris's answers verbatim: Question 4 A, Question 5 A (with the note that the course facts, conflicts, and summaries screens come in an addendum after Chloe's routes), Question 6 A (with `happy-dom` and `@testing-library/react` because of the React answer), Question 7 A, Question 8 A. Questions 2, 3, and 7 are marked for Lawrence to confirm. No contradictions found across the eight answers. Updated the code plan to match the answers and to the merge of pull request 16.
+**Context**: Construction / Code Generation Part 1, M-02 Library UI. All eight questions answered by Iris. Team approval of the plan is still pending.
+
+---
+
+## Library Screens — Plan Published for Team Review
+
+**Timestamp**: 2026-12-07T02:07:41Z
+**User Input**: "你说的这些 issue 留言，还有请大家审我的计划，我们本来就是这么计划的，对吧？" then "好，先给我看草稿" then "可以，发吧"
+**AI Response**: Confirmed that issue 14 asks each module owner to post a code plan for approval before code. Showed Iris the issue comment draft; she approved it. Committed the library screens plan, the answered questions file, and this audit, pushed `iris/library-screens`, and posted the review request on issue 14. It asks Lawrence to confirm Questions 2, 3, and 7 and the team to approve or request changes. No application code is written.
+**Context**: Construction / Code Generation Part 1, M-02 Library UI. Approval prompt to the team. Code waits for approval.
+
+---
