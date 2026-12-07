@@ -3,16 +3,31 @@
 **Stage:** Construction / Code Generation, Part 1 — personal module plan.
 **Owner:** Xiaolong; M-06 Model Gateways / C-07 and M-08 Index and Query / C-11.
 **Branch:** `xiaolong/model-search`, cut from `construction/01-functional-design` at `f52b8619c06c1b8cba828a6ef4b41d9ed387634e` on December 6, 2026.
-**Status:** Draft for team review. Plan approval and application implementation are pending. Publishing this plan does not approve its implementation steps.
+**Status:** Approved for implementation. Lawrence approved on [Issue #14](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469867442) (2026-12-07T02:29:34Z) and Chloe approved from her side ([comment](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469802659), 2026-12-07T02:25:30Z). Safi's acceptance of Section 4.2 is still pending; his tools wait for it. Step 1 is generated; its PR into `construction/01-functional-design` waits for Chloe's branch to merge first.
+
+## Review decisions — December 6
+
+These decisions from the review on Issue #14 take precedence over any older wording below.
+
+- **Approval:** Lawrence accepted Sections 4.2 and 4.3 and wrote "You can write the code." Search stays `mode: "keyword"`; this slice is keyword search plus the embedding pair score and is not called hybrid search in the README or the demo.
+- **HTTP routes belong to Iris.** `GET /courses/:courseId/search` stays `{ documentId, text }`. Iris adds `GET /courses/:courseId/hits?q=&limit=`, returning `SearchResult`, and `POST /courses/:courseId/passages` with `{ refs }`, returning `FetchResult`, with no extra fields. This branch exports `searchCourse` and `fetchPassages` and does not edit `server.ts`. `status: "ok"` with empty `items` means no match; `status: "index_unavailable"` means the index cannot be read.
+- **Runtime:** the recorded library run is Node 22.23.3 and npm 10.9.9. The isolated Node 22.23.5 FTS5 check is accepted. `@types/node` stays `^26`.
+- **Same-day ordering:** `ORDER BY created_on, rowid` is accepted for `latestSuccess()`. Chloe already applied the same rowid tie-break to `listCitablePassages` on `chloe/extraction` at `8a6404d`. After her branch is on the shared branch, this branch applies it to `latestSuccess()`, so both reads agree on the latest successful read.
+- **What is indexed:** the latest successful read only, with the passage id, text-read id and version id. Do not index `listPassages`. `listCitablePassages` does not return those ids.
+- **One passage reference:** `passageId` is the reference every module uses (Chloe's review, point 1). The `passages` table already has a stable `id` primary key.
+- **fakeGateway:** the `ok` mode accepts a fixed value or a function of the request (Chloe's review, point 3).
+- **Merge order:** one branch at a time, Chloe first. Step 1 adds new files only and does not wait for Iris's routes; after Chloe's merge it goes into `construction/01-functional-design` as a small PR. Before editing `store.ts`, `jobs.ts`, `server.ts`, `main.ts`, `course-gate.ts`, `package.json` or `package-lock.json`, update from `construction/01-functional-design`. The later dependency branch keeps every agreed dependency and regenerates the lockfile with npm. Lawrence reviews those diffs.
+- **Ajv:** adding Ajv in Step 3 changes `package.json`, so it waits for Chloe's merge and that update.
+- **FTS edge case:** Chloe's range passages split inside a word only on a line over 600 characters with no spaces. Add that case to the FTS tests.
 
 ## Review summary
 
 - Deliver the published gateway contract and fakeGateway first; deliver the real gateway/Gate 2 before FTS work.
 - Build persistent FTS5 keyword search and exact, course-scoped passage reads on the existing library.
 - Use Gemma for structured generation and a separate Nomic embedding model for pair scores; hybrid retrieval remains open.
-- Lawrence reviews this plan, the store integration and the agreed team Node runtime before implementation.
-- Lawrence, Safi and Iris review the search/fetch payload in Section 4.2; coordinate shared files and dependency merge order with Chloe.
-- Existing design, audit/state ownership and source-capture gates stay; all 12 implementation steps remain unchecked.
+- Lawrence approved the plan, Sections 4.2 and 4.3, the team Node runtime and the rowid change. Chloe approved from her side. Safi's acceptance of Section 4.2 is pending.
+- Iris adds the two HTTP routes; this branch exports `searchCourse` and `fetchPassages`. Merge order is Chloe first, then this branch's Step 1 PR.
+- Existing design, `aidlc-state.md` ownership and source-capture gates stay. See "Review decisions" above.
 
 ## 1. Correct baseline and scope
 
@@ -32,7 +47,7 @@ Sources and handoff:
 - [PR #15](https://github.com/lawrencegranda/INFO-5940-project/pull/15) remains the shared work's PR to `main`. [PR #16](https://github.com/lawrencegranda/INFO-5940-project/pull/16) is merged into the shared branch; it supplies metadata, recovery and passage storage.
 - [Library code plan](u-01-code-generation-plan.md), [metadata/Ask plan](u-01-metadata-ask-code-generation-plan.md), [passages plan](u-01-passages-code-generation-plan.md), and [extraction review](u-01-extraction-review-questions.md).
 
-Lawrence remains the shared audit/state driver under Issue #14. Chloe's permission to append her own audit entries does not hand that role to Xiaolong. This draft records its own planning/review status here; it does not rewrite `aidlc-state.md` or append to `audit.md`. Give the approved plan and actual review response to the shared driver for recording.
+Lawrence remains the driver of `aidlc-state.md` under Issue #14. As Chloe and Iris do, this branch appends its own plan approval and step entries to `aidlc-docs/audit.md`; entries are ordered by timestamp when branches merge.
 
 ## 2. What is present and what is missing
 
@@ -205,17 +220,17 @@ All application code stays outside `aidlc-docs/`. Paths below are planned, not c
 
 Reuse Node, SQLite and the existing test dependencies; Ajv 8 is the one planned runtime dependency addition. No second database, hosted service, server route, MCP transport, UI, extraction adapter or default-folder setup is planned. Keep `tests/library/thresholds.later.test.ts`. Shared-file edits wait for the coordination above; contract/fake and real-gateway work do not wait for a store migration or the FTS implementation.
 
-## 6. Numbered implementation sequence — pending approval
+## 6. Numbered implementation sequence
 
-- [ ] **Step 1. Deliver the published contract and fake first.** After code-plan approval and the required team-group notice, implement the exact generate/status/scope types, fakeGateway/configurable modes, synthetic fixtures and a minimal import/calling example. Test all three result modes without a model. Publish this first code commit and send Chloe its accessible hash so her Steps 9–12 can use it immediately. This is not Gate 2.
-- [ ] **Step 2. Confirm team-runtime/FTS5 and local-model prerequisites.** Ask Lawrence for the team's actual Node/npm versions and run the FTS5 probe on that runtime; retain the isolated Node 22 observation without downgrading @types/node. Reuse the model preflight below unless the environment changes, and add safe failure cases in the application tests. Installing/testing a model does not deliver the application gateway. FTS and gateway work are independent after their own prerequisites.
-- [ ] **Step 3. Implement the real local gateway before FTS.** Write the loopback-only adapter and internal Ajv schema validation against the already published interface. Keep schema checking in the gateway, fact support in claims.ts and existing-course suggestions in filing.ts. Catch transport, parsing and validation failures; return unavailable or invalid_output without throwing.
+- [x] **Step 1. Deliver the published contract and fake first.** Implement the exact generate/status/scope types in `src/library/gateways/contracts.ts` and `fakeGateway` in `src/library/gateways/fake.ts`, with `ok` accepting a fixed value or a function of the request, plus `unavailable`, `invalid_output` and a `from()` escape hatch. Tests and a calling example are in `tests/library/model-gateway.example.test.ts`. New files only, so no shared-file notice is needed. After Chloe's branch merges, open a small PR into `construction/01-functional-design`, say so in the group chat, and send Chloe the merged hash so her Steps 9–12 can use it. This is not Gate 2.
+- [ ] **Step 2. Confirm team-runtime/FTS5 and local-model prerequisites.** Lawrence confirmed the recorded runtime, Node 22.23.3 and npm 10.9.9, and accepted the isolated Node 22.23.5 FTS5 check; keep @types/node ^26. Reuse the model preflight below unless the environment changes, and add safe failure cases in the application tests. Installing/testing a model does not deliver the application gateway. FTS and gateway work are independent after their own prerequisites.
+- [ ] **Step 3. Implement the real local gateway before FTS.** Write the loopback-only adapter and internal Ajv schema validation against the already published interface. Adding Ajv changes `package.json`, so first wait for Chloe's merge and update from `construction/01-functional-design`. Keep schema checking in the gateway, fact support in claims.ts and existing-course suggestions in filing.ts. Catch transport, parsing and validation failures; return unavailable or invalid_output without throwing.
 - [ ] **Step 4. Test the real adapter and open Gate 2 when real.** Run fake-transport and actual local-adapter tests, including missing model, timeout/abort and invalid JSON/schema. When the application gateway can actually be called and its commit is accessible, notify Chloe on Issue #14 with the commit hash, import path and smoke-test command. Do not wait for FTS5 or Chloe's Gate 1 to deliver this gateway.
 - [ ] **Step 5. Implement the separate embedding score port.** Call the installed nomic-embed-text candidate, validate vectors and compute cosine, retaining missing/unconfident fallback. Record the model and score scale. No Gemma self-rating, guessed X/Y or automatic merge activation. The search mode in this slice stays explicitly keyword; report full hybrid retrieval as open work.
-- [ ] **Step 6. Agree the shared-store integration and fix the same-day tie.** Notify the group and coordinate merge order with Lawrence and Chloe. With Lawrence's review, change the latest-success ordering to created_on,rowid and expose stable UUID read/passage projections. Add the same-day success A → success B → partial/failed example. Do not add read_sequence, backfill or change save/version/filing semantics.
+- [ ] **Step 6. Agree the shared-store integration and fix the same-day tie.** Notify the group and coordinate merge order with Lawrence and Chloe. After Chloe's branch is on the shared branch, change `latestSuccess()` to `ORDER BY created_on, rowid` (Chloe's `8a6404d` already does this for `listCitablePassages`) and expose stable UUID read/passage projections for Lawrence's review. Add the same-day success A → success B → partial/failed example. Do not add read_sequence, backfill or change save/version/filing semantics.
 - [ ] **Step 7. Build the persistent FTS5 writer.** Add the derived index in the same SQLite through the reviewed store bridge. Refresh affected documents, replace obsolete entries and test reopen/idempotence. Retain original bytes and authoritative passages. Start with fixtures; this step does not require Chloe's real extractor.
 - [ ] **Step 8. Connect indexing jobs and compatibility reads.** Coordinate jobs.ts and main.ts wiring with their owners. Keep save response independent of extraction/index/model work, preserve two automatic attempts and visible failures/manual retry, and adapt CourseGate.search without changing its current HTTP response. No query-triggered rebuild, model call or write.
-- [ ] **Step 9. Implement the consumer-reviewed search/fetch payload.** Ask Lawrence, Safi and Iris to accept or revise Section 4.2 before wiring consumers. Implement literal FTS queries, deterministic ranking, current-membership filtering, 320-code-point previews and exact historical successful references. Fetch at most 50 passages; cap each quote at 8,000 code points with complete:false and location/range metadata when shortened. No cursor/continuation protocol.
+- [ ] **Step 9. Implement the consumer-reviewed search/fetch payload.** Lawrence accepted Section 4.2; Iris adds the HTTP routes and Safi's acceptance is pending before his tools depend on it. Export `searchCourse` and `fetchPassages`; do not edit `server.ts`. Implement literal FTS queries, deterministic ranking, current-membership filtering, 320-code-point previews and exact historical successful references. Fetch at most 50 passages; cap each quote at 8,000 code points with complete:false and location/range metadata when shortened. No cursor/continuation protocol.
 - [ ] **Step 10. Verify persistence, source references and properties.** Test inbox → course, course A → B, unfile, stale index rows, unchanged historical quotes, missing/foreign refs, same-day reads, long-passage truncation disclosure and restart. Use realistic fast-check generators with shrinking and reported seeds. Confirm source bytes and query read-only behavior remain unchanged.
 - [ ] **Step 11. Integrate real extracted text after Gate 1.** Once Chloe posts a successful stored read with its commit hash, exercise PDF/HTML keyword search and source locations, including omissions. Share search contracts/results with Lawrence, Safi and Iris. Actual live LMS saves still wait for Safi. Record no-model fallback, observed latency and failures; do not call keyword retrieval hybrid search.
 - [ ] **Step 12. Run regression and prepare the shared review.** Run typecheck, targeted examples/properties and the existing library suite on the agreed team runtime. Keep threshold todos until X/Y are measured. Write the actual code summary/README limits, hand real audit/state facts to Lawrence, and integrate one branch at a time after the group notice/review. Coordinate shared source and package/lockfile changes with Chloe. Shared Build and Test follows integration; Operations is out of scope.
@@ -230,7 +245,7 @@ Planned automated checks after generation: `npm run typecheck`; targeted model/s
 
 Before presenting generated-code completion, report which stories are covered, which module dependencies are still missing, which real model/source tests ran, and any remaining semantic/X/Y/actual-Codex gaps. INFO5940 workflow integrity, local scope and documentation/code separation remain applicable; the historical Inception-only stop does not restart. Partial PBT covers the pure/read/reference invariants here; disabled Security/Resiliency extensions are not silently enabled.
 
-### Plan approval — implementation has not started
+### Plan approval
 
 A) Approve this model/search code plan and its sequence. Deliver the contract/fake first, then the real gateway without waiting for FTS. Shared-source changes still require group notice, owner review and agreed merge order.
 
@@ -238,9 +253,9 @@ B) Request changes. Name the path, contract, dependency or step to revise before
 
 C) Other — describe the requested next action.
 
-[Answer]:
+[Answer]: A. Lawrence, Issue #14, 2026-12-07T02:29:34Z: "I accept section 4.2 and section 4.3. You can write the code." Chloe, 2026-12-07T02:25:30Z: "With those, I approve your plan from my side." Safi's acceptance of Section 4.2 is pending.
 
-The actual review response and approval prompt must be handed to Lawrence for the shared audit/state record. This draft is not team approval and does not modify the approved design or the shared audit/state.
+The approval is logged in `aidlc-docs/audit.md` on this branch. It does not modify the approved design or `aidlc-state.md`.
 
 ## Planning verification — December 6
 
