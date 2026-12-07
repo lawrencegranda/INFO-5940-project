@@ -1802,3 +1802,50 @@ and lmk"
 **Context**: Construction / Code Generation Part 2. Merge order per Lawrence: Chloe's branch first; Xiaolong's Step 1 next.
 
 ---
+
+## Model and Search Plan — Approved
+**Timestamp**: 2026-12-07T03:05:00Z
+**User Input**: Xiaolong asked to apply the approved review decisions to the plan.
+**AI Response**: Read the new comments on issue 14. Lawrence approved the M-06/M-08 plan published at `d17bddd` (https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469867442, 2026-12-07T02:29:34Z): "I accept section 4.2 and section 4.3. You can write the code." Chloe approved from her side with four requests (https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469802659, 2026-12-07T02:25:30Z). Updated the plan with a "Review decisions" section: Iris adds `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages`, the old search route stays, this branch exports `searchCourse` and `fetchPassages`, Node 22.23.3 and npm 10.9.9 are the team runtime, `latestSuccess()` gets `ORDER BY created_on, rowid` after Chloe's merge (her `8a6404d` already does this for `listCitablePassages`), `passageId` is the one passage reference, `fakeGateway` `ok` accepts a function, and Chloe merges first.
+**Context**: Construction / Code Generation Part 1 complete for the model and search plan. Safi's acceptance of Section 4.2 is pending. `aidlc-state.md` is unchanged and stays with Lawrence.
+
+---
+
+## Model and Search — Step 1 Generated
+**Timestamp**: 2026-12-07T03:09:05Z
+**User Input**: Xiaolong asked to start Step 1.
+**AI Response**: Wrote `src/library/gateways/contracts.ts` (the published `GatewayScope`, `GatewayRequest`, `GatewayResult` and `ModelGateway`), `src/library/gateways/fake.ts` (`fakeGateway.ok` with a fixed value or a function of the request, `unavailable`, `invalidOutput`, `from`, and recorded calls; a throwing answer becomes `invalid_output`), and `tests/library/model-gateway.example.test.ts` (7 examples). New files only. `tsc` 7.0.2 with `@types/node` 26 type-checked `src` and the new test cleanly. The 7 examples passed under Node 22.23.5 through a `node:test` stand-in for vitest, because this machine's sandbox could not reach the npm registry; `npm test` still needs to run on Xiaolong's Mac. No model or network call was made. Step 1 is checked in the plan.
+**Context**: Construction / Code Generation Part 2, Step 1. The PR into `construction/01-functional-design` waits for Chloe's branch to merge first. This is not Gate 2.
+
+---
+
+## Model and Search - Step 2 Prerequisites Verified
+**Timestamp**: 2026-12-07T04:10:23Z
+**User Input**: Xiaolong asked to prepare the development environment, verify the full test suite and local models, publish the Step 1 handoff, and complete Step 2.
+**AI Response**: Created the lasting repository clone and configured its author and SSH push target for xiaolonglin1124-bit; a push dry run succeeded. Downloaded the official Node 22.23.3 macOS installer and verified its published SHA256, trusted signature and notarization. Used its extracted arm64 runtime with npm 10.9.9 to run the full current-branch suite: 35 tests passed, 2 threshold todos, and typecheck passed; the property seed was 20261205. The default Node executable remains 20.13.1 until administrator installation. Node's SQLite 3.51.3 passed an in-memory FTS5 probe. Local Ollama 0.30.11 passed a synthetic Gemma structured-JSON request in 5.090 seconds and a Nomic embedding request in 0.577 seconds, with 3 finite, nonzero 768-dimensional vectors. Published the English Step 1 update on Issue #14 at https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7471450136 and marked Step 2 complete with these results.
+**Context**: Construction / Code Generation Part 2, prerequisite verification only. System-wide Node installation requires macOS administrator authorization. Step 1 still waits for Chloe's merge before its small PR; the real adapter, Gate 2, embedding scorer, persistent FTS, calibrated thresholds and shared integration remain pending. No shared application source, dependencies, lockfile or aidlc-state.md changed.
+
+---
+
+## Model and Search - Installed Runtime Verified
+**Timestamp**: 2026-12-07T04:21:10Z
+**User Input**: Xiaolong asked to verify the completed Node installation.
+**AI Response**: Verified that the default /usr/local/bin/node is v22.23.3 and /usr/local/bin/npm is 10.9.9. The default runtime passed an in-memory node:sqlite FTS5 check. The full suite reported 35 passed and 2 threshold todos with local loopback ports allowed, and typecheck passed without a PATH override. An initial sandbox run blocked three HTTP tests with listen EPERM; those tests passed in the authorized loopback-enabled run. Updated the current plan to record installation completion and remove obsolete runtime-installation prerequisites.
+**Context**: Construction / Code Generation Part 2, Step 2 follow-up. Earlier installation-pending entries remain historical. Step 3 and Gate 2 remain pending under the agreed merge order. No application source, dependency manifests, lockfile or aidlc-state.md changed.
+
+---
+## Model and Search - Step 1 Shared-Baseline Update
+**Timestamp**: 2026-12-07T17:19:59Z
+**User Input**: Xiaolong asked to continue the model and search handoff after Chloe's merge.
+**AI Response**: Updated xiaolong/model-search from construction/01-functional-design at 7d470b1, which includes Chloe's PR #17. Preserved the audit's shared prefix and all 43 appended entries from both branches, ordering those entries by timestamp. The combined Node 22.23.3/npm 10.9.9 suite passed with 147 tests and 2 threshold todos, and typecheck passed. Prepared the small Step 1 PR containing the gateway contract, fake, seven examples and the personal workflow records.
+**Context**: Construction / Code Generation Part 2, Step 1 integration. The group-chat notice must precede merging back to the shared branch. The merged hash and Gate 2 are not yet available; Steps 3-12 remain pending.
+
+---
+
+## Model and Search - Audit Review Ordering Corrected
+**Timestamp**: 2026-12-07T17:34:07Z
+**User Input**: Xiaolong asked to address the audit-ordering feedback on PR #18.
+**AI Response**: Kept the complete shared audit from 7d470b1 unchanged, including Chloe's final PR #17 merge record, and placed all five existing Model and Search entries together after it. Preserved each personal entry's content and chronological order. Verified the shared prefix byte-for-byte and confirmed that the PR's audit diff only appends personal records.
+**Context**: PR #18 documentation review only. Earlier ordering notes remain historical. No application code, tests, dependencies, plan steps or shared state changed; the group notice still precedes merging.
+
+---
