@@ -1666,3 +1666,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2.
 
 ---
+
+## Extraction and Knowledge Code Generation — Step 5
+**Timestamp**: 2026-12-07T02:11:23Z
+**User Input**: "Yes, go on"
+**AI Response**: Step 5 done. Wrote `tests/library/extraction/extraction.property.test.ts` with fast-check, 10 properties. Split passages joined in order equal the input text; every range is inside the read, contiguous, and points to its own text; the text reader's passages joined equal the decoded text; detection returns one of four formats for any bytes; the text, HTML, and PDF readers never throw on random bytes (plus HTML-like and `%PDF-`-prefixed bytes) and return one of the four statuses, with no passages for `failed` or `unsupported`; each reader gives the same result twice for the same bytes. The seed is logged and set by `FAST_CHECK_SEED`, default 20261207, as in the existing property tests. Passed with the default seed and with seeds 1, 42, 777, and 99991. The check that the extractor's returned `text` equals its joined passages needs `extractor.ts`, so it is added in Step 6. `npm test`: 92 passed, 2 todo. `npm run typecheck`: clean. No source file changed. Marked Step 5 [x].
+**Context**: Construction / Code Generation Part 2, Step 5 of 0–14. Next: Step 6, connect the extractor (Gate 1).
+
+---
+
+## Extraction and Knowledge Code Generation — Push-Back Review
+**Timestamp**: 2026-12-07T02:12:22Z
+**User Input**: "do i need to push back" then "none"
+**AI Response**: Said nothing so far is wrong or blocking, and listed choices made during generation that the team had not discussed: the rule 23 change for scanned PDFs, which affects Lawrence's job status and Iris's screens; every `<img>` reported as an embedded-file omission; the 600-character passage size; unreadable bytes left in passages as U+FFFD; and a `%PDF-` header accepted anywhere in the first kilobyte. Chloe chose to change none of them. Committed and pushed Step 5 on `chloe/extraction` and started Step 6.
+**Context**: Construction / Code Generation Part 2, after Step 5.
+
+---
