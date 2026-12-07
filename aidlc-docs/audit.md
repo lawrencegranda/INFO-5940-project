@@ -1514,3 +1514,11 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, prerequisite verification only. System-wide Node installation requires macOS administrator authorization. Step 1 still waits for Chloe's merge before its small PR; the real adapter, Gate 2, embedding scorer, persistent FTS, calibrated thresholds and shared integration remain pending. No shared application source, dependencies, lockfile or aidlc-state.md changed.
 
 ---
+
+## Model and Search - Installed Runtime Verified
+**Timestamp**: 2026-12-07T04:21:10Z
+**User Input**: Xiaolong asked to verify the completed Node installation.
+**AI Response**: Verified that the default /usr/local/bin/node is v22.23.3 and /usr/local/bin/npm is 10.9.9. The default runtime passed an in-memory node:sqlite FTS5 check. The full suite reported 35 passed and 2 threshold todos with local loopback ports allowed, and typecheck passed without a PATH override. An initial sandbox run blocked three HTTP tests with listen EPERM; those tests passed in the authorized loopback-enabled run. Updated the current plan to record installation completion and remove obsolete runtime-installation prerequisites.
+**Context**: Construction / Code Generation Part 2, Step 2 follow-up. Earlier installation-pending entries remain historical. Step 3 and Gate 2 remain pending under the agreed merge order. No application source, dependency manifests, lockfile or aidlc-state.md changed.
+
+---
