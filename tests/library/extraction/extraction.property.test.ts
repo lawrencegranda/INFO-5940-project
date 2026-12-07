@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { detectFormat } from "../../../src/library/extraction/detect.ts";
+import { textExtractor } from "../../../src/library/extraction/extractor.ts";
 import { readHtml } from "../../../src/library/extraction/html.ts";
 import { splitPassages } from "../../../src/library/extraction/passages.ts";
 import { readPdf } from "../../../src/library/extraction/pdf.ts";
@@ -98,6 +99,17 @@ describe("extraction properties", () => {
         expect(["pdf", "html", "text", "unsupported"]).toContain(detectFormat(bytes).format);
       }),
       { seed, numRuns: 300 },
+    );
+  });
+
+  it("returns the extractor's text as its passages joined in order", async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.oneof(anyBytes, htmlLikeBytes, courseText.map(encode)), async (bytes) => {
+        const draft = await textExtractor.read(bytes);
+        expect(STATUSES).toContain(draft.status);
+        expect(draft.text).toBe((draft.passages ?? []).map((passage) => passage.text).join(""));
+      }),
+      { seed, numRuns: 150 },
     );
   });
 

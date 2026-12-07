@@ -1682,3 +1682,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, after Step 5.
 
 ---
+
+## Extraction and Knowledge Code Generation — Step 6
+**Timestamp**: 2026-12-07T02:13:43Z
+**User Input**: "none"
+**AI Response**: Step 6 done. Wrote `src/library/extraction/extractor.ts`: `textExtractor` implements `TextExtractor` from `jobs.ts`. It detects the format, runs the matching reader, and returns `status`, `text` (the passages joined in order with no separator, as `store.ts` joins them), `reason` (the reader's reason plus one plain sentence per kind of omission), and `passages`. An unsupported format returns `unsupported` with "This file type cannot be read yet: <kind>." Changed `src/library/main.ts` to pass `textExtractor` to `createJobRunner` in place of `extractionNotConnected` (the import line and the argument). Added `extractor.example.test.ts` with 11 tests, including a saved PDF that ends with a succeeded job, page passages from `listPassages`, and a course search hit, and a saved PNG that ends `unsupported` with no passages. Added the property that the extractor's `text` equals its passages joined, moved from Step 5. `npm test`: 104 passed, 2 todo. `npm run typecheck`: clean. Started the library from a temporary folder; it listened on 127.0.0.1:4310 and was stopped. Found, outside this plan: on a successful read, `jobs.ts` sets the job message to null, and `store.ts` saves `text_reads.reason` but no method reads it back, so the omission reason of a successful read (for example "Page 2 has no text layer and was not read.") cannot reach the library screen yet (US-23, US-07). Not changed here; `jobs.ts` and that part of `store.ts` are Lawrence's. Marked Step 6 [x]. Gate 1 is reached; the notice on issue 14 waits for Chloe's OK.
+**Context**: Construction / Code Generation Part 2, Step 6 of 0–14. Gate 1. Next: Step 7, precedence view.
+
+---
+
+## Extraction and Knowledge Code Generation — Step 6 Committed
+**Timestamp**: 2026-12-07T02:14:32Z
+**User Input**: "Yes, commit and post"
+**AI Response**: Chloe approved Step 6. Committed and pushed Step 6 on `chloe/extraction`, then posted the Gate 1 notice on issue 14.
+**Context**: Construction / Code Generation Part 2, Gate 1.
+
+---
