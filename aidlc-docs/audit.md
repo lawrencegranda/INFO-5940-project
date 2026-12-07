@@ -1698,3 +1698,11 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, Gate 1.
 
 ---
+
+## Extraction and Knowledge Code Generation — Gate 1 Notice Posted
+**Timestamp**: 2026-12-07T02:14:39Z
+**User Input**: "Yes, commit and post"
+**AI Response**: Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469630912. It tells Xiaolong and Lawrence that Gate 1 is reached on `chloe/extraction` at `de770ef`, with the test command; asks them to review the rule 23 change for scanned PDFs; and asks Lawrence whether his branch can expose the reason of a successful read with omissions, which `jobs.ts` and `store.ts` do not pass to the screen yet (US-23).
+**Context**: Construction / Code Generation Part 2, Gate 1. Next: Step 7, precedence view.
+
+---
