@@ -1634,3 +1634,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2.
 
 ---
+
+## Extraction and Knowledge Code Generation — Step 3
+**Timestamp**: 2026-12-07T02:07:27Z
+**User Input**: "Yes, go on"
+**AI Response**: Step 3 done. Design first: a PDF in which no page has a text layer (a scan) was not covered. Under rule 23 as written it would be a `success` with no passages. Updated business rule 23 and plan rule 3 so that such a PDF is `unsupported` (reading it needs OCR, which is post-MVP), and added that fixture to the plan's Step 3. Also recorded in Step 3 that each page passage ends with a line break, because `store.ts` joins passages with no separator. Then wrote `src/library/extraction/pdf.ts` with `pdfjs-dist`: one passage per page with text, located by page number; a page without text is an omission; a page that fails to load stops the read (`partial` with the earlier pages, or `failed` if it was page 1); a file that cannot be opened is `failed`; a password-protected PDF is `unsupported`; pdfjs gets a copy of the bytes. Added `tests/library/extraction/fixtures/make-pdf-fixtures.mjs`, which writes five small PDFs by hand, and `pdf.example.test.ts` with 7 tests. The first type check failed because `isEvalSupported` is not an option in pdfjs-dist 6; that option was removed from `pdf.ts`. `npm test`: 72 passed, 2 todo. `npm run typecheck`: clean. Marked Step 3 [x].
+**Context**: Construction / Code Generation Part 2, Step 3 of 0–14. Design change to rule 23 for review. Next: Step 4, passages.
+
+---
+
+## Extraction and Knowledge Code Generation — Step 3 Committed
+**Timestamp**: 2026-12-07T02:08:59Z
+**User Input**: "Yes, go on"
+**AI Response**: Chloe accepted the rule 23 change (a PDF with no text layer on any page is `unsupported`) and approved Step 3. Committed and pushed Step 3 on `chloe/extraction`. Starting Step 4.
+**Context**: Construction / Code Generation Part 2.
+
+---

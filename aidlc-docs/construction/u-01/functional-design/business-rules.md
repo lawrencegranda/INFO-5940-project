@@ -42,7 +42,7 @@
 
 Added on 2026-12-07 by Step 0 of `aidlc-docs/construction/plans/u-01-extraction-code-generation-plan.md` (M-05 Extraction, M-07 Knowledge; C-06, C-09, C-10). Rules 23–32 here are rules 3–12 of that plan.
 
-23. A PDF whose pages all parsed is a `success`, and the read stays searchable. A page without a text layer is an omission named in the reason, not a passage. `partial` means the read stopped before the end, and a partial read is not searchable.
+23. A PDF whose pages all parsed is a `success`, and the read stays searchable. A page without a text layer is an omission named in the reason, not a passage. `partial` means the read stopped before the end, and a partial read is not searchable. If no page has a text layer, as in a scanned PDF, the read is `unsupported`, because reading it needs OCR, which is post-MVP.
 24. A reader that cannot handle a format returns `unsupported` with a plain reason. Generated text never replaces the source's pixels or words.
 25. A course fact cites a stored passage. A model draft that cites a missing passage, or gives a date that is not in that passage, is rejected.
 26. Similar wording alone does not merge claims or settle authority. Capture time alone does not settle precedence. A student note does not override an instructor instruction.
