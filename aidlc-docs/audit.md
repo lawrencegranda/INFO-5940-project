@@ -1722,3 +1722,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2.
 
 ---
+
+## Extraction and Knowledge Code Generation — Step 8
+**Timestamp**: 2026-12-07T02:21:12Z
+**User Input**: "Yes, go on"
+**AI Response**: Step 8 done. Added to `src/library/store.ts`: the `course_facts`, `document_summaries`, and `knowledge_builds` tables; the types `FactDraft`, `StoredFact`, `SummaryDraft`, `StoredSummary`, `KnowledgeSave`, and `KnowledgeRebuild`; and the methods `listCitablePassages`, `saveFacts`, `listFacts`, `saveSummary`, `getSummary`, and `listKnowledgeToRebuild`. Existing store code was not changed; the additions are the import of the `Claim` type, the new types, the table definitions, six method entries, and helper functions at the end of the file. Found while writing: `listPassages` returns the passages of every read of a version, so a position is not stable when a version is read twice; facts cite a position in the latest successful read instead, through `listCitablePassages`. Recorded these design choices in the plan's Step 8. Added `tests/library/knowledge/store-knowledge.example.test.ts` with 11 tests: save and read inside the course, nothing for another course, unfiled refused, missing passage refused, re-save replaces, summary save and read, summary citation checks, rebuild list, course move, new version, and a version read twice. `npm test`: 135 passed, 2 todo. `npm run typecheck`: clean. Marked Step 8 [x]. Lawrence's review of the `store.ts` diff is requested before the branch merges (Decision 3).
+**Context**: Construction / Code Generation Part 2, Step 8 of 0–14. Next: Step 9, course facts, which waits for Xiaolong's `ModelGateway` interface and `fakeGateway` on the shared branch.
+
+---
+
+## Extraction and Knowledge Code Generation — Step 8 Committed
+**Timestamp**: 2026-12-07T02:22:34Z
+**User Input**: "Yes, commit and ask"
+**AI Response**: Chloe approved Step 8. Committed and pushed Step 8 on `chloe/extraction`, then asked Lawrence on issue 14 to review the `store.ts` diff.
+**Context**: Construction / Code Generation Part 2.
+
+---
