@@ -1706,3 +1706,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, Gate 1. Next: Step 7, precedence view.
 
 ---
+
+## Extraction and Knowledge Code Generation — Step 7
+**Timestamp**: 2026-12-07T02:17:53Z
+**User Input**: "Yes, go on"
+**AI Response**: Step 7 done. Wrote `src/library/knowledge/precedence.ts`: `precedenceView(courseId, claims)` is pure and needs no model. For each exact subject in the course it returns `applies` (the claim, agreeing claims, superseded claims, and non-instructor disagreements) or `conflict` (every competing claim with its source). Only an instructor claim that names the old value in `replaces` supersedes; capture time is never used; student and unknown sources never apply or supersede when instructor evidence exists; claims from other courses are ignored. Recorded these design choices in the plan's Step 7 before checking it off. Added `tests/library/knowledge/precedence.example.test.ts` (14 tests, from the US-17 and US-18 scenarios: syllabus November 20, instructor update to November 22, recaptured syllabus, student note November 24) and `precedence.property.test.ts` (6 properties: no other-course claim, every course claim shown once, an update changes only its own subject, no non-instructor winner or supersession over instructor evidence, unresolved disagreement stays a conflict with every value, same result for any input order). One example expectation had the sort order reversed on the first run; the test was corrected and the code was not changed. Passed with seeds 20261207, 1, 42, and 777. `npm test`: 124 passed, 2 todo. `npm run typecheck`: clean. Marked Step 7 [x].
+**Context**: Construction / Code Generation Part 2, Step 7 of 0–14. Next: Step 8, fact and summary tables in `store.ts`.
+
+---
+
+## Extraction and Knowledge Code Generation — Step 7 Committed
+**Timestamp**: 2026-12-07T02:19:12Z
+**User Input**: "Yes, go on"
+**AI Response**: Chloe approved Step 7. Committed and pushed Step 7 on `chloe/extraction`. Starting Step 8.
+**Context**: Construction / Code Generation Part 2.
+
+---
