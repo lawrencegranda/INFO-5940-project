@@ -1,0 +1,118 @@
+import type { Detection } from "./types.ts";
+
+// Picks a reader from the leading bytes. The file name is never consulted.
+const SNIFF_LENGTH = 1024;
+
+const UTF8_BOM = [0xef, 0xbb, 0xbf];
+
+type Signature = { kind: string; matches: (bytes: Uint8Array) => boolean };
+
+function startsWith(bytes: Uint8Array, prefix: number[], offset = 0): boolean {
+  if (bytes.length < offset + prefix.length) return false;
+  return prefix.every((value, index) => bytes[offset + index] === value);
+}
+
+function ascii(text: string): number[] {
+  return Array.from(text, (character) => character.charCodeAt(0));
+}
+
+// Known formats with no reader in the MVP (US-05, US-06). Naming them gives
+// the library screen a plain reason.
+const UNSUPPORTED_SIGNATURES: Signature[] = [
+  { kind: "PNG image", matches: (b) => startsWith(b, [0x89, 0x50, 0x4e, 0x47]) },
+  { kind: "JPEG image", matches: (b) => startsWith(b, [0xff, 0xd8, 0xff]) },
+  { kind: "GIF image", matches: (b) => startsWith(b, ascii("GIF8")) },
+  {
+    kind: "WebP image",
+    matches: (b) => startsWith(b, ascii("RIFF")) && startsWith(b, ascii("WEBP"), 8),
+  },
+  {
+    kind: "TIFF image",
+    matches: (b) =>
+      startsWith(b, [0x49, 0x49, 0x2a, 0x00]) || startsWith(b, [0x4d, 0x4d, 0x00, 0x2a]),
+  },
+  {
+    kind: "WAV audio",
+    matches: (b) => startsWith(b, ascii("RIFF")) && startsWith(b, ascii("WAVE"), 8),
+  },
+  { kind: "MP3 audio", matches: (b) => startsWith(b, ascii("ID3")) },
+  { kind: "MP4 or MOV video", matches: (b) => startsWith(b, ascii("ftyp"), 4) },
+  {
+    kind: "ZIP archive (including Word, PowerPoint, and Excel files)",
+    matches: (b) => startsWith(b, [0x50, 0x4b, 0x03, 0x04]),
+  },
+];
+
+// Tags that mark HTML when they open the document, after whitespace and
+// comments. Follows the HTML pattern list of the WHATWG MIME Sniffing Standard.
+const HTML_OPENINGS = [
+  "<!doctype html",
+  "<html",
+  "<head",
+  "<script",
+  "<iframe",
+  "<h1",
+  "<div",
+  "<font",
+  "<table",
+  "<a",
+  "<style",
+  "<title",
+  "<b",
+  "<body",
+  "<br",
+  "<p",
+];
+
+function isTagEnd(character: string | undefined): boolean {
+  return character === undefined || character === " " || character === ">" ||
+    character === "\t" || character === "\n" || character === "\r" || character === "\f";
+}
+
+function looksLikeHtml(sample: Uint8Array): boolean {
+  let text = new TextDecoder("utf-8").decode(sample).toLowerCase();
+  for (;;) {
+    text = text.trimStart();
+    if (!text.startsWith("<!--")) break;
+    const close = text.indexOf("-->");
+    if (close === -1) return false;
+    text = text.slice(close + 3);
+  }
+  return HTML_OPENINGS.some(
+    (opening) => text.startsWith(opening) && isTagEnd(text[opening.length]),
+  );
+}
+
+// A binary data byte, as the WHATWG MIME Sniffing Standard defines it.
+function isBinaryByte(value: number): boolean {
+  return (
+    value <= 0x08 ||
+    value === 0x0b ||
+    (value >= 0x0e && value <= 0x1a) ||
+    (value >= 0x1c && value <= 0x1f)
+  );
+}
+
+function hasPdfHeader(sample: Uint8Array): boolean {
+  // Readers accept a PDF header anywhere in the first kilobyte.
+  const marker = ascii("%PDF-");
+  for (let offset = 0; offset + marker.length <= sample.length; offset += 1) {
+    if (startsWith(sample, marker, offset)) return true;
+  }
+  return false;
+}
+
+export function detectFormat(bytes: Uint8Array): Detection {
+  const sample = bytes.subarray(0, SNIFF_LENGTH);
+
+  if (hasPdfHeader(sample)) return { format: "pdf" };
+
+  const known = UNSUPPORTED_SIGNATURES.find((signature) => signature.matches(sample));
+  if (known) return { format: "unsupported", kind: known.kind };
+
+  const body = startsWith(sample, UTF8_BOM) ? sample.subarray(UTF8_BOM.length) : sample;
+  if (body.some(isBinaryByte)) return { format: "unsupported", kind: "binary file" };
+
+  if (looksLikeHtml(body)) return { format: "html" };
+  return { format: "text" };
+}

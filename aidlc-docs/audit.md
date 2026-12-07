@@ -1602,3 +1602,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2.
 
 ---
+
+## Extraction and Knowledge Code Generation — Step 1
+**Timestamp**: 2026-12-07T02:03:05Z
+**User Input**: "Yes, go on"
+**AI Response**: Step 1 done. Wrote `src/library/extraction/types.ts` (detection result, omissions, and `ReaderResult`, reusing `PassageDraft` from `domain.ts`) and `src/library/extraction/detect.ts` (picks PDF, HTML, text, or unsupported from the first 1024 bytes, never the file name; HTML follows the WHATWG sniffing pattern list; known image, audio, video, and ZIP signatures are named as unsupported). Added `tests/library/extraction/detect.example.test.ts` with 20 example tests. Added `pdfjs-dist` 6.5.438 and `linkedom` 0.18.15 to `package.json` dependencies; `npm audit --omit=dev` found 0 vulnerabilities. `npm test`: 48 passed, 2 todo. `npm run typecheck`: clean. Marked Step 1 [x].
+**Context**: Construction / Code Generation Part 2, Step 1 of 0–14. Next: Step 2, text and HTML readers.
+
+---
+
+## Extraction and Knowledge Code Generation — Step 1 Committed
+**Timestamp**: 2026-12-07T02:03:44Z
+**User Input**: "Yes, go on"
+**AI Response**: Chloe approved Step 1. Committed and pushed Step 1 on `chloe/extraction`. Starting Step 2.
+**Context**: Construction / Code Generation Part 2.
+
+---
