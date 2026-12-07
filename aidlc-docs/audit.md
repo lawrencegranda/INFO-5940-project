@@ -1618,3 +1618,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2.
 
 ---
+
+## Extraction and Knowledge Code Generation — Step 2
+**Timestamp**: 2026-12-07T02:05:16Z
+**User Input**: "Yes, go on"
+**AI Response**: Step 2 done. Wrote `src/library/extraction/text.ts` (UTF-8 decoding that counts unreadable bytes and keeps the rest; CRLF becomes LF; empty or whitespace-only text fails; fully unreadable text fails; binary bytes are `unsupported`) and `src/library/extraction/html.ts` (linkedom; keeps visible text one block per line; drops scripts, styles, the head, hidden elements, and forms; reports iframe, embed, object, img, video, and audio references once each as omissions and never fetches them; a page with no visible text fails). Both return the whole read as one range passage; Step 4 splits passages. Exported `isBinaryByte` from `detect.ts` for the text reader. Added four fixtures under `tests/library/extraction/fixtures/` and `readers.example.test.ts` with 17 tests, including empty, binary, and script-only inputs. One test input in the new file was wrong on the first run (it contained a valid ASCII byte); the test input was corrected, and the reader was not changed. `npm test`: 65 passed, 2 todo. `npm run typecheck`: clean. Marked Step 2 [x].
+**Context**: Construction / Code Generation Part 2, Step 2 of 0–14. Next: Step 3, PDF reader.
+
+---
+
+## Extraction and Knowledge Code Generation — Step 2 Committed
+**Timestamp**: 2026-12-07T02:05:43Z
+**User Input**: "Yes, go on"
+**AI Response**: Chloe approved Step 2. Committed and pushed Step 2 on `chloe/extraction`. Starting Step 3.
+**Context**: Construction / Code Generation Part 2.
+
+---

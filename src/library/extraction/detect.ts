@@ -84,7 +84,7 @@ function looksLikeHtml(sample: Uint8Array): boolean {
 }
 
 // A binary data byte, as the WHATWG MIME Sniffing Standard defines it.
-function isBinaryByte(value: number): boolean {
+export function isBinaryByte(value: number): boolean {
   return (
     value <= 0x08 ||
     value === 0x0b ||
