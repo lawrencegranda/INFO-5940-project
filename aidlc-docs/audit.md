@@ -1842,3 +1842,11 @@ and lmk"
 **Context**: Construction / Code Generation Part 1. Next: request team review and approval of the plan on issue 14.
 
 ---
+
+## Capture and MCP Plan — Team Approval Requested on Issue 14
+**Timestamp**: 2026-12-07T18:43:51Z
+**User Input**: "post it and draft a causal text here for my whatspp"
+**AI Response**: Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7492453293 as safi902. It gives Safi's accept block for M-01 Capture and M-09 MCP (C-01, C-12) and the order with no change, accepts Xiaolong's section 4.2 (`search_course` and `fetch_passages` call `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` and return `SearchResult` / `FetchResult` unchanged), and asks the team to approve or request changes to the plan at `d6f2711`. It asks the team to confirm Q1 (HTTP routes, against the `components.md` C-12 wording) and Q4 (`get_conflicts` returns "Not available yet" until Chloe's precedence view has a route), asks Chloe for that route, and notes the `esbuild`, `@modelcontextprotocol/sdk` and `zod` additions to `package.json`. Drafted a group-chat message for Safi to send himself.
+**Context**: Construction / Code Generation Part 1, Step 6 (approval prompt logged). Waiting for team approval. No code.
+
+---
