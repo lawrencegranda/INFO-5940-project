@@ -1,10 +1,7 @@
 import { resolve } from "node:path";
 import { createCourseGate } from "./course-gate.ts";
-import {
-  createJobRunner,
-  extractionNotConnected,
-  semanticScoreMissing,
-} from "./jobs.ts";
+import { textExtractor } from "./extraction/extractor.ts";
+import { createJobRunner, semanticScoreMissing } from "./jobs.ts";
 import {
   LIBRARY_HOST,
   LIBRARY_PORT,
@@ -18,7 +15,7 @@ const store = openStore(dataDir);
 const gate = createCourseGate(store);
 const jobs = createJobRunner(
   store,
-  extractionNotConnected,
+  textExtractor,
   semanticScoreMissing,
 );
 

@@ -13,6 +13,7 @@ import type {
   TextReadStatus,
 } from "./domain.ts";
 import { placeKey } from "./domain.ts";
+import type { Claim, PublisherRole } from "./knowledge/precedence.ts";
 import { classifySave } from "./rules.ts";
 
 export type StoredDocument = {
@@ -50,6 +51,44 @@ export type LibraryJob = {
   attempts: number;
   status: string;
   message: string | null;
+};
+
+// Course facts and document summaries (M-07; plan Step 8, Decision 3).
+// A fact cites a passage by its position in the latest successful read of
+// its version. Rows are written for the document's course and version at
+// save time. A row whose course or version is no longer the document's
+// current one is not returned and its document needs a rebuild (rule 32).
+export type FactDraft = {
+  subject: string;
+  value: string;
+  role: PublisherRole;
+  replaces?: string;
+  passage: number;
+  capturedAt: string;
+  origin: "rule" | "model";
+};
+
+export type StoredFact = Claim & { quote: string; origin: "rule" | "model" };
+
+export type SummaryDraft = {
+  text: string;
+  passages: number[];
+  model: string;
+};
+
+export type StoredSummary = SummaryDraft & {
+  documentId: string;
+  versionId: string;
+  createdOn: string;
+};
+
+export type KnowledgeSave = { saved: true } | { saved: false; reason: string };
+
+export type KnowledgeRebuild = {
+  documentId: string;
+  versionId: string;
+  facts: boolean;
+  summary: boolean;
 };
 
 export type LibraryStore = {
@@ -94,6 +133,22 @@ export type LibraryStore = {
     message: string | null,
   ): void;
   resetJob(jobId: string): void;
+  listCitablePassages(versionId: string): PassageDraft[];
+  saveFacts(
+    documentId: string,
+    versionId: string,
+    facts: FactDraft[],
+    day: string,
+  ): KnowledgeSave;
+  listFacts(courseId: string): StoredFact[];
+  saveSummary(
+    documentId: string,
+    versionId: string,
+    summary: SummaryDraft,
+    day: string,
+  ): KnowledgeSave;
+  getSummary(courseId: string, documentId: string): StoredSummary | null;
+  listKnowledgeToRebuild(courseId: string): KnowledgeRebuild[];
   close(): void;
 };
 
@@ -171,6 +226,37 @@ export function openStore(dataDir: string): LibraryStore {
       document_id TEXT NOT NULL,
       kind TEXT NOT NULL,
       message TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS course_facts (
+      id TEXT PRIMARY KEY,
+      course_id TEXT NOT NULL,
+      document_id TEXT NOT NULL,
+      version_id TEXT NOT NULL,
+      passage INTEGER NOT NULL,
+      quote TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      value TEXT NOT NULL,
+      role TEXT NOT NULL,
+      replaces TEXT,
+      captured_at TEXT NOT NULL,
+      origin TEXT NOT NULL,
+      created_on TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS document_summaries (
+      document_id TEXT PRIMARY KEY,
+      course_id TEXT NOT NULL,
+      version_id TEXT NOT NULL,
+      summary TEXT NOT NULL,
+      passages TEXT NOT NULL,
+      model TEXT NOT NULL,
+      created_on TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS knowledge_builds (
+      document_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      course_id TEXT NOT NULL,
+      version_id TEXT NOT NULL,
+      PRIMARY KEY (document_id, kind)
     );
   `);
   for (const statement of [
@@ -385,6 +471,24 @@ export function openStore(dataDir: string): LibraryStore {
           "UPDATE jobs SET attempts = 0, status = 'pending', message = NULL WHERE id = ?",
         )
         .run(jobId);
+    },
+    listCitablePassages(versionId) {
+      return citablePassages(database, versionId);
+    },
+    saveFacts(documentId, versionId, facts, day) {
+      return saveFactRows(database, documentId, versionId, facts, day);
+    },
+    listFacts(courseId) {
+      return factRows(database, courseId);
+    },
+    saveSummary(documentId, versionId, summary, day) {
+      return saveSummaryRow(database, documentId, versionId, summary, day);
+    },
+    getSummary(courseId, documentId) {
+      return summaryRow(database, courseId, documentId);
+    },
+    listKnowledgeToRebuild(courseId) {
+      return rebuildRows(database, courseId);
     },
     close() {
       database.close();
@@ -787,4 +891,299 @@ function rowToPassage(row: {
       end: row.rangeEnd ?? 0,
     },
   };
+}
+
+// --- Course facts and document summaries (plan Step 8) ---
+
+// The latest successful read of a version. created_on is only a day and id is
+// a random UUID, so rowid (insertion order) breaks a same-day tie.
+function citablePassages(database: DatabaseSync, versionId: string): PassageDraft[] {
+  const read = database
+    .prepare(
+      `SELECT id FROM text_reads WHERE version_id = ? AND status = 'success'
+       ORDER BY created_on DESC, rowid DESC LIMIT 1`,
+    )
+    .get(versionId) as { id: string } | undefined;
+  if (!read) {
+    return [];
+  }
+  const rows = database
+    .prepare(
+      `SELECT quote, location_kind AS locationKind, range_start AS rangeStart,
+              range_end AS rangeEnd, page
+       FROM passages WHERE text_read_id = ? ORDER BY position`,
+    )
+    .all(read.id) as Array<{
+    quote: string;
+    locationKind: string;
+    rangeStart: number | null;
+    rangeEnd: number | null;
+    page: number | null;
+  }>;
+  return rows.map(rowToPassage);
+}
+
+// The document's current course and current version, or why knowledge
+// cannot be saved for it (rule 30: unfiled files get none).
+function knowledgeTarget(
+  database: DatabaseSync,
+  documentId: string,
+  versionId: string,
+): { courseId: string } | { reason: string } {
+  const document = database
+    .prepare("SELECT course_id AS courseId FROM documents WHERE id = ?")
+    .get(documentId) as { courseId: string | null } | undefined;
+  if (!document) {
+    return { reason: "The document does not exist." };
+  }
+  if (document.courseId === null) {
+    return { reason: "Unfiled files get no course facts or summaries." };
+  }
+  const version = database
+    .prepare("SELECT current FROM versions WHERE id = ? AND document_id = ?")
+    .get(versionId, documentId) as { current: number } | undefined;
+  if (!version) {
+    return { reason: "The version does not belong to this document." };
+  }
+  if (version.current !== 1) {
+    return { reason: "The version is not the document's current version." };
+  }
+  return { courseId: document.courseId };
+}
+
+function recordBuild(
+  database: DatabaseSync,
+  documentId: string,
+  kind: "facts" | "summary",
+  courseId: string,
+  versionId: string,
+): void {
+  database
+    .prepare(
+      `INSERT INTO knowledge_builds (document_id, kind, course_id, version_id)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT (document_id, kind)
+       DO UPDATE SET course_id = excluded.course_id, version_id = excluded.version_id`,
+    )
+    .run(documentId, kind, courseId, versionId);
+}
+
+function saveFactRows(
+  database: DatabaseSync,
+  documentId: string,
+  versionId: string,
+  facts: FactDraft[],
+  day: string,
+): KnowledgeSave {
+  const target = knowledgeTarget(database, documentId, versionId);
+  if ("reason" in target) {
+    return { saved: false, reason: target.reason };
+  }
+  // Rule 25: every fact cites a stored passage.
+  const passages = citablePassages(database, versionId);
+  const missing = facts.find(
+    (fact) => !Number.isInteger(fact.passage) || !passages[fact.passage],
+  );
+  if (missing) {
+    return { saved: false, reason: `A fact cites passage ${missing.passage}, which is not stored.` };
+  }
+  const insert = database.prepare(
+    `INSERT INTO course_facts
+     (id, course_id, document_id, version_id, passage, quote, subject, value, role, replaces,
+      captured_at, origin, created_on)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  database.exec("BEGIN");
+  try {
+    database.prepare("DELETE FROM course_facts WHERE document_id = ?").run(documentId);
+    for (const fact of facts) {
+      insert.run(
+        randomUUID(),
+        target.courseId,
+        documentId,
+        versionId,
+        fact.passage,
+        passages[fact.passage].text,
+        fact.subject,
+        fact.value,
+        fact.role,
+        fact.replaces ?? null,
+        fact.capturedAt,
+        fact.origin,
+        day,
+      );
+    }
+    recordBuild(database, documentId, "facts", target.courseId, versionId);
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+  return { saved: true };
+}
+
+// Only rows written for the document's current course and current version
+// are returned, so a moved document leaves its old course's view (rule 32).
+const CURRENT_KNOWLEDGE = `
+  JOIN documents ON documents.id = row.document_id AND documents.course_id = row.course_id
+  JOIN versions ON versions.id = row.version_id AND versions.current = 1`;
+
+function factRows(database: DatabaseSync, courseId: string): StoredFact[] {
+  const rows = database
+    .prepare(
+      `SELECT row.id, row.course_id AS courseId, row.document_id AS documentId,
+              row.version_id AS versionId, row.passage, row.quote, row.subject, row.value,
+              row.role, row.replaces, row.captured_at AS capturedAt, row.origin
+       FROM course_facts AS row ${CURRENT_KNOWLEDGE}
+       WHERE row.course_id = ?
+       ORDER BY row.subject, row.id`,
+    )
+    .all(courseId) as Array<{
+    id: string;
+    courseId: string;
+    documentId: string;
+    versionId: string;
+    passage: number;
+    quote: string;
+    subject: string;
+    value: string;
+    role: PublisherRole;
+    replaces: string | null;
+    capturedAt: string;
+    origin: "rule" | "model";
+  }>;
+  return rows.map((row) => ({
+    id: row.id,
+    courseId: row.courseId,
+    subject: row.subject,
+    value: row.value,
+    role: row.role,
+    ...(row.replaces === null ? {} : { replaces: row.replaces }),
+    source: { documentId: row.documentId, versionId: row.versionId, passage: row.passage },
+    capturedAt: row.capturedAt,
+    quote: row.quote,
+    origin: row.origin,
+  }));
+}
+
+function saveSummaryRow(
+  database: DatabaseSync,
+  documentId: string,
+  versionId: string,
+  summary: SummaryDraft,
+  day: string,
+): KnowledgeSave {
+  const target = knowledgeTarget(database, documentId, versionId);
+  if ("reason" in target) {
+    return { saved: false, reason: target.reason };
+  }
+  // Rule 28: a summary cites stored passages.
+  const passages = citablePassages(database, versionId);
+  if (
+    summary.passages.length === 0 ||
+    summary.passages.some((position) => !Number.isInteger(position) || !passages[position])
+  ) {
+    return { saved: false, reason: "A summary must cite passages that are stored." };
+  }
+  database.exec("BEGIN");
+  try {
+    database
+      .prepare(
+        `INSERT INTO document_summaries
+         (document_id, course_id, version_id, summary, passages, model, created_on)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (document_id) DO UPDATE SET
+           course_id = excluded.course_id, version_id = excluded.version_id,
+           summary = excluded.summary, passages = excluded.passages,
+           model = excluded.model, created_on = excluded.created_on`,
+      )
+      .run(
+        documentId,
+        target.courseId,
+        versionId,
+        summary.text,
+        JSON.stringify(summary.passages),
+        summary.model,
+        day,
+      );
+    recordBuild(database, documentId, "summary", target.courseId, versionId);
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+  return { saved: true };
+}
+
+function summaryRow(
+  database: DatabaseSync,
+  courseId: string,
+  documentId: string,
+): StoredSummary | null {
+  const row = database
+    .prepare(
+      `SELECT row.document_id AS documentId, row.version_id AS versionId, row.summary,
+              row.passages, row.model, row.created_on AS createdOn
+       FROM document_summaries AS row ${CURRENT_KNOWLEDGE}
+       WHERE row.course_id = ? AND row.document_id = ?`,
+    )
+    .get(courseId, documentId) as
+    | {
+        documentId: string;
+        versionId: string;
+        summary: string;
+        passages: string;
+        model: string;
+        createdOn: string;
+      }
+    | undefined;
+  if (!row) {
+    return null;
+  }
+  return {
+    documentId: row.documentId,
+    versionId: row.versionId,
+    text: row.summary,
+    passages: JSON.parse(row.passages) as number[],
+    model: row.model,
+    createdOn: row.createdOn,
+  };
+}
+
+// Documents in the course whose current version has a successful read but
+// whose facts or summary were not built for that course and version. A new
+// version or a course move puts a document here.
+function rebuildRows(database: DatabaseSync, courseId: string): KnowledgeRebuild[] {
+  const rows = database
+    .prepare(
+      `SELECT documents.id AS documentId, versions.id AS versionId,
+              EXISTS (SELECT 1 FROM knowledge_builds AS build
+                      WHERE build.document_id = documents.id AND build.kind = 'facts'
+                        AND build.course_id = documents.course_id
+                        AND build.version_id = versions.id) AS factsBuilt,
+              EXISTS (SELECT 1 FROM knowledge_builds AS build
+                      WHERE build.document_id = documents.id AND build.kind = 'summary'
+                        AND build.course_id = documents.course_id
+                        AND build.version_id = versions.id) AS summaryBuilt
+       FROM documents
+       JOIN versions ON versions.document_id = documents.id AND versions.current = 1
+       WHERE documents.course_id = ?
+         AND EXISTS (SELECT 1 FROM text_reads
+                     WHERE text_reads.version_id = versions.id AND text_reads.status = 'success')
+       ORDER BY documents.created_on, documents.id`,
+    )
+    .all(courseId) as Array<{
+    documentId: string;
+    versionId: string;
+    factsBuilt: number;
+    summaryBuilt: number;
+  }>;
+  return rows
+    .filter((row) => row.factsBuilt === 0 || row.summaryBuilt === 0)
+    .map((row) => ({
+      documentId: row.documentId,
+      versionId: row.versionId,
+      facts: row.factsBuilt === 0,
+      summary: row.summaryBuilt === 0,
+    }));
 }

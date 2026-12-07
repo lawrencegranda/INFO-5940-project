@@ -102,7 +102,8 @@ async function runJob(
     }
     if (draft.status === "success") {
       status = "succeeded";
-      message = null;
+      // A success can still name omissions, such as a page without text.
+      message = draft.reason ? draft.reason : null;
     } else if (outcome.status === "pending") {
       status = "pending";
       message = draft.reason;
