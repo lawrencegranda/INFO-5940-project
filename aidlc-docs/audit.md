@@ -1790,7 +1790,7 @@ and lmk"
 ## Step 6a — Commit, Issue 14 Reply, and Pull Request
 **Timestamp**: 2026-12-07T15:23:25Z
 **User Input**: "Yes, all three"
-**AI Response**: Committed and pushed Step 6a on `chloe/extraction`, replied on issue 14 for Lawrence's review of the `jobs.ts` diff (noting the `rowid` fix to `listCitablePassages` is already in `8a6404d`), and opened a pull request from `chloe/extraction` into `construction/01-functional-design`. Not merged: the merge waits until Chloe has posted the group-chat notice Lawrence asked for.
+**AI Response**: Committed and pushed Step 6a on `chloe/extraction`, replied on issue 14 for Lawrence's review of the `jobs.ts` diff (noting the `rowid` fix to `listCitablePassages` is already in `8a6404d`), and opened https://github.com/lawrencegranda/INFO-5940-project/pull/17 from `chloe/extraction` into `construction/01-functional-design` (Step 6a commit `db6c309`; issue comment https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7486772813, whose Xiaolong mention was corrected from `@xiaolong`, a different GitHub user, to `@xiaolonglin1124-bit`). Not merged: the merge waits until Chloe has posted the group-chat notice Lawrence asked for.
 **Context**: Construction / Code Generation Part 2, after Step 6a. Merge order per Lawrence: Chloe's branch first.
 
 ---
