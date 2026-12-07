@@ -3,7 +3,8 @@
 **Stage:** Construction / Code Generation, Part 1
 **Unit:** U-01 Local Course Copilot
 **Owner:** Safi (M-01 Capture, M-09 MCP; C-01, C-12)
-**Status:** Draft, awaiting team approval. No code is written until this plan is approved and the approval is logged in `aidlc-docs/audit.md`.
+**Status:** Draft. Questions open in `aidlc-docs/construction/plans/u-01-capture-mcp-questions.md` (Safi answers them first). Then team review. No code is written until this plan is approved and the approval is logged in `aidlc-docs/audit.md`.
+**Record note:** A first draft of this file was committed at `dc9f3f5` through the GitHub web upload, outside the AI-DLC workflow. This version replaces it through the workflow, and `audit.md` records both.
 **Branch:** `safi/capture`, started from `construction/01-functional-design` at `7d470b1` (after pull request 17). Not from `main`, and not from `lawrence/metadata-ask`.
 
 This plan builds the Chrome extension that saves the page the student is viewing (and the embedded files they pick), and the read-only MCP process that lets Codex CLI list courses, search, and fetch saved evidence. Both are clients of Lawrence's library on `127.0.0.1:4310`. Neither opens the database. This plan does not change the save, version, course-gate, extraction, index, or screen rules.
@@ -23,14 +24,17 @@ This plan builds the Chrome extension that saves the page the student is viewing
 
 ## Decisions to confirm
 
+Each row is a question in `u-01-capture-mcp-questions.md`. The proposed answer below is option A there. This table is updated from Safi's answers.
+
 | Question | Proposed answer |
 | --- | --- |
 | 1. How does the MCP process read the library? | Through the library's HTTP routes on `127.0.0.1:4310`, not by opening SQLite. This keeps the course gate in one place and makes the process read-only by construction: it only sends `GET` requests and the one read-only `POST /courses/:courseId/passages`. |
 | 2. Where does the extension pick the course? | The popup lists courses from `GET /courses` and offers "Leave unfiled". The chosen course goes in the save body. Unfiled saves go to Iris's inbox (rule 21). |
 | 3. Embedded files | The popup lists linked or embedded PDFs and files found on the page, all unselected by default (US-03). Each selected file is fetched with the browser's own session in the page context and sent as its own save, so each gets its own row and result. A file the browser will not expose gets a row with the browser's reason and no bytes. |
 | 4. `get_conflicts` | Depends on Chloe's precedence view having an HTTP route. Until then the tool is not registered, rather than returning an empty list that looks like "no conflicts". I will ask Lawrence and Chloe for a route in the group chat. |
-| 5. Where does the extension open after a save? | The library page link Iris sends after her Step 7. Until then the popup shows the result rows only. |
-| 6. New dependencies | `@modelcontextprotocol/sdk` and `zod` for the MCP process. The extension is plain JavaScript with no build step and no dependency. I will say so in the group chat before touching `package.json`, and regenerate the lockfile with npm after updating from the shared branch. |
+| 5. Extension language | Plain JavaScript with no build step, loaded unpacked from `src/extension/`. The library page link Iris sends after her Step 7 is added when it exists. |
+| 6. New dependencies | `@modelcontextprotocol/sdk` and `zod` for the MCP process. The extension has no dependency. I will say so in the group chat before touching `package.json`, and regenerate the lockfile with npm after updating from the shared branch. |
+| 7. Library not running | The MCP process does not start the library. It returns "library is not running" and never writes `data/`. |
 
 ## Where the code goes
 
@@ -75,28 +79,30 @@ I do not edit `src/library/`. If a tool needs a route that is not there, I ask t
 
 ## Steps
 
+Each step is marked [x] in the same session it is finished. Steps run in order inside each part.
+
 **Part A: does not wait for anyone**
 
-0. Log this plan's approval in `aidlc-docs/audit.md` on `safi/capture`.
-1. `clean-url.js` with example tests (Canvas, Gradescope, and Ed addresses with tokens, fragments, and session parameters) and a property test: cleaning twice gives the same address, and no known token parameter survives.
-2. `transfer.js` with tests: success on the first try, success on the second try, failure after two tries, and `200` with nothing stored.
-3. `manifest.json`, the popup, and `capture.js`: Save button, course picker from `GET /courses`, and the page save. Manual check on an ordinary web page with the library running.
-4. Embedded-file discovery and selection (US-03), with one row per file and the browser's reason for a file that cannot be read.
-5. `library-client.ts` and the MCP server with `list_courses`, `fetch_document`, and `get_document_history`. Tests start a library on a free port, save a document into a course, and check: the course list, the document read, the history, a foreign-course reference returning not found, and that the tool list has no write tool.
+- [ ] **Step 0.** Log this plan's approval in `aidlc-docs/audit.md` on `safi/capture`.
+- [ ] **Step 1.** `clean-url.js` with example tests (Canvas, Gradescope, and Ed addresses with tokens, fragments, and session parameters) and a property test: cleaning twice gives the same address, and no known token parameter survives.
+- [ ] **Step 2.** `transfer.js` with tests: success on the first try, success on the second try, failure after two tries, and `200` with nothing stored.
+- [ ] **Step 3.** `manifest.json`, the popup, and `capture.js`: Save button, course picker from `GET /courses`, and the page save. Manual check on an ordinary web page with the library running.
+- [ ] **Step 4.** Embedded-file discovery and selection (US-03), with one row per file and the browser's reason for a file that cannot be read.
+- [ ] **Step 5.** `library-client.ts` and the MCP server with `list_courses`, `fetch_document`, and `get_document_history`. Tests start a library on a free port, save a document into a course, and check: the course list, the document read, the history, a foreign-course reference returning not found, and that the tool list has no write tool.
 
 **Part B: waits for Xiaolong's `searchCourse` and `fetchPassages` and Iris's `/hits` and `/passages` routes**
 
-6. `search_course` (calls `GET /courses/:courseId/hits`) and `fetch_passages` (calls `POST /courses/:courseId/passages`). Tests: a hit's `ref` fetches the same passage, an empty result is "no match", `index_unavailable` is reported as such, and a shortened quote stays `complete: false`.
+- [ ] **Step 6.** `search_course` (calls `GET /courses/:courseId/hits`) and `fetch_passages` (calls `POST /courses/:courseId/passages`). Tests: a hit's `ref` fetches the same passage, an empty result is "no match", `index_unavailable` is reported as such, and a shortened quote stays `complete: false`.
 
 **Part C: waits for a conflicts route**
 
-7. `get_conflicts`, once Chloe's precedence view has an HTTP route.
+- [ ] **Step 7.** `get_conflicts`, once Chloe's precedence view has an HTTP route.
 
 **Part D: end-to-end evidence**
 
-8. Real saves on Canvas, Gradescope, Ed, and one ordinary page, with the saved record checked for absent cookies and tokens (US-01 evidence).
-9. A Codex CLI session: discover the tools, search, then fetch, with the library compared before and after to show nothing changed (US-22 evidence).
-10. Update `aidlc-docs/construction/u-01/code/code-summary.md` and the README sections for the extension and MCP setup.
+- [ ] **Step 8.** Real saves on Canvas, Gradescope, Ed, and one ordinary page, with the saved record checked for absent cookies and tokens (US-01 evidence).
+- [ ] **Step 9.** A Codex CLI session: discover the tools, search, then fetch, with the library compared before and after to show nothing changed (US-22 evidence).
+- [ ] **Step 10.** Update `aidlc-docs/construction/u-01/code/code-summary.md` and the README sections for the extension and MCP setup.
 
 ## Testing
 
