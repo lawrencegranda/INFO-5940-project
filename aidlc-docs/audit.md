@@ -1746,3 +1746,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, after Step 8. Waiting for Lawrence's store review and for Xiaolong's gateway interface.
 
 ---
+
+## Review of Xiaolong's Model and Search Plan
+**Timestamp**: 2026-12-07T02:24:14Z
+**User Input**: "si there anything else i need to do now" then "Yes, review it"
+**AI Response**: Checked issue 14 and the branches: no new replies; Iris pushed `iris/library-screens`; Xiaolong's branch still has only his plan (`d17bddd`). Read `u-01-model-search-code-generation-plan.md` on `xiaolong/model-search` and checked it against Chloe's plan and code. Section 4.3 matches Decision 4. Findings: (1) Chloe's own `listCitablePassages` from Step 8 orders reads by `created_on DESC, id DESC`; `created_on` is a day and `id` a random UUID, so two successful reads on the same day are picked at random. Xiaolong's plan names the same problem in `latestSuccess()` and proposes ordering by `rowid`. Chloe's Step 8 test used two different days and did not catch it. (2) The gateway takes passages with a string `passageId`, while Chloe's facts cite a passage by its position in the latest successful read; Xiaolong's plan asks Lawrence for a projection with stable passage IDs. The two need one agreed passage reference. (3) Step 9 tests need a fake whose `ok` answer can depend on the request, for the wrong-date case. (4) Xiaolong's Step 1 adds only new files under `src/library/gateways/`, so it could merge to the shared branch before either branch touches `store.ts`, `main.ts`, or `package.json`. (5) Range passages can be cut inside a word only when a line has more than 600 characters with no space; FTS separators between passages would split that word. (6) Chloe's Mac runs Node v22.21.0, a data point for Lawrence's runtime question. No document or code was changed by this review.
+**Context**: Construction / Code Generation, review of a teammate's plan while Chloe's Step 9 waits for Gate 2 prerequisites.
+
+---
+
+## Review of Xiaolong's Plan — Posted
+**Timestamp**: 2026-12-07T02:25:06Z
+**User Input**: "Yes, post it"
+**AI Response**: Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469802659. It asks Xiaolong to agree on `passageId` as the one passage reference, says Chloe will fix the same-day read order in `listCitablePassages` the same way as his `rowid` proposal, asks for a fake whose `ok` answer can depend on the request, proposes merging his Step 1 (new gateway files only) first, then `chloe/extraction`, then his store and search work, notes the FTS separator edge case and Chloe's Node v22.21.0, and approves his plan from Chloe's side.
+**Context**: Construction / Code Generation, teammate plan review. Next for Chloe: fix the same-day read order from Step 8 through the plan first.
+
+---
