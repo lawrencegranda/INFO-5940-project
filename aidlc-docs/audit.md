@@ -1869,7 +1869,7 @@ and lmk"
 ## Step 9 — Commit and Open Questions on Issue 14
 **Timestamp**: 2026-12-08T00:03:50Z
 **User Input**: "Yes, both"
-**AI Response**: Committing and pushing Step 9 on `chloe/extraction`, then posting on issue 14 the two open questions from Step 9: which saved evidence sets a source's publisher role to `instructor`, and who connects `draftFacts` to the job runner. Also telling the team that assignment instructions were left out of Step 9.
+**AI Response**: Committing and pushing Step 9 on `chloe/extraction`, then posting on issue 14 the two open questions from Step 9: which saved evidence sets a source's publisher role to `instructor`, and who connects `draftFacts` to the job runner. Also telling the team that assignment instructions were left out of Step 9. Committed `d25f50c`. Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7500210463 with options for Q1 (A: capture sets `instructor` from where a source came from; B: the student marks it, shown as the student's marking; C: `unknown` for the MVP), Chloe leaning to A with C as fallback, and offering to add the job-runner connection to her plan for Q2.
 **Context**: Construction / Code Generation Part 2, Step 9.
 
 ---
