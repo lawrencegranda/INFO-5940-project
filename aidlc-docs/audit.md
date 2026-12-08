@@ -1865,3 +1865,11 @@ and lmk"
 **Context**: Steps 1-4 are delivered. PR #19 is not merged; owner review and a pre-merge group notice remain required for shared integration. Step 5 is next. This follow-up changes documentation only and retains the exact tested application/test/package files; no additional test rerun is required.
 
 ---
+
+## Model and Search - Approved Latest-Read Ordering Correction
+**Timestamp**: 2026-12-08T23:35:55Z
+**User Input**: Xiaolong approved the requested ordering correction and PR #19 integration using GitHub for coordination.
+**AI Response**: Confirmed Lawrence's dependency approval and explicit rowid request in Issue #14 comment 7522911494, and refreshed the shared branch at 6ce9e0b. Posted the source-change and planned merge notice on PR #19 at comment 7533634663. Honored Xiaolong's read-only WhatsApp boundary; no WhatsApp message was sent. Changed only latestSuccess's ordering from created_on/id to created_on/rowid and added three deterministic examples. The old query failed two examples with reversed lexical read UUIDs; the corrected query passed all three and the related knowledge suite. Full verification passed 203 tests with 2 threshold todos, typecheck and whitespace checks on Node 22.23.3/npm 10.9.9. The tests also check unsuccessful later reads, date priority, course isolation and original bytes.
+**Context**: PR #19 pre-merge follow-up. The ordering portion of Step 6 is complete; stable read/passage projections remain open and Step 6 stays unchecked. Step 5, FTS/search, job wiring and route work were not started. Shared audit/state, existing gateway and package files are preserved by this correction.
+
+---
