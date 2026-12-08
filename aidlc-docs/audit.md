@@ -1913,3 +1913,27 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, Step 10.
 
 ---
+
+## Status Check — Team Answers on Issue 14
+**Timestamp**: 2026-12-08T16:30:00Z
+**User Input**: "do i have anthring i need to do now?"
+**AI Response**: Checked issue 14 and PR 19. Lawrence answered on issue 14 (2026-12-08T16:07:29Z): Q1, keep the role `unknown` for this build; Q2, Chloe connects `draftFacts` to the job runner (role `unknown`, then `saveFacts`, filed documents only; Lawrence reviews the `jobs.ts`/`main.ts` diff); Step 9a approved, Chloe adds `GET /courses/:courseId/conflicts` (404 and `{ found: false }` for a missing course, `notBuilt` lists only documents whose facts are not built, each claim keeps its quote and origin; Lawrence reviews the `server.ts` diff); `claims.ts` at `d25f50c` can merge. PR 19 is still an open draft. Proposed recording these decisions in the plan before any code.
+**Context**: Construction / Code Generation, between Steps 10 and 11.
+
+---
+
+## Plan Update — Lawrence's Issue 14 Answers
+**Timestamp**: 2026-12-08T16:45:00Z
+**User Input**: "Yes, update the plan"
+**AI Response**: Updated the code generation plan: added Decisions 7–9 from Lawrence's 2026-12-08 answers (role stays `unknown`; Chloe connects `draftFacts` to the job runner; Step 9a approved with the route on this branch); marked Step 9a approved and added his conditions (404 and `{ found: false }`, `notBuilt` only for facts, quotes and origin kept); added Step 9b (`buildFacts` in `src/library/knowledge/build.ts`, an optional after-read hook in `jobs.ts`, the hook in `main.ts` with an `unavailable` gateway until Step 12); updated the file table, checklist, and open questions. Updated `aidlc-state.md`. No code changed.
+**Context**: Construction / Code Generation, plan update before Steps 9a and 9b.
+
+---
+
+## Plan Update — Commit
+**Timestamp**: 2026-12-08T16:55:00Z
+**User Input**: "Yes, commit and push"
+**AI Response**: Committed and pushed the plan update (Decisions 7–9, Step 9a approved, Step 9b added), `aidlc-state.md`, and these audit entries on `chloe/extraction`.
+**Context**: Construction / Code Generation, plan update before Steps 9a and 9b.
+
+---
