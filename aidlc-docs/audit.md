@@ -1985,3 +1985,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, Step 9b.
 
 ---
+
+## Step 9b — Issue 14 Comment Draft
+**Timestamp**: 2026-12-08T19:45:00Z
+**User Input**: "Yes, draft it"
+**AI Response**: Drafted an issue 14 comment asking lawrencegranda to review Step 9b at `1a61fc0` (`jobs.ts` after-read hook, `main.ts` wiring with `modelNotConnected`), listing what is not in the step, and telling safi902 that the conflicts route now shows facts for newly read filed documents. Not posted; shown for approval.
+**Context**: Construction / Code Generation Part 2, Step 9b hand-off.
+
+---
+
+## Step 9b — Issue 14 Comment Posted
+**Timestamp**: 2026-12-08T19:50:00Z
+**User Input**: "Yes, post it"
+**AI Response**: Posted the Step 9b review request on issue 14 for lawrencegranda and safi902: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7534973281
+**Context**: Construction / Code Generation Part 2, Step 9b hand-off.
+
+---
