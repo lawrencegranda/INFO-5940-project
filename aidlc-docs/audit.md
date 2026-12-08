@@ -2017,3 +2017,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, Step 11.
 
 ---
+
+## Step 11 — Issue 14 Comment Draft
+**Timestamp**: 2026-12-08T20:45:00Z
+**User Input**: "Yes, draft it"
+**AI Response**: Drafted an issue 14 comment for lawrencegranda and irisli0926 announcing Step 11 at `ffa4c58` and asking who connects `suggestFiling`: A) Chloe adds `GET /documents/:documentId/filing-suggestion` (unfiled only, on request; Lawrence reviews; Iris shows it on the inbox screen); B) Iris adds the route and screen; C) the job runner builds and saves suggestions (needs a new table). The draft leans A. Not posted; shown for approval.
+**Context**: Construction / Code Generation Part 2, Step 11 hand-off.
+
+---
+
+## Step 11 — Issue 14 Comment Posted
+**Timestamp**: 2026-12-08T20:50:00Z
+**User Input**: "Yes, post it"
+**AI Response**: Posted the Step 11 comment and the filing-suggestion wiring question (A/B/C, leaning A) on issue 14 for lawrencegranda and irisli0926: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7535108386
+**Context**: Construction / Code Generation Part 2, Step 11 hand-off.
+
+---
