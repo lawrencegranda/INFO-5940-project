@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { textExtractor } from "../../../src/library/extraction/extractor.ts";
 import { createJobRunner } from "../../../src/library/jobs.ts";
 import type { FactDraft, LibraryStore } from "../../../src/library/store.ts";
@@ -32,7 +32,15 @@ async function savedAndRead(
     day: "2026-12-07",
   });
   if (!saved.stored || !saved.jobId) throw new Error("expected a stored file with a job");
-  await createJobRunner(store, textExtractor).schedule(saved.jobId);
+  // Extraction uses the current UTC day. Keep it on the fixture day so the
+  // same-day ordering examples also hold after midnight or on another date.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-07T12:00:00Z"));
+  try {
+    await createJobRunner(store, textExtractor).schedule(saved.jobId);
+  } finally {
+    vi.useRealTimers();
+  }
   return saved;
 }
 

@@ -1849,3 +1849,11 @@ and lmk"
 **Context**: PR #18 documentation review only. Earlier ordering notes remain historical. No application code, tests, dependencies, plan steps or shared state changed; the group notice still precedes merging.
 
 ---
+
+## Model and Search - Real Gateway Implemented and Verified
+**Timestamp**: 2026-12-08T03:20:36Z
+**User Input**: Xiaolong asked to review the latest team updates and continue the approved real Ollama gateway implementation.
+**AI Response**: Reviewed Gmail and Issue #14: Safi accepted Section 4.2, Chloe completed her fake-backed Step 9, and source-role/job-wiring/conflicts-route questions remain team decisions. Recorded the earlier Step 1 merge at 6ce9e0b and its Issue #14 handoff. Refreshed the shared baseline and sent the INFO 5940 group the exact gateway path and Ajv dependency notice before edits. Added ollama.ts, validate.ts, pinned Ajv 8.20.0, deterministic adapter examples, generated properties, a synthetic local smoke command and documentation. Preserved the published contract/fake, all existing runtime dependencies and the shared application source/state. Fixed the existing knowledge-test helper's UTC-date dependency with a scoped Date-only clock, and fixed late-response cleanup after timeout. The final combined suite passed 200 tests with 2 threshold todos; typecheck and whitespace checks passed. The final real-adapter Gemma smoke returned the expected course deadline/reference in 1.933 seconds, an unfiled suggestion in 0.844 seconds, and unavailable for a nonexistent model. Production npm audit reported no vulnerabilities; existing Vitest development advisories remain documented.
+**Context**: Construction / Code Generation Part 2, Steps 3-4. Step 3 is implemented; Gate 2 publication and Issue #14 notification follow once the tested commit is accessible. Steps 5-12, calibrated thresholds, hybrid retrieval and actual Codex acceptance remain open. The shared audit prefix is preserved and aidlc-state.md is unchanged.
+
+---
