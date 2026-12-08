@@ -39,6 +39,12 @@ export const semanticScoreMissing: SemanticScorer = {
   },
 };
 
+// Called once after a read ends `succeeded` (Step 9b). It cannot change the
+// job: the text read did succeed and search still works (rule 8).
+export type AfterRead = (documentId: string, versionId: string) => Promise<unknown>;
+
+const nothingAfterRead: AfterRead = async () => {};
+
 export type JobRunner = {
   schedule(jobId: string): Promise<void>;
   retry(jobId: string): Promise<void>;
@@ -49,14 +55,15 @@ export function createJobRunner(
   extractor: TextExtractor,
   scorer: SemanticScorer = semanticScoreMissing,
   thresholds: Thresholds = UNMEASURED_THRESHOLDS,
+  afterRead: AfterRead = nothingAfterRead,
 ): JobRunner {
   return {
     schedule(jobId) {
-      return runJob(store, extractor, scorer, thresholds, jobId);
+      return runJob(store, extractor, scorer, thresholds, afterRead, jobId);
     },
     async retry(jobId) {
       store.resetJob(jobId);
-      await runJob(store, extractor, scorer, thresholds, jobId);
+      await runJob(store, extractor, scorer, thresholds, afterRead, jobId);
     },
   };
 }
@@ -66,6 +73,7 @@ async function runJob(
   extractor: TextExtractor,
   scorer: SemanticScorer,
   thresholds: Thresholds,
+  afterRead: AfterRead,
   jobId: string,
 ): Promise<void> {
   const job = store.getJob(jobId);
@@ -119,6 +127,11 @@ async function runJob(
     store.updateJob(jobId, attempts, status, message);
     if (draft.status === "success") {
       await compareWithinCourse(store, scorer, thresholds, job.documentId);
+      try {
+        await afterRead(job.documentId, job.versionId);
+      } catch (error) {
+        console.error("Building course facts failed:", error);
+      }
     }
   }
 }

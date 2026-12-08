@@ -1969,3 +1969,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, Step 9a hand-off.
 
 ---
+
+## Step 9b — Course Facts After a Successful Read
+**Timestamp**: 2026-12-08T19:30:00Z
+**User Input**: "Yes, start 9b"
+**AI Response**: Built Step 9b. Added `buildFacts(store, gateway, documentId, versionId)` and the stand-in gateway `modelNotConnected` in `src/library/knowledge/build.ts` (unfiled: no gateway call, nothing saved; filed: `draftFacts` with role `unknown` and the version's first-saved day, then `saveFacts`). Added an optional `afterRead` hook to `createJobRunner` in `src/library/jobs.ts`, called once after a read ends `succeeded`; a hook error is logged and the job stays `succeeded`. Wired the hook in `src/library/main.ts` with `modelNotConnected` (rule facts only until Step 12). Added 7 example tests in `tests/library/knowledge/build.example.test.ts`. 187 tests pass (2 todo), type check passes. Marked Step 9b done in the plan with its design notes and updated `aidlc-state.md`. Not committed; diff shown for approval.
+**Context**: Construction / Code Generation Part 2, Step 9b.
+
+---
+
+## Step 9b — Commit
+**Timestamp**: 2026-12-08T19:40:00Z
+**User Input**: "Yes, commit and push"
+**AI Response**: Committed and pushed Step 9b (`buildFacts`, the after-read hook in `jobs.ts`, the hook in `main.ts`, tests, plan and state updates) on `chloe/extraction`.
+**Context**: Construction / Code Generation Part 2, Step 9b.
+
+---
