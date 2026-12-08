@@ -2075,3 +2075,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation, merge before Step 12.
 
 ---
+
+## Merge — Done, Pull Request Opened
+**Timestamp**: 2026-12-08T23:54:06Z
+**User Input**: (same request: "Yes, merge and open PR")
+**AI Response**: Merged `origin/construction/01-functional-design` (PR 19) into `chloe/extraction` as `328822e`. Resolved `audit.md` by Decision 5: every entry from both sides kept, merged in timestamp order with each side's own order unchanged; no shared line removed. `npm ci`, 252 tests pass (2 todo), type check passes. Pushed and opened a pull request from `chloe/extraction` into `construction/01-functional-design` for Steps 9, 9a, 9b, 10, and 11, noting that Step 11 has not been reviewed.
+**Context**: Construction / Code Generation, merge before Step 12.
+
+---
