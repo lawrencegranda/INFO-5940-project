@@ -825,7 +825,7 @@ function latestSuccess(
   }
   const reads = database
     .prepare(
-      "SELECT id, status FROM text_reads WHERE version_id = ? ORDER BY created_on, id",
+      "SELECT id, status FROM text_reads WHERE version_id = ? ORDER BY created_on, rowid",
     )
     .all(current.id) as Array<{ id: string; status: TextReadStatus }>;
   let latestId: string | null = null;
