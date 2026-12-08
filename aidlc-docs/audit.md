@@ -2001,3 +2001,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, Step 9b hand-off.
 
 ---
+
+## Step 11 — Filing Suggestions
+**Timestamp**: 2026-12-08T20:30:00Z
+**User Input**: "Yes, start Step 11"
+**AI Response**: Built Step 11. Added `suggestFiling(input, gateway)` in `src/library/knowledge/filing.ts`: unfiled scope, the student's courses in the prompt, only the first 8,000-character section of the file sent; results `suggested`, `nothing-to-suggest` (no gateway call), `no-model`, `no-match`, or `rejected` with an error (invalid output, a course that is not the student's, missing or unsent passage citations). It never files and never creates a course; no confidence threshold is invented (US-09). Added 9 example tests in `tests/library/knowledge/filing.example.test.ts`. 196 tests pass (2 todo), type check passes. Marked Step 11 done in the plan with its design notes, noting that wiring it to a route or screen is a team question, and updated `aidlc-state.md`. Not committed; diff shown for approval.
+**Context**: Construction / Code Generation Part 2, Step 11.
+
+---
+
+## Step 11 — Commit
+**Timestamp**: 2026-12-08T20:40:00Z
+**User Input**: "Yes, commit and push"
+**AI Response**: Committed and pushed Step 11 (`suggestFiling`, its tests, plan and state updates) on `chloe/extraction`.
+**Context**: Construction / Code Generation Part 2, Step 11.
+
+---
