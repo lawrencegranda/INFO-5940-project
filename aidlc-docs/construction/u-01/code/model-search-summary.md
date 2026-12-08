@@ -1,6 +1,6 @@
 # Model and Search - Gateway Delivery
 
-**Owner:** Xiaolong (M-06, M-08). **Scope:** approved Steps 1-3 and Step 4 adapter verification; publication is recorded in the personal plan/audit. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
+**Owner:** Xiaolong (M-06, M-08). **Scope:** approved Steps 1-4. Callable adapter commit: `cf79d398e147c4d911d3ba5ff7be4bd32a119208`; [Gate 2 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7504682752), [draft PR #19](https://github.com/lawrencegranda/INFO-5940-project/pull/19). This is a partial U-01 delivery, not completed code generation or Build and Test for the unit. Shared integration remains under owner review.
 
 ## Delivered behavior
 
