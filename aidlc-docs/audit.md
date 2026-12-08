@@ -1885,7 +1885,7 @@ and lmk"
 ## Conflicts Route — Proposal Posted
 **Timestamp**: 2026-12-08T00:25:57Z
 **User Input**: "Yes, commit and post"
-**AI Response**: Committing and pushing the proposed Step 9a on `chloe/extraction` and posting it on issue 14 for approval, tagging Safi, Lawrence, and Iris, with the question of who adds the route.
+**AI Response**: Committing and pushing the proposed Step 9a on `chloe/extraction` and posting it on issue 14 for approval, tagging Safi, Lawrence, and Iris, with the question of who adds the route. Committed `4789dec`. Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7500671338: A, Iris adds the route with `/hits` and `/passages`; B, Chloe adds that one route to `server.ts` with Lawrence reviewing. Chloe leans to B and leaves it to Iris and Lawrence.
 **Context**: Construction / Code Generation Part 2, plan amendment awaiting team approval.
 
 ---
