@@ -1849,3 +1849,27 @@ and lmk"
 **Context**: PR #18 documentation review only. Earlier ordering notes remain historical. No application code, tests, dependencies, plan steps or shared state changed; the group notice still precedes merging.
 
 ---
+
+## Model and Search - Real Gateway Implemented and Verified
+**Timestamp**: 2026-12-08T03:20:36Z
+**User Input**: Xiaolong asked to review the latest team updates and continue the approved real Ollama gateway implementation.
+**AI Response**: Reviewed Gmail and Issue #14: Safi accepted Section 4.2, Chloe completed her fake-backed Step 9, and source-role/job-wiring/conflicts-route questions remain team decisions. Recorded the earlier Step 1 merge at 6ce9e0b and its Issue #14 handoff. Refreshed the shared baseline and sent the INFO 5940 group the exact gateway path and Ajv dependency notice before edits. Added ollama.ts, validate.ts, pinned Ajv 8.20.0, deterministic adapter examples, generated properties, a synthetic local smoke command and documentation. Preserved the published contract/fake, all existing runtime dependencies and the shared application source/state. Fixed the existing knowledge-test helper's UTC-date dependency with a scoped Date-only clock, and fixed late-response cleanup after timeout. The final combined suite passed 200 tests with 2 threshold todos; typecheck and whitespace checks passed. The final real-adapter Gemma smoke returned the expected course deadline/reference in 1.933 seconds, an unfiled suggestion in 0.844 seconds, and unavailable for a nonexistent model. Production npm audit reported no vulnerabilities; existing Vitest development advisories remain documented.
+**Context**: Construction / Code Generation Part 2, Steps 3-4. Step 3 is implemented; Gate 2 publication and Issue #14 notification follow once the tested commit is accessible. Steps 5-12, calibrated thresholds, hybrid retrieval and actual Codex acceptance remain open. The shared audit prefix is preserved and aidlc-state.md is unchanged.
+
+---
+
+## Model and Search - Gate 2 Published
+**Timestamp**: 2026-12-08T03:26:43Z
+**User Input**: Xiaolong asked to continue the approved gateway delivery.
+**AI Response**: Pushed the tested implementation at cf79d398e147c4d911d3ba5ff7be4bd32a119208 to xiaolong/model-search. Using xiaolonglin1124-bit, opened draft PR #19 into construction/01-functional-design and posted the callable-adapter handoff on Issue #14 at https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7504682752. The notice includes the exact commit, import path, smoke command, measured synthetic results, status semantics and the pending dependency review. Verified the published author, branch, draft state and comment. The pre-edit group notice was sent and received Lawrence's thumbs-up reaction. A separate Gate 2 group follow-up could not be verified as sent after native input reported no available window; no successful follow-up send is claimed.
+**Context**: Steps 1-4 are delivered. PR #19 is not merged; owner review and a pre-merge group notice remain required for shared integration. Step 5 is next. This follow-up changes documentation only and retains the exact tested application/test/package files; no additional test rerun is required.
+
+---
+
+## Model and Search - Approved Latest-Read Ordering Correction
+**Timestamp**: 2026-12-08T23:35:55Z
+**User Input**: Xiaolong approved the requested ordering correction and PR #19 integration using GitHub for coordination.
+**AI Response**: Confirmed Lawrence's dependency approval and explicit rowid request in Issue #14 comment 7522911494, and refreshed the shared branch at 6ce9e0b. Posted the source-change and planned merge notice on PR #19 at comment 7533634663. Honored Xiaolong's read-only WhatsApp boundary; no WhatsApp message was sent. Changed only latestSuccess's ordering from created_on/id to created_on/rowid and added three deterministic examples. The old query failed two examples with reversed lexical read UUIDs; the corrected query passed all three and the related knowledge suite. Full verification passed 203 tests with 2 threshold todos, typecheck and whitespace checks on Node 22.23.3/npm 10.9.9. The tests also check unsuccessful later reads, date priority, course isolation and original bytes.
+**Context**: PR #19 pre-merge follow-up. The ordering portion of Step 6 is complete; stable read/passage projections remain open and Step 6 stays unchecked. Step 5, FTS/search, job wiring and route work were not started. Shared audit/state, existing gateway and package files are preserved by this correction.
+
+---

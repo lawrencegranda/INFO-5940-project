@@ -1,0 +1,40 @@
+# Model and Search - Gateway Delivery
+
+**Owner:** Xiaolong (M-06, M-08). **Scope:** approved Steps 1-4 and the ordering portion of Step 6. Callable adapter commit: `cf79d398e147c4d911d3ba5ff7be4bd32a119208`; [Gate 2 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7504682752), [PR #19](https://github.com/lawrencegranda/INFO-5940-project/pull/19). Lawrence approved the dependency diff and requested the ordering correction on December 8; the correction is verified for integration. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
+
+## Delivered behavior
+
+`createOllamaGateway` from `src/library/gateways/ollama.ts` implements the published `ModelGateway` without changing its contract or fake. It sends selected evidence to one configured local Ollama generation model and returns schema-validated data with model identity. The gateway has no database, retrieval, save, filing, job-retry or action capability. Callers own factual support, actual course membership, reference validation and existing-course suggestions.
+
+The adapter uses `POST /api/generate`, `stream: false`, a separate system instruction that marks passages as untrusted data, and the caller's schema as `format` and prompt context. Internal `validate.ts` uses pinned Ajv 8.20.0, synchronous draft-07, strict keywords/formats, local references, and no data coercion/defaults/property removal. Remote references, unsupported dialects and asynchronous schemas fail safely. Requests and output are not repaired or silently truncated.
+
+Transport/model-missing/timeout/cancellation failures return `unavailable`; callers use their no-model path. Invalid generated JSON, schema mismatch, incomplete generation, malformed envelopes and oversized/invalid UTF-8 responses return `invalid_output`; callers show an error. Invalid caller requests/schemas also return `invalid_output`, because the published union has no separate caller-error status. Invalid adapter settings return `unavailable`. Reasons contain no raw source, output or exception details.
+
+Defaults: `http://127.0.0.1:11434`, `gemma3:4b`, 60-second full network-operation timeout, 256 KiB UTF-8 request cap, 1 MiB UTF-8 response-envelope cap and 2,048 output tokens. Options configure those values, injected fetch and a cancellation signal. Only literal HTTP loopback origins are allowed, with no redirects, model pulls, retries or provider fallback. Protective defaults are not measured performance targets. CPU work on caller-supplied schemas is synchronous; the timer is a network-operation deadline, not CPU isolation.
+
+## Validation
+
+- Node 22.23.3, npm 10.9.9; latest `npm test` after the December 8 ordering correction: **203 passed, 2 threshold todos**, 25 files passed and 1 skipped. `npm run typecheck` and whitespace checks passed. The original gateway-only handoff reported 200 passed.
+- Seven original fake examples, 50 real-adapter examples and three generated properties pass. Properties cover evidence/response JSON preservation and schema type rejection, 50 cases each, seed 20261207 with shrinking. Other existing properties reported seeds 20261205/20261207.
+- The full run exposed an existing knowledge-fixture date dependency after UTC midnight. Its helper now freezes only Date while the initial job runs, then restores the clock, without changing production date behavior. The property harness timeout is 15 seconds to allow 50 schema compilations under parallel workers.
+- An independent review found a transport resolving after timeout could retain a late response body. The adapter now cancels it before reading; a regression covers the case.
+- `npm run smoke:gateway` calls this application adapter with synthetic evidence. Final observed `gemma3:4b` results: course date `2026-12-16`, passage `smoke-passage-1`, `ok` in 1,933 ms; unfiled suggestion `smoke-course`, `ok` in 844 ms; nonexistent model `unavailable`. An earlier run took 5,233/1,244 ms. These few observations do not establish factual accuracy, target latency or full-source acceptance.
+- `npm audit --omit=dev`: zero reported production vulnerabilities. The existing Vitest 4.0.15 development dependency still reports one critical and one moderate finding (UI/mock-server advisories). This delivery did not upgrade the shared test stack; tests use `vitest run`, not its UI server.
+
+## Team integration and remaining work
+
+The INFO 5940 group received the exact gateway paths and dependency intent before editing. The shared branch was refreshed at `6ce9e0b`; Ajv was added with npm while retaining `linkedom`, `pdfjs-dist` and `@types/node ^26`. Lawrence reviews the dependency diff before shared integration. The audit retains the complete shared prefix and appends personal entries only. `aidlc-state.md` remains owned by Lawrence.
+
+Import `createOllamaGateway` from `src/library/gateways/ollama.ts`; run `npm ci` then `npm run smoke:gateway` with the local model installed. `OLLAMA_MODEL` selects the smoke model. The normal regression suite does not require Ollama. README records the defaults and status behavior.
+
+Gate 2 announces only the callable adapter. Chloe still connects facts/summaries/filing to it, with owner review for job wiring. Her source-role and conflicts-route questions remain team decisions. Positional passage IDs in current facts need coordination with the later stable-ID store projection. Steps 5-12, the Nomic score adapter, FTS5 writer, `searchCourse`/`fetchPassages`, persistence/source tests and shared integration remain open. X/Y stay unmeasured, hybrid retrieval and actual Codex MCP acceptance remain open, and Operations has not started.
+
+## Applicable workflow rules
+
+INFO5940-01/03/04/05/07 apply: approved-plan implementation, English neutral audit input, local model, code outside documentation, real-model availability and bounded handoff evidence. INFO5940-02/06 are historical Inception gates (N/A here). Partial PBT-02/03/07/08/09 are covered by the generated serialization/schema properties, fast-check dependency, shrinking, recorded seed and inclusion in `npm test`. Disabled Security/Resiliency extensions remain disabled. The full-unit README trial, video, peer evaluation and stage-completion approval are later work.
+
+## December 8 ordering correction
+
+Following [Lawrence's request and dependency approval](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7522911494), `latestSuccess()` changes only `ORDER BY created_on, id` to `ORDER BY created_on, rowid`. Same-day text/search selection now agrees with `listCitablePassages`; later unusable reads do not replace the latest success. The date remains the primary sort key. This adds no column/migration or stable-ID projection.
+
+`tests/library/latest-success.example.test.ts` controls only extraction read UUIDs so lexical order is deliberately opposite insertion order. The old query failed two of the three tests; the fixed query passes all three. They also cover later partial/failed/unsupported reads, historical-day insertion, course isolation and original bytes. Model adapter/contract/fake, jobs, startup and route source are unchanged by this follow-up. GitHub PR/Issue coordination is used under Xiaolong's read-only WhatsApp instruction. The remaining projection work keeps Step 6 open.
