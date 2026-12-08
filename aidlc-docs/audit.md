@@ -1873,3 +1873,19 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, Step 9.
 
 ---
+
+## Conflicts Route — Plan Draft
+**Timestamp**: 2026-12-08T00:24:48Z
+**User Input**: "Yes, draft it"
+**AI Response**: Drafting a proposed plan step for a read-only route that returns the precedence view for one course, so Safi's MCP tool `get_conflicts` (her Q4 on issue 14) can stop returning "Not available yet". The step is marked proposed and needs team approval on issue 14 before any code. Added Step 9a to the plan and a proposed `conflicts.ts` row to the file table: `readConflicts(store, courseId)` returns not found for an unknown course, otherwise the precedence view over the stored facts plus `notBuilt` (documents whose facts are not built yet), so an empty result is never shown as "no conflicts" while facts are missing; route `GET /courses/:courseId/conflicts`. Because the team agreed routes are Iris's, the step asks whether Iris adds the route or this branch adds that one route with Lawrence reviewing. Not committed; shown to Chloe first.
+**Context**: Construction / Code Generation Part 2, plan amendment at a teammate's request.
+
+---
+
+## Conflicts Route — Proposal Posted
+**Timestamp**: 2026-12-08T00:25:57Z
+**User Input**: "Yes, commit and post"
+**AI Response**: Committing and pushing the proposed Step 9a on `chloe/extraction` and posting it on issue 14 for approval, tagging Safi, Lawrence, and Iris, with the question of who adds the route.
+**Context**: Construction / Code Generation Part 2, plan amendment awaiting team approval.
+
+---
