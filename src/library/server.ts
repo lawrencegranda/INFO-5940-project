@@ -6,6 +6,7 @@ import {
 import type { CourseGate } from "./course-gate.ts";
 import type { Course, DocumentMetadata, SourcePlace } from "./domain.ts";
 import type { JobRunner } from "./jobs.ts";
+import { readConflicts } from "./knowledge/conflicts.ts";
 import type { LibraryStore } from "./store.ts";
 
 export const LIBRARY_HOST = "127.0.0.1";
@@ -102,6 +103,11 @@ async function handle(
       }
       response.writeHead(200, { "content-type": "application/octet-stream" });
       response.end(Buffer.from(result.value));
+      return;
+    }
+    const conflicts = path.match(/^\/courses\/([^/]+)\/conflicts$/);
+    if (request.method === "GET" && conflicts) {
+      sendRead(response, readConflicts(app.store, decode(conflicts[1])));
       return;
     }
     const search = path.match(/^\/courses\/([^/]+)\/search$/);

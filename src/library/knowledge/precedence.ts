@@ -21,24 +21,26 @@ export type Claim = {
   capturedAt: string;
 };
 
-export type PrecedenceResult =
+// Generic over the claim type so a caller's extra fields, such as a stored
+// fact's quote, stay in the result. The behaviour does not depend on them.
+export type PrecedenceResult<C extends Claim = Claim> =
   | {
       kind: "applies";
       subject: string;
-      claim: Claim;
+      claim: C;
       // Other current claims that give the same value.
-      agreeing: Claim[];
+      agreeing: C[];
       // Claims an instructor update explicitly replaced. They stay inspectable.
-      superseded: Claim[];
+      superseded: C[];
       // Non-instructor claims that disagree. Shown, never authoritative.
-      disagreements: Claim[];
+      disagreements: C[];
     }
   | {
       kind: "conflict";
       subject: string;
       // Current competing claims, each with its own source.
-      claims: Claim[];
-      superseded: Claim[];
+      claims: C[];
+      superseded: C[];
     };
 
 const ROLE_RANK: Record<PublisherRole, number> = { instructor: 0, student: 1, unknown: 2 };
@@ -57,7 +59,7 @@ function distinctValues(claims: Claim[]): Set<string> {
   return new Set(claims.map((claim) => claim.value));
 }
 
-function evaluateSubject(subject: string, claims: Claim[]): PrecedenceResult {
+function evaluateSubject<C extends Claim>(subject: string, claims: C[]): PrecedenceResult<C> {
   const instructor = claims.filter((claim) => claim.role === "instructor");
 
   // Only an instructor claim that explicitly names the old value replaces it.
@@ -68,7 +70,7 @@ function evaluateSubject(subject: string, claims: Claim[]): PrecedenceResult {
       .filter((claim) => claim.replaces !== undefined && claim.replaces !== claim.value)
       .map((claim) => claim.replaces as string),
   );
-  const isReplaced = (claim: Claim) => replaced.has(claim.value);
+  const isReplaced = (claim: C) => replaced.has(claim.value);
 
   const superseded = claims.filter(isReplaced).sort(byId);
   const currentInstructor = instructor.filter((claim) => !isReplaced(claim));
@@ -113,8 +115,8 @@ function evaluateSubject(subject: string, claims: Claim[]): PrecedenceResult {
 
 // Which claim applies for each subject in one course, or which claims stay an
 // open conflict. Claims from other courses are ignored (rule 30).
-export function precedenceView(courseId: string, claims: Claim[]): PrecedenceResult[] {
-  const bySubject = new Map<string, Claim[]>();
+export function precedenceView<C extends Claim>(courseId: string, claims: C[]): PrecedenceResult<C>[] {
+  const bySubject = new Map<string, C[]>();
   for (const claim of claims) {
     if (claim.courseId !== courseId) continue;
     const group = bySubject.get(claim.subject) ?? [];
@@ -123,5 +125,5 @@ export function precedenceView(courseId: string, claims: Claim[]): PrecedenceRes
   }
   return [...bySubject.keys()]
     .sort()
-    .map((subject) => evaluateSubject(subject, bySubject.get(subject) as Claim[]));
+    .map((subject) => evaluateSubject(subject, bySubject.get(subject) as C[]));
 }

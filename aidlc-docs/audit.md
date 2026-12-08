@@ -1937,3 +1937,19 @@ and lmk"
 **Context**: Construction / Code Generation, plan update before Steps 9a and 9b.
 
 ---
+
+## Step 9a — Conflicts Read and Route
+**Timestamp**: 2026-12-08T18:30:00Z
+**User Input**: "Yes, start 9a"
+**AI Response**: Built Step 9a. Added `readConflicts(store, courseId)` in `src/library/knowledge/conflicts.ts` and `GET /courses/:courseId/conflicts` in `src/library/server.ts` (sent through `sendRead`: 404 and `{ found: false }` for a missing course). Made `precedenceView` generic over the claim type so each stored fact keeps its quote and origin; its behaviour is unchanged. `notBuilt` lists only documents whose facts are not built. Added 5 example tests in `tests/library/knowledge/conflicts.example.test.ts`. 180 tests pass (2 todo), type check passes. Marked Step 9a done in the plan with its design notes and updated `aidlc-state.md`. Not committed; diff shown for approval.
+**Context**: Construction / Code Generation Part 2, Step 9a.
+
+---
+
+## Step 9a — Commit
+**Timestamp**: 2026-12-08T18:40:00Z
+**User Input**: "Yes, commit and push"
+**AI Response**: Committed and pushed Step 9a (conflicts read, route, generic precedence view, tests, plan and state updates) on `chloe/extraction`.
+**Context**: Construction / Code Generation Part 2, Step 9a.
+
+---
