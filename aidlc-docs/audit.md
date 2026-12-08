@@ -1849,3 +1849,27 @@ and lmk"
 **Context**: PR #18 documentation review only. Earlier ordering notes remain historical. No application code, tests, dependencies, plan steps or shared state changed; the group notice still precedes merging.
 
 ---
+
+## Lawrence's Step 6a Review, PR 18, and Start of Step 9
+**Timestamp**: 2026-12-07T23:52:41Z
+**User Input**: "us there antrhing else i need to do now" then "do whatwver you think make most sense first"
+**AI Response**: Read issue 14. Lawrence wrote on the Step 6a `jobs.ts` change: "@chloeshixuanwang-bit the change lgtm! thanks" (2026-12-07T16:54:29Z). Xiaolong merged his Step 1 (gateway contract and `fakeGateway`) into `construction/01-functional-design` through PR 18 (`6ce9e0b`) and wrote that Chloe can start Step 9. Safi asked (Q4) for a route for the precedence view so `get_conflicts` can stop returning "Not available yet"; Lawrence agreed the tool returns "Not available yet" until such a route exists. That route is not in Chloe's approved plan, so it needs a plan amendment and team approval before any code. Chose Step 9 first, because it is on the critical path to Gate 2 and the demo; the route amendment comes after. Updated `chloe/extraction` from the shared branch (fast-forward to `6ce9e0b`).
+**Context**: Construction / Code Generation Part 2, start of Step 9.
+
+---
+
+## Extraction and Knowledge Code Generation — Step 9
+**Timestamp**: 2026-12-07T23:56:36Z
+**User Input**: "do whatwver you think make most sense first"
+**AI Response**: Step 9 done, plan first. Added a design note to the plan's Step 9 before code: `draftFacts(input, gateway)` takes the course, the citable passages of one version, the publisher role, and the capture day, and returns `{ facts, rejected, error, model }` without opening the database; passages go to the gateway with `passageId` equal to their position, which is the number a fact stores; three single-valued fact kinds (`deadline`, `exam-date`, `exam-place`) with subject keys such as `assignment-2:deadline`; a date without a year takes the capture year; the rule 5 check for model facts; duplicates kept once as the rule fact; the role is an input (no step yet names the saved evidence for an instructor role, and the authority note is not authority); connecting `draftFacts` to the job runner is not part of Step 9. Assignment instructions were left out of Step 9 because an assignment has many instructions and one value per subject would show false conflicts. Wrote `src/library/knowledge/claims.ts`. Tests: `tests/library/knowledge/claims.example.test.ts` (15: date and subject names, the rule path, the model path with `fakeGateway` including a request-dependent wrong date, a missing passage, a place not in the passage, `unavailable`, `invalid_output`, an answer without a fact list, no passages, and an end-to-end save through `saveFacts` read by `precedenceView`) and `claims.property.test.ts` (3 properties: no kept model fact has a passage or value outside the document; rule facts are kept whatever the model answers; same input gives the same result). With the date check removed, the first property failed with a counterexample, so it guards rule 5. `npm test`: 165 passed, 2 todo. `npm run typecheck`: clean. Marked Step 9 [x].
+**Context**: Construction / Code Generation Part 2, Step 9. Open for the team: the saved evidence that sets an instructor role, and who connects `draftFacts` to the job runner.
+
+---
+
+## Step 9 — Commit and Open Questions on Issue 14
+**Timestamp**: 2026-12-08T00:03:50Z
+**User Input**: "Yes, both"
+**AI Response**: Committing and pushing Step 9 on `chloe/extraction`, then posting on issue 14 the two open questions from Step 9: which saved evidence sets a source's publisher role to `instructor`, and who connects `draftFacts` to the job runner. Also telling the team that assignment instructions were left out of Step 9.
+**Context**: Construction / Code Generation Part 2, Step 9.
+
+---
