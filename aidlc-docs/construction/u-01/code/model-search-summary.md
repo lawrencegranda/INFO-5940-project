@@ -1,6 +1,6 @@
 # Model and Search - Gateway Delivery
 
-**Owner:** Xiaolong (M-06, M-08). **Scope:** approved Steps 1-4 and the ordering portion of Step 6. Callable adapter commit: `cf79d398e147c4d911d3ba5ff7be4bd32a119208`; [Gate 2 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7504682752), [PR #19](https://github.com/lawrencegranda/INFO-5940-project/pull/19). Lawrence approved the dependency diff and requested the ordering correction on December 8; the correction is verified for integration. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
+**Owner:** Xiaolong (M-06, M-08). **Scope:** approved Steps 1-4 and the ordering portion of Step 6. Callable adapter commit: `cf79d398e147c4d911d3ba5ff7be4bd32a119208`; [Gate 2 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7504682752), [PR #19](https://github.com/lawrencegranda/INFO-5940-project/pull/19). Lawrence approved the dependency diff and requested the ordering correction on December 8; the correction is verified and merged through PR #19 at `8f3be16`. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
 
 ## Delivered behavior
 
@@ -38,3 +38,7 @@ INFO5940-01/03/04/05/07 apply: approved-plan implementation, English neutral aud
 Following [Lawrence's request and dependency approval](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7522911494), `latestSuccess()` changes only `ORDER BY created_on, id` to `ORDER BY created_on, rowid`. Same-day text/search selection now agrees with `listCitablePassages`; later unusable reads do not replace the latest success. The date remains the primary sort key. This adds no column/migration or stable-ID projection.
 
 `tests/library/latest-success.example.test.ts` controls only extraction read UUIDs so lexical order is deliberately opposite insertion order. The old query failed two of the three tests; the fixed query passes all three. They also cover later partial/failed/unsupported reads, historical-day insertion, course isolation and original bytes. Model adapter/contract/fake, jobs, startup and route source are unchanged by this follow-up. GitHub PR/Issue coordination is used under Xiaolong's read-only WhatsApp instruction. The remaining projection work keeps Step 6 open.
+
+## Shared delivery
+
+PR #19 merged at `8f3be1604680eab0fe3642e5763c790c516a3caa` into `construction/01-functional-design`. The merge tree exactly matches tested head `fbe14ab`, so the 203 passing tests, 2 threshold todos and passing typecheck cover the shared delivery. [Issue #14 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7534855511) includes the full hash and adapter smoke command. Main is unchanged. This closes gateway integration and the requested ordering correction; the remaining module steps stay open.

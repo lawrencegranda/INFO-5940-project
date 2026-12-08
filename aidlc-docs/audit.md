@@ -1873,3 +1873,11 @@ and lmk"
 **Context**: PR #19 pre-merge follow-up. The ordering portion of Step 6 is complete; stable read/passage projections remain open and Step 6 stays unchecked. Step 5, FTS/search, job wiring and route work were not started. Shared audit/state, existing gateway and package files are preserved by this correction.
 
 ---
+
+## Model and Search - PR #19 Shared Merge Verified
+**Timestamp**: 2026-12-08T23:40:03Z
+**User Input**: Xiaolong approved integrating the verified ordering correction and gateway through GitHub.
+**AI Response**: Updated PR #19's title and description around the final gateway/ordering scope, marked it ready, and merged into construction/01-functional-design at 8f3be1604680eab0fe3642e5763c790c516a3caa. Posted the English shared-hash handoff on Issue #14 at comment 7534855511. Verified the merge parents and exact tree equality with tested head fbe14ab, whose full suite passed 203 tests with 2 threshold todos and typecheck. Main remains at 642bd9e. Fast-forwarded the personal branch to the merge and recorded the completed handoff. All WhatsApp access in this work was read-only; no WhatsApp message was sent.
+**Context**: Gateway integration and the requested ordering correction are complete. This record changes personal workflow documents only. Stable-ID projections keep Step 6 incomplete; Step 5 is next. Shared state remains owned by Lawrence and was not edited.
+
+---
