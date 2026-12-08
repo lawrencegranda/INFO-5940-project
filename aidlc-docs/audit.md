@@ -1889,3 +1889,27 @@ and lmk"
 **Context**: Construction / Code Generation Part 2, plan amendment awaiting team approval.
 
 ---
+
+## Gate 2 Notice and Start of Step 10
+**Timestamp**: 2026-12-08T14:22:06Z
+**User Input**: "antrinfg i need to do now?" then "start step 10"
+**AI Response**: Read issue 14. Xiaolong reported Gate 2 (2026-12-08T03:24:14Z): `createOllamaGateway` in `src/library/gateways/ollama.ts` at `cf79d39` on `xiaolong/model-search`, in draft PR 19, not yet merged into `construction/01-functional-design` (Lawrence reviews the Ajv and lockfile diff first). No replies yet to Q1, Q2, or Step 9a. Step 12 waits for PR 19 to merge and for Steps 10 and 11. Starting Step 10 (document summaries), design note in the plan first.
+**Context**: Construction / Code Generation Part 2, start of Step 10.
+
+---
+
+## Extraction and Knowledge Code Generation — Step 10
+**Timestamp**: 2026-12-08T14:24:54Z
+**User Input**: "start step 10"
+**AI Response**: Step 10 done, plan first. Added a design note to the plan's Step 10 before code: `draftSummary(input, gateway)` returns `drafted` with a `SummaryDraft`, `no-model`, or `rejected` with an error, and opens no database; passages go to the gateway with `passageId` equal to their position; a summary is kept only if its text is non-empty and at most 2,000 characters and it cites at least one passage, all of them sent (rule 28); because a small local model reads a limited context, and Xiaolong's real gateway refuses requests over 256 KB, passages are sent in sections of at most 8,000 characters without splitting a passage, one call per section, and the summary is one paragraph per section; more than 8 sections is refused as too long; any `unavailable` section means no summary, and any `invalid_output` or failed check means nothing saved and the error shown; only the changed document's summary is rebuilt because the Step 8 store already hides summaries that no longer match the current version. Wrote `src/library/knowledge/summaries.ts` and `tests/library/knowledge/summaries.example.test.ts` (10 tests, including the course scope request, sections, too long, a later section unavailable, invalid output, five unusable answers, no stored text, and a store test where a new version of one document leaves another document's summary in place and the course word search still finds the new text without a summary). The full run found that two Step 8 tests in `store-knowledge.example.test.ts` dated their manual reads with fixed days ("2026-12-07", "2026-12-08") while the job runner dates its read with the real day, so the same-day test failed from 2026-12-08 on and the other would fail from 2026-12-09. The store code is correct; the two tests now use the real day as the job runner does. `npm test`: 175 passed, 2 todo. `npm run typecheck`: clean. Marked Step 10 [x]. Observation for Step 12 and Xiaolong: the Ollama adapter sets `num_predict` but not `num_ctx`, so a long prompt may be cut by Ollama's default context; Step 9 sends all passages of a document in one call.
+**Context**: Construction / Code Generation Part 2, Step 10.
+
+---
+
+## Step 10 — Commit
+**Timestamp**: 2026-12-08T16:54:47Z
+**User Input**: "Yes, commit and push"
+**AI Response**: Committed and pushed Step 10 (summaries, its tests, and the two Step 8 test date fixes) on `chloe/extraction`.
+**Context**: Construction / Code Generation Part 2, Step 10.
+
+---

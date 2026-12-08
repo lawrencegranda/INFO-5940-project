@@ -235,13 +235,15 @@ describe("rebuilding facts and summaries", () => {
     const { store, cleanup } = tempStore();
     try {
       const saved = await savedAndRead(store);
+      // The job runner dates its read with the real day, so these reads use it too.
+      const today = new Date().toISOString().slice(0, 10);
       const later = { text: "Read again today.\n", location: { kind: "page" as const, page: 1 } };
       // Several same-day reads, so a random-id order would fail most runs.
       for (let attempt = 0; attempt < 5; attempt += 1) {
         store.recordExtraction(
           saved.versionId,
           { status: "success", text: later.text, reason: null, passages: [later] },
-          "2026-12-07",
+          today,
         );
       }
       store.recordExtraction(
@@ -252,7 +254,7 @@ describe("rebuilding facts and summaries", () => {
           reason: null,
           passages: [{ text: "Last read today.\n", location: { kind: "page", page: 1 } }],
         },
-        "2026-12-07",
+        today,
       );
       expect(store.listCitablePassages(saved.versionId)).toEqual([
         { text: "Last read today.\n", location: { kind: "page", page: 1 } },
@@ -266,6 +268,8 @@ describe("rebuilding facts and summaries", () => {
     const { store, cleanup } = tempStore();
     try {
       const saved = await savedAndRead(store);
+      // A later read on the job runner's real day; the same day is ordered by insertion.
+      const today = new Date().toISOString().slice(0, 10);
       store.recordExtraction(
         saved.versionId,
         {
@@ -274,12 +278,12 @@ describe("rebuilding facts and summaries", () => {
           reason: null,
           passages: [{ text: "Only one page now.\n", location: { kind: "page", page: 1 } }],
         },
-        "2026-12-08",
+        today,
       );
       expect(store.listCitablePassages(saved.versionId)).toEqual([
         { text: "Only one page now.\n", location: { kind: "page", page: 1 } },
       ]);
-      expect(store.saveFacts(saved.documentId, saved.versionId, [{ ...deadline, passage: 1 }], "2026-12-08"))
+      expect(store.saveFacts(saved.documentId, saved.versionId, [{ ...deadline, passage: 1 }], today))
         .toMatchObject({ saved: false });
     } finally {
       cleanup();
