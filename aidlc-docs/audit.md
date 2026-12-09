@@ -2275,3 +2275,19 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Status check; team-wide progress summary.
 
 ---
+
+## State File — Fix Chloe's Progress Line
+**Timestamp**: 2026-12-09T16:35:53Z
+**User Input**: "Yes, fix it"
+**AI Response**: "Fixed the garbled half-sentence on Chloe's progress line in aidlc-state.md (a leftover fragment, '.ts` (9a) and `jobs.ts`/`main.ts` (9b) diffs.', from the Step 9b edit). The line now reads: Step 12 smoke test recorded in knowledge-smoke-test.md; Step 14 code summary written on chloe/extraction and opened as PR 22, waiting on Lawrence's review. Showed the diff and asked before committing."
+**Context**: Documentation fix in aidlc-state.md; no code change.
+
+---
+
+## State File Fix — Commit
+**Timestamp**: 2026-12-09T16:40:14Z
+**User Input**: "Yes, commit and push"
+**AI Response**: "Committed and pushed the aidlc-state.md progress-line fix and its audit entries on chloe/extraction; the commit joins PR 22."
+**Context**: Documentation fix in aidlc-state.md.
+
+---
