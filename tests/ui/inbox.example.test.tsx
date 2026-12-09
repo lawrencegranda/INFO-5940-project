@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   ApiResult,
+  Course,
   DocumentJob,
   FilingResult,
   LibraryJob,
@@ -11,6 +12,9 @@ import type {
 import { Inbox, type InboxApi } from "../../src/ui/screens/Inbox.tsx";
 
 afterEach(cleanup);
+
+const INFO = { id: "info-5940", title: "INFO 5940" };
+const CS = { id: "cs-4780", title: "CS 4780" };
 
 function job(overrides: Partial<DocumentJob> = {}): DocumentJob {
   return {
@@ -46,16 +50,22 @@ function ok<T>(value: T): Promise<ApiResult<T>> {
   return Promise.resolve({ kind: "ok", value });
 }
 
+const suggested = (course: Course): FilingResult => ({
+  status: "suggested",
+  suggestion: { courseId: course.id, title: course.title, passages: [0], model: "gemma3:4b" },
+});
+
 function stubApi(overrides: Partial<InboxApi> = {}): InboxApi {
   return {
     listInbox: vi.fn(() => ok([inboxDocument()])),
+    listCourses: vi.fn(() => ok<Course[]>([CS, INFO])),
     retryJob: vi.fn(() => ok({} as LibraryJob)),
     filingSuggestion: vi.fn(() => ok<FilingResult>({ status: "no-model" })),
     editMetadata: vi.fn(() =>
       ok({
         documentId: "doc-1",
         revision: 5,
-        courseId: "info-5940",
+        courseId: INFO.id,
         title: "Week 3 reading",
         folder: "",
         tags: ["reading"],
@@ -66,27 +76,89 @@ function stubApi(overrides: Partial<InboxApi> = {}): InboxApi {
   };
 }
 
-describe("inbox screen", () => {
-  it("lists an unfiled file with both dates and a finished read", async () => {
+const select = () => screen.getByTestId("inbox-course-select") as HTMLSelectElement;
+const addButton = () => screen.getByTestId("inbox-add-button") as HTMLButtonElement;
+
+describe("inbox list and details", () => {
+  it("lists a file and shows its details, saved date, and readable text", async () => {
     render(<Inbox api={stubApi()} />);
     const row = await screen.findByTestId("inbox-item-row");
-    expect(within(row).getByRole("heading", { name: "Week 3 reading" })).toBeTruthy();
-    expect(row.textContent).toContain("First saved");
-    expect(row.textContent).toContain("Dec 1, 2026");
-    expect(row.textContent).toContain("Last confirmed");
-    expect(row.textContent).toContain("Unknown");
-    expect(screen.getByTestId("inbox-job-text-read-status-text").textContent).toBe("Done");
+    expect(row.textContent).toContain("Week 3 reading");
+    expect(row.textContent).toContain("Saved Dec 1, 2026");
+    const detail = screen.getByTestId("inbox-detail-region");
+    expect(within(detail).getByRole("heading", { name: "Week 3 reading" })).toBeTruthy();
+    expect(detail.textContent).toContain("Saved Dec 1, 2026");
+    expect(detail.textContent).not.toContain("Saved again");
+    expect(screen.getByTestId("inbox-job-text-read-status-text").textContent).toBe(
+      "Ready to search",
+    );
     expect(screen.queryByTestId("inbox-job-text-read-retry-button")).toBeNull();
-    expect(screen.getByText("1 file to file")).toBeTruthy();
+    expect(screen.getByText("1 file")).toBeTruthy();
+  });
+
+  it("shows when the same copy was saved again on a later day", async () => {
+    const api = stubApi({
+      listInbox: vi.fn(() => ok([inboxDocument({ lastConfirmed: "2026-12-05" })])),
+    });
+    render(<Inbox api={api} />);
+    const detail = await screen.findByTestId("inbox-detail-region");
+    expect(detail.textContent).toContain("Saved again Dec 5, 2026");
+  });
+
+  it("puts unreadable files first and lets the student pick another file", async () => {
+    const api = stubApi({
+      listInbox: vi.fn(() =>
+        ok([
+          inboxDocument({ id: "ready", documentTitle: "Syllabus" }),
+          inboxDocument({
+            id: "broken",
+            documentTitle: "Whiteboard photo",
+            jobs: [job({ id: "job-2", status: "unsupported", message: "PNG image." })],
+          }),
+          inboxDocument({
+            id: "reading",
+            documentTitle: "Notes",
+            jobs: [job({ id: "job-3", status: "pending" })],
+          }),
+        ]),
+      ),
+    });
+    render(<Inbox api={api} pollMs={60_000} />);
+    await screen.findAllByTestId("inbox-item-row");
+    const rows = screen.getAllByTestId("inbox-item-row");
+    expect(rows.map((row) => row.getAttribute("data-document-id"))).toEqual([
+      "broken",
+      "reading",
+      "ready",
+    ]);
+    expect(screen.getByRole("heading", { name: /Couldn't read/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Ready to add/ })).toBeTruthy();
+    expect(screen.getByText("3 files · 1 couldn't be read")).toBeTruthy();
+
+    const detail = screen.getByTestId("inbox-detail-region");
+    expect(within(detail).getByRole("heading", { name: "Whiteboard photo" })).toBeTruthy();
+
+    fireEvent.click(within(rows[2]).getByTestId("inbox-item-button"));
+    expect(within(detail).getByRole("heading", { name: "Syllabus" })).toBeTruthy();
+    expect(within(rows[2]).getByTestId("inbox-item-button").getAttribute("aria-current")).toBe(
+      "true",
+    );
+
+    // Up and Down move through the list.
+    fireEvent.keyDown(within(rows[2]).getByTestId("inbox-item-button"), { key: "ArrowUp" });
+    expect(within(detail).getByRole("heading", { name: "Notes" })).toBeTruthy();
   });
 
   it("names an untitled file plainly", async () => {
     const api = stubApi({ listInbox: vi.fn(() => ok([inboxDocument({ documentTitle: " " })])) });
     render(<Inbox api={api} />);
-    expect(await screen.findByRole("heading", { name: "Untitled file" })).toBeTruthy();
+    const detail = await screen.findByTestId("inbox-detail-region");
+    expect(within(detail).getByRole("heading", { name: "Untitled file" })).toBeTruthy();
   });
+});
 
-  it("shows a failed read's reason and retries it", async () => {
+describe("inbox text status", () => {
+  it("shows why a file couldn't be read and tries again", async () => {
     let failed = true;
     const api = stubApi({
       listInbox: vi.fn(() =>
@@ -94,7 +166,7 @@ describe("inbox screen", () => {
           inboxDocument({
             jobs: [
               failed
-                ? job({ status: "failed", message: "The reader stopped on page 3.", attempts: 2 })
+                ? job({ status: "failed", message: "Reading stopped at page 3.", attempts: 2 })
                 : job({ status: "succeeded" }),
             ],
           }),
@@ -107,19 +179,23 @@ describe("inbox screen", () => {
     });
     render(<Inbox api={api} />);
     expect((await screen.findByTestId("inbox-job-text-read-status-text")).textContent).toBe(
-      "Failed",
+      "Couldn't read",
     );
     expect(screen.getByTestId("inbox-job-text-read-reason-text").textContent).toBe(
-      "The reader stopped on page 3.",
+      "Reading stopped at page 3.",
     );
-    fireEvent.click(screen.getByTestId("inbox-job-text-read-retry-button"));
+    const retry = screen.getByTestId("inbox-job-text-read-retry-button");
+    expect(retry.textContent).toBe("Try again");
+    fireEvent.click(retry);
     expect(api.retryJob).toHaveBeenCalledWith("job-1");
     await waitFor(() =>
-      expect(screen.getByTestId("inbox-job-text-read-status-text").textContent).toBe("Done"),
+      expect(screen.getByTestId("inbox-job-text-read-status-text").textContent).toBe(
+        "Ready to search",
+      ),
     );
   });
 
-  it("shows an unsupported file with the library's reason and Retry", async () => {
+  it("says no text was found in a file type that can't be read", async () => {
     const api = stubApi({
       listInbox: vi.fn(() =>
         ok([
@@ -136,7 +212,7 @@ describe("inbox screen", () => {
     });
     render(<Inbox api={api} />);
     expect((await screen.findByTestId("inbox-job-text-read-status-text")).textContent).toBe(
-      "Can't read this file",
+      "No text found",
     );
     expect(screen.getByTestId("inbox-job-text-read-reason-text").textContent).toBe(
       "This file type cannot be read yet: PNG image.",
@@ -144,7 +220,7 @@ describe("inbox screen", () => {
     expect(screen.getByTestId("inbox-job-text-read-retry-button")).toBeTruthy();
   });
 
-  it("keeps checking while a read is waiting, then shows it done", async () => {
+  it("keeps checking while a file is being read, then stops", async () => {
     let calls = 0;
     const api = stubApi({
       listInbox: vi.fn(() => {
@@ -157,29 +233,28 @@ describe("inbox screen", () => {
       "Waiting",
     );
     await waitFor(() =>
-      expect(screen.getByTestId("inbox-job-text-read-status-text").textContent).toBe("Done"),
+      expect(screen.getByTestId("inbox-job-text-read-status-text").textContent).toBe(
+        "Ready to search",
+      ),
     );
     const settled = calls;
     await new Promise((done) => setTimeout(done, 50));
     expect(calls).toBe(settled);
   });
+});
 
-  it("files into a suggested course only when the student presses the button", async () => {
-    let filed = false;
+describe("inbox course choice", () => {
+  it("preselects the model's suggestion and adds only when the student presses the button", async () => {
+    let added = false;
     const api = stubApi({
-      listInbox: vi.fn(() => ok(filed ? [] : [inboxDocument()])),
-      filingSuggestion: vi.fn(() =>
-        ok<FilingResult>({
-          status: "suggested",
-          suggestion: { courseId: "info-5940", title: "INFO 5940", passages: [0], model: "gemma3:4b" },
-        }),
-      ),
+      listInbox: vi.fn(() => ok(added ? [] : [inboxDocument()])),
+      filingSuggestion: vi.fn(() => ok(suggested(INFO))),
       editMetadata: vi.fn(() => {
-        filed = true;
+        added = true;
         return ok({
           documentId: "doc-1",
           revision: 5,
-          courseId: "info-5940",
+          courseId: INFO.id,
           title: "Week 3 reading",
           folder: "",
           tags: ["reading"],
@@ -188,55 +263,83 @@ describe("inbox screen", () => {
       }),
     });
     render(<Inbox api={api} />);
-    fireEvent.click(await screen.findByTestId("inbox-suggest-button"));
-    expect((await screen.findByTestId("inbox-suggestion-text")).textContent).toContain(
-      "INFO 5940",
+    await waitFor(() => expect(select().value).toBe(INFO.id));
+    expect(screen.getByTestId("inbox-suggestion-text").textContent).toBe(
+      "Suggested by the model on this computer.",
     );
+    expect(addButton().textContent).toBe("Add to INFO 5940");
     expect(api.editMetadata).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByTestId("inbox-file-button"));
+    fireEvent.click(addButton());
     await waitFor(() => expect(api.editMetadata).toHaveBeenCalledTimes(1));
     expect(api.editMetadata).toHaveBeenCalledWith("doc-1", {
       title: "Week 3 reading",
       folder: "",
       tags: ["reading"],
       authorityNote: "",
-      course: { id: "info-5940", title: "INFO 5940" },
+      course: INFO,
       expectedRevision: 4,
     });
     expect(await screen.findByTestId("inbox-empty-region")).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toBe("Filed Week 3 reading in INFO 5940.");
+    expect(screen.getByRole("status").textContent).toBe("Added Week 3 reading to INFO 5940.");
   });
 
-  it("does not overwrite a newer edit when filing", async () => {
-    const api = stubApi({
-      filingSuggestion: vi.fn(() =>
-        ok<FilingResult>({
-          status: "suggested",
-          suggestion: { courseId: "info-5940", title: "INFO 5940", passages: [], model: "m" },
-        }),
-      ),
-      editMetadata: vi.fn(() =>
-        Promise.resolve<ApiResult<never>>({ kind: "conflict", revision: 5 }),
-      ),
-    });
+  it("lets the student choose a different course than the suggestion", async () => {
+    const api = stubApi({ filingSuggestion: vi.fn(() => ok(suggested(INFO))) });
     render(<Inbox api={api} />);
-    fireEvent.click(await screen.findByTestId("inbox-suggest-button"));
-    fireEvent.click(await screen.findByTestId("inbox-file-button"));
-    expect((await screen.findByTestId("inbox-filing-problem-text")).textContent).toContain(
-      "nothing was filed",
+    await waitFor(() => expect(select().value).toBe(INFO.id));
+    fireEvent.change(select(), { target: { value: CS.id } });
+    expect(screen.getByTestId("inbox-suggestion-text").textContent).toBe(
+      "The model suggested INFO 5940.",
     );
-    expect(api.listInbox).toHaveBeenCalledTimes(2);
+    fireEvent.click(addButton());
+    await waitFor(() =>
+      expect(api.editMetadata).toHaveBeenCalledWith("doc-1", expect.objectContaining({ course: CS })),
+    );
   });
 
-  it("says to file by hand when no model is running", async () => {
+  it("creates a new course from the name the student types", async () => {
     const api = stubApi();
     render(<Inbox api={api} />);
-    fireEvent.click(await screen.findByTestId("inbox-suggest-button"));
-    expect((await screen.findByTestId("inbox-suggestion-text")).textContent).toBe(
-      "No suggestion: the local model is not running. File this one by hand.",
+    await screen.findByTestId("inbox-course-select");
+    fireEvent.change(select(), { target: { value: "__new__" } });
+    expect(addButton().disabled).toBe(true);
+    fireEvent.change(screen.getByTestId("inbox-new-course-input"), {
+      target: { value: "  CS 4780 " },
+    });
+    // "cs-4780" is taken by the existing course with that id, so the new one
+    // gets its own id.
+    expect(addButton().textContent).toBe("Add to CS 4780");
+    fireEvent.click(addButton());
+    await waitFor(() =>
+      expect(api.editMetadata).toHaveBeenCalledWith(
+        "doc-1",
+        expect.objectContaining({ course: { id: "cs-4780-2", title: "CS 4780" } }),
+      ),
     );
-    expect(screen.queryByTestId("inbox-file-button")).toBeNull();
+  });
+
+  it("starts with a new course when the student has none, and does not ask the model", async () => {
+    const api = stubApi({ listCourses: vi.fn(() => ok<Course[]>([])) });
+    render(<Inbox api={api} />);
+    await screen.findByTestId("inbox-course-select");
+    expect(select().value).toBe("__new__");
+    expect(screen.getByTestId("inbox-suggestion-text").textContent).toBe(
+      "You have no courses yet. Name one to start.",
+    );
+    expect(api.filingSuggestion).not.toHaveBeenCalled();
+  });
+
+  it("leaves the choice to the student when no model is running", async () => {
+    const api = stubApi();
+    render(<Inbox api={api} />);
+    await waitFor(() =>
+      expect(screen.getByTestId("inbox-suggestion-text").textContent).toBe(
+        "No suggestion. The model on this computer isn't running.",
+      ),
+    );
+    expect(select().value).toBe("");
+    expect(addButton().disabled).toBe(true);
     expect(api.editMetadata).not.toHaveBeenCalled();
   });
 
@@ -247,16 +350,83 @@ describe("inbox screen", () => {
       ),
     });
     render(<Inbox api={api} />);
-    fireEvent.click(await screen.findByTestId("inbox-suggest-button"));
-    expect((await screen.findByTestId("inbox-suggestion-text")).textContent).toContain(
-      "unknown course id",
+    await waitFor(() =>
+      expect(screen.getByTestId("inbox-suggestion-text").textContent).toContain(
+        "unknown course id",
+      ),
     );
   });
 
+  it("asks the model once per file while the student moves around", async () => {
+    const api = stubApi({
+      listInbox: vi.fn(() =>
+        ok([
+          inboxDocument({ id: "a", documentTitle: "A" }),
+          inboxDocument({ id: "b", documentTitle: "B" }),
+        ]),
+      ),
+    });
+    render(<Inbox api={api} />);
+    const rows = await screen.findAllByTestId("inbox-item-button");
+    fireEvent.click(rows[1]);
+    fireEvent.click(rows[0]);
+    fireEvent.click(rows[1]);
+    await waitFor(() => expect(api.filingSuggestion).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(api.filingSuggestion).mock.calls.map((call) => call[0])).toEqual(["a", "b"]);
+  });
+
+  it("does not overwrite a newer edit", async () => {
+    const api = stubApi({
+      filingSuggestion: vi.fn(() => ok(suggested(INFO))),
+      editMetadata: vi.fn(() =>
+        Promise.resolve<ApiResult<never>>({ kind: "conflict", revision: 5 }),
+      ),
+    });
+    render(<Inbox api={api} />);
+    await waitFor(() => expect(select().value).toBe(INFO.id));
+    fireEvent.click(addButton());
+    expect((await screen.findByTestId("inbox-filing-problem-text")).textContent).toContain(
+      "it wasn't added",
+    );
+    expect(api.listInbox).toHaveBeenCalledTimes(2);
+  });
+
+  it("selects the next file after one is added", async () => {
+    let remaining = ["a", "b", "c"];
+    const api = stubApi({
+      listInbox: vi.fn(() =>
+        ok(remaining.map((id) => inboxDocument({ id, documentTitle: id.toUpperCase() }))),
+      ),
+      editMetadata: vi.fn((documentId: string) => {
+        remaining = remaining.filter((id) => id !== documentId);
+        return ok({
+          documentId,
+          revision: 5,
+          courseId: INFO.id,
+          title: "",
+          folder: "",
+          tags: [],
+          authorityNote: "",
+        });
+      }),
+    });
+    render(<Inbox api={api} />);
+    const rows = await screen.findAllByTestId("inbox-item-button");
+    fireEvent.click(rows[1]);
+    fireEvent.change(select(), { target: { value: INFO.id } });
+    fireEvent.click(addButton());
+    const detail = screen.getByTestId("inbox-detail-region");
+    await waitFor(() =>
+      expect(within(detail).getByRole("heading", { name: "C" })).toBeTruthy(),
+    );
+  });
+});
+
+describe("inbox empty and error states", () => {
   it("guides the student when the inbox is empty", async () => {
     render(<Inbox api={stubApi({ listInbox: vi.fn(() => ok([])) })} />);
     expect((await screen.findByTestId("inbox-empty-region")).textContent).toContain(
-      "Nothing waiting to be filed.",
+      "Nothing waiting to be added.",
     );
     expect(screen.getByTestId("inbox-import-link").getAttribute("href")).toBe("#/import");
   });

@@ -17,19 +17,20 @@ export type JobView = {
 };
 
 const KIND_LABELS: Readonly<Record<string, string>> = {
-  "text-read": "Text read",
+  "text-read": "Text",
   "word-search": "Word search",
   summary: "Summary",
   "meaning-search": "Meaning search",
 };
 
 export function jobKindLabel(kind: string | undefined): string {
-  if (kind === undefined || kind === "") return "Text read";
+  if (kind === undefined || kind === "") return "Text";
   return Object.hasOwn(KIND_LABELS, kind) ? KIND_LABELS[kind] : kind;
 }
 
 // Only `succeeded` is ever shown as done. An unknown status is shown as it is
-// and never as done.
+// and never as done. Wording agreed with Iris on 2026-12-09: say what the
+// result means for the student, not the job's state.
 export function jobView(job: {
   kind?: string;
   status: string;
@@ -39,23 +40,29 @@ export function jobView(job: {
   const message = job.message && job.message.trim() !== "" ? job.message : null;
   switch (job.status) {
     case "succeeded":
-      return { kindLabel, label: "Done", tone: "done", reason: message, canRetry: false };
+      return {
+        kindLabel,
+        label: isTextRead(job.kind) ? "Ready to search" : "Done",
+        tone: "done",
+        reason: message,
+        canRetry: false,
+      };
     case "pending":
       return { kindLabel, label: "Waiting", tone: "waiting", reason: null, canRetry: false };
     case "failed":
       return {
         kindLabel,
-        label: "Failed",
+        label: "Couldn't read",
         tone: "problem",
-        reason: message ?? "The library did not say why.",
+        reason: message ?? "The file may be damaged.",
         canRetry: true,
       };
     case "unsupported":
       return {
         kindLabel,
-        label: "Can't read this file",
+        label: "No text found",
         tone: "problem",
-        reason: message ?? "The library cannot read this file type yet.",
+        reason: message ?? "Images and scanned pages can't be read yet.",
         canRetry: true,
       };
     default:
@@ -67,6 +74,31 @@ export function jobView(job: {
         canRetry: false,
       };
   }
+}
+
+function isTextRead(kind: string | undefined): boolean {
+  return kind === undefined || kind === "" || kind === "text-read";
+}
+
+// ---- Inbox groups -----------------------------------------------------------
+
+export type InboxGroup = "attention" | "reading" | "ready";
+
+export const INBOX_GROUPS: ReadonlyArray<{ id: InboxGroup; label: string }> = [
+  { id: "attention", label: "Couldn't read" },
+  { id: "reading", label: "Still reading" },
+  { id: "ready", label: "Ready to add" },
+];
+
+// A file with any failed or unreadable job goes under "Couldn't read". A file
+// with a job still waiting is being read. Everything else is ready to add to a
+// course.
+export function inboxGroup(jobs: ReadonlyArray<{ status: string }>): InboxGroup {
+  if (jobs.some((job) => job.status === "failed" || job.status === "unsupported")) {
+    return "attention";
+  }
+  if (jobs.some((job) => job.status === "pending")) return "reading";
+  return "ready";
 }
 
 // ---- Dates (screen rule 3, US-12) ------------------------------------------
@@ -99,16 +131,40 @@ export function dayLabel(value: string | null | undefined): string {
 
 export type DateLine = { label: string; value: string };
 
-// Two labelled dates, always both. "Last confirmed" is when the library last
-// saw these same bytes, not proof that the course site still says this.
+// "Saved", and "Saved again" only when the same copy was saved again on a
+// later day. "Saved again" is when the library last received these same
+// bytes, not proof that the course site still says this.
 export function savedDates(document: {
   firstSaved: string | null;
   lastConfirmed: string | null;
-}): [DateLine, DateLine] {
-  return [
-    { label: "First saved", value: dayLabel(document.firstSaved) },
-    { label: "Last confirmed", value: dayLabel(document.lastConfirmed) },
-  ];
+}): DateLine[] {
+  const saved = dayLabel(document.firstSaved);
+  const again = dayLabel(document.lastConfirmed);
+  const lines: DateLine[] = [{ label: "Saved", value: saved }];
+  if (again !== "Unknown" && again !== saved) {
+    lines.push({ label: "Saved again", value: again });
+  }
+  return lines;
+}
+
+// ---- New course ids (Step 4 findings) --------------------------------------
+
+// An id for a course the student names. Letters and digits in any script are
+// kept, lower-cased; everything else becomes "-". Never empty, never "." or
+// "..", never holds a control character, and never one of `taken`.
+export function newCourseId(title: string, taken: Iterable<string>): string {
+  const used = new Set(taken);
+  const base =
+    title
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60)
+      .replace(/-+$/g, "") || "course";
+  let id = base;
+  for (let n = 2; used.has(id); n += 1) id = `${base}-${n}`;
+  return id;
 }
 
 // ---- Originals (screen rule 8, Question 8, US-07) --------------------------

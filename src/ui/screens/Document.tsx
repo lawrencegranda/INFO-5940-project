@@ -2,7 +2,7 @@
 // and later by the document details (Step 7). Screen rule 2, US-23.
 import { useState } from "react";
 import type { ApiResult, DocumentJob, LibraryJob } from "../api.ts";
-import { jobView } from "../view.ts";
+import { jobView, type JobTone } from "../view.ts";
 
 export type RetryJob = (jobId: string) => Promise<ApiResult<LibraryJob>>;
 
@@ -14,10 +14,10 @@ export function JobList(props: {
   testIdPrefix: string;
 }) {
   if (props.jobs.length === 0) {
-    return <p className="jobs-none">No processing has started for this file.</p>;
+    return <p className="muted">No processing has started for this file.</p>;
   }
   return (
-    <ul className="jobs" aria-label="Processing">
+    <ul className="jobs">
       {props.jobs.map((job) => (
         <JobRow
           key={job.id}
@@ -40,6 +40,7 @@ function JobRow(props: {
   const [retrying, setRetrying] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const view = jobView(props.job);
+  const tone: JobTone = retrying ? "waiting" : view.tone;
 
   async function retry() {
     setRetrying(true);
@@ -55,34 +56,79 @@ function JobRow(props: {
   }
 
   return (
-    <li className="job" data-tone={retrying ? "waiting" : view.tone}>
-      <span className="job-mark" aria-hidden="true" />
-      <span className="job-kind">{view.kindLabel}</span>
-      <span className="job-label" data-testid={`${props.testId}-status-text`}>
-        {retrying ? "Retrying…" : view.label}
-      </span>
-      {view.reason && !retrying ? (
-        <span className="job-reason" data-testid={`${props.testId}-reason-text`}>
-          {view.reason}
-        </span>
-      ) : null}
-      {view.canRetry ? (
-        <button
-          type="button"
-          className="button button-quiet"
-          onClick={retry}
-          disabled={retrying}
-          aria-busy={retrying}
-          data-testid={`${props.testId}-retry-button`}
-        >
-          {retrying ? "Retrying…" : "Retry"}
-        </button>
-      ) : null}
-      {problem ? (
-        <span className="job-reason" role="alert">
-          {problem}
-        </span>
-      ) : null}
+    <li className="job" data-tone={tone}>
+      <StatusIcon tone={tone} />
+      <div className="job-body">
+        <p className="job-line">
+          {/* The text read sits under the "Text" heading, so its kind is not
+              repeated. Later job kinds name themselves. */}
+          {props.job.kind !== "text-read" ? (
+            <span className="job-kind">{view.kindLabel}</span>
+          ) : null}
+          <span className="job-label" data-testid={`${props.testId}-status-text`}>
+            {retrying ? "Trying again…" : view.label}
+          </span>
+        </p>
+        {view.reason && !retrying ? (
+          <p className="job-reason" data-testid={`${props.testId}-reason-text`}>
+            {view.reason}
+          </p>
+        ) : null}
+        {problem ? (
+          <p className="job-reason" role="alert">
+            {problem}
+          </p>
+        ) : null}
+        {view.canRetry ? (
+          <button
+            type="button"
+            className="button button-secondary button-small"
+            onClick={retry}
+            disabled={retrying}
+            aria-busy={retrying}
+            data-testid={`${props.testId}-retry-button`}
+          >
+            {retrying ? "Trying again…" : "Try again"}
+          </button>
+        ) : null}
+      </div>
     </li>
+  );
+}
+
+// Decorative: the text next to it always says the state.
+export function StatusIcon(props: { tone: JobTone }) {
+  return (
+    <svg
+      className="status-icon"
+      data-tone={props.tone}
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {props.tone === "done" ? (
+        <path
+          d="M3.5 8.5l3 3 6-7"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : props.tone === "waiting" ? (
+        <>
+          <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M8 4.5V8l2.25 1.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </>
+      ) : (
+        <>
+          <circle cx="8" cy="8" r="7" fill="currentColor" />
+          <path d="M8 4.25v4.5" stroke="var(--on-problem)" strokeWidth="1.75" strokeLinecap="round" />
+          <circle cx="8" cy="11.4" r="1" fill="var(--on-problem)" />
+        </>
+      )}
+    </svg>
   );
 }

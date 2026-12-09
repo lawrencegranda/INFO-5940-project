@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   dayLabel,
   formatTags,
+  inboxGroup,
   jobKindLabel,
+  newCourseId,
   jobView,
   originalView,
   parseTags,
@@ -12,10 +14,10 @@ import {
 const bytes = (text: string) => new TextEncoder().encode(text);
 
 describe("job labels", () => {
-  it("says done only for succeeded, and keeps an omission note", () => {
+  it("says a read file is ready to search, and keeps an omission note", () => {
     expect(jobView({ status: "succeeded", message: null })).toEqual({
-      kindLabel: "Text read",
-      label: "Done",
+      kindLabel: "Text",
+      label: "Ready to search",
       tone: "done",
       reason: null,
       canRetry: false,
@@ -24,6 +26,7 @@ describe("job labels", () => {
       jobView({ status: "succeeded", message: "Page 2 has no text layer and was not read." })
         .reason,
     ).toBe("Page 2 has no text layer and was not read.");
+    expect(jobView({ kind: "summary", status: "succeeded", message: null }).label).toBe("Done");
   });
 
   it("says waiting for pending", () => {
@@ -33,10 +36,10 @@ describe("job labels", () => {
     expect(view.canRetry).toBe(false);
   });
 
-  it("shows the library's reason and Retry for failed and unsupported", () => {
+  it("shows the library's reason and Try again for failed and unsupported", () => {
     const failed = jobView({ status: "failed", message: "The PDF is damaged." });
     expect(failed).toMatchObject({
-      label: "Failed",
+      label: "Couldn't read",
       tone: "problem",
       reason: "The PDF is damaged.",
       canRetry: true,
@@ -46,7 +49,7 @@ describe("job labels", () => {
       message: "This file type cannot be read yet: PNG image.",
     });
     expect(unsupported).toMatchObject({
-      label: "Can't read this file",
+      label: "No text found",
       tone: "problem",
       reason: "This file type cannot be read yet: PNG image.",
       canRetry: true,
@@ -54,11 +57,9 @@ describe("job labels", () => {
   });
 
   it("never hides a failure without a reason", () => {
-    expect(jobView({ status: "failed", message: null }).reason).toBe(
-      "The library did not say why.",
-    );
+    expect(jobView({ status: "failed", message: null }).reason).toBe("The file may be damaged.");
     expect(jobView({ status: "unsupported", message: "  " }).reason).toBe(
-      "The library cannot read this file type yet.",
+      "Images and scanned pages can't be read yet.",
     );
   });
 
@@ -70,11 +71,11 @@ describe("job labels", () => {
   });
 
   it("names each job kind, and an unknown kind by its id", () => {
-    expect(jobKindLabel("text-read")).toBe("Text read");
+    expect(jobKindLabel("text-read")).toBe("Text");
     expect(jobKindLabel("word-search")).toBe("Word search");
     expect(jobKindLabel("summary")).toBe("Summary");
     expect(jobKindLabel("meaning-search")).toBe("Meaning search");
-    expect(jobKindLabel(undefined)).toBe("Text read");
+    expect(jobKindLabel(undefined)).toBe("Text");
     expect(jobKindLabel("course-facts")).toBe("course-facts");
     expect(jobKindLabel("toString")).toBe("toString");
   });
@@ -94,10 +95,19 @@ describe("date labels", () => {
     expect(dayLabel("2026-02-30")).toBe("Unknown");
   });
 
-  it("always gives first saved and last confirmed as two labelled dates", () => {
+  it("gives the saved date, and the saved-again date only when it is a later day", () => {
     expect(savedDates({ firstSaved: "2026-12-01", lastConfirmed: null })).toEqual([
-      { label: "First saved", value: "Dec 1, 2026" },
-      { label: "Last confirmed", value: "Unknown" },
+      { label: "Saved", value: "Dec 1, 2026" },
+    ]);
+    expect(savedDates({ firstSaved: "2026-12-01", lastConfirmed: "2026-12-01" })).toEqual([
+      { label: "Saved", value: "Dec 1, 2026" },
+    ]);
+    expect(savedDates({ firstSaved: "2026-12-01", lastConfirmed: "2026-12-05" })).toEqual([
+      { label: "Saved", value: "Dec 1, 2026" },
+      { label: "Saved again", value: "Dec 5, 2026" },
+    ]);
+    expect(savedDates({ firstSaved: null, lastConfirmed: null })).toEqual([
+      { label: "Saved", value: "Unknown" },
     ]);
   });
 });
@@ -138,5 +148,29 @@ describe("tag text", () => {
       "exam",
       "midterm review",
     ]);
+  });
+});
+
+describe("inbox groups", () => {
+  it("puts any failed or unreadable job first, then waiting, then ready", () => {
+    expect(inboxGroup([{ status: "succeeded" }, { status: "unsupported" }])).toBe("attention");
+    expect(inboxGroup([{ status: "failed" }, { status: "pending" }])).toBe("attention");
+    expect(inboxGroup([{ status: "pending" }])).toBe("reading");
+    expect(inboxGroup([{ status: "succeeded" }])).toBe("ready");
+    expect(inboxGroup([])).toBe("ready");
+  });
+});
+
+describe("new course ids", () => {
+  it("makes a readable id from the name", () => {
+    expect(newCourseId("INFO 5940: Applied ML", [])).toBe("info-5940-applied-ml");
+    expect(newCourseId("数据科学 101", [])).toBe("数据科学-101");
+  });
+
+  it("never makes an empty, dot, or taken id", () => {
+    expect(newCourseId("...", [])).toBe("course");
+    expect(newCourseId("..", [])).toBe("course");
+    expect(newCourseId("!!!", ["course"])).toBe("course-2");
+    expect(newCourseId("CS 4780", ["cs-4780", "cs-4780-2"])).toBe("cs-4780-3");
   });
 });

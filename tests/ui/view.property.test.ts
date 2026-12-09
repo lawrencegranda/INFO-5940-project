@@ -6,7 +6,13 @@ import { createCourseGate } from "../../src/library/course-gate.ts";
 import { createJobRunner, type TextExtractor } from "../../src/library/jobs.ts";
 import { startLibraryServer } from "../../src/library/server.ts";
 import { bytesToBase64, createLibraryApi, paths, type LibraryApi } from "../../src/ui/api.ts";
-import { formatTags, jobView, originalView, parseTags } from "../../src/ui/view.ts";
+import {
+  formatTags,
+  jobView,
+  newCourseId,
+  originalView,
+  parseTags,
+} from "../../src/ui/view.ts";
 import { tempStore } from "../library/helpers.ts";
 import {
   courseId,
@@ -190,7 +196,8 @@ describe("display invariants (PBT-03)", () => {
     fc.assert(
       fc.property(jobRecord, (job) => {
         const view = jobView(job);
-        const done = view.tone === "done" || view.label === "Done";
+        const done =
+          view.tone === "done" || view.label === "Done" || view.label === "Ready to search";
         expect(done).toBe(job.status === "succeeded");
         if (job.status === "failed" || job.status === "unsupported") {
           expect(view.canRetry).toBe(true);
@@ -207,6 +214,27 @@ describe("display invariants (PBT-03)", () => {
         const view = originalView(bytes);
         expect(["pdf", "html", "text", "download"]).toContain(view.kind);
       }),
+      { seed, numRuns: 300 },
+    );
+  });
+});
+
+describe("new course ids (PBT-03)", () => {
+  it("are never empty, a dot segment, taken, or holding a control character", () => {
+    fc.assert(
+      fc.property(
+        fc.string({ unit: "binary", maxLength: 40 }),
+        fc.array(fc.string({ maxLength: 12 }), { maxLength: 6 }),
+        (title, taken) => {
+          const id = newCourseId(title, taken);
+          expect(id).not.toBe("");
+          expect(id === "." || id === "..").toBe(false);
+          expect(taken).not.toContain(id);
+          expect(/\p{Cc}/u.test(id)).toBe(false);
+          // It travels through a route path and back unchanged.
+          expect(decodeURIComponent(encodeURIComponent(id))).toBe(id);
+        },
+      ),
       { seed, numRuns: 300 },
     );
   });

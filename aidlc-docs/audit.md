@@ -2361,3 +2361,57 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, M-02 Library UI, Step 5.
 
 ---
+
+## Library Screens — Inbox Design Feedback
+
+**Timestamp**: 2026-12-09T07:36:02Z
+**User Input**: "I'm very confused. Can you run it so that I can see the front end, or is there nothing for me to check?" then "Like this is really bad UI. It's like full of tags, full of boxes. I don't know what's going on. It's really bad, and the colors is everywhere. The text, the text is everywhere. Like in the coloring does not work. Before you change anything, tell me if it's because we're in one of the preliminary steps or is it because we're just bad."
+**AI Response**: Ran a demo library from a scratch folder with six sample files and opened the inbox in the browser pane. On Iris's feedback, explained without changing code that the clutter comes from the Step 5 design choices, not from the step being early: every row repeats every detail and control at equal weight, three type styles and two accent colours compete, and nothing tells the student which files need action. Only the "Untitled file" names and the missing manual filing come from the stage of the work.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 5 review. Step 5 is committed locally and not pushed; no change made yet.
+
+---
+
+## Library Screens — Inbox Redesign
+
+**Timestamp**: 2026-12-09T07:41:12Z
+**User Input**: "can you use the skills I have and maybe give me another version? I don't necessarily want the quieter version. I want a better version."
+**AI Response**: Used the ui-ux-pro-max skill (design system for an inbox triage tool: minimal Swiss style, one blue for actions, red only for priority; web fonts not used because the page is local), the frontend-design skill, and the emil-design-eng skill (press feedback, strong ease-out, no animation on frequent list navigation, hover only on pointer devices). Rebuilt the inbox as a list and a details panel: files grouped as Needs attention, Still reading, and Ready to file; each row shows only the name and one short line; the selected file's dates, reading status with Retry, and course suggestion appear in one panel; Up and Down move through the list; one font family; red only on the small problem icon. Added `inboxGroup` to `view.ts`. Updated `tests/ui/inbox.example.test.tsx` (12 tests) and added group tests. Full suite: 384 passed, 2 todo; typecheck clean. Showed it in the browser pane on the demo library in dark and light. Not committed; waiting for Iris's reaction.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 5 revision.
+
+---
+
+## Library Screens — Question About the Inbox
+
+**Timestamp**: 2026-12-09T07:42:34Z
+**User Input**: "Wait, I'm actually very confused. What are these inbox? Like, I guess I wasn't following the features. What do you mean by suggest a course? Do you mean like for example we uploaded a assignments or like a task into the system, but there was no assigned class? How is that even possible? I mean, I guess it's possible like but how does it work?"
+**AI Response**: Explained what the inbox is for (files saved without a course, kept out of search and answers until filed; US-02, US-09), how a file ends up there, what "Suggest a course" does (the local model compares the file's text with the student's existing courses and proposes one; nothing is filed without the student's click), and what "Text read" means. No code changed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 5 review.
+
+---
+
+## Library Screens — Inbox Wording Feedback
+
+**Timestamp**: 2026-12-09T07:46:11Z
+**User Input**: "This was the original design, right? I think it makes sense. It just takes a little friction for me to like get the full sense of it because some of the word used is a little confusing. I mean, it kind of is not confusing, but it's also a little confusing."
+**AI Response**: Confirmed that the inbox, the filing suggestion, and the job status come from the approved design (US-02, US-09, US-23, `frontend-components.md`); only the layout and wording are from Step 5. Proposed plainer wording for the screen, in a table, and asked whether to apply it. No code changed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 5 review.
+
+---
+
+## Library Screens — Course Choice and Reading Questions
+
+**Timestamp**: 2026-12-09T07:51:12Z
+**User Input**: "Wait, I'm kind of confused. So, our courses input, like, do we when, when we try to like file something in the course, do we have a list of courses inputted already, or can we add new courses to it? Also, why don't we do a drop down if we already have a list, and why don't we just put the last drop down bar as add a chorus or like something else? Wait, but like if we want to use AI model for this, I guess this is not the best design because AI model should be suggesting it. Because we have a lot of failure case. It's not just couldn't read, but maybe that's the only case. I, wait, I'm so confused. Can no tax found? Does this part include any AI models at all? I think AI is reading the files, right? But what's the timing for that? Do I care? Is that part of my job? Retry. Retry is fine. Needs attention. I, I thought needs attention means a lot of things. It's not just couldn't read. Yeah, for the last one, I agree."
+**AI Response**: Checked the code. Courses exist once a file is saved into one or a metadata edit names one (`ensureCourse`); `GET /courses` lists them, and the metadata route creates a new course when given a new id and title. Text reading (Chloe's extraction) uses no AI model: it runs right after a save, in seconds, and its outcomes are listed. AI is used only for the course suggestion, course facts, summaries, and meaning search. Proposed one course chooser (a dropdown of existing courses, the AI suggestion preselected when there is one, and "New course…" at the end) in place of the separate suggestion button, which brings part of Step 8 forward. Agreed the date wording. No code changed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 5 review.
+
+---
+
+## Library Screens — Course Dropdown and Plainer Wording
+
+**Timestamp**: 2026-12-09T07:58:24Z
+**User Input**: "Yes, build it"
+**AI Response**: Built the inbox course chooser Iris asked for: one dropdown of her courses (from `GET /courses`) ending with "New course…"; the model's suggestion is asked for the selected file only, once per version, and preselected with the note "Suggested by the model on this computer."; the button reads "Add to <course>" and files through the metadata route only on click; "New course…" shows a name field and makes the id with `newCourseId` (never empty, `.`, `..`, taken, or with a control character). Applied the wording: groups "Couldn't read", "Still reading", "Ready to add"; text status "Ready to search", "Couldn't read", "No text found", "Waiting"; "Try again"; "Saved" and "Saved again" only when later. After adding, the next file is selected. Checked in the browser on the demo library: added a file to INFO 5940 and another to a new course "CS 4780 Machine Learning" (id `cs-4780-machine-learning`), which then appeared in the dropdown. Updated screen rules 2, 3, 10, and 12 in `frontend-components.md` and the Step 5 and Step 8 notes in the plan (the course choice moved forward from Step 8). Tests: 18 inbox screen tests, updated display-rule tests, new course-id example and property tests; full suite 393 passed, 2 todo; typecheck clean. Committed locally; not pushed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 5 revision.
+
+---
