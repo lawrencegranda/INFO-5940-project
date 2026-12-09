@@ -7,10 +7,23 @@ export type CourseRead<T> = { found: true; value: T } | { found: false };
 export type CourseGate = {
   listCourses(): Course[];
   listInbox(): StoredDocument[];
-  readDocument(courseId: string, documentId: string): CourseRead<StoredDocument>;
-  readHistory(courseId: string, documentId: string): CourseRead<StoredVersion[]>;
-  readOriginal(courseId: string, documentId: string, versionId: string): CourseRead<Uint8Array>;
-  search(courseId: string, query: string): Array<{ documentId: string; text: string }>;
+  readDocument(
+    courseId: string,
+    documentId: string,
+  ): CourseRead<StoredDocument>;
+  readHistory(
+    courseId: string,
+    documentId: string,
+  ): CourseRead<StoredVersion[]>;
+  readOriginal(
+    courseId: string,
+    documentId: string,
+    versionId: string,
+  ): CourseRead<Uint8Array>;
+  search(
+    courseId: string,
+    query: string,
+  ): Array<{ documentId: string; text: string }>;
 };
 
 export function createCourseGate(store: LibraryStore): CourseGate {
@@ -25,7 +38,9 @@ export function createCourseGate(store: LibraryStore): CourseGate {
       return scoped(store, courseId, documentId, (document) => document);
     },
     readHistory(courseId, documentId) {
-      return scoped(store, courseId, documentId, () => store.listVersions(documentId));
+      return scoped(store, courseId, documentId, () =>
+        store.listVersions(documentId),
+      );
     },
     readOriginal(courseId, documentId, versionId) {
       return scoped(store, courseId, documentId, () => {

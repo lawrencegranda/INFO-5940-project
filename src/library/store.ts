@@ -2,19 +2,40 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Course, MemoryRow, SaveInput, SaveResult, SourcePlace, TextReadStatus } from "./domain.ts";
+import type {
+  Course,
+  DocumentMetadata,
+  MemoryRow,
+  PassageDraft,
+  SaveInput,
+  SaveResult,
+  SourcePlace,
+  TextReadStatus,
+} from "./domain.ts";
 import { placeKey } from "./domain.ts";
-import { classifySave, latestSearchableText } from "./rules.ts";
+import type { Claim, PublisherRole } from "./knowledge/precedence.ts";
+import { classifySave } from "./rules.ts";
 
 export type StoredDocument = {
   id: string;
   courseId: string | null;
   title: string | null;
+  documentTitle: string;
+  folder: string;
+  tags: string[];
+  authorityNote: string;
+  revision: number;
   currentVersionId: string | null;
   firstSaved: string | null;
   lastConfirmed: string | null;
   notices: Array<{ kind: string; message: string }>;
 };
+
+export type MetadataUpdate =
+  | { kind: "missing" }
+  | { kind: "conflict"; revision: number }
+  | { kind: "invalid" }
+  | { kind: "ok"; document: StoredDocument };
 
 export type StoredVersion = {
   id: string;
@@ -32,26 +53,102 @@ export type LibraryJob = {
   message: string | null;
 };
 
+// Course facts and document summaries (M-07; plan Step 8, Decision 3).
+// A fact cites a passage by its position in the latest successful read of
+// its version. Rows are written for the document's course and version at
+// save time. A row whose course or version is no longer the document's
+// current one is not returned and its document needs a rebuild (rule 32).
+export type FactDraft = {
+  subject: string;
+  value: string;
+  role: PublisherRole;
+  replaces?: string;
+  passage: number;
+  capturedAt: string;
+  origin: "rule" | "model";
+};
+
+export type StoredFact = Claim & { quote: string; origin: "rule" | "model" };
+
+export type SummaryDraft = {
+  text: string;
+  passages: number[];
+  model: string;
+};
+
+export type StoredSummary = SummaryDraft & {
+  documentId: string;
+  versionId: string;
+  createdOn: string;
+};
+
+export type KnowledgeSave = { saved: true } | { saved: false; reason: string };
+
+export type KnowledgeRebuild = {
+  documentId: string;
+  versionId: string;
+  facts: boolean;
+  summary: boolean;
+};
+
 export type LibraryStore = {
   save(input: SaveInput): SaveResult;
   listCourses(): Course[];
   listInbox(): StoredDocument[];
   getDocument(documentId: string): StoredDocument | null;
+  updateMetadata(documentId: string, input: DocumentMetadata): MetadataUpdate;
   listVersions(documentId: string): StoredVersion[];
   openBytes(versionId: string): Uint8Array | null;
   searchableText(documentId: string): string | null;
-  searchStoredText(courseId: string, query: string): Array<{ documentId: string; text: string }>;
+  searchStoredText(
+    courseId: string,
+    query: string,
+  ): Array<{ documentId: string; text: string }>;
   recordExtraction(
     versionId: string,
-    draft: { status: TextReadStatus; text: string; reason: string | null },
+    draft: {
+      status: TextReadStatus;
+      text: string;
+      reason: string | null;
+      passages?: PassageDraft[];
+    },
     day: string,
   ): void;
-  comparableTexts(courseId: string, exceptDocumentId: string): Array<{ documentId: string; text: string }>;
-  mergeInto(targetDocumentId: string, sourceDocumentId: string, message: string): void;
+  listPassages(versionId: string): PassageDraft[];
+  comparableTexts(
+    courseId: string,
+    exceptDocumentId: string,
+  ): Array<{ documentId: string; text: string }>;
+  mergeInto(
+    targetDocumentId: string,
+    sourceDocumentId: string,
+    message: string,
+  ): void;
   flagPair(courseId: string, documentId: string, message: string): void;
   getJob(jobId: string): LibraryJob | null;
-  updateJob(jobId: string, attempts: number, status: string, message: string | null): void;
+  updateJob(
+    jobId: string,
+    attempts: number,
+    status: string,
+    message: string | null,
+  ): void;
   resetJob(jobId: string): void;
+  listCitablePassages(versionId: string): PassageDraft[];
+  saveFacts(
+    documentId: string,
+    versionId: string,
+    facts: FactDraft[],
+    day: string,
+  ): KnowledgeSave;
+  listFacts(courseId: string): StoredFact[];
+  saveSummary(
+    documentId: string,
+    versionId: string,
+    summary: SummaryDraft,
+    day: string,
+  ): KnowledgeSave;
+  getSummary(courseId: string, documentId: string): StoredSummary | null;
+  listKnowledgeToRebuild(courseId: string): KnowledgeRebuild[];
   close(): void;
 };
 
@@ -67,7 +164,12 @@ export function openStore(dataDir: string): LibraryStore {
     CREATE TABLE IF NOT EXISTS documents (
       id TEXT PRIMARY KEY,
       course_id TEXT,
-      created_on TEXT NOT NULL
+      created_on TEXT NOT NULL,
+      doc_title TEXT NOT NULL DEFAULT '',
+      folder TEXT NOT NULL DEFAULT '',
+      tags TEXT NOT NULL DEFAULT '[]',
+      authority_note TEXT NOT NULL DEFAULT '',
+      revision INTEGER NOT NULL DEFAULT 1
     );
     CREATE TABLE IF NOT EXISTS places (
       id TEXT PRIMARY KEY,
@@ -93,6 +195,16 @@ export function openStore(dataDir: string): LibraryStore {
       reason TEXT,
       created_on TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS passages (
+      id TEXT PRIMARY KEY,
+      text_read_id TEXT NOT NULL,
+      position INTEGER NOT NULL,
+      quote TEXT NOT NULL,
+      location_kind TEXT NOT NULL,
+      range_start INTEGER,
+      range_end INTEGER,
+      page INTEGER
+    );
     CREATE TABLE IF NOT EXISTS capture_logs (
       id TEXT PRIMARY KEY,
       place_kind TEXT NOT NULL,
@@ -115,20 +227,74 @@ export function openStore(dataDir: string): LibraryStore {
       kind TEXT NOT NULL,
       message TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS course_facts (
+      id TEXT PRIMARY KEY,
+      course_id TEXT NOT NULL,
+      document_id TEXT NOT NULL,
+      version_id TEXT NOT NULL,
+      passage INTEGER NOT NULL,
+      quote TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      value TEXT NOT NULL,
+      role TEXT NOT NULL,
+      replaces TEXT,
+      captured_at TEXT NOT NULL,
+      origin TEXT NOT NULL,
+      created_on TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS document_summaries (
+      document_id TEXT PRIMARY KEY,
+      course_id TEXT NOT NULL,
+      version_id TEXT NOT NULL,
+      summary TEXT NOT NULL,
+      passages TEXT NOT NULL,
+      model TEXT NOT NULL,
+      created_on TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS knowledge_builds (
+      document_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      course_id TEXT NOT NULL,
+      version_id TEXT NOT NULL,
+      PRIMARY KEY (document_id, kind)
+    );
   `);
+  for (const statement of [
+    "ALTER TABLE documents ADD COLUMN doc_title TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE documents ADD COLUMN folder TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE documents ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'",
+    "ALTER TABLE documents ADD COLUMN authority_note TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE documents ADD COLUMN revision INTEGER NOT NULL DEFAULT 1",
+  ]) {
+    try {
+      database.exec(statement);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (!message.includes("duplicate column")) {
+        throw error;
+      }
+    }
+  }
 
   return {
     save(input) {
       return saveBytes(database, dataDir, input);
     },
     listCourses() {
-      return database.prepare("SELECT id, title FROM courses ORDER BY title").all() as Course[];
+      return database
+        .prepare("SELECT id, title FROM courses ORDER BY title")
+        .all() as Course[];
     },
     listInbox() {
       return documentsWhere(database, "documents.course_id IS NULL");
     },
     getDocument(documentId) {
-      return documentsWhere(database, "documents.id = ?", documentId)[0] ?? null;
+      return (
+        documentsWhere(database, "documents.id = ?", documentId)[0] ?? null
+      );
+    },
+    updateMetadata(documentId, input) {
+      return applyMetadata(database, documentId, input);
     },
     listVersions(documentId) {
       const rows = database
@@ -136,13 +302,15 @@ export function openStore(dataDir: string): LibraryStore {
           `SELECT id, first_saved AS firstSaved, last_confirmed AS lastConfirmed, current
            FROM versions WHERE document_id = ? ORDER BY first_saved, id`,
         )
-        .all(documentId) as Array<Omit<StoredVersion, "current"> & { current: number }>;
+        .all(documentId) as Array<
+        Omit<StoredVersion, "current"> & { current: number }
+      >;
       return rows.map((row) => ({ ...row, current: row.current === 1 }));
     },
     openBytes(versionId) {
-      const row = database.prepare("SELECT byte_hash FROM versions WHERE id = ?").get(versionId) as
-        | { byte_hash: string }
-        | undefined;
+      const row = database
+        .prepare("SELECT byte_hash FROM versions WHERE id = ?")
+        .get(versionId) as { byte_hash: string } | undefined;
       if (!row) {
         return null;
       }
@@ -157,7 +325,9 @@ export function openStore(dataDir: string): LibraryStore {
         return [];
       }
       const rows = database
-        .prepare("SELECT id FROM documents WHERE course_id = ? ORDER BY created_on, id")
+        .prepare(
+          "SELECT id FROM documents WHERE course_id = ? ORDER BY created_on, id",
+        )
         .all(courseId) as Array<{ id: string }>;
       return rows.flatMap((row) => {
         const text = latestSuccess(database, row.id);
@@ -165,15 +335,56 @@ export function openStore(dataDir: string): LibraryStore {
           return [];
         }
         const haystack = text.toLowerCase();
-        return words.every((word) => haystack.includes(word)) ? [{ documentId: row.id, text }] : [];
+        return words.every((word) => haystack.includes(word))
+          ? [{ documentId: row.id, text }]
+          : [];
       });
     },
     recordExtraction(versionId, draft, day) {
+      const readId = randomUUID();
+      const passages = passagesForDraft(draft);
       database
         .prepare(
           "INSERT INTO text_reads (id, version_id, status, body, reason, created_on) VALUES (?, ?, ?, ?, ?, ?)",
         )
-        .run(randomUUID(), versionId, draft.status, draft.text, draft.reason, day);
+        .run(readId, versionId, draft.status, "", draft.reason, day);
+      const insert = database.prepare(
+        `INSERT INTO passages
+         (id, text_read_id, position, quote, location_kind, range_start, range_end, page)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      );
+      passages.forEach((passage, position) => {
+        insert.run(
+          randomUUID(),
+          readId,
+          position,
+          passage.text,
+          passage.location.kind,
+          passage.location.kind === "range" ? passage.location.start : null,
+          passage.location.kind === "range" ? passage.location.end : null,
+          passage.location.kind === "page" ? passage.location.page : null,
+        );
+      });
+    },
+    listPassages(versionId) {
+      const rows = database
+        .prepare(
+          `SELECT passages.quote, passages.location_kind AS locationKind,
+                  passages.range_start AS rangeStart, passages.range_end AS rangeEnd,
+                  passages.page AS page
+           FROM passages
+           JOIN text_reads ON text_reads.id = passages.text_read_id
+           WHERE text_reads.version_id = ?
+           ORDER BY text_reads.created_on, text_reads.id, passages.position`,
+        )
+        .all(versionId) as Array<{
+        quote: string;
+        locationKind: string;
+        rangeStart: number | null;
+        rangeEnd: number | null;
+        page: number | null;
+      }>;
+      return rows.map(rowToPassage);
     },
     comparableTexts(courseId, exceptDocumentId) {
       const rows = database
@@ -185,25 +396,45 @@ export function openStore(dataDir: string): LibraryStore {
       });
     },
     mergeInto(targetDocumentId, sourceDocumentId, message) {
-      const target = database.prepare("SELECT course_id FROM documents WHERE id = ?").get(targetDocumentId) as
-        | { course_id: string | null }
-        | undefined;
+      const target = database
+        .prepare("SELECT course_id FROM documents WHERE id = ?")
+        .get(targetDocumentId) as { course_id: string | null } | undefined;
       const newer = database
-        .prepare("SELECT id FROM versions WHERE document_id = ? AND current = 1")
+        .prepare(
+          "SELECT id FROM versions WHERE document_id = ? AND current = 1",
+        )
         .get(sourceDocumentId) as { id: string } | undefined;
       database.exec("BEGIN");
       try {
-        database.prepare("UPDATE places SET document_id = ? WHERE document_id = ?").run(targetDocumentId, sourceDocumentId);
-        database.prepare("UPDATE versions SET document_id = ? WHERE document_id = ?").run(targetDocumentId, sourceDocumentId);
-        database.prepare("UPDATE versions SET current = 0 WHERE document_id = ?").run(targetDocumentId);
+        database
+          .prepare("UPDATE places SET document_id = ? WHERE document_id = ?")
+          .run(targetDocumentId, sourceDocumentId);
+        database
+          .prepare("UPDATE versions SET document_id = ? WHERE document_id = ?")
+          .run(targetDocumentId, sourceDocumentId);
+        database
+          .prepare("UPDATE versions SET current = 0 WHERE document_id = ?")
+          .run(targetDocumentId);
         if (newer) {
-          database.prepare("UPDATE versions SET current = 1 WHERE id = ?").run(newer.id);
+          database
+            .prepare("UPDATE versions SET current = 1 WHERE id = ?")
+            .run(newer.id);
         }
-        database.prepare("DELETE FROM documents WHERE id = ?").run(sourceDocumentId);
+        database
+          .prepare("DELETE FROM documents WHERE id = ?")
+          .run(sourceDocumentId);
         if (target?.course_id) {
           database
-            .prepare("INSERT INTO notices (id, course_id, document_id, kind, message) VALUES (?, ?, ?, ?, ?)")
-            .run(randomUUID(), target.course_id, targetDocumentId, "same-document", message);
+            .prepare(
+              "INSERT INTO notices (id, course_id, document_id, kind, message) VALUES (?, ?, ?, ?, ?)",
+            )
+            .run(
+              randomUUID(),
+              target.course_id,
+              targetDocumentId,
+              "same-document",
+              message,
+            );
         }
         database.exec("COMMIT");
       } catch (error) {
@@ -213,7 +444,9 @@ export function openStore(dataDir: string): LibraryStore {
     },
     flagPair(courseId, documentId, message) {
       database
-        .prepare("INSERT INTO notices (id, course_id, document_id, kind, message) VALUES (?, ?, ?, ?, ?)")
+        .prepare(
+          "INSERT INTO notices (id, course_id, document_id, kind, message) VALUES (?, ?, ?, ?, ?)",
+        )
         .run(randomUUID(), courseId, documentId, "same-document-flag", message);
     },
     getJob(jobId) {
@@ -226,10 +459,36 @@ export function openStore(dataDir: string): LibraryStore {
       return row ?? null;
     },
     updateJob(jobId, attempts, status, message) {
-      database.prepare("UPDATE jobs SET attempts = ?, status = ?, message = ? WHERE id = ?").run(attempts, status, message, jobId);
+      database
+        .prepare(
+          "UPDATE jobs SET attempts = ?, status = ?, message = ? WHERE id = ?",
+        )
+        .run(attempts, status, message, jobId);
     },
     resetJob(jobId) {
-      database.prepare("UPDATE jobs SET attempts = 0, status = 'pending', message = NULL WHERE id = ?").run(jobId);
+      database
+        .prepare(
+          "UPDATE jobs SET attempts = 0, status = 'pending', message = NULL WHERE id = ?",
+        )
+        .run(jobId);
+    },
+    listCitablePassages(versionId) {
+      return citablePassages(database, versionId);
+    },
+    saveFacts(documentId, versionId, facts, day) {
+      return saveFactRows(database, documentId, versionId, facts, day);
+    },
+    listFacts(courseId) {
+      return factRows(database, courseId);
+    },
+    saveSummary(documentId, versionId, summary, day) {
+      return saveSummaryRow(database, documentId, versionId, summary, day);
+    },
+    getSummary(courseId, documentId) {
+      return summaryRow(database, courseId, documentId);
+    },
+    listKnowledgeToRebuild(courseId) {
+      return rebuildRows(database, courseId);
     },
     close() {
       database.close();
@@ -241,13 +500,19 @@ export function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-function saveBytes(database: DatabaseSync, dataDir: string, input: SaveInput): SaveResult {
+function saveBytes(
+  database: DatabaseSync,
+  dataDir: string,
+  input: SaveInput,
+): SaveResult {
   const day = input.day;
   if (input.bytes.byteLength === 0) {
     const reason = input.failureReason ?? "No bytes arrived.";
     const place = placeParts(input.place);
     database
-      .prepare("INSERT INTO capture_logs (id, place_kind, place_identity, reason, recorded_on) VALUES (?, ?, ?, ?, ?)")
+      .prepare(
+        "INSERT INTO capture_logs (id, place_kind, place_identity, reason, recorded_on) VALUES (?, ?, ?, ?, ?)",
+      )
       .run(randomUUID(), place.kind, place.identity, reason, day);
     return { stored: false, reason };
   }
@@ -262,13 +527,22 @@ function saveBytes(database: DatabaseSync, dataDir: string, input: SaveInput): S
   });
 
   if (decision.kind === "same-bytes") {
-    database.prepare("UPDATE versions SET current = 0 WHERE document_id = ?").run(decision.documentId);
-    database.prepare("UPDATE versions SET last_confirmed = ?, current = 1 WHERE id = ?").run(day, decision.versionId);
+    database
+      .prepare("UPDATE versions SET current = 0 WHERE document_id = ?")
+      .run(decision.documentId);
+    database
+      .prepare(
+        "UPDATE versions SET last_confirmed = ?, current = 1 WHERE id = ?",
+      )
+      .run(day, decision.versionId);
     attachPlace(database, decision.documentId, input.place);
     fileIfUnfiled(database, decision.documentId, input.course);
     const version = database
       .prepare("SELECT first_saved, last_confirmed FROM versions WHERE id = ?")
-      .get(decision.versionId) as { first_saved: string; last_confirmed: string };
+      .get(decision.versionId) as {
+      first_saved: string;
+      last_confirmed: string;
+    };
     return {
       stored: true,
       documentId: decision.documentId,
@@ -279,19 +553,24 @@ function saveBytes(database: DatabaseSync, dataDir: string, input: SaveInput): S
     };
   }
 
-  const documentId = decision.kind === "new-version" ? decision.documentId : randomUUID();
+  const documentId =
+    decision.kind === "new-version" ? decision.documentId : randomUUID();
   if (decision.kind === "new-version") {
     fileIfUnfiled(database, documentId, input.course);
   } else {
     ensureCourse(database, input.course);
     database
-      .prepare("INSERT INTO documents (id, course_id, created_on) VALUES (?, ?, ?)")
+      .prepare(
+        "INSERT INTO documents (id, course_id, created_on) VALUES (?, ?, ?)",
+      )
       .run(documentId, input.course?.id ?? null, day);
     attachPlace(database, documentId, input.place);
   }
 
   const versionId = randomUUID();
-  database.prepare("UPDATE versions SET current = 0 WHERE document_id = ?").run(documentId);
+  database
+    .prepare("UPDATE versions SET current = 0 WHERE document_id = ?")
+    .run(documentId);
   database
     .prepare(
       "INSERT INTO versions (id, document_id, byte_hash, first_saved, last_confirmed, current) VALUES (?, ?, ?, ?, ?, 1)",
@@ -300,14 +579,25 @@ function saveBytes(database: DatabaseSync, dataDir: string, input: SaveInput): S
   writeFileSync(join(dataDir, "originals", hash), input.bytes);
   const jobId = randomUUID();
   database
-    .prepare("INSERT INTO jobs (id, document_id, version_id, attempts, status, message) VALUES (?, ?, ?, 0, 'pending', NULL)")
+    .prepare(
+      "INSERT INTO jobs (id, document_id, version_id, attempts, status, message) VALUES (?, ?, ?, 0, 'pending', NULL)",
+    )
     .run(jobId, documentId, versionId);
-  return { stored: true, documentId, versionId, firstSaved: day, lastConfirmed: day, jobId };
+  return {
+    stored: true,
+    documentId,
+    versionId,
+    firstSaved: day,
+    lastConfirmed: day,
+    jobId,
+  };
 }
 
 function loadRows(database: DatabaseSync): MemoryRow[] {
   const versions = database
-    .prepare("SELECT id, document_id, byte_hash, first_saved, last_confirmed, current FROM versions")
+    .prepare(
+      "SELECT id, document_id, byte_hash, first_saved, last_confirmed, current FROM versions",
+    )
     .all() as Array<{
     id: string;
     document_id: string;
@@ -316,7 +606,9 @@ function loadRows(database: DatabaseSync): MemoryRow[] {
     last_confirmed: string;
     current: number;
   }>;
-  const places = database.prepare("SELECT document_id, kind, identity FROM places").all() as Array<{
+  const places = database
+    .prepare("SELECT document_id, kind, identity FROM places")
+    .all() as Array<{
     document_id: string;
     kind: string;
     identity: string;
@@ -338,27 +630,47 @@ function loadRows(database: DatabaseSync): MemoryRow[] {
   });
 }
 
-function attachPlace(database: DatabaseSync, documentId: string, place: SourcePlace): void {
+function attachPlace(
+  database: DatabaseSync,
+  documentId: string,
+  place: SourcePlace,
+): void {
   const parts = placeParts(place);
-  const existing = database.prepare("SELECT id FROM places WHERE kind = ? AND identity = ?").get(parts.kind, parts.identity);
+  const existing = database
+    .prepare("SELECT id FROM places WHERE kind = ? AND identity = ?")
+    .get(parts.kind, parts.identity);
   if (existing) {
     return;
   }
   database
-    .prepare("INSERT INTO places (id, document_id, kind, identity, display_name) VALUES (?, ?, ?, ?, ?)")
-    .run(randomUUID(), documentId, parts.kind, parts.identity, parts.displayName);
+    .prepare(
+      "INSERT INTO places (id, document_id, kind, identity, display_name) VALUES (?, ?, ?, ?, ?)",
+    )
+    .run(
+      randomUUID(),
+      documentId,
+      parts.kind,
+      parts.identity,
+      parts.displayName,
+    );
 }
 
-function fileIfUnfiled(database: DatabaseSync, documentId: string, course: Course | null): void {
+function fileIfUnfiled(
+  database: DatabaseSync,
+  documentId: string,
+  course: Course | null,
+): void {
   if (!course) {
     return;
   }
-  const row = database.prepare("SELECT course_id FROM documents WHERE id = ?").get(documentId) as
-    | { course_id: string | null }
-    | undefined;
+  const row = database
+    .prepare("SELECT course_id FROM documents WHERE id = ?")
+    .get(documentId) as { course_id: string | null } | undefined;
   if (row?.course_id === null) {
     ensureCourse(database, course);
-    database.prepare("UPDATE documents SET course_id = ? WHERE id = ?").run(course.id, documentId);
+    database
+      .prepare("UPDATE documents SET course_id = ? WHERE id = ?")
+      .run(course.id, documentId);
   }
 }
 
@@ -366,20 +678,37 @@ function ensureCourse(database: DatabaseSync, course: Course | null): void {
   if (!course) {
     return;
   }
-  database.prepare("INSERT OR IGNORE INTO courses (id, title) VALUES (?, ?)").run(course.id, course.title);
+  database
+    .prepare("INSERT OR IGNORE INTO courses (id, title) VALUES (?, ?)")
+    .run(course.id, course.title);
 }
 
-function placeParts(place: SourcePlace): { kind: string; identity: string; displayName: string | null } {
+function placeParts(place: SourcePlace): {
+  kind: string;
+  identity: string;
+  displayName: string | null;
+} {
   if (place.kind === "web") {
     return { kind: "web", identity: place.address, displayName: null };
   }
-  return { kind: "local", identity: place.importIdentity, displayName: place.displayName };
+  return {
+    kind: "local",
+    identity: place.importIdentity,
+    displayName: place.displayName,
+  };
 }
 
-function documentsWhere(database: DatabaseSync, clause: string, ...params: string[]): StoredDocument[] {
+function documentsWhere(
+  database: DatabaseSync,
+  clause: string,
+  ...params: string[]
+): StoredDocument[] {
   const rows = database
     .prepare(
       `SELECT documents.id, documents.course_id AS courseId, courses.title AS title,
+              documents.doc_title AS documentTitle, documents.folder AS folder,
+              documents.tags AS tagsJson, documents.authority_note AS authorityNote,
+              documents.revision AS revision,
               versions.id AS currentVersionId, versions.first_saved AS firstSaved,
               versions.last_confirmed AS lastConfirmed
        FROM documents
@@ -388,24 +717,473 @@ function documentsWhere(database: DatabaseSync, clause: string, ...params: strin
        WHERE ${clause}
        ORDER BY documents.created_on, documents.id`,
     )
-    .all(...params) as Array<Omit<StoredDocument, "notices">>;
+    .all(...params) as Array<
+    Omit<StoredDocument, "notices" | "tags"> & { tagsJson: string }
+  >;
   return rows.map((row) => ({
-    ...row,
+    id: row.id,
+    courseId: row.courseId,
+    title: row.title,
+    documentTitle: row.documentTitle,
+    folder: row.folder,
+    tags: parseTags(row.tagsJson),
+    authorityNote: row.authorityNote,
+    revision: row.revision,
+    currentVersionId: row.currentVersionId,
+    firstSaved: row.firstSaved,
+    lastConfirmed: row.lastConfirmed,
     notices: database
-      .prepare("SELECT kind, message FROM notices WHERE document_id = ? ORDER BY id")
+      .prepare(
+        "SELECT kind, message FROM notices WHERE document_id = ? ORDER BY id",
+      )
       .all(row.id) as Array<{ kind: string; message: string }>,
   }));
 }
 
-function latestSuccess(database: DatabaseSync, documentId: string): string | null {
-  const current = database.prepare("SELECT id FROM versions WHERE document_id = ? AND current = 1").get(documentId) as
-    | { id: string }
+function applyMetadata(
+  database: DatabaseSync,
+  documentId: string,
+  input: DocumentMetadata,
+): MetadataUpdate {
+  const current = database
+    .prepare("SELECT revision, course_id FROM documents WHERE id = ?")
+    .get(documentId) as
+    | { revision: number; course_id: string | null }
     | undefined;
+  if (!current) {
+    return { kind: "missing" };
+  }
+  if (current.revision !== input.expectedRevision) {
+    return { kind: "conflict", revision: current.revision };
+  }
+  if (input.course === null && input.folder !== "") {
+    return { kind: "invalid" };
+  }
+  const tags = normalizeTags(input.tags);
+  database.exec("BEGIN");
+  try {
+    if (input.course) {
+      ensureCourse(database, input.course);
+    }
+    database
+      .prepare(
+        `UPDATE documents
+         SET course_id = ?, doc_title = ?, folder = ?, tags = ?, authority_note = ?, revision = revision + 1
+         WHERE id = ? AND revision = ?`,
+      )
+      .run(
+        input.course?.id ?? null,
+        input.title,
+        input.folder,
+        JSON.stringify(tags),
+        input.authorityNote,
+        documentId,
+        input.expectedRevision,
+      );
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+  const document = documentsWhere(database, "documents.id = ?", documentId)[0];
+  if (!document) {
+    return { kind: "missing" };
+  }
+  return { kind: "ok", document };
+}
+
+function normalizeTags(tags: string[]): string[] {
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+  for (const tag of tags) {
+    const value = tag.trim();
+    if (value === "" || seen.has(value)) {
+      continue;
+    }
+    seen.add(value);
+    cleaned.push(value);
+  }
+  return cleaned;
+}
+
+function parseTags(value: string): string[] {
+  const parsed = JSON.parse(value) as unknown;
+  return Array.isArray(parsed)
+    ? parsed.filter((tag): tag is string => typeof tag === "string")
+    : [];
+}
+
+function latestSuccess(
+  database: DatabaseSync,
+  documentId: string,
+): string | null {
+  const current = database
+    .prepare("SELECT id FROM versions WHERE document_id = ? AND current = 1")
+    .get(documentId) as { id: string } | undefined;
   if (!current) {
     return null;
   }
   const reads = database
-    .prepare("SELECT status, body AS text FROM text_reads WHERE version_id = ? ORDER BY created_on, id")
-    .all(current.id) as Array<{ status: TextReadStatus; text: string }>;
-  return latestSearchableText(reads);
+    .prepare(
+      "SELECT id, status FROM text_reads WHERE version_id = ? ORDER BY created_on, rowid",
+    )
+    .all(current.id) as Array<{ id: string; status: TextReadStatus }>;
+  let latestId: string | null = null;
+  for (const read of reads) {
+    if (read.status === "success") {
+      latestId = read.id;
+    }
+  }
+  if (!latestId) {
+    return null;
+  }
+  const quotes = database
+    .prepare(
+      "SELECT quote FROM passages WHERE text_read_id = ? ORDER BY position",
+    )
+    .all(latestId) as Array<{ quote: string }>;
+  if (quotes.length > 0) {
+    return quotes.map((row) => row.quote).join("");
+  }
+  const earlier = database
+    .prepare("SELECT body FROM text_reads WHERE id = ?")
+    .get(latestId) as { body: string } | undefined;
+  return earlier && earlier.body.length > 0 ? earlier.body : null;
+}
+
+function passagesForDraft(draft: {
+  status: TextReadStatus;
+  text: string;
+  passages?: PassageDraft[];
+}): PassageDraft[] {
+  if (draft.status === "failed" || draft.status === "unsupported") {
+    return [];
+  }
+  if (draft.passages) {
+    return draft.passages;
+  }
+  if (draft.text.length === 0) {
+    return [];
+  }
+  return [
+    {
+      text: draft.text,
+      location: { kind: "range", start: 0, end: draft.text.length },
+    },
+  ];
+}
+
+function rowToPassage(row: {
+  quote: string;
+  locationKind: string;
+  rangeStart: number | null;
+  rangeEnd: number | null;
+  page: number | null;
+}): PassageDraft {
+  if (row.locationKind === "page") {
+    return { text: row.quote, location: { kind: "page", page: row.page ?? 0 } };
+  }
+  return {
+    text: row.quote,
+    location: {
+      kind: "range",
+      start: row.rangeStart ?? 0,
+      end: row.rangeEnd ?? 0,
+    },
+  };
+}
+
+// --- Course facts and document summaries (plan Step 8) ---
+
+// The latest successful read of a version. created_on is only a day and id is
+// a random UUID, so rowid (insertion order) breaks a same-day tie.
+function citablePassages(database: DatabaseSync, versionId: string): PassageDraft[] {
+  const read = database
+    .prepare(
+      `SELECT id FROM text_reads WHERE version_id = ? AND status = 'success'
+       ORDER BY created_on DESC, rowid DESC LIMIT 1`,
+    )
+    .get(versionId) as { id: string } | undefined;
+  if (!read) {
+    return [];
+  }
+  const rows = database
+    .prepare(
+      `SELECT quote, location_kind AS locationKind, range_start AS rangeStart,
+              range_end AS rangeEnd, page
+       FROM passages WHERE text_read_id = ? ORDER BY position`,
+    )
+    .all(read.id) as Array<{
+    quote: string;
+    locationKind: string;
+    rangeStart: number | null;
+    rangeEnd: number | null;
+    page: number | null;
+  }>;
+  return rows.map(rowToPassage);
+}
+
+// The document's current course and current version, or why knowledge
+// cannot be saved for it (rule 30: unfiled files get none).
+function knowledgeTarget(
+  database: DatabaseSync,
+  documentId: string,
+  versionId: string,
+): { courseId: string } | { reason: string } {
+  const document = database
+    .prepare("SELECT course_id AS courseId FROM documents WHERE id = ?")
+    .get(documentId) as { courseId: string | null } | undefined;
+  if (!document) {
+    return { reason: "The document does not exist." };
+  }
+  if (document.courseId === null) {
+    return { reason: "Unfiled files get no course facts or summaries." };
+  }
+  const version = database
+    .prepare("SELECT current FROM versions WHERE id = ? AND document_id = ?")
+    .get(versionId, documentId) as { current: number } | undefined;
+  if (!version) {
+    return { reason: "The version does not belong to this document." };
+  }
+  if (version.current !== 1) {
+    return { reason: "The version is not the document's current version." };
+  }
+  return { courseId: document.courseId };
+}
+
+function recordBuild(
+  database: DatabaseSync,
+  documentId: string,
+  kind: "facts" | "summary",
+  courseId: string,
+  versionId: string,
+): void {
+  database
+    .prepare(
+      `INSERT INTO knowledge_builds (document_id, kind, course_id, version_id)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT (document_id, kind)
+       DO UPDATE SET course_id = excluded.course_id, version_id = excluded.version_id`,
+    )
+    .run(documentId, kind, courseId, versionId);
+}
+
+function saveFactRows(
+  database: DatabaseSync,
+  documentId: string,
+  versionId: string,
+  facts: FactDraft[],
+  day: string,
+): KnowledgeSave {
+  const target = knowledgeTarget(database, documentId, versionId);
+  if ("reason" in target) {
+    return { saved: false, reason: target.reason };
+  }
+  // Rule 25: every fact cites a stored passage.
+  const passages = citablePassages(database, versionId);
+  const missing = facts.find(
+    (fact) => !Number.isInteger(fact.passage) || !passages[fact.passage],
+  );
+  if (missing) {
+    return { saved: false, reason: `A fact cites passage ${missing.passage}, which is not stored.` };
+  }
+  const insert = database.prepare(
+    `INSERT INTO course_facts
+     (id, course_id, document_id, version_id, passage, quote, subject, value, role, replaces,
+      captured_at, origin, created_on)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  database.exec("BEGIN");
+  try {
+    database.prepare("DELETE FROM course_facts WHERE document_id = ?").run(documentId);
+    for (const fact of facts) {
+      insert.run(
+        randomUUID(),
+        target.courseId,
+        documentId,
+        versionId,
+        fact.passage,
+        passages[fact.passage].text,
+        fact.subject,
+        fact.value,
+        fact.role,
+        fact.replaces ?? null,
+        fact.capturedAt,
+        fact.origin,
+        day,
+      );
+    }
+    recordBuild(database, documentId, "facts", target.courseId, versionId);
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+  return { saved: true };
+}
+
+// Only rows written for the document's current course and current version
+// are returned, so a moved document leaves its old course's view (rule 32).
+const CURRENT_KNOWLEDGE = `
+  JOIN documents ON documents.id = row.document_id AND documents.course_id = row.course_id
+  JOIN versions ON versions.id = row.version_id AND versions.current = 1`;
+
+function factRows(database: DatabaseSync, courseId: string): StoredFact[] {
+  const rows = database
+    .prepare(
+      `SELECT row.id, row.course_id AS courseId, row.document_id AS documentId,
+              row.version_id AS versionId, row.passage, row.quote, row.subject, row.value,
+              row.role, row.replaces, row.captured_at AS capturedAt, row.origin
+       FROM course_facts AS row ${CURRENT_KNOWLEDGE}
+       WHERE row.course_id = ?
+       ORDER BY row.subject, row.id`,
+    )
+    .all(courseId) as Array<{
+    id: string;
+    courseId: string;
+    documentId: string;
+    versionId: string;
+    passage: number;
+    quote: string;
+    subject: string;
+    value: string;
+    role: PublisherRole;
+    replaces: string | null;
+    capturedAt: string;
+    origin: "rule" | "model";
+  }>;
+  return rows.map((row) => ({
+    id: row.id,
+    courseId: row.courseId,
+    subject: row.subject,
+    value: row.value,
+    role: row.role,
+    ...(row.replaces === null ? {} : { replaces: row.replaces }),
+    source: { documentId: row.documentId, versionId: row.versionId, passage: row.passage },
+    capturedAt: row.capturedAt,
+    quote: row.quote,
+    origin: row.origin,
+  }));
+}
+
+function saveSummaryRow(
+  database: DatabaseSync,
+  documentId: string,
+  versionId: string,
+  summary: SummaryDraft,
+  day: string,
+): KnowledgeSave {
+  const target = knowledgeTarget(database, documentId, versionId);
+  if ("reason" in target) {
+    return { saved: false, reason: target.reason };
+  }
+  // Rule 28: a summary cites stored passages.
+  const passages = citablePassages(database, versionId);
+  if (
+    summary.passages.length === 0 ||
+    summary.passages.some((position) => !Number.isInteger(position) || !passages[position])
+  ) {
+    return { saved: false, reason: "A summary must cite passages that are stored." };
+  }
+  database.exec("BEGIN");
+  try {
+    database
+      .prepare(
+        `INSERT INTO document_summaries
+         (document_id, course_id, version_id, summary, passages, model, created_on)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (document_id) DO UPDATE SET
+           course_id = excluded.course_id, version_id = excluded.version_id,
+           summary = excluded.summary, passages = excluded.passages,
+           model = excluded.model, created_on = excluded.created_on`,
+      )
+      .run(
+        documentId,
+        target.courseId,
+        versionId,
+        summary.text,
+        JSON.stringify(summary.passages),
+        summary.model,
+        day,
+      );
+    recordBuild(database, documentId, "summary", target.courseId, versionId);
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+  return { saved: true };
+}
+
+function summaryRow(
+  database: DatabaseSync,
+  courseId: string,
+  documentId: string,
+): StoredSummary | null {
+  const row = database
+    .prepare(
+      `SELECT row.document_id AS documentId, row.version_id AS versionId, row.summary,
+              row.passages, row.model, row.created_on AS createdOn
+       FROM document_summaries AS row ${CURRENT_KNOWLEDGE}
+       WHERE row.course_id = ? AND row.document_id = ?`,
+    )
+    .get(courseId, documentId) as
+    | {
+        documentId: string;
+        versionId: string;
+        summary: string;
+        passages: string;
+        model: string;
+        createdOn: string;
+      }
+    | undefined;
+  if (!row) {
+    return null;
+  }
+  return {
+    documentId: row.documentId,
+    versionId: row.versionId,
+    text: row.summary,
+    passages: JSON.parse(row.passages) as number[],
+    model: row.model,
+    createdOn: row.createdOn,
+  };
+}
+
+// Documents in the course whose current version has a successful read but
+// whose facts or summary were not built for that course and version. A new
+// version or a course move puts a document here.
+function rebuildRows(database: DatabaseSync, courseId: string): KnowledgeRebuild[] {
+  const rows = database
+    .prepare(
+      `SELECT documents.id AS documentId, versions.id AS versionId,
+              EXISTS (SELECT 1 FROM knowledge_builds AS build
+                      WHERE build.document_id = documents.id AND build.kind = 'facts'
+                        AND build.course_id = documents.course_id
+                        AND build.version_id = versions.id) AS factsBuilt,
+              EXISTS (SELECT 1 FROM knowledge_builds AS build
+                      WHERE build.document_id = documents.id AND build.kind = 'summary'
+                        AND build.course_id = documents.course_id
+                        AND build.version_id = versions.id) AS summaryBuilt
+       FROM documents
+       JOIN versions ON versions.document_id = documents.id AND versions.current = 1
+       WHERE documents.course_id = ?
+         AND EXISTS (SELECT 1 FROM text_reads
+                     WHERE text_reads.version_id = versions.id AND text_reads.status = 'success')
+       ORDER BY documents.created_on, documents.id`,
+    )
+    .all(courseId) as Array<{
+    documentId: string;
+    versionId: string;
+    factsBuilt: number;
+    summaryBuilt: number;
+  }>;
+  return rows
+    .filter((row) => row.factsBuilt === 0 || row.summaryBuilt === 0)
+    .map((row) => ({
+      documentId: row.documentId,
+      versionId: row.versionId,
+      facts: row.factsBuilt === 0,
+      summary: row.summaryBuilt === 0,
+    }));
 }

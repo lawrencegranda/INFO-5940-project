@@ -19,10 +19,17 @@ export type SaveClassification =
   | { kind: "new-version"; documentId: string }
   | { kind: "new-document" };
 
-export function classifySave(rows: MemoryRow[], incoming: IncomingSave): SaveClassification {
+export function classifySave(
+  rows: MemoryRow[],
+  incoming: IncomingSave,
+): SaveClassification {
   const sameBytes = rows.find((row) => row.hash === incoming.hash);
   if (sameBytes) {
-    return { kind: "same-bytes", documentId: sameBytes.documentId, versionId: sameBytes.versionId };
+    return {
+      kind: "same-bytes",
+      documentId: sameBytes.documentId,
+      versionId: sameBytes.versionId,
+    };
   }
   const samePlace = rows.find((row) => row.placeKey === incoming.placeKey);
   if (samePlace) {
@@ -31,7 +38,10 @@ export function classifySave(rows: MemoryRow[], incoming: IncomingSave): SaveCla
   return { kind: "new-document" };
 }
 
-export function applySave(rows: MemoryRow[], incoming: IncomingSave): MemoryRow[] {
+export function applySave(
+  rows: MemoryRow[],
+  incoming: IncomingSave,
+): MemoryRow[] {
   const decision = classifySave(rows, incoming);
   if (decision.kind === "same-bytes") {
     return rows.map((row) => {
@@ -44,7 +54,8 @@ export function applySave(rows: MemoryRow[], incoming: IncomingSave): MemoryRow[
       return { ...row, lastConfirmed: incoming.day, current: true };
     });
   }
-  const documentId = decision.kind === "new-version" ? decision.documentId : incoming.documentId;
+  const documentId =
+    decision.kind === "new-version" ? decision.documentId : incoming.documentId;
   const next = rows.map((row) =>
     row.documentId === documentId ? { ...row, current: false } : row,
   );
@@ -72,7 +83,10 @@ export function latestSearchableText(
   return latest;
 }
 
-export function visibleInCourse(documentCourseId: string | null, requestedCourseId: string): boolean {
+export function visibleInCourse(
+  documentCourseId: string | null,
+  requestedCourseId: string,
+): boolean {
   return documentCourseId !== null && documentCourseId === requestedCourseId;
 }
 
