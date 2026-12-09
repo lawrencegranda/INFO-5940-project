@@ -7,6 +7,7 @@ import type {
   DocumentMetadata,
   MemoryRow,
   PassageDraft,
+  PassageLocation,
   SaveInput,
   SaveResult,
   SourcePlace,
@@ -91,6 +92,31 @@ export type KnowledgeRebuild = {
   summary: boolean;
 };
 
+// Stable-ID read projection for the word index and exact passage fetch
+// (M-06/M-08 plan Step 6, Section 4.1). IDs are the stored UUIDs, never
+// positions or rowids. Course membership is not copied here: callers read
+// the document's current course at query time.
+export type ReadPassage = {
+  passageId: string;
+  position: number;
+  text: string;
+  location: PassageLocation;
+};
+
+export type SelectedRead = {
+  documentId: string;
+  versionId: string;
+  textReadId: string;
+  passages: ReadPassage[];
+};
+
+export type PassageRef = {
+  documentId: string;
+  versionId: string;
+  textReadId: string;
+  passageId: string;
+};
+
 export type LibraryStore = {
   save(input: SaveInput): SaveResult;
   listCourses(): Course[];
@@ -134,6 +160,11 @@ export type LibraryStore = {
   ): void;
   resetJob(jobId: string): void;
   listCitablePassages(versionId: string): PassageDraft[];
+  // The current version's latest successful read, with stable IDs, or null.
+  selectedRead(documentId: string): SelectedRead | null;
+  // One passage of a successful read, only when the whole
+  // document/version/read/passage chain matches; otherwise null.
+  findPassage(ref: PassageRef): ReadPassage | null;
   saveFacts(
     documentId: string,
     versionId: string,
@@ -474,6 +505,12 @@ export function openStore(dataDir: string): LibraryStore {
     },
     listCitablePassages(versionId) {
       return citablePassages(database, versionId);
+    },
+    selectedRead(documentId) {
+      return selectedReadRow(database, documentId);
+    },
+    findPassage(ref) {
+      return findPassageRow(database, ref);
     },
     saveFacts(documentId, versionId, facts, day) {
       return saveFactRows(database, documentId, versionId, facts, day);
@@ -921,6 +958,83 @@ function citablePassages(database: DatabaseSync, versionId: string): PassageDraf
     page: number | null;
   }>;
   return rows.map(rowToPassage);
+}
+
+// --- Stable-ID read projection (M-06/M-08 plan Step 6) ---
+
+type PassageRow = {
+  passageId: string;
+  position: number;
+  quote: string;
+  locationKind: string;
+  rangeStart: number | null;
+  rangeEnd: number | null;
+  page: number | null;
+};
+
+const PASSAGE_COLUMNS = `passages.id AS passageId, passages.position AS position,
+  passages.quote AS quote, passages.location_kind AS locationKind,
+  passages.range_start AS rangeStart, passages.range_end AS rangeEnd,
+  passages.page AS page`;
+
+function toReadPassage(row: PassageRow): ReadPassage {
+  const { text, location } = rowToPassage(row);
+  return { passageId: row.passageId, position: row.position, text, location };
+}
+
+// Same selection as latestSuccess(): the current version only, and its last
+// successful read by created_on, then rowid. No fallback to an older version.
+function selectedReadRow(
+  database: DatabaseSync,
+  documentId: string,
+): SelectedRead | null {
+  const current = database
+    .prepare("SELECT id FROM versions WHERE document_id = ? AND current = 1")
+    .get(documentId) as { id: string } | undefined;
+  if (!current) {
+    return null;
+  }
+  const read = database
+    .prepare(
+      `SELECT id FROM text_reads WHERE version_id = ? AND status = 'success'
+       ORDER BY created_on DESC, rowid DESC LIMIT 1`,
+    )
+    .get(current.id) as { id: string } | undefined;
+  if (!read) {
+    return null;
+  }
+  const rows = database
+    .prepare(
+      `SELECT ${PASSAGE_COLUMNS} FROM passages
+       WHERE passages.text_read_id = ? ORDER BY passages.position`,
+    )
+    .all(read.id) as PassageRow[];
+  return {
+    documentId,
+    versionId: current.id,
+    textReadId: read.id,
+    passages: rows.map(toReadPassage),
+  };
+}
+
+// A retained successful read stays fetchable by its original reference, even
+// after a newer read or version. Any broken link in the chain returns null.
+function findPassageRow(
+  database: DatabaseSync,
+  ref: PassageRef,
+): ReadPassage | null {
+  const row = database
+    .prepare(
+      `SELECT ${PASSAGE_COLUMNS} FROM passages
+       JOIN text_reads ON text_reads.id = passages.text_read_id
+       JOIN versions ON versions.id = text_reads.version_id
+       WHERE passages.id = ? AND text_reads.id = ? AND text_reads.status = 'success'
+         AND versions.id = ? AND versions.document_id = ?`,
+    )
+    .get(ref.passageId, ref.textReadId, ref.versionId, ref.documentId) as
+    | PassageRow
+    | undefined;
+  return row ? toReadPassage(row) : null;
 }
 
 // The document's current course and current version, or why knowledge

@@ -2219,3 +2219,19 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Step 5 shared delivery is complete; the full unit and later stages are not complete. This follow-up changes documentation only and preserves the entire merged audit prefix. No new issue/PR comment or WhatsApp message was posted. The scorer remains unwired, X/Y remain unmeasured, and Step 6 and later implementation remain paused.
 
 ---
+
+## Model and Search - Step 6 Stable-ID Projection Implemented
+**Timestamp**: 2026-12-09T04:54:55Z
+**User Input**: Xiaolong asked to start Step 6.
+**AI Response**: Added two read-only methods to `src/library/store.ts`. `selectedRead(documentId)` returns the current version's latest successful read, ordered by `created_on` then `rowid`, with its document, version and text-read IDs and each passage's stable UUID, position, quote and location. `findPassage(ref)` returns one passage of a successful read only when the full document/version/read/passage chain matches. Existing methods, the schema and save/version/filing rules are unchanged. Added `tests/library/selected-read.example.test.ts` with five examples; reverting the tie-break to `id` makes two of them fail. `npm test` reported 328 passed and 2 threshold todos; typecheck passed on Node 22.23.3 and npm 10.9.9.
+**Context**: Construction / Code Generation Part 2, Step 6. The `store.ts` diff needs Lawrence's review before it merges, and a group notice precedes publication. Step 6 stays unchecked until that review. FTS indexing, search and fetch are Steps 7-9.
+
+---
+
+## Model and Search - Step 6 Publication Requested
+**Timestamp**: 2026-12-09T04:55:55Z
+**User Input**: Xiaolong confirmed that the group notice was sent and asked to publish Step 6 and open a pull request.
+**AI Response**: Committed the Step 6 projection, tests, plan and audit updates, pushed `xiaolong/model-search` and opened a pull request into `construction/01-functional-design` for Lawrence's review of the `store.ts` diff.
+**Context**: Construction / Code Generation Part 2, Step 6 publication. Step 6 stays unchecked until Lawrence's review. No merge is performed in this step.
+
+---
