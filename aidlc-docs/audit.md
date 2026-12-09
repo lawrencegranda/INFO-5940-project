@@ -2415,3 +2415,12 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation, M-02 Library UI, Step 5 revision.
 
 ---
+
+## Library Screens — Inbox Consistency Pass
+
+**Timestamp**: 2026-12-09T08:07:12Z
+**User Input**: "[screenshot of the details panel] I hate the UI. It's so AI.你自己看，所有的 box 都不一样长，而且圆角也不一样。然后它那个 drop down 的小三角特别靠边，我要看难受死了。你是没有用 front end skills 吗？颜色也不一样，粗细也不一样，我要被你 like bro you're driving me nuts"
+**AI Response**: Acknowledged that the skills were loaded but not applied with a consistent system. Rewrote `styles.css` on one set of tokens taken from the ui-ux-pro-max rules (consistent type scale 14/16/18/24, weights 400 and 600 only, semantic colour tokens): one 10 px radius for every box, one 44 px height and 14 px inner padding for every select, input, and button, the select's arrow drawn 16 px in from the edge instead of the native one, every control in the course section full width, and "Try again" turned from a box into a text action on the status line. Measured in the browser: select, input, and button are all 322 by 44 px with a 10 px radius; 10 px is the only radius on the page; font sizes 14, 16, 18, 24; weights 400 and 600; text colours text, muted, accent, and white on the button. Checked light and dark. Full suite passed; typecheck clean. Committed locally; not pushed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 5 revision.
+
+---

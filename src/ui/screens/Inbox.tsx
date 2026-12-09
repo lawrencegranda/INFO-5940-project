@@ -420,10 +420,10 @@ function CourseChooser(props: {
   const selectId = `course-${document.id}`;
   return (
     <div className="chooser">
-      <div className="chooser-row">
-        <label className="visually-hidden" htmlFor={selectId}>
-          Course for {props.name}
-        </label>
+      <label className="visually-hidden" htmlFor={selectId}>
+        Course for {props.name}
+      </label>
+      <div className="select-wrap">
         <select
           id={selectId}
           className="select"

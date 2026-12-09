@@ -59,16 +59,30 @@ function JobRow(props: {
     <li className="job" data-tone={tone}>
       <StatusIcon tone={tone} />
       <div className="job-body">
-        <p className="job-line">
-          {/* The text read sits under the "Text" heading, so its kind is not
-              repeated. Later job kinds name themselves. */}
-          {props.job.kind !== "text-read" ? (
-            <span className="job-kind">{view.kindLabel}</span>
+        <div className="job-line">
+          <p>
+            {/* The text read sits under the "Text" heading, so its kind is not
+                repeated. Later job kinds name themselves. */}
+            {props.job.kind !== "text-read" ? (
+              <span className="job-kind">{view.kindLabel} </span>
+            ) : null}
+            <span className="job-label" data-testid={`${props.testId}-status-text`}>
+              {retrying ? "Trying again…" : view.label}
+            </span>
+          </p>
+          {view.canRetry ? (
+            <button
+              type="button"
+              className="link-button"
+              onClick={retry}
+              disabled={retrying}
+              aria-busy={retrying}
+              data-testid={`${props.testId}-retry-button`}
+            >
+              {retrying ? "Trying again…" : "Try again"}
+            </button>
           ) : null}
-          <span className="job-label" data-testid={`${props.testId}-status-text`}>
-            {retrying ? "Trying again…" : view.label}
-          </span>
-        </p>
+        </div>
         {view.reason && !retrying ? (
           <p className="job-reason" data-testid={`${props.testId}-reason-text`}>
             {view.reason}
@@ -78,18 +92,6 @@ function JobRow(props: {
           <p className="job-reason" role="alert">
             {problem}
           </p>
-        ) : null}
-        {view.canRetry ? (
-          <button
-            type="button"
-            className="button button-secondary button-small"
-            onClick={retry}
-            disabled={retrying}
-            aria-busy={retrying}
-            data-testid={`${props.testId}-retry-button`}
-          >
-            {retrying ? "Trying again…" : "Try again"}
-          </button>
         ) : null}
       </div>
     </li>
