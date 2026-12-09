@@ -2172,6 +2172,30 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 
 ---
 
+## Model and Search - PR #19 Shared Merge Verified
+**Timestamp**: 2026-12-08T23:40:03Z
+**User Input**: Xiaolong approved integrating the verified ordering correction and gateway through GitHub.
+**AI Response**: Updated PR #19's title and description around the final gateway/ordering scope, marked it ready, and merged into construction/01-functional-design at 8f3be1604680eab0fe3642e5763c790c516a3caa. Posted the English shared-hash handoff on Issue #14 at comment 7534855511. Verified the merge parents and exact tree equality with tested head fbe14ab, whose full suite passed 203 tests with 2 threshold todos and typecheck. Main remains at 642bd9e. Fast-forwarded the personal branch to the merge and recorded the completed handoff. All WhatsApp access in this work was read-only; no WhatsApp message was sent.
+**Context**: Gateway integration and the requested ordering correction are complete. This record changes personal workflow documents only. Stable-ID projections keep Step 6 incomplete; Step 5 is next. Shared state remains owned by Lawrence and was not edited.
+
+---
+
+## Model and Search - Step 5 Semantic Scorer Verified
+**Timestamp**: 2026-12-09T01:15:00Z
+**User Input**: Xiaolong asked to complete the approved semantic similarity scoring interface.
+**AI Response**: Refreshed shared baseline 8f3be16 and announced semantic-score.ts, tests, smoke script and documentation scope in Issue #14 comment 7536588111 before editing. Implemented the existing score port with local nomic-embed-text:latest, symmetric clustering prefixes, truncate:false, strict model/vector validation, bounded local transport and safe missing/unconfident results. Scaled cosine and compensated summation retain raw [-1,1] values for extreme finite vectors. Added 58 examples, 10 property/anchor tests and npm run smoke:semantic; four generated properties use 100 cases each with seed 20261208 and shrinking. Independent review's malformed-signal cleanup edge was fixed. Full checks passed 271 tests with 2 threshold todos, typecheck and whitespace checks. The real 768-dimensional Nomic adapter returned identical=1 in 867 ms, paraphrase=0.9314717821509205 in 65 ms, unrelated=0.5980685737204078 in 46 ms and the reversed paraphrase score unchanged in 39 ms; missing-model and over-context cases returned missing. Recorded the installed model digest and exact prefix/scale in the summary.
+**Context**: Step 5 implementation and measurement are complete; publication/review follows. No existing score contract, generation gateway, dependency/lockfile, store/job/startup/route, threshold or shared-state code changed. X/Y remain unmeasured, job wiring and automatic merge activation remain off, and hybrid retrieval is still open. WhatsApp was not used to send messages. The complete shared audit prefix is preserved.
+
+---
+
+## Model and Search - Step 5 Published for Review
+**Timestamp**: 2026-12-09T01:20:19Z
+**User Input**: Xiaolong asked to complete the approved semantic similarity scoring interface.
+**AI Response**: Committed and pushed the verified implementation at 64f5de94d3cfec413c7b844bc71a723b49d898f0 to xiaolong/model-search. Opened draft PR #21 into construction/01-functional-design and requested Lawrence's review of the adapter and npm smoke-script change. Posted the English import, reproduction command, measured outcomes and validation handoff on Issue #14 at comment 7536902099. Verified both publications under xiaolonglin1124-bit and recorded their links in the personal plan and code summary.
+**Context**: Step 5 is published and awaits owner review before shared integration. No merge was performed. This follow-up changes documentation only; the tested application tree and complete shared audit prefix remain intact. Step 6's stable-ID projection is next. WhatsApp remained read-only.
+
+---
+
 ## PR 20 — Merged
 **Timestamp**: 2026-12-09T01:22:16Z
 **User Input**: (same request: "Yes, merge it")
@@ -2204,10 +2228,34 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 
 ---
 
+## Model and Search - Approved Synchronization Verified Locally
+**Timestamp**: 2026-12-09T02:44:17Z
+**User Input**: Xiaolong asked to apply the approved shared-branch synchronization requirements locally while retaining the publication hold.
+**AI Response**: Verified Lawrence's Issue #14 review at comment 7537681754, fetched shared 3e3f3b703dcc38f74c78940a58530893e8bf7d4a and integrated it locally into xiaolong/model-search. Resolved only the package.json and audit.md conflicts: all shared npm scripts remain, including smoke:knowledge, alongside smoke:semantic; the complete incoming audit byte prefix precedes all three personal append records and this entry. Independent review confirmed incoming production files, state and lockfile are unchanged, the semantic scorer remains unwired, and both thresholds remain null. Full checks passed 323 tests with 2 threshold todos, typecheck and whitespace validation on Node 22.23.3/npm 10.9.9. Both synthetic real-model smoke scripts completed: Nomic reproduced the earlier scores, symmetry and missing-model/over-context fallbacks; Gemma saved facts, retained the unknown-source deadline conflict, drafted a summary and suggested the existing INFO course. Passage validation rejected one incorrect exam-place model fact. Recorded the owner approval, local integration and actual outcomes in the personal plan and summary.
+**Context**: Local integration only. No push, remote PR change, shared-branch merge or external message was performed. PR #21 remains a draft at remote head 4aad957. Step 6 and later implementation remain paused. X/Y are unmeasured; no automatic merge or hybrid retrieval is activated. Applicable workflow and partial PBT checks remain satisfied; historical Inception gates are not reopened, and disabled Security/Resiliency extensions remain disabled.
+
+---
+
+## Model and Search - Authorized Synchronization Publication
+**Timestamp**: 2026-12-09T03:03:07Z
+**User Input**: Xiaolong approved publishing the verified synchronization changes to his personal branch.
+**AI Response**: Rechecked the latest Gmail requirements, shared branch 3e3f3b7, personal remote 4aad957 and clean local integration commit e6fb17e0c049643522e8b3f1a53eba3ecfdf6dcb. The shared branch had no newer changes, both prior heads are ancestors, and the approved requirements remain satisfied. Pushed the verified integration commit to origin/xiaolong/model-search as a normal fast-forward, updating draft PR #21. Recorded the publication and lifted the prior hold wording in the personal plan and summary. These follow-up edits affect documentation only; the application tree remains the one validated with 323 passing tests, 2 threshold todos, typecheck and both synthetic local-model smoke scripts.
+**Context**: Publication to the personal branch only. No PR ready transition, PR merge, issue/PR comment or WhatsApp message was performed. The complete shared audit prefix and all personal records are retained. The scorer remains unwired and X/Y unmeasured; Step 6 and later implementation remain paused.
+
+---
+
 ## Status Check — After PR 22 Opened
 **Timestamp**: 2026-12-09T16:30:38Z
 **User Input**: "anthing i need to do now?"
 **AI Response**: "Checked GitHub. PR 22 has no review yet. Xiaolong's PR 21 was merged by Lawrence into construction/01-functional-design (dbcfacb), so PR 22 now conflicts in aidlc-docs/audit.md only. Asked Chloe whether to merge the shared branch into chloe/extraction, keeping both sides' audit entries in timestamp order (Decision 5), and push. PR 23 (Xiaolong) and Iris's issue 14 comments do not ask Chloe for anything."
 **Context**: Status check; PR 22 waiting on review and on a conflict fix.
+
+---
+
+## PR 22 — Conflict Fix
+**Timestamp**: 2026-12-09T16:31:37Z
+**User Input**: "Yes, merge it"
+**AI Response**: "Merged origin/construction/01-functional-design (dbcfacb, with Xiaolong's PR 21) into chloe/extraction. The only conflict was aidlc-docs/audit.md: kept both sides' entries in timestamp order (Decision 5), with no lines dropped from either side. Type check passes; 323 tests pass, 2 to-do. Committed and pushed so PR 22 can merge cleanly."
+**Context**: Construction / Code Generation, after Step 14; PR 22 conflict fix.
 
 ---
