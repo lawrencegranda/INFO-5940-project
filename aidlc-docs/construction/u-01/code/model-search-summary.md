@@ -1,6 +1,6 @@
 # Model and Search - Gateway Delivery
 
-**Owner:** Xiaolong (M-06, M-08). **Scope:** approved Steps 1-4 and the ordering portion of Step 6. Callable adapter commit: `cf79d398e147c4d911d3ba5ff7be4bd32a119208`; [Gate 2 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7504682752), [PR #19](https://github.com/lawrencegranda/INFO-5940-project/pull/19). Lawrence approved the dependency diff and requested the ordering correction on December 8; the correction is verified for integration. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
+**Owner:** Xiaolong (M-06, M-08). **Scope:** approved Steps 1-5 and the ordering portion of Step 6. Callable adapter commit: `cf79d398e147c4d911d3ba5ff7be4bd32a119208`; [Gate 2 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7504682752), [PR #19](https://github.com/lawrencegranda/INFO-5940-project/pull/19). Lawrence approved the dependency diff and requested the ordering correction on December 8; the correction is verified and merged through PR #19 at `8f3be16`. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
 
 ## Delivered behavior
 
@@ -14,7 +14,7 @@ Defaults: `http://127.0.0.1:11434`, `gemma3:4b`, 60-second full network-operatio
 
 ## Validation
 
-- Node 22.23.3, npm 10.9.9; latest `npm test` after the December 8 ordering correction: **203 passed, 2 threshold todos**, 25 files passed and 1 skipped. `npm run typecheck` and whitespace checks passed. The original gateway-only handoff reported 200 passed.
+- Node 22.23.3, npm 10.9.9; PR #19's validation after the December 8 ordering correction: **203 passed, 2 threshold todos**, 25 files passed and 1 skipped. `npm run typecheck` and whitespace checks passed. The original gateway-only handoff reported 200 passed; the Step 5 combined results appear below.
 - Seven original fake examples, 50 real-adapter examples and three generated properties pass. Properties cover evidence/response JSON preservation and schema type rejection, 50 cases each, seed 20261207 with shrinking. Other existing properties reported seeds 20261205/20261207.
 - The full run exposed an existing knowledge-fixture date dependency after UTC midnight. Its helper now freezes only Date while the initial job runs, then restores the clock, without changing production date behavior. The property harness timeout is 15 seconds to allow 50 schema compilations under parallel workers.
 - An independent review found a transport resolving after timeout could retain a late response body. The adapter now cancels it before reading; a regression covers the case.
@@ -23,11 +23,11 @@ Defaults: `http://127.0.0.1:11434`, `gemma3:4b`, 60-second full network-operatio
 
 ## Team integration and remaining work
 
-The INFO 5940 group received the exact gateway paths and dependency intent before editing. The shared branch was refreshed at `6ce9e0b`; Ajv was added with npm while retaining `linkedom`, `pdfjs-dist` and `@types/node ^26`. Lawrence reviews the dependency diff before shared integration. The audit retains the complete shared prefix and appends personal entries only. `aidlc-state.md` remains owned by Lawrence.
+The INFO 5940 group received the exact gateway paths and dependency intent before editing. The shared branch was refreshed at `6ce9e0b`; Ajv was added with npm while retaining `linkedom`, `pdfjs-dist` and `@types/node ^26`. Lawrence approved the dependency diff, and PR #19 integrated it into the shared branch. The audit retains the complete shared prefix and appends personal entries only. `aidlc-state.md` remains owned by Lawrence.
 
 Import `createOllamaGateway` from `src/library/gateways/ollama.ts`; run `npm ci` then `npm run smoke:gateway` with the local model installed. `OLLAMA_MODEL` selects the smoke model. The normal regression suite does not require Ollama. README records the defaults and status behavior.
 
-Gate 2 announces only the callable adapter. Chloe still connects facts/summaries/filing to it, with owner review for job wiring. Her source-role and conflicts-route questions remain team decisions. Positional passage IDs in current facts need coordination with the later stable-ID store projection. Steps 5-12, the Nomic score adapter, FTS5 writer, `searchCourse`/`fetchPassages`, persistence/source tests and shared integration remain open. X/Y stay unmeasured, hybrid retrieval and actual Codex MCP acceptance remain open, and Operations has not started.
+Gate 2 announces the callable generation adapter; Chloe owns its facts/summaries/filing integration. Lawrence's December 8 decisions keep source roles unknown for this build and approve Chloe's conflicts route and reviewed job wiring, now included from shared `3e3f3b7`. Positional passage IDs in current facts need coordination with the stable-ID store projection. Lawrence approved Step 5's Nomic adapter and smoke script; the verified synchronization is now published to the personal branch in draft PR #21. Steps 6-12, including stable-ID projections, the FTS5 writer, `searchCourse`/`fetchPassages`, persistence/source tests and scoring/indexing job wiring remain open. X/Y stay unmeasured, hybrid retrieval and actual Codex MCP acceptance remain open, and Operations has not started.
 
 ## Applicable workflow rules
 
@@ -38,3 +38,40 @@ INFO5940-01/03/04/05/07 apply: approved-plan implementation, English neutral aud
 Following [Lawrence's request and dependency approval](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7522911494), `latestSuccess()` changes only `ORDER BY created_on, id` to `ORDER BY created_on, rowid`. Same-day text/search selection now agrees with `listCitablePassages`; later unusable reads do not replace the latest success. The date remains the primary sort key. This adds no column/migration or stable-ID projection.
 
 `tests/library/latest-success.example.test.ts` controls only extraction read UUIDs so lexical order is deliberately opposite insertion order. The old query failed two of the three tests; the fixed query passes all three. They also cover later partial/failed/unsupported reads, historical-day insertion, course isolation and original bytes. Model adapter/contract/fake, jobs, startup and route source are unchanged by this follow-up. GitHub PR/Issue coordination is used under Xiaolong's read-only WhatsApp instruction. The remaining projection work keeps Step 6 open.
+
+## Shared delivery
+
+PR #19 merged at `8f3be1604680eab0fe3642e5763c790c516a3caa` into `construction/01-functional-design`. The merge tree exactly matches tested head `fbe14ab`, so the 203 passing tests, 2 threshold todos and passing typecheck cover the shared delivery. [Issue #14 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7534855511) includes the full hash and adapter smoke command. Main is unchanged. This closes gateway integration and the requested ordering correction; the remaining module steps stay open.
+
+## Step 5 semantic pair adapter
+
+Implemented and tested at `64f5de94d3cfec413c7b844bc71a723b49d898f0` on `xiaolong/model-search`. [Draft PR #21](https://github.com/lawrencegranda/INFO-5940-project/pull/21) targets the shared construction branch. The [Issue #14 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7536902099) provides the import, smoke command and results. [Lawrence approved the adapter and smoke script](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7537681754); the verified synchronization below was published after Xiaolong's authorization. The shared-branch PR merge remains pending.
+
+`src/library/gateways/semantic-score.ts` exports `createOllamaSemanticScorer` and pure `cosineSimilarity`. The factory implements the existing `SemanticScorer` port without changing `SemanticScore`. One local `/api/embed` request embeds both full texts with the same `clustering: ` prefix, using `truncate: false`. Model identity must match configuration; exactly two vectors must have 768 expected dimensions (configurable, up to 4,096), finite components and nonzero norms. Independently scaled norms and compensated dot summation avoid overflow/underflow; raw cosine stays [-1, 1]. It is not a confidence estimate.
+
+Connection/HTTP/configuration/model/timeout/cancellation failures yield `missing`. Invalid/empty/oversized inputs, invalid or oversized successful responses, unexpected model identity and unusable vectors yield `unconfident`. No exception or source/response detail escapes the score result. Protective defaults are a 60-second full network deadline, 256 KiB request and 1 MiB response cap. Only literal HTTP loopback origins are accepted; there is one attempt, no redirect following, no model pull and no provider fallback. `dimensions` means expected response length, not an API dimensionality-reduction setting. No existing generation gateway or dependency changes are included.
+
+Final combined validation: **271 passed, 2 threshold todos**, 27 files passed/1 skipped, plus typecheck and whitespace checks. New tests comprise 58 examples and 10 property/numeric-anchor tests, including four 100-case properties with seed20261208 and shrinking. The properties cover symmetry, bounds, self/opposite scores, independent positive scaling and invalid inputs; anchors cover normal, maximum finite, subnormal and mixed numeric magnitudes. Independent review's malformed-signal cleanup issue was fixed and regression-tested.
+
+Actual `npm run smoke:semantic` observations with `nomic-embed-text:latest`, 768 dimensions and digest `0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f`:
+
+| Synthetic case | Raw cosine / fallback | Observed adapter time |
+|---|---|---|
+| Identical | 1 | 867 ms |
+| Paraphrase | 0.9314717821509205 | 65 ms |
+| Unrelated control | 0.5980685737204078 | 46 ms |
+| Reversed paraphrase | 0.9314717821509205 | 39 ms |
+| Nonexistent model | missing | Not measured |
+| Over-context full input | missing | Not measured |
+
+These are small synthetic observations, not X/Y calibration, general-quality acceptance or a latency guarantee. Long documents may produce no score until a separate chunking design is approved; the adapter never scores a silently truncated prefix. The job runner remains on its existing default and null thresholds, so no automatic merge is activated. Stable-ID projections, FTS/search, job wiring, hybrid retrieval and actual Codex acceptance remain open. [Ollama input truncation](https://docs.ollama.com/api/embed) and [Nomic task prefix](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5#task-instruction-prefixes) references support the selected request behavior. Source scope was announced in Issue #14 comment7536588111 before edits; WhatsApp stayed read-only.
+
+## Local synchronization after owner review
+
+Integrated shared `3e3f3b703dcc38f74c78940a58530893e8bf7d4a` into the local personal branch. The only conflicts were `package.json` and `aidlc-docs/audit.md`. Every shared script is preserved, including `smoke:knowledge`, with `smoke:semantic` added. The entire incoming audit is kept byte-for-byte before the three earlier personal records and the new synchronization entry. Incoming shared production files, `aidlc-state.md` and lockfile are unchanged; the semantic implementation still matches `64f5de9`. The scorer remains unwired and both thresholds remain null.
+
+Combined checks on Node 22.23.3/npm 10.9.9: **323 passed, 2 threshold todos**, 33 files passed/1 skipped; typecheck and whitespace checks passed. The retained Nomic smoke reproduced identical=1, paraphrase/reversed=0.9314717821509205, unrelated=0.5980685737204078 and both `missing` fallbacks. Observed times were 592/48/51/50 ms, respectively.
+
+The retained Gemma knowledge smoke completed with synthetic course data in a temporary library: syllabus facts saved (3), announcement facts saved (1), conflicting November 20/22 deadlines preserved, syllabus summary drafted and the existing INFO course suggested. One incorrect exam-place model fact was rejected by passage validation; this script is observational and does not assert general model accuracy. Neither smoke run selects X/Y or activates scoring in jobs.
+
+After Xiaolong authorized publication, pushed tested integration commit `e6fb17e0c049643522e8b3f1a53eba3ecfdf6dcb` to the personal branch, updating draft PR #21. This workflow follow-up changes documentation only; all application files match the tree validated with 323 passing tests, 2 threshold todos, typecheck and both local smoke scripts. No shared-branch merge or new issue/PR comment was performed. Step 6 and later implementation have not resumed.
