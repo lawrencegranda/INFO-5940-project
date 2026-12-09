@@ -27,7 +27,7 @@ The INFO 5940 group received the exact gateway paths and dependency intent befor
 
 Import `createOllamaGateway` from `src/library/gateways/ollama.ts`; run `npm ci` then `npm run smoke:gateway` with the local model installed. `OLLAMA_MODEL` selects the smoke model. The normal regression suite does not require Ollama. README records the defaults and status behavior.
 
-Gate 2 announces the callable generation adapter; Chloe owns its facts/summaries/filing integration. Lawrence's December 8 decisions keep source roles unknown for this build and approve Chloe's conflicts route and reviewed job wiring. Positional passage IDs in current facts need coordination with the stable-ID store projection. Step 5's Nomic pair scorer is delivered below and awaits shared integration review. Steps 6-12, including stable-ID projections, the FTS5 writer, `searchCourse`/`fetchPassages`, persistence/source tests and job wiring remain open. X/Y stay unmeasured, hybrid retrieval and actual Codex MCP acceptance remain open, and Operations has not started.
+Gate 2 announces the callable generation adapter; Chloe owns its facts/summaries/filing integration. Lawrence's December 8 decisions keep source roles unknown for this build and approve Chloe's conflicts route and reviewed job wiring, now included from shared `3e3f3b7`. Positional passage IDs in current facts need coordination with the stable-ID store projection. Lawrence approved Step 5's Nomic adapter and smoke script; local synchronization is verified below, while publication is held. Steps 6-12, including stable-ID projections, the FTS5 writer, `searchCourse`/`fetchPassages`, persistence/source tests and scoring/indexing job wiring remain open. X/Y stay unmeasured, hybrid retrieval and actual Codex MCP acceptance remain open, and Operations has not started.
 
 ## Applicable workflow rules
 
@@ -45,7 +45,7 @@ PR #19 merged at `8f3be1604680eab0fe3642e5763c790c516a3caa` into `construction/0
 
 ## Step 5 semantic pair adapter
 
-Implemented and tested at `64f5de94d3cfec413c7b844bc71a723b49d898f0` on `xiaolong/model-search`. [Draft PR #21](https://github.com/lawrencegranda/INFO-5940-project/pull/21) targets the shared construction branch and requests Lawrence's adapter/package-script review. The [Issue #14 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7536902099) provides the import, smoke command and results. Shared integration is pending; this publication record changes documentation only.
+Implemented and tested at `64f5de94d3cfec413c7b844bc71a723b49d898f0` on `xiaolong/model-search`. [Draft PR #21](https://github.com/lawrencegranda/INFO-5940-project/pull/21) targets the shared construction branch. The [Issue #14 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7536902099) provides the import, smoke command and results. [Lawrence approved the adapter and smoke script](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7537681754); his synchronization requirements are verified locally below. Publication and the shared-branch PR merge remain pending at Xiaolong's request.
 
 `src/library/gateways/semantic-score.ts` exports `createOllamaSemanticScorer` and pure `cosineSimilarity`. The factory implements the existing `SemanticScorer` port without changing `SemanticScore`. One local `/api/embed` request embeds both full texts with the same `clustering: ` prefix, using `truncate: false`. Model identity must match configuration; exactly two vectors must have 768 expected dimensions (configurable, up to 4,096), finite components and nonzero norms. Independently scaled norms and compensated dot summation avoid overflow/underflow; raw cosine stays [-1, 1]. It is not a confidence estimate.
 
@@ -65,3 +65,13 @@ Actual `npm run smoke:semantic` observations with `nomic-embed-text:latest`, 768
 | Over-context full input | missing | Not measured |
 
 These are small synthetic observations, not X/Y calibration, general-quality acceptance or a latency guarantee. Long documents may produce no score until a separate chunking design is approved; the adapter never scores a silently truncated prefix. The job runner remains on its existing default and null thresholds, so no automatic merge is activated. Stable-ID projections, FTS/search, job wiring, hybrid retrieval and actual Codex acceptance remain open. [Ollama input truncation](https://docs.ollama.com/api/embed) and [Nomic task prefix](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5#task-instruction-prefixes) references support the selected request behavior. Source scope was announced in Issue #14 comment7536588111 before edits; WhatsApp stayed read-only.
+
+## Local synchronization after owner review
+
+Integrated shared `3e3f3b703dcc38f74c78940a58530893e8bf7d4a` into the local personal branch. The only conflicts were `package.json` and `aidlc-docs/audit.md`. Every shared script is preserved, including `smoke:knowledge`, with `smoke:semantic` added. The entire incoming audit is kept byte-for-byte before the three earlier personal records and the new synchronization entry. Incoming shared production files, `aidlc-state.md` and lockfile are unchanged; the semantic implementation still matches `64f5de9`. The scorer remains unwired and both thresholds remain null.
+
+Combined checks on Node 22.23.3/npm 10.9.9: **323 passed, 2 threshold todos**, 33 files passed/1 skipped; typecheck and whitespace checks passed. The retained Nomic smoke reproduced identical=1, paraphrase/reversed=0.9314717821509205, unrelated=0.5980685737204078 and both `missing` fallbacks. Observed times were 592/48/51/50 ms, respectively.
+
+The retained Gemma knowledge smoke completed with synthetic course data in a temporary library: syllabus facts saved (3), announcement facts saved (1), conflicting November 20/22 deadlines preserved, syllabus summary drafted and the existing INFO course suggested. One incorrect exam-place model fact was rejected by passage validation; this script is observational and does not assert general model accuracy. Neither smoke run selects X/Y or activates scoring in jobs.
+
+Publication is held: no push, remote PR change, merge into the shared branch or external message. The remote personal branch remains `4aad957`. Step 6 and later implementation have not resumed.
