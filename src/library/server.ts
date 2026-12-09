@@ -11,6 +11,7 @@ import { modelNotConnected } from "./knowledge/build.ts";
 import { readConflicts } from "./knowledge/conflicts.ts";
 import { readFilingSuggestion } from "./knowledge/filing.ts";
 import type { LibraryStore } from "./store.ts";
+import { serveUi } from "../ui/serve.ts";
 
 export const LIBRARY_HOST = "127.0.0.1";
 export const LIBRARY_PORT = 4310;
@@ -67,6 +68,7 @@ async function handle(
   try {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     const path = url.pathname;
+    if (request.method === "GET" && (await serveUi(path, response))) return;
     if (request.method === "POST" && path === "/saves") {
       await save(app, request, response);
       return;

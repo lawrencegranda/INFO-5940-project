@@ -1,0 +1,104 @@
+/* Library page styles (plan Step 1). Screen styles are added with each screen. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --text: #1c1c1a;
+  --muted: #5c5c57;
+  --line: #dcdcd6;
+  --accent: #2f5d8a;
+  --focus: #1a73e8;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615;
+    --surface: #1f1f1d;
+    --text: #ecece8;
+    --muted: #a6a69f;
+    --line: #3a3a36;
+    --accent: #8ab4e0;
+    --focus: #8ab4f8;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.shell-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 2rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.shell-name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.shell-nav {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shell-nav a {
+  display: inline-block;
+  min-height: 44px;
+  padding: 0.625rem 0.875rem;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.shell-nav a:hover {
+  color: var(--text);
+  background: var(--bg);
+}
+
+.shell-nav a[aria-current="page"] {
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.shell-main {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.shell-main h1 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+}
+
+.shell-main h1:focus {
+  outline: none;
+}
+
+.shell-empty {
+  color: var(--muted);
+}

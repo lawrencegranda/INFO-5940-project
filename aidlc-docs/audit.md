@@ -2325,3 +2325,12 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, M-02 Library UI. Step 0 complete. Step 1 next, after a group chat note about `package.json` and `tsconfig.json`.
 
 ---
+
+## Library Screens — Step 1 React Setup and Serving
+
+**Timestamp**: 2026-12-09T03:40:27Z
+**User Input**: "Yes, start Step 1"
+**AI Response**: Iris said yes after the AI asked her to send the group chat note about `package.json` and `tsconfig.json` first. Generated Step 1 of the library screens plan. Added `react` and `react-dom` (19.3.1), and dev dependencies `esbuild`, `@types/react`, `@types/react-dom`, `happy-dom`, `@testing-library/react`, and `@testing-library/dom` (a required peer of `@testing-library/react` that npm did not install; recorded in the plan). Added `"jsx": "react-jsx"` to `tsconfig.json` and a `build:ui` script that `npm start` runs first. Created `scripts/build-ui.ts`, `src/ui/index.html`, `src/ui/styles.css`, `src/ui/main.tsx` (navigation for Import, Inbox, Courses, Ask; each screen says it is not built yet), and `src/ui/serve.ts`, which serves only `/`, `/ui/main.js`, and `/ui/styles.css` from a fixed list, answers 404 for any other `/ui/` path, and 503 with build instructions when the page is not built. Added one call to `serveUi` in `server.ts`. Added `tests/ui/serve.example.test.ts` (15 tests, including `/ui/../store.ts`, `/ui/../../data/library.sqlite`, and encoded variants returning 404). Full suite: 338 passed, 2 todo; typecheck clean. Started the library from a scratch folder and opened `http://127.0.0.1:4310/` in the browser: the page rendered, navigation changed the hash and focus, no console errors. Committed locally; not pushed. Lawrence reviews the `server.ts`, `package.json`, and `tsconfig.json` diffs.
+**Context**: Construction / Code Generation Part 2, M-02 Library UI, Step 1.
+
+---
