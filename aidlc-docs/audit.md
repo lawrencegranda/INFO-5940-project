@@ -2083,3 +2083,19 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation, merge before Step 12.
 
 ---
+
+## Step 12 — Real Model Smoke Test
+**Timestamp**: 2026-12-09T00:01:44Z
+**User Input**: "Yes, start Step 12"
+**AI Response**: Built Step 12. `main.ts` now passes `createOllamaGateway` (model from `OLLAMA_MODEL`, default `gemma3:4b`) to the Step 9b facts hook in place of `modelNotConnected`. Added `scripts/smoke-knowledge.ts` and `npm run smoke:knowledge`. Ran `npm run smoke:gateway` (all three checks as expected) and `npm run smoke:knowledge` with local Ollama 0.40.21 and `gemma3:4b`: facts saved for both files (the model added the midterm date and final project deadline; one model fact giving a date as an exam place was rejected by the passage check; the exam place was missed); the moved Assignment 2 deadline shows as a conflict between two `unknown` sources, as agreed; the syllabus summary was correct but repeated one point; the filing suggestion was correct. Recorded everything, including wrong answers and timings (3–18 s per call), in `aidlc-docs/construction/u-01/code/knowledge-smoke-test.md`. 252 tests pass (2 todo), type check passes. Marked Step 12 done in the plan and updated `aidlc-state.md`. Not committed; diff shown for approval.
+**Context**: Construction / Code Generation Part 2, Step 12.
+
+---
+
+## Step 12 — Commit
+**Timestamp**: 2026-12-09T00:02:55Z
+**User Input**: "Yes, commit and push"
+**AI Response**: Committed and pushed Step 12 (real gateway in `main.ts`, `scripts/smoke-knowledge.ts`, the `smoke:knowledge` script, the smoke test record, plan and state updates) on `chloe/extraction`; this updates PR 20.
+**Context**: Construction / Code Generation Part 2, Step 12.
+
+---
