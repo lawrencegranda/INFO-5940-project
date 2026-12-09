@@ -3,8 +3,19 @@
 **Stage:** Construction / Code Generation, Part 1
 **Unit:** U-01 Local Course Copilot
 **Owner:** Iris (M-02 Library UI; C-02)
-**Status:** Draft for team review. Iris answered all eight questions in [u-01-library-screens-questions.md](u-01-library-screens-questions.md) on 2026-12-07. Lawrence still has to confirm Questions 2, 3, and 7, because they touch his files. No code is written until the team approves this plan and the approval is recorded in `aidlc-docs/audit.md`.
-**Branch:** `iris/library-screens`, started from `construction/01-functional-design` at `2b89666` (pull request 15). Step 0 updates it from that branch at `f52b861`, which includes pull request 16. Not from `main`, and not from `lawrence/metadata-ask`.
+**Status:** Approved. Iris answered all eight questions in [u-01-library-screens-questions.md](u-01-library-screens-questions.md) on 2026-12-07. Lawrence approved the plan and confirmed Questions 2, 3, and 7 on issue 14 at 2026-12-07T02:29:10Z ([comment 7469867442](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469867442)). The approval is recorded in `aidlc-docs/audit.md`. This revision, made at Step 0, applies his confirmation and his later directions; the changes are listed under "Changes since approval".
+**Branch:** `iris/library-screens`, started from `construction/01-functional-design` at `2b89666` (pull request 15). Step 0 merged `construction/01-functional-design` at `dbcfacb`, which includes pull requests 16 through 21. Not from `main`, and not from `lawrence/metadata-ask`.
+
+## Changes since approval
+
+Each change comes from Lawrence on issue 14. None adds a screen beyond what the approved plan lists.
+
+| Change | Source | Where in this plan |
+| --- | --- | --- |
+| Iris, not Lawrence, adds `jobs.kind` and the per-kind job fields. The job created at save has kind `text-read`. The inbox and the course document read include, for each document, the latest job of each kind that already exists: `id`, `kind`, `status`, `message`, `attempts`. No empty jobs are inserted for word search, summary, or meaning search. | [Comment 7469867442](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469867442) | Question 3 row, shared files, Step 5 |
+| Iris adds `GET /courses/:courseId/hits?q=&limit=` returning Xiaolong's `SearchResult`, and `POST /courses/:courseId/passages` with `{ refs }` returning `FetchResult`, with no extra fields, once `searchCourse` and `fetchPassages` are exported. `GET /courses/:courseId/search` stays `{ documentId, text }`. Safi's MCP tools also call these two routes. | [Comment 7469867442](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469867442) | Shared files, Step 7a |
+| The inbox shows Chloe's filing suggestion from `GET /documents/:documentId/filing-suggestion`, with a button that files through the metadata route. The student still confirms the course. | [Comment 7535538945](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7535538945) | US-09 row, screen rule 10, Step 5 |
+| `GET /courses/:courseId/conflicts` is Chloe's route and is already on the shared branch. The conflicts screen stays in the later addendum. | [Comment 7522911494](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7522911494) | Later addendum note |
 
 This plan builds the library page that the student opens in the browser at `http://127.0.0.1:4310/`. The page is React, bundled by esbuild (Question 1). It only calls the library's routes. It does not open the database, does not read `data/`, and does not call a model. It does not change the save, version, course-gate, or job rules from Lawrence's work.
 
@@ -13,21 +24,21 @@ This plan builds the library page that the student opens in the browser at `http
 | Question | Answer | What it means here |
 | --- | --- | --- |
 | 1. How the screens reach the browser | B | React screens in `.tsx` files. esbuild bundles them into `dist/ui/`. The build runs inside `npm start`. |
-| 2. Who adds the page route | A, Lawrence to confirm | Iris writes `src/ui/serve.ts`. `server.ts` gets one call to it, added by Lawrence or by Iris after he agrees in the group chat. |
-| 3. Job status per document | D, Lawrence to confirm | Lawrence adds the latest job of each job kind to every document in `GET /inbox` and the course document read. One request fills a row, and new job kinds from Chloe and Xiaolong appear without another change. |
+| 2. Who adds the page route | A, confirmed | Iris writes `src/ui/serve.ts` and adds the one `server.ts` call. `GET /` and listed files under `GET /ui/...` are served. Any other path, including one that escapes the built files, returns 404. |
+| 3. Job status per document | D, confirmed with a change | Iris adds `jobs.kind` and the latest job of each existing kind to every document in `GET /inbox` and the course document read. One request fills a row, and new job kinds from Chloe and Xiaolong appear without another change. |
 | 4. Remembering a local file | A | Chrome's file picker. The page keeps the file handle and a random `importIdentity` in IndexedDB. Re-import uses the same identity. A dropped file is a new identity. |
 | 5. Which screens | A | Import, inbox, job status, course reading, the same-document notice, filing and metadata correction, and Ask. |
 | 6. Testing | A | Vitest and fast-check for pure modules. `happy-dom` and `@testing-library/react` for screen example tests. A manual click-through in Build and Test. |
-| 7. The Split button | A, Lawrence to confirm | Notices and flags are shown. Split is disabled with "Not available yet" until a split route exists. |
+| 7. The Split button | A, confirmed | Notices and flags are shown. Split is disabled with "Not available yet" until a split route exists. |
 | 8. Showing an original | A | The page reads the first bytes and shows PDF, sandboxed HTML, or text. Anything else downloads. |
 
-**Later addendum, not part of these steps (Question 5):** the course facts, conflicts, relations, and summaries screens (US-11, US-14, US-16, US-17, US-18) are added to this plan as a short addendum after Chloe's routes for them are on `construction/01-functional-design`. That addendum is approved before its code is written.
+**Later addendum, not part of these steps (Question 5):** the course facts, conflicts, relations, and summaries screens (US-11, US-14, US-16, US-17, US-18) are added to this plan as a short addendum after Chloe's routes for them are on `construction/01-functional-design`. That addendum is approved before its code is written. At Step 0, Chloe's conflicts route `GET /courses/:courseId/conflicts` is on the shared branch; routes for course facts, relations, and summaries are not yet.
 
 ## What this plan starts from
 
 | Source | What it gives this plan |
 | --- | --- |
-| `construction/01-functional-design` at `f52b861` | Routes in `src/library/server.ts`: `POST /saves`, `POST /documents/:d/metadata`, `GET /inbox`, `GET /courses`, `GET /courses/:c/documents/:d`, `.../history`, `.../original?version=`, `GET /courses/:c/search?q=`, `GET /jobs/:j`, `POST /jobs/:j/retry`. Document metadata with `revision`, the 409 conflict body, course moves, and the `unsupported` job status. No route serves a page. Documents do not carry their jobs yet. |
+| `construction/01-functional-design` at `dbcfacb` | Routes in `src/library/server.ts`: `POST /saves`, `POST /documents/:d/metadata`, `GET /inbox`, `GET /courses`, `GET /courses/:c/documents/:d`, `.../history`, `.../original?version=`, `GET /courses/:c/search?q=`, `GET /courses/:c/conflicts`, `GET /documents/:d/filing-suggestion`, `GET /jobs/:j`, `POST /jobs/:j/retry`. Document metadata with `revision`, the 409 conflict body, course moves, the `unsupported` job status, and a job message on a successful read with omissions. No route serves a page. The `jobs` table has no `kind` column, and documents do not carry their jobs yet. `searchCourse`, `fetchPassages`, and the Ask route are not there yet. |
 | `u-01-metadata-ask-code-generation-plan.md` | The `POST /courses/:c/ask` contract. Its code waits for Chloe's text read and Xiaolong's search and gateway. |
 | `u-01-model-search-code-generation-plan.md` on `xiaolong/model-search` | The search result shape in its section 4.2. The course search screen follows it once it is on `construction/01-functional-design`. |
 | `aidlc-docs/construction/u-01/functional-design/frontend-components.md` | Rules for the inbox, job status, same-document notice, and course reading. It does not design import, filing, metadata correction, history, or Ask. |
@@ -62,7 +73,8 @@ All paths are at the repository root, outside `aidlc-docs/`.
 
 Shared files this plan changes, each announced in the group chat first:
 
-- `src/library/server.ts`: one call to `src/ui/serve.ts` (Question 2).
+- `src/library/server.ts`: one call to `src/ui/serve.ts` (Question 2), and the `/hits` and `/passages` routes (Step 7a). Lawrence reviews the diff.
+- `src/library/store.ts` and `src/library/jobs.ts`: the `kind` column on `jobs`, added with the existing `ALTER TABLE ... ADD COLUMN` pattern and default `text-read` so an existing `data/library.sqlite` keeps working, and the latest job of each kind on the inbox and course document reads (Question 3). Lawrence reviews the diff.
 - `package.json`: `react` and `react-dom`; dev dependencies `esbuild`, `@types/react`, `@types/react-dom`, `happy-dom`, and `@testing-library/react`; a `build:ui` script that `npm start` runs first. Xiaolong and Chloe also add packages, so the lockfile is regenerated with npm when the branches merge.
 - `tsconfig.json`: the JSX setting for React. This is Lawrence's file.
 
@@ -74,7 +86,7 @@ Shared files this plan changes, each announced in the group chat first:
 | --- | --- |
 | US-02 Import a local document | The import screen. Each picked file is sent to `POST /saves` with its remembered `importIdentity` and an optional course. An empty or unreadable file shows the library's reason. |
 | US-08 Separate courses (screen part) | Course screens read one course at a time. A not-found read shows "Not in this course" and says nothing else about the file. |
-| US-09 Review uncertain filing (screen part) | The inbox lists unfiled files. Filing is manual through the metadata route. Chloe's suggestions are shown in the addendum. |
+| US-09 Review uncertain filing (screen part) | The inbox lists unfiled files and shows Chloe's filing suggestion for each. A suggested course is filed only when the student presses "File in this course", which calls the metadata route. Otherwise filing is manual through the same route. |
 | US-10 Correct metadata (screen part) | The form sends all five fields with `expectedRevision`. A 409 reloads the latest values and tells the student. |
 | US-12 Inspect source and capture details | First-saved and last-confirmed dates, labelled separately. An unknown date says unknown. |
 | US-13, US-15 History (screen part) | Version list with the current version marked, and the original of any version. |
@@ -85,7 +97,7 @@ Shared files this plan changes, each announced in the group chat first:
 
 ## Screen rules this plan adds
 
-`frontend-components.md` does not cover these yet. Step 0 adds them there as a new section.
+Step 0 added these to `frontend-components.md` under "Library page screen rules". Rules 10 and 11 come from Lawrence's later directions on issue 14.
 
 1. The import screen shows one result row per file. A file that stored nothing shows the reason and is not listed in the inbox.
 2. A job label never says done unless that job's status is `succeeded`. `pending` says "Waiting". `failed` and `unsupported` show the library's reason and Retry.
@@ -96,6 +108,8 @@ Shared files this plan changes, each announced in the group chat first:
 7. The Ask screen does not offer save, edit, retry, or file actions inside an answer.
 8. An original shown as HTML is in a sandboxed frame with scripts off.
 9. A same-document notice shows a disabled Split button with "Not available yet" until a split route exists.
+10. The inbox shows the filing suggestion for an unfiled file. `suggested` shows the course title and a "File in this course" button that files through the metadata route. Nothing is filed without that click. Every other result means the student files by hand; `rejected` also shows its error.
+11. Course search tells "no match" apart from "search is not available". An `ok` result with no hits says nothing matched. `index_unavailable` says search cannot be read right now and offers the course's document list instead.
 
 ## Model check
 
@@ -105,27 +119,31 @@ No file in this plan calls Ollama or any other model. The Ask screen calls `POST
 
 All code is generated by the coding agent with the AI-DLC rules loaded, one step at a time, and each step is checked off here when done. A problem found later is fixed in this plan or the design first and then regenerated.
 
-- [ ] **Step 0. Record, branch update, and rules.** Log the team's approval in `aidlc-docs/audit.md`. Update `iris/library-screens` from `construction/01-functional-design` at `f52b861` or later. Add the screen rules above to `aidlc-docs/construction/u-01/functional-design/frontend-components.md` as a new section. Ask Lawrence for the `server.ts` call (Question 2), the per-kind job fields (Question 3), and the `tsconfig.json` JSX setting.
-- [ ] **Step 1. React setup and serving.** Add the packages and the `build:ui` script. Write `scripts/build-ui.ts`, `index.html`, `styles.css`, `main.tsx`, and `serve.ts`. Add the `server.ts` call once Lawrence agrees. Example tests: `GET /` returns the page; a built bundle file is served; `GET /ui/../store.ts`, `GET /ui/../../data/library.sqlite`, and any unlisted file return 404.
+- [x] **Step 0. Record, branch update, and rules.** Log the team's approval in `aidlc-docs/audit.md`. Update `iris/library-screens` from `construction/01-functional-design` at `f52b861` or later. Add the screen rules above to `aidlc-docs/construction/u-01/functional-design/frontend-components.md` as a new section. Lawrence answered the `server.ts` call (Question 2), the per-kind job fields (Question 3), and the `tsconfig.json` JSX setting in his approval: all three are Iris's. Done: approval logged, `construction/01-functional-design` at `dbcfacb` merged, rules added, and this plan revised.
+- [ ] **Step 1. React setup and serving.** Announce the `package.json` and `tsconfig.json` changes in the group chat first. Add the packages, the JSX setting, and the `build:ui` script. Write `scripts/build-ui.ts`, `index.html`, `styles.css`, `main.tsx`, and `serve.ts`. Add the `server.ts` call. Example tests: `GET /` returns the page; a built bundle file is served; `GET /ui/../store.ts`, `GET /ui/../../data/library.sqlite`, and any unlisted file return 404.
 - [ ] **Step 2. Route client.** Write `api.ts`. Example tests start the library on a test port, as `server.example.test.ts` does, and call each route through `api.ts`, including a read for another course that returns not found and a metadata edit that returns 409.
 - [ ] **Step 3. Display rules.** Write `view.ts` with example tests for each job status, each date case, and the four original kinds.
 - [ ] **Step 4. Property tests for the pure parts.** Write `tests/ui/generators.ts` and `tests/ui/view.property.test.ts`. Generators draw course ids, document ids with slashes, spaces, and non-ASCII text, file bytes, tag lists, and job records with every status and kind. Cover: a route path built by `api.ts` and matched by the server's pattern gives back the same ids (round-trip); bytes encoded for a save and decoded the way the server decodes them are unchanged (round-trip); tag text formatted and parsed again gives the same tags (round-trip); no job status other than `succeeded` gets a done label (invariant); type detection never throws and returns one of the four kinds (invariant). Log the fast-check seed, read from `FAST_CHECK_SEED` as the library tests do.
-- [ ] **Step 5. Inbox and job status.** Starts when Lawrence's per-kind job fields (Question 3) are on `construction/01-functional-design`. Write `Inbox.tsx` and the job part of `Document.tsx`, with `happy-dom` example tests, including a failed job, an `unsupported` job, and Retry.
+- [ ] **Step 5. Job kinds, inbox, and job status.** First the library change (Question 3): add `kind` to `jobs` in `store.ts` with `ALTER TABLE jobs ADD COLUMN kind TEXT NOT NULL DEFAULT 'text-read'`, create the save job with kind `text-read`, and add a `jobs` list (`id`, `kind`, `status`, `message`, `attempts`, the latest job of each kind that exists) to each document in `GET /inbox` and the course document read. No empty jobs are inserted. Example tests in `tests/library/`: a new save lists one `text-read` job; a retried job shows its new status; a database made before the column still opens and its jobs read as `text-read`. Ask Lawrence to review the `store.ts` and `jobs.ts` diff. Then write `Inbox.tsx`, with the filing suggestion and its "File in this course" button (screen rule 10), and the job part of `Document.tsx`, with `happy-dom` example tests, including a failed job, an `unsupported` job, Retry, a `suggested` filing that files only on click, and a `no-model` result that leaves manual filing.
 - [ ] **Step 6. Import.** Write `Import.tsx` and `import-memory.ts`. Example tests: a picked file is saved with its remembered identity; picking the same file again with changed bytes uses the same identity; a dropped file gets a new identity; an empty file shows the library's reason.
-- [ ] **Step 7. Course reading.** Write `Course.tsx` and the rest of `Document.tsx`: course list, documents, word search, versions, original viewer, and notices with the disabled Split button. Example tests cover another course's document showing "Not in this course" and each original kind.
+- [ ] **Step 7. Course reading.** Write `Course.tsx` and the rest of `Document.tsx`: course list, documents, word search, versions, original viewer, and notices with the disabled Split button. Example tests cover another course's document showing "Not in this course" and each original kind. Word search uses the existing `/search` route until Step 7a.
+- [ ] **Step 7a. Search routes.** Starts when Xiaolong's `searchCourse` and `fetchPassages` are exported on `construction/01-functional-design`. Add `GET /courses/:courseId/hits?q=&limit=` (returns `SearchResult`) and `POST /courses/:courseId/passages` with `{ refs }` (returns `FetchResult`) to `server.ts`, with no extra fields. `GET /courses/:courseId/search` is left unchanged. Example tests: a match returns `status: "ok"` with hits; no match returns `ok` with empty `items`; an unreadable index returns `index_unavailable`; another course's passages are not returned. Switch the course search screen to `/hits`, with screen rule 11. Tell Safi in issue 14 when the routes are on the shared branch. Ask Lawrence to review the `server.ts` diff.
 - [ ] **Step 8. Filing and metadata.** Write `Metadata.tsx`. Example tests: filing an inbox file into a course; a stale edit gets 409 and the form shows the newer values; moving a document back to the inbox clears the folder.
 - [ ] **Step 9. Ask state.** Write `ask-state.ts` with example tests and `tests/ui/ask-state.property.test.ts`. The property test runs random sequences of ask, switch course, response, error, and late response, and checks after every step: a response whose course or request id does not match that course's latest request changes nothing; course B's entry never changes from a course A event; the draft survives switching courses. Log the seed.
 - [ ] **Step 10. Ask screen.** Starts when Lawrence's Ask route is on `construction/01-functional-design`. Write `Ask.tsx` on `ask-state.ts`. Example tests use the real route with Xiaolong's `fakeGateway`: a cited answer, retrieval-only, insufficient evidence, an error, and a course switch while a question is pending.
 - [ ] **Step 11. Code summary and run note.** Add a Library UI section to `aidlc-docs/construction/u-01/code/code-summary.md` and one line to the library section of `README.md` saying to open `http://127.0.0.1:4310/` after `npm start`. Leave Lawrence's text in place.
 
-Steps 2, 3, 4, 6, 8, and 9 do not wait for anyone after approval. Step 1 waits for Lawrence's answer on the `server.ts` call. Step 5 waits for the per-kind job fields. Step 10 waits for the Ask route.
+Steps 1 through 9 do not wait for anyone. Chloe's branch is merged, so Step 5 can edit `store.ts` and `jobs.ts`. Step 7a waits for Xiaolong's `searchCourse` and `fetchPassages`. Step 10 waits for Lawrence's Ask route.
 
 ## Hand-offs
 
 | When | Direction | Signal |
 | --- | --- | --- |
-| Step 0 | Iris to Lawrence | Confirm Questions 2, 3, and 7. The `server.ts` call, the per-kind job fields, and the `tsconfig.json` JSX setting. |
-| Before Step 5 | Lawrence to Iris | The per-kind job fields are on `construction/01-functional-design`. |
+| Step 0 | Lawrence to Iris | Done. Questions 2, 3, and 7 confirmed on issue 14 at 2026-12-07T02:29:10Z. |
+| Step 1 | Iris to team | Group chat note before `package.json` and `tsconfig.json` change. |
+| Step 5 | Iris to Lawrence | Review of the `store.ts` and `jobs.ts` diff for `jobs.kind`. |
+| Before Step 7a | Xiaolong to Iris | `searchCourse` and `fetchPassages` exported on `construction/01-functional-design`. |
+| After Step 7a | Iris to Safi | `/hits` and `/passages` are on `construction/01-functional-design`. |
 | Before Step 10 | Lawrence to Iris | His Ask route is on `construction/01-functional-design`. |
 | After Step 7 | Iris to Safi | The library page link the extension can open after a save. |
 | When Chloe's routes exist | Chloe to Iris | Course facts, conflicts, and summaries routes are on `construction/01-functional-design`. The addendum starts. |
@@ -136,9 +154,9 @@ This branch merges into `construction/01-functional-design` one branch at a time
 
 | Rule | Status | Note |
 | --- | --- | --- |
-| INFO5940-01 Workflow record | Pending | Iris's answers are in `audit.md`. Step 0 records the approval. Lawrence keeps `aidlc-state.md`. |
+| INFO5940-01 Workflow record | Compliant | Iris's answers and Lawrence's approval are in `audit.md`. Lawrence keeps `aidlc-state.md`. |
 | INFO5940-02 Milestone stop | N/A | Inception milestone rule. |
-| INFO5940-03 Team answers | Compliant | All eight `[Answer]:` tags are filled by Iris. Questions 2, 3, and 7 still need Lawrence's confirmation before the steps that depend on them. |
+| INFO5940-03 Team answers | Compliant | All eight `[Answer]:` tags are filled by Iris. Lawrence confirmed Questions 2, 3, and 7. |
 | INFO5940-04 Local-first | Compliant | The page is served on `127.0.0.1` and calls no cloud service. |
 | INFO5940-05 Code location, no secrets | Compliant | Code under `src/ui/`, `scripts/`, and `tests/ui/`. No keys. |
 | INFO5940-06 Single-writer Inception gate | N/A | Inception rule. |

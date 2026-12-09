@@ -2307,3 +2307,12 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation, M-02 Library UI. Plan approved; Step 0 not started.
 
 ---
+
+## Library Screens — Plan Approval and Step 0
+
+**Timestamp**: 2026-12-09T03:32:05Z
+**User Input**: "Yes, start Step 0"
+**AI Response**: Recorded the team approval of the library screens code generation plan. Lawrence approved it on issue 14 at 2026-12-07T02:29:10Z ([comment 7469867442](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469867442)): "Your screen plan is approved, including Questions 1, 4, 5, 6, and 8 as you answered them. Questions 2, 3, and 7 are confirmed". No other teammate posted an approval or a change request on the plan. Lawrence's confirmation changes two points: Iris adds `jobs.kind` and the per-kind job fields herself (`id`, `kind`, `status`, `message`, `attempts`; no empty jobs inserted), and Iris adds `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` once Xiaolong exports `searchCourse` and `fetchPassages`. On 2026-12-09T00:12:42Z ([comment 7535538945](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7535538945)) he added that the inbox shows Chloe's filing suggestion with a button that files through the metadata route. Step 0 work: committed the pending audit entries, merged `construction/01-functional-design` at `dbcfacb` into `iris/library-screens` (the only conflict was `audit.md`; the shared audit was kept unchanged as the prefix and this branch's entries were appended after it, as Lawrence asked of Xiaolong), added the screen rules to `frontend-components.md`, and revised the plan for Lawrence's changes. Nothing pushed or posted; the issue 14 note is a draft for Iris to review.
+**Context**: Construction / Code Generation Part 2, M-02 Library UI, Step 0.
+
+---

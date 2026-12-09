@@ -34,3 +34,19 @@ When the library merges a later file from another place, it tells the student in
 ## Course reading
 
 Course reading, search, and answers show documents filed in the selected course. They show the current version and can open older versions. They do not show unfiled files or another course's files.
+
+## Library page screen rules
+
+Added at Step 0 of `aidlc-docs/construction/plans/u-01-library-screens-code-generation-plan.md`, approved by Lawrence on issue 14 on 2026-12-07. Rules 10 and 11 follow his later directions on the same issue. These rules cover the library page at `http://127.0.0.1:4310/`: import, filing, metadata correction, history, and Ask, which the sections above do not design.
+
+1. The import screen shows one result row per file. A file that stored nothing shows the library's reason and is not listed in the inbox.
+2. A job label never says done unless that job's status is `succeeded`. `pending` says "Waiting". `failed` and `unsupported` show the library's reason and a Retry button.
+3. First saved and last confirmed are shown as two labelled dates. An unknown date says unknown. A capture date is not shown as proof that the course website still says the same thing.
+4. The metadata form sends every field every time, with the revision it was loaded from. A 409 does not overwrite the newer edit. The form reloads the newer values and tells the student.
+5. A course screen shows only what that course's routes return. A not-found read shows "Not in this course" and says nothing else about the file.
+6. Ask keeps the draft, pending request, result, and error per course while the student moves between screens. A response is applied only if its course and request id match that course's latest request. A question in course A never changes course B. A page reload clears Ask; nothing about Ask is saved.
+7. The Ask screen does not offer save, edit, retry, or file actions inside an answer.
+8. An original shown as HTML is in a sandboxed frame with scripts off.
+9. A same-document notice shows a disabled Split button labelled "Not available yet" until a split route exists.
+10. The inbox shows the library's filing suggestion for an unfiled file. A `suggested` result shows the course title and a "File in this course" button that files through the metadata route. The student confirms the course; nothing is filed without that click. Every other result means the student files by hand, and a `rejected` result also shows its error.
+11. Course search tells "no match" apart from "search is not available". An `ok` result with no hits says nothing matched. An `index_unavailable` result says search cannot be read right now and offers the course's document list instead.

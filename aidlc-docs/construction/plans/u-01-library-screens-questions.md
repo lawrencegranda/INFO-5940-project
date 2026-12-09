@@ -32,6 +32,8 @@ D) Other (please describe after [Answer]: tag below)
 
 [Answer]: A. Iris: "那就a吧" (Iris's choice. Lawrence to confirm, because the call goes in his `server.ts`.)
 
+Confirmed by [Lawrence on issue 14, 2026-12-07T02:29:10Z](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469867442): "You add the one `server.ts` call. `GET /` and listed files under `GET /ui/...` are served. Any other path, including a path that escapes the built files, returns 404."
+
 ## Question 3
 
 The job-status screen needs the job for each stored file. `GET /jobs/:jobId` exists, but the inbox and the document read do not say which job belongs to a document. Only the save response returns `jobId`, so a file saved by the extension has no job id on the page.
@@ -45,6 +47,8 @@ C) The page remembers job ids from its own imports only. Files saved by the exte
 D) Other (please describe after [Answer]: tag below)
 
 [Answer]: D. Option A, changed so each document carries the latest job of each job kind (text read, word search, summary, meaning search), not one latest job. Iris: "我其实就是想找一个办法，让他能把能改的一次性都改掉，然后之后就少改一点嘛。" then "A吧", after A as first written was ruled out because it would need a second change when Chloe's and Xiaolong's jobs arrive. (Lawrence to confirm, because the change is in his `store.ts`.)
+
+Confirmed with a change by [Lawrence on issue 14, 2026-12-07T02:29:10Z](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469867442): Iris adds `jobs.kind`, not Lawrence. "The job created at save has kind `text-read`. The inbox and the course document read include, for each document, the latest job of each kind that already exists: `id`, `kind`, `status`, `message`, `attempts`. Do not insert empty jobs for word search, summary, or meaning search."
 
 ## Question 4
 
@@ -101,6 +105,8 @@ C) Leave the notice off the screens until X and Y are measured.
 D) Other (please describe after [Answer]: tag below)
 
 [Answer]: A. Iris: "A 这个我感觉目前只能这么选？" (Lawrence to confirm, because a split route would be his.)
+
+Confirmed by [Lawrence on issue 14, 2026-12-07T02:29:10Z](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469867442): "Split stays disabled, with “Not available yet”. There is no split route in this pass."
 
 ## Question 8
 
