@@ -2243,3 +2243,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, Step 7, committed locally only. PR #23 (Step 6) is awaiting Lawrence's review; this commit is not pushed until that review and a group notice for the new `store.ts` and `src/library/index/` changes. Job wiring is Step 8.
 
 ---
+
+## Model and Search - Step 9 Search and Fetch Implemented Locally
+**Timestamp**: 2026-12-09T05:14:41Z
+**User Input**: Xiaolong asked to start Step 9.
+**AI Response**: Added `src/library/query/contracts.ts` with the Section 4.2 types and limits, and `src/library/query/word-search.ts`, which exports `searchCourse(store, request)` and `fetchPassages(store, request)`. Search turns query text into folded literal words, checks course membership at query time, skips stale index entries, ranks by FTS5 rank then document ID, and returns at most 50 hits (default 10) with a 320-code-point preview and an exact evidence reference. Fetch returns at most 50 passages in request order, caps each quote at 8,000 code points with `complete: false`, keeps older successful reads fetchable, and lists every other reference as missing. Added one read-only store method, `matchWordIndex(courseId, words)`, whose reader quotes each word. Added `tests/library/search.example.test.ts` with thirteen examples; removing the stale-entry check, the 50-reference cap or the word quoting makes a test fail. `npm test` reported 347 passed and 2 threshold todos; typecheck passed on Node 22.23.3 and npm 10.9.9. The mode stays `keyword`; this is not hybrid retrieval.
+**Context**: Construction / Code Generation Part 2, Step 9, committed locally only. PR #23 (Step 6) awaits Lawrence's review; Steps 7 and 9 are pushed after that review and a group notice. `server.ts` is unchanged; Iris adds `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` after merge. Step 8 job wiring is still open.
+
+---

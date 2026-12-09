@@ -28,12 +28,27 @@ export type WordIndexWriter = {
   rebuild(): WordIndexRebuild;
 };
 
+export type WordIndexMatch = {
+  documentId: string;
+  versionId: string;
+  textReadId: string;
+};
+
+export type WordIndexSearch =
+  | { status: "ok"; matches: WordIndexMatch[] }
+  | { status: "unavailable"; reason: string };
+
+// Read-only. Takes already-normalized words, never a raw MATCH expression.
+export type WordIndexReader = {
+  match(courseId: string, words: string[]): WordIndexSearch;
+};
+
 // Creates the table when FTS5 is available. A missing FTS5 module does not
-// stop the library from opening: the writer reports `unavailable` instead.
+// stop the library from opening: the writer and reader report `unavailable`.
 export function openWordIndex(
   database: DatabaseSync,
   selectedRead: (documentId: string) => SelectedRead | null,
-): WordIndexWriter {
+): { writer: WordIndexWriter; reader: WordIndexReader } {
   let unavailable: string | null = null;
   try {
     database.exec(
@@ -81,7 +96,37 @@ export function openWordIndex(
     }
   }
 
-  return {
+  const reader: WordIndexReader = {
+    // Every word must appear in the document's indexed read (implicit AND).
+    // Each word is a quoted FTS5 string, so operators such as OR, NOT, NEAR,
+    // * or ^ in user input stay literal. Membership comes from the documents
+    // table at query time. Best match first, then document ID.
+    match(courseId, words) {
+      if (unavailable !== null) {
+        return { status: "unavailable", reason: unavailable };
+      }
+      if (words.length === 0) {
+        return { status: "ok", matches: [] };
+      }
+      const expression = words
+        .map((word) => `"${word.replaceAll('"', '""')}"`)
+        .join(" ");
+      const matches = database
+        .prepare(
+          `SELECT ${WORD_INDEX_TABLE}.document_id AS documentId,
+                  ${WORD_INDEX_TABLE}.version_id AS versionId,
+                  ${WORD_INDEX_TABLE}.text_read_id AS textReadId
+           FROM ${WORD_INDEX_TABLE}
+           JOIN documents ON documents.id = ${WORD_INDEX_TABLE}.document_id
+           WHERE ${WORD_INDEX_TABLE} MATCH ? AND documents.course_id = ?
+           ORDER BY ${WORD_INDEX_TABLE}.rank, ${WORD_INDEX_TABLE}.document_id`,
+        )
+        .all(expression, courseId) as WordIndexMatch[];
+      return { status: "ok", matches };
+    },
+  };
+
+  const writer: WordIndexWriter = {
     available: unavailable === null,
     // Replaces the document's entry with its current selected read, or removes
     // it when there is none (new version not read yet, merged away, deleted).
@@ -114,6 +159,8 @@ export function openWordIndex(
       });
     },
   };
+
+  return { writer, reader };
 }
 
 export function indexBody(read: SelectedRead): string {

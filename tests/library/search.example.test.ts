@@ -1,0 +1,381 @@
+import { describe, expect, it } from "vitest";
+import type { Course, PassageDraft } from "../../src/library/domain.ts";
+import {
+  PREVIEW_MAX_CODE_POINTS,
+  QUOTE_MAX_CODE_POINTS,
+  type EvidenceRef,
+} from "../../src/library/query/contracts.ts";
+import {
+  fetchPassages,
+  queryWords,
+  searchCourse,
+} from "../../src/library/query/word-search.ts";
+import type { LibraryStore } from "../../src/library/store.ts";
+import { tempStore } from "./helpers.ts";
+
+// Step 9 of the model and search plan: searchCourse and fetchPassages.
+
+const info: Course = { id: "info-5940", title: "INFO 5940" };
+const cs: Course = { id: "cs-4780", title: "CS 4780" };
+
+let counter = 0;
+function addDocument(
+  store: LibraryStore,
+  passages: PassageDraft[],
+  options: { course?: Course | null; title?: string; day?: string } = {},
+) {
+  counter += 1;
+  const saved = store.save({
+    place: { kind: "web", address: `https://canvas.example.edu/file-${counter}` },
+    bytes: Buffer.from(`file ${counter}`),
+    course: options.course === undefined ? info : options.course,
+    failureReason: null,
+    day: options.day ?? "2026-12-08",
+  });
+  if (!saved.stored) throw new Error("Expected the original to be stored.");
+  store.recordExtraction(
+    saved.versionId,
+    {
+      status: "success",
+      text: passages.map((p) => p.text).join(""),
+      passages,
+      reason: null,
+    },
+    options.day ?? "2026-12-08",
+  );
+  if (options.title !== undefined) setMeta(store, saved.documentId, options.course ?? info, options.title);
+  store.refreshWordIndex(saved.documentId);
+  return saved;
+}
+
+function setMeta(store: LibraryStore, documentId: string, course: Course | null, title?: string) {
+  const document = store.getDocument(documentId);
+  if (!document) throw new Error("Expected the document.");
+  const updated = store.updateMetadata(documentId, {
+    expectedRevision: document.revision,
+    title: title ?? document.documentTitle,
+    folder: "",
+    tags: [],
+    authorityNote: "",
+    course,
+  });
+  if (updated.kind !== "ok") throw new Error(`Metadata update failed: ${updated.kind}`);
+}
+
+const page = (text: string, n: number): PassageDraft => ({
+  text,
+  location: { kind: "page", page: n },
+});
+
+describe("query words", () => {
+  it("keeps literal words only, folded and without repeats", () => {
+    expect(queryWords("  Monday's  DEADLINE, deadline!  ")).toEqual(["monday", "s", "deadline"]);
+    expect(queryWords("Café résumé")).toEqual(["cafe", "resume"]);
+    expect(queryWords('mon* OR "friday" NOT ^exam')).toEqual(["mon", "or", "friday", "not", "exam"]);
+    expect(queryWords("?!... ---")).toEqual([]);
+    expect(queryWords(42)).toEqual([]);
+    expect(queryWords(Array.from({ length: 40 }, (_, i) => `w${i}`).join(" "))).toHaveLength(32);
+  });
+});
+
+describe("searchCourse", () => {
+  it("returns an exact reference to the representative passage with document details", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(
+        store,
+        [page("Welcome to the course.", 1), page("Project report due Monday at noon.", 2)],
+        { title: "Week 1 syllabus" },
+      );
+      const read = store.selectedRead(saved.documentId);
+      if (!read) throw new Error("Expected a selected read.");
+
+      const result = searchCourse(store, { courseId: info.id, query: "report Monday" });
+      expect(result).toEqual({
+        status: "ok",
+        mode: "keyword",
+        items: [
+          {
+            ref: {
+              courseId: info.id,
+              documentId: saved.documentId,
+              versionId: saved.versionId,
+              textReadId: read.textReadId,
+              passageId: read.passages[1]?.passageId,
+            },
+            title: "Week 1 syllabus",
+            preview: "Project report due Monday at noon.",
+            location: { kind: "page", page: 2 },
+            firstSaved: "2026-12-08",
+            lastConfirmed: "2026-12-08",
+          },
+        ],
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("requires every word, ignores case and accents, and keeps operators literal", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(store, [page("Résumé workshop on Monday.", 1)]);
+      const ids = (query: string) =>
+        searchCourse(store, { courseId: info.id, query }).items.map((i) => i.ref.documentId);
+
+      expect(ids("RESUME monday monday")).toEqual([saved.documentId]);
+      expect(ids("monday friday")).toEqual([]);
+      expect(ids("monday OR friday")).toEqual([]);
+      expect(ids("mon*")).toEqual([]);
+      expect(ids('"workshop"')).toEqual([saved.documentId]);
+      expect(ids("NOT friday")).toEqual([]);
+      // The store's reader quotes each word even when a caller skips queryWords.
+      const raw = (words: string[]) => store.matchWordIndex(info.id, words);
+      expect(raw(["work*"])).toEqual({ status: "ok", matches: [] });
+      expect(raw(["monday OR friday"])).toEqual({ status: "ok", matches: [] });
+      expect(raw(['monday" OR "friday'])).toEqual({ status: "ok", matches: [] });
+      expect(searchCourse(store, { courseId: info.id, query: "  ?! " })).toEqual({
+        status: "ok",
+        mode: "keyword",
+        items: [],
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("reads course membership at query time: other course, move and unfile", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(store, [page("Midterm in Statler Hall.", 1)]);
+      const ids = (courseId: string) =>
+        searchCourse(store, { courseId, query: "midterm" }).items.map((i) => i.ref.documentId);
+      expect(ids(info.id)).toEqual([saved.documentId]);
+      expect(ids(cs.id)).toEqual([]);
+
+      setMeta(store, saved.documentId, cs);
+      expect(ids(info.id)).toEqual([]);
+      expect(ids(cs.id)).toEqual([saved.documentId]);
+
+      setMeta(store, saved.documentId, null);
+      expect(ids(info.id)).toEqual([]);
+      expect(ids(cs.id)).toEqual([]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("skips an index entry that no longer names the selected read until it is refreshed", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(store, [page("Quiz on Tuesday.", 1)]);
+      store.recordExtraction(
+        saved.versionId,
+        { status: "success", text: "Quiz on Thursday.", passages: [page("Quiz on Thursday.", 1)], reason: null },
+        "2026-12-09",
+      );
+      const ids = (query: string) =>
+        searchCourse(store, { courseId: info.id, query }).items.map((i) => i.ref.documentId);
+      expect(ids("tuesday")).toEqual([]);
+      expect(ids("thursday")).toEqual([]);
+      // "quiz" is in both reads, but the stale entry is still not trusted.
+      expect(ids("quiz")).toEqual([]);
+
+      store.refreshWordIndex(saved.documentId);
+      expect(ids("quiz")).toEqual([saved.documentId]);
+      expect(ids("thursday")).toEqual([saved.documentId]);
+      expect(ids("tuesday")).toEqual([]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("ranks deterministically and bounds the limit (default 10, at most 50)", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = Array.from({ length: 55 }, (_, i) =>
+        addDocument(store, [page(`Lab ${i} uses the same keyword.`, 1)]),
+      );
+      const search = (limit?: number) =>
+        searchCourse(store, { courseId: info.id, query: "keyword", limit }).items.map(
+          (item) => item.ref.documentId,
+        );
+      const all = search(50);
+      expect(all).toHaveLength(50);
+      // Equal scores fall back to document ID order.
+      expect(all).toEqual([...all].sort());
+      expect(all).toEqual(search(50));
+      expect(search()).toEqual(all.slice(0, 10));
+      expect(search(500)).toEqual(all);
+      expect(search(0)).toEqual(all.slice(0, 1));
+      expect(search(2.9)).toEqual(all.slice(0, 2));
+      expect(search(Number.NaN)).toEqual(all.slice(0, 10));
+      expect(new Set(all).size).toBe(50);
+      expect(saved).toHaveLength(55);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("cuts a long preview to 320 code points around the first match", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const filler = "🙂 filler ".repeat(100);
+      const text = `${filler}The final exam is in Barton Hall. ${filler}`;
+      addDocument(store, [page(text, 4)]);
+      const [hit] = searchCourse(store, { courseId: info.id, query: "Barton" }).items;
+      if (!hit) throw new Error("Expected a hit.");
+      expect(Array.from(hit.preview)).toHaveLength(PREVIEW_MAX_CODE_POINTS);
+      expect(hit.preview).toContain("The final exam is in Barton Hall.");
+      expect(text).toContain(hit.preview);
+      expect(hit.location).toEqual({ kind: "page", page: 4 });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("reports index_unavailable when the index cannot be read", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      addDocument(store, [page("Anything at all.", 1)]);
+      const broken: LibraryStore = {
+        ...store,
+        matchWordIndex: () => ({ status: "unavailable", reason: "no FTS5" }),
+      };
+      expect(searchCourse(broken, { courseId: info.id, query: "anything" })).toEqual({
+        status: "index_unavailable",
+        mode: "keyword",
+        items: [],
+      });
+    } finally {
+      cleanup();
+    }
+  });
+});
+
+describe("fetchPassages", () => {
+  function refsFor(store: LibraryStore, documentId: string, courseId = info.id): EvidenceRef[] {
+    const read = store.selectedRead(documentId);
+    if (!read) throw new Error("Expected a selected read.");
+    return read.passages.map((p) => ({
+      courseId,
+      documentId: read.documentId,
+      versionId: read.versionId,
+      textReadId: read.textReadId,
+      passageId: p.passageId,
+    }));
+  }
+
+  it("returns each requested passage in order with its location and full quote", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(store, [page("First page.", 1), page("Second page.", 2)]);
+      const [first, second] = refsFor(store, saved.documentId);
+      if (!first || !second) throw new Error("Expected two references.");
+      expect(fetchPassages(store, { courseId: info.id, refs: [second, first] })).toEqual({
+        items: [
+          {
+            ref: second,
+            quote: "Second page.",
+            location: { kind: "page", page: 2 },
+            complete: true,
+            returnedRange: { start: 0, end: 12 },
+            totalCharacters: 12,
+          },
+          {
+            ref: first,
+            quote: "First page.",
+            location: { kind: "page", page: 1 },
+            complete: true,
+            returnedRange: { start: 0, end: 11 },
+            totalCharacters: 11,
+          },
+        ],
+        missing: [],
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("lists foreign, unfiled, moved and broken references as missing", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(store, [page("Course text.", 1)]);
+      const other = addDocument(store, [page("Other course text.", 1)], { course: cs });
+      const [ref] = refsFor(store, saved.documentId);
+      const [otherRef] = refsFor(store, other.documentId, info.id);
+      if (!ref || !otherRef) throw new Error("Expected references.");
+      const broken = [
+        { ...ref, courseId: cs.id },
+        otherRef,
+        { ...ref, passageId: "missing" },
+        { ...ref, versionId: other.versionId },
+      ];
+      expect(fetchPassages(store, { courseId: info.id, refs: broken })).toEqual({
+        items: [],
+        missing: broken,
+      });
+
+      setMeta(store, saved.documentId, cs);
+      expect(fetchPassages(store, { courseId: info.id, refs: [ref] }).missing).toEqual([ref]);
+      setMeta(store, saved.documentId, null);
+      expect(fetchPassages(store, { courseId: info.id, refs: [ref] }).missing).toEqual([ref]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("keeps an older successful read fetchable by its exact reference", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(store, [page("Old wording.", 1)]);
+      const [oldRef] = refsFor(store, saved.documentId);
+      if (!oldRef) throw new Error("Expected a reference.");
+      store.recordExtraction(
+        saved.versionId,
+        { status: "success", text: "New wording.", passages: [page("New wording.", 1)], reason: null },
+        "2026-12-09",
+      );
+      store.refreshWordIndex(saved.documentId);
+      const fetched = fetchPassages(store, { courseId: info.id, refs: [oldRef] });
+      expect(fetched.items.map((item) => item.quote)).toEqual(["Old wording."]);
+      expect(searchCourse(store, { courseId: info.id, query: "old" }).items).toEqual([]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("caps a quote at 8,000 code points and says it is incomplete", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const long = "😀".repeat(9_000);
+      const saved = addDocument(store, [page(long, 1)]);
+      const [ref] = refsFor(store, saved.documentId);
+      if (!ref) throw new Error("Expected a reference.");
+      const [item] = fetchPassages(store, { courseId: info.id, refs: [ref] }).items;
+      expect(item?.complete).toBe(false);
+      expect(item?.totalCharacters).toBe(9_000);
+      expect(item?.returnedRange).toEqual({ start: 0, end: QUOTE_MAX_CODE_POINTS });
+      expect(Array.from(item?.quote ?? "")).toHaveLength(QUOTE_MAX_CODE_POINTS);
+      expect(long.startsWith(item?.quote ?? "x")).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("fetches at most 50 references and lists the rest as missing", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(store, [page("One passage.", 1)]);
+      const [ref] = refsFor(store, saved.documentId);
+      if (!ref) throw new Error("Expected a reference.");
+      const refs = Array.from({ length: 53 }, () => ref);
+      const result = fetchPassages(store, { courseId: info.id, refs });
+      expect(result.items).toHaveLength(50);
+      expect(result.missing).toHaveLength(3);
+    } finally {
+      cleanup();
+    }
+  });
+});

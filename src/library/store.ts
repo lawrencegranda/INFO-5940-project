@@ -18,6 +18,7 @@ import {
   openWordIndex,
   type WordIndexRebuild,
   type WordIndexRefresh,
+  type WordIndexSearch,
 } from "./index/word-index.ts";
 import type { Claim, PublisherRole } from "./knowledge/precedence.ts";
 import { classifySave } from "./rules.ts";
@@ -173,6 +174,8 @@ export type LibraryStore = {
   // Word index writer (derived FTS5 data; see index/word-index.ts).
   refreshWordIndex(documentId: string): WordIndexRefresh;
   rebuildWordIndex(): WordIndexRebuild;
+  // Read-only: documents now in the course whose indexed read has every word.
+  matchWordIndex(courseId: string, words: string[]): WordIndexSearch;
   saveFacts(
     documentId: string,
     versionId: string,
@@ -524,10 +527,13 @@ export function openStore(dataDir: string): LibraryStore {
       return findPassageRow(database, ref);
     },
     refreshWordIndex(documentId) {
-      return wordIndex.refresh(documentId);
+      return wordIndex.writer.refresh(documentId);
     },
     rebuildWordIndex() {
-      return wordIndex.rebuild();
+      return wordIndex.writer.rebuild();
+    },
+    matchWordIndex(courseId, words) {
+      return wordIndex.reader.match(courseId, words);
     },
     saveFacts(documentId, versionId, facts, day) {
       return saveFactRows(database, documentId, versionId, facts, day);
