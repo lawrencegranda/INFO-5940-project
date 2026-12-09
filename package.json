@@ -6,7 +6,8 @@
     "start": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/library/main.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "smoke:gateway": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/smoke-model-gateway.ts"
+    "smoke:gateway": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/smoke-model-gateway.ts",
+    "smoke:semantic": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/smoke-semantic-score.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

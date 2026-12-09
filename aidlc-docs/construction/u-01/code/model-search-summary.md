@@ -1,6 +1,6 @@
 # Model and Search - Gateway Delivery
 
-**Owner:** Xiaolong (M-06, M-08). **Scope:** approved Steps 1-4 and the ordering portion of Step 6. Callable adapter commit: `cf79d398e147c4d911d3ba5ff7be4bd32a119208`; [Gate 2 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7504682752), [PR #19](https://github.com/lawrencegranda/INFO-5940-project/pull/19). Lawrence approved the dependency diff and requested the ordering correction on December 8; the correction is verified and merged through PR #19 at `8f3be16`. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
+**Owner:** Xiaolong (M-06, M-08). **Scope:** approved Steps 1-5 and the ordering portion of Step 6. Callable adapter commit: `cf79d398e147c4d911d3ba5ff7be4bd32a119208`; [Gate 2 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7504682752), [PR #19](https://github.com/lawrencegranda/INFO-5940-project/pull/19). Lawrence approved the dependency diff and requested the ordering correction on December 8; the correction is verified and merged through PR #19 at `8f3be16`. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
 
 ## Delivered behavior
 
@@ -42,3 +42,24 @@ Following [Lawrence's request and dependency approval](https://github.com/lawren
 ## Shared delivery
 
 PR #19 merged at `8f3be1604680eab0fe3642e5763c790c516a3caa` into `construction/01-functional-design`. The merge tree exactly matches tested head `fbe14ab`, so the 203 passing tests, 2 threshold todos and passing typecheck cover the shared delivery. [Issue #14 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7534855511) includes the full hash and adapter smoke command. Main is unchanged. This closes gateway integration and the requested ordering correction; the remaining module steps stay open.
+
+## Step 5 semantic pair adapter
+
+`src/library/gateways/semantic-score.ts` exports `createOllamaSemanticScorer` and pure `cosineSimilarity`. The factory implements the existing `SemanticScorer` port without changing `SemanticScore`. One local `/api/embed` request embeds both full texts with the same `clustering: ` prefix, using `truncate: false`. Model identity must match configuration; exactly two vectors must have 768 expected dimensions (configurable, up to 4,096), finite components and nonzero norms. Independently scaled norms and compensated dot summation avoid overflow/underflow; raw cosine stays [-1, 1]. It is not a confidence estimate.
+
+Connection/HTTP/configuration/model/timeout/cancellation failures yield `missing`. Invalid/empty/oversized inputs, invalid or oversized successful responses, unexpected model identity and unusable vectors yield `unconfident`. No exception or source/response detail escapes the score result. Protective defaults are a 60-second full network deadline, 256 KiB request and 1 MiB response cap. Only literal HTTP loopback origins are accepted; there is one attempt, no redirect following, no model pull and no provider fallback. `dimensions` means expected response length, not an API dimensionality-reduction setting. No existing generation gateway or dependency changes are included.
+
+Final combined validation: **271 passed, 2 threshold todos**, 27 files passed/1 skipped, plus typecheck and whitespace checks. New tests comprise 58 examples and 10 property/numeric-anchor tests, including four 100-case properties with seed20261208 and shrinking. The properties cover symmetry, bounds, self/opposite scores, independent positive scaling and invalid inputs; anchors cover normal, maximum finite, subnormal and mixed numeric magnitudes. Independent review's malformed-signal cleanup issue was fixed and regression-tested.
+
+Actual `npm run smoke:semantic` observations with `nomic-embed-text:latest`, 768 dimensions and digest `0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f`:
+
+| Synthetic case | Raw cosine / fallback | Observed adapter time |
+|---|---|---|
+| Identical | 1 | 867 ms |
+| Paraphrase | 0.9314717821509205 | 65 ms |
+| Unrelated control | 0.5980685737204078 | 46 ms |
+| Reversed paraphrase | 0.9314717821509205 | 39 ms |
+| Nonexistent model | missing | Not measured |
+| Over-context full input | missing | Not measured |
+
+These are small synthetic observations, not X/Y calibration, general-quality acceptance or a latency guarantee. Long documents may produce no score until a separate chunking design is approved; the adapter never scores a silently truncated prefix. The job runner remains on its existing default and null thresholds, so no automatic merge is activated. Stable-ID projections, FTS/search, job wiring, hybrid retrieval and actual Codex acceptance remain open. [Ollama input truncation](https://docs.ollama.com/api/embed) and [Nomic task prefix](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5#task-instruction-prefixes) references support the selected request behavior. Source scope was announced in Issue #14 comment7536588111 before edits; WhatsApp stayed read-only.

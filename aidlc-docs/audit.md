@@ -1881,3 +1881,11 @@ and lmk"
 **Context**: Gateway integration and the requested ordering correction are complete. This record changes personal workflow documents only. Stable-ID projections keep Step 6 incomplete; Step 5 is next. Shared state remains owned by Lawrence and was not edited.
 
 ---
+
+## Model and Search - Step 5 Semantic Scorer Verified
+**Timestamp**: 2026-12-09T01:15:00Z
+**User Input**: Xiaolong asked to complete the approved semantic similarity scoring interface.
+**AI Response**: Refreshed shared baseline 8f3be16 and announced semantic-score.ts, tests, smoke script and documentation scope in Issue #14 comment 7536588111 before editing. Implemented the existing score port with local nomic-embed-text:latest, symmetric clustering prefixes, truncate:false, strict model/vector validation, bounded local transport and safe missing/unconfident results. Scaled cosine and compensated summation retain raw [-1,1] values for extreme finite vectors. Added 58 examples, 10 property/anchor tests and npm run smoke:semantic; four generated properties use 100 cases each with seed 20261208 and shrinking. Independent review's malformed-signal cleanup edge was fixed. Full checks passed 271 tests with 2 threshold todos, typecheck and whitespace checks. The real 768-dimensional Nomic adapter returned identical=1 in 867 ms, paraphrase=0.9314717821509205 in 65 ms, unrelated=0.5980685737204078 in 46 ms and the reversed paraphrase score unchanged in 39 ms; missing-model and over-context cases returned missing. Recorded the installed model digest and exact prefix/scale in the summary.
+**Context**: Step 5 implementation and measurement are complete; publication/review follows. No existing score contract, generation gateway, dependency/lockfile, store/job/startup/route, threshold or shared-state code changed. X/Y remain unmeasured, job wiring and automatic merge activation remain off, and hybrid retrieval is still open. WhatsApp was not used to send messages. The complete shared audit prefix is preserved.
+
+---
