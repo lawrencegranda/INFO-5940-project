@@ -2195,3 +2195,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, Step 14.
 
 ---
+
+## Code Summary — Pull Request
+**Timestamp**: 2026-12-09T01:24:43Z
+**User Input**: "Yes, open the PR"
+**AI Response**: Opening a documentation-only pull request from `chloe/extraction` into `construction/01-functional-design` with the Step 14 code summary, the state update, and the audit entries made after PR 20 merged.
+**Context**: Construction / Code Generation, after Step 14.
+
+---
