@@ -1376,3 +1376,30 @@ if yes, let's do it, if not, let's continue"
 **Context**: Construction / Code Generation Part 1, M-02 Library UI. Approval prompt to the team. Code waits for approval.
 
 ---
+
+## Coordination — Issue 9 Closed and Teammate Plans
+
+**Timestamp**: 2026-12-07T02:10:54Z
+**User Input**: "ok看看我现在还要处理什么" then "挂在我名下啊，那个早就关了，那个不用管了，那个 issue 关掉吧。就是你说的那个二十四号的那个一是可以关了。嗯哼，Chloe 还有小龙的这个计划，我们一起看一下。I mean 我不介意啊，他们都已经开始做了，跟那就其实跟我没有什么关系了，对吧？"
+**AI Response**: Closed issue 9 (mid-semester milestone checklist) as completed at Iris's request. Explained what in Chloe's extraction plan and Xiaolong's model-search plan touches the library screens. Chloe has started code after Lawrence's and Xiaolong's approvals. Xiaolong has not started code, and his section 4.2 asks Iris to accept or revise the search and fetch payload before consumers are wired. No review was posted for Iris.
+**Context**: Coordination on issue 14 during Construction. Iris's own plan still waits for team approval.
+
+---
+
+## Coordination — Search Payload Request on Issue 14
+
+**Timestamp**: 2026-12-07T02:16:41Z
+**User Input**: "有的就是还是我们讨论一下它这个影响什么吧，好不好？因为我感觉如果它会导致我之后很多东西没有办法设计进 UI 里面的话，那就还是要提一下，因为我是只负责 UI 嘛。" then "提出来说但是都可以？我感觉更多的好像也不仅仅是我这边会被影响？" then "我觉得其实对我来说影响不是特别大，因为无论怎么样，就是少一个 page 多一个 page 的关系，但是我们还是要思考一下 user experience。 /ui-ux-pro-max 思考一下 觉得我刚刚回复ok的话就发吧"
+**AI Response**: Explained that the current `GET /courses/:courseId/search` returns each matching document's whole text, so the search screen cannot show a hit's page or location and cannot tell no match from an unavailable index. Ran a UX check with the ui-ux-pro-max guidance (no-result and error states must not be dead ends; key locations should be deep-linkable), which supported the draft. Posted the draft Iris approved, unchanged, on issue 14 (comment 7469661299). It asks Xiaolong and Lawrence whether the HTTP search route can return `SearchResult`, accepts a separate new route as an alternative, and asks Safi whether his MCP tools also use HTTP.
+**Context**: Review of Xiaolong's section 4.2 search and fetch payload, which asks Lawrence, Safi, and Iris to agree before consumers are wired.
+
+---
+
+## Coordination — Status Check After Plan Approval
+
+**Timestamp**: 2026-12-09T03:29:51Z
+**User Input**: "what can i do now chekc everything"
+**AI Response**: Checked the state file, audit, branches, pull requests, and issue 14. Found that Lawrence approved the library screens plan on issue 14 (comment 7469867442, 2026-12-07T02:29:10Z) and confirmed Questions 2, 3, and 7, with two changes from the plan: Iris adds `jobs.kind` and the per-kind job fields herself, and Iris adds `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` once Xiaolong exports `searchCourse` and `fetchPassages`. Lawrence later asked Iris to show Chloe's filing suggestion on the inbox (comment 7535538945). Chloe's branch is merged (pull request 20), so `store.ts` and `jobs.ts` are free to edit after updating from the shared branch. Ran the tests on `construction/01-functional-design` at `dbcfacb` in a temporary copy: 323 passed, 2 todo, typecheck clean. `iris/library-screens` is still at `2a5bb46`; merging the shared branch conflicts only in `audit.md`. Not yet on the shared branch: Lawrence's Ask route and Xiaolong's `searchCourse`/`fetchPassages` exports. No code written, nothing committed or posted.
+**Context**: Construction / Code Generation, M-02 Library UI. Plan approved; Step 0 not started.
+
+---
