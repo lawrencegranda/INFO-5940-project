@@ -2343,3 +2343,12 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, M-02 Library UI, Steps 1 and 2.
 
 ---
+
+## Library Screens — Steps 3 and 4
+
+**Timestamp**: 2026-12-09T04:06:19Z
+**User Input**: "Yes, do 3 and 4"
+**AI Response**: Generated Step 3: `src/ui/view.ts` (job and job-kind labels, where only `succeeded` is done; day labels that say Unknown for a missing or impossible date; first saved and last confirmed as two labelled dates; original kind from the library's own `detectFormat`; tag parsing and formatting) with `tests/ui/view.example.test.ts` (13 tests). Generated Step 4: `tests/ui/generators.ts` and `tests/ui/view.property.test.ts` (9 properties: route path round trips against the server's patterns, a live-library course id round trip, save bytes, tag text, honest job labels, total file-type detection). Seed logged from `FAST_CHECK_SEED`; passed under seeds 20261205, 1, 42, 777, 2026, and 31337. The properties found three things, recorded in the plan: ids `.` and `..` cannot travel in a URL path; the store cuts a course id at a NUL character (Lawrence's `store.ts`, not changed; the live test leaves NUL out); and saving the same bytes again returns the existing document in its first course, so the import screen (Step 6) must read the document's course before saying where a file went. Full suite: 366 passed, 2 todo; typecheck clean. Committed and pushed `iris/library-screens` with Steps 2 to 4. Nothing posted.
+**Context**: Construction / Code Generation Part 2, M-02 Library UI, Steps 3 and 4.
+
+---
