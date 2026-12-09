@@ -2251,3 +2251,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, Step 9, committed locally only. PR #23 (Step 6) awaits Lawrence's review; Steps 7 and 9 are pushed after that review and a group notice. `server.ts` is unchanged; Iris adds `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` after merge. Step 8 job wiring is still open.
 
 ---
+
+## Model and Search - Step 8 Index Wiring Implemented Locally
+**Timestamp**: 2026-12-09T05:19:48Z
+**User Input**: Xiaolong asked to start Step 8.
+**AI Response**: Connected the word index to the store's write paths instead of the job runner: `save`, `recordExtraction` and `mergeInto` now refresh the affected document's index entry, so background reads, both automatic attempts and manual retries keep it current without changes to `jobs.ts`, `main.ts` or `server.ts`. A failed refresh is logged and never fails the underlying write. The index is filled once when its table is first created, so existing libraries become searchable; queries never rebuild it. `CourseGate.search` keeps its current `/search` response. Added `tests/library/word-index-wiring.example.test.ts` with five examples and split the Step 9 stale-entry example into an automatic-refresh case and a stale-index case. Removing the read refresh or the one-time fill makes a test fail. `npm test` reported 353 passed and 2 threshold todos; typecheck passed.
+**Context**: Construction / Code Generation Part 2, Step 8, committed locally only. Only `store.ts` and `index/word-index.ts` changed among shared files; Lawrence reviews the `store.ts` diff with Steps 6, 7 and 9 before push.
+
+---

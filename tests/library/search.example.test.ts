@@ -165,7 +165,7 @@ describe("searchCourse", () => {
     }
   });
 
-  it("skips an index entry that no longer names the selected read until it is refreshed", () => {
+  it("follows a newer successful read without a manual refresh", () => {
     const { store, cleanup } = tempStore();
     try {
       const saved = addDocument(store, [page("Quiz on Tuesday.", 1)]);
@@ -176,15 +176,37 @@ describe("searchCourse", () => {
       );
       const ids = (query: string) =>
         searchCourse(store, { courseId: info.id, query }).items.map((i) => i.ref.documentId);
-      expect(ids("tuesday")).toEqual([]);
-      expect(ids("thursday")).toEqual([]);
-      // "quiz" is in both reads, but the stale entry is still not trusted.
-      expect(ids("quiz")).toEqual([]);
-
-      store.refreshWordIndex(saved.documentId);
-      expect(ids("quiz")).toEqual([saved.documentId]);
       expect(ids("thursday")).toEqual([saved.documentId]);
+      expect(ids("quiz")).toEqual([saved.documentId]);
       expect(ids("tuesday")).toEqual([]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("skips an index entry that no longer names the selected read", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(store, [page("Quiz on Tuesday.", 1)]);
+      const old = store.selectedRead(saved.documentId);
+      if (!old) throw new Error("Expected a selected read.");
+      store.recordExtraction(
+        saved.versionId,
+        { status: "success", text: "Quiz on Thursday.", passages: [page("Quiz on Thursday.", 1)], reason: null },
+        "2026-12-09",
+      );
+      // An index that missed the refresh still names the older read.
+      const stale: LibraryStore = {
+        ...store,
+        matchWordIndex: () => ({
+          status: "ok",
+          matches: [
+            { documentId: saved.documentId, versionId: saved.versionId, textReadId: old.textReadId },
+          ],
+        }),
+      };
+      // "quiz" is in both reads, but the stale entry is not trusted.
+      expect(searchCourse(stale, { courseId: info.id, query: "quiz" }).items).toEqual([]);
     } finally {
       cleanup();
     }

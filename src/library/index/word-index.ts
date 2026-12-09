@@ -50,6 +50,10 @@ export function openWordIndex(
   selectedRead: (documentId: string) => SelectedRead | null,
 ): { writer: WordIndexWriter; reader: WordIndexReader } {
   let unavailable: string | null = null;
+  const existed =
+    database
+      .prepare("SELECT 1 AS found FROM sqlite_master WHERE type = 'table' AND name = ?")
+      .get(WORD_INDEX_TABLE) !== undefined;
   try {
     database.exec(
       `CREATE VIRTUAL TABLE IF NOT EXISTS ${WORD_INDEX_TABLE} USING fts5(
@@ -159,6 +163,12 @@ export function openWordIndex(
       });
     },
   };
+
+  // A library saved before the index existed gets its entries once, when the
+  // table is first created. Later opens do no index work.
+  if (!existed && unavailable === null) {
+    writer.rebuild();
+  }
 
   return { writer, reader };
 }

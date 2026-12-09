@@ -320,10 +320,26 @@ export function openStore(dataDir: string): LibraryStore {
   const wordIndex = openWordIndex(database, (documentId) =>
     selectedReadRow(database, documentId),
   );
+  // Plan Step 8: the store keeps the derived word index in step with saves,
+  // reads and merges, whoever calls them. The index is derived data: a failed
+  // refresh never fails the save, read or merge, and search skips any entry
+  // that does not name the selected read.
+  function refreshIndexQuietly(documentId: string): void {
+    try {
+      wordIndex.writer.refresh(documentId);
+    } catch (error) {
+      console.error("Refreshing the word index failed:", error);
+    }
+  }
 
   return {
     save(input) {
-      return saveBytes(database, dataDir, input);
+      const result = saveBytes(database, dataDir, input);
+      if (result.stored) {
+        // A new current version drops the entry until its own read succeeds.
+        refreshIndexQuietly(result.documentId);
+      }
+      return result;
     },
     listCourses() {
       return database
@@ -410,6 +426,12 @@ export function openStore(dataDir: string): LibraryStore {
           passage.location.kind === "page" ? passage.location.page : null,
         );
       });
+      const owner = database
+        .prepare("SELECT document_id AS documentId FROM versions WHERE id = ?")
+        .get(versionId) as { documentId: string } | undefined;
+      if (owner) {
+        refreshIndexQuietly(owner.documentId);
+      }
     },
     listPassages(versionId) {
       const rows = database
@@ -486,6 +508,9 @@ export function openStore(dataDir: string): LibraryStore {
         database.exec("ROLLBACK");
         throw error;
       }
+      // The source entry goes away; the target now indexes the newer copy.
+      refreshIndexQuietly(sourceDocumentId);
+      refreshIndexQuietly(targetDocumentId);
     },
     flagPair(courseId, documentId, message) {
       database
