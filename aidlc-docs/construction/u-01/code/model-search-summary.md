@@ -14,7 +14,7 @@ Defaults: `http://127.0.0.1:11434`, `gemma3:4b`, 60-second full network-operatio
 
 ## Validation
 
-- Node 22.23.3, npm 10.9.9; latest `npm test` after the December 8 ordering correction: **203 passed, 2 threshold todos**, 25 files passed and 1 skipped. `npm run typecheck` and whitespace checks passed. The original gateway-only handoff reported 200 passed.
+- Node 22.23.3, npm 10.9.9; PR #19's validation after the December 8 ordering correction: **203 passed, 2 threshold todos**, 25 files passed and 1 skipped. `npm run typecheck` and whitespace checks passed. The original gateway-only handoff reported 200 passed; the Step 5 combined results appear below.
 - Seven original fake examples, 50 real-adapter examples and three generated properties pass. Properties cover evidence/response JSON preservation and schema type rejection, 50 cases each, seed 20261207 with shrinking. Other existing properties reported seeds 20261205/20261207.
 - The full run exposed an existing knowledge-fixture date dependency after UTC midnight. Its helper now freezes only Date while the initial job runs, then restores the clock, without changing production date behavior. The property harness timeout is 15 seconds to allow 50 schema compilations under parallel workers.
 - An independent review found a transport resolving after timeout could retain a late response body. The adapter now cancels it before reading; a regression covers the case.
@@ -23,11 +23,11 @@ Defaults: `http://127.0.0.1:11434`, `gemma3:4b`, 60-second full network-operatio
 
 ## Team integration and remaining work
 
-The INFO 5940 group received the exact gateway paths and dependency intent before editing. The shared branch was refreshed at `6ce9e0b`; Ajv was added with npm while retaining `linkedom`, `pdfjs-dist` and `@types/node ^26`. Lawrence reviews the dependency diff before shared integration. The audit retains the complete shared prefix and appends personal entries only. `aidlc-state.md` remains owned by Lawrence.
+The INFO 5940 group received the exact gateway paths and dependency intent before editing. The shared branch was refreshed at `6ce9e0b`; Ajv was added with npm while retaining `linkedom`, `pdfjs-dist` and `@types/node ^26`. Lawrence approved the dependency diff, and PR #19 integrated it into the shared branch. The audit retains the complete shared prefix and appends personal entries only. `aidlc-state.md` remains owned by Lawrence.
 
 Import `createOllamaGateway` from `src/library/gateways/ollama.ts`; run `npm ci` then `npm run smoke:gateway` with the local model installed. `OLLAMA_MODEL` selects the smoke model. The normal regression suite does not require Ollama. README records the defaults and status behavior.
 
-Gate 2 announces only the callable adapter. Chloe still connects facts/summaries/filing to it, with owner review for job wiring. Her source-role and conflicts-route questions remain team decisions. Positional passage IDs in current facts need coordination with the later stable-ID store projection. Steps 5-12, the Nomic score adapter, FTS5 writer, `searchCourse`/`fetchPassages`, persistence/source tests and shared integration remain open. X/Y stay unmeasured, hybrid retrieval and actual Codex MCP acceptance remain open, and Operations has not started.
+Gate 2 announces the callable generation adapter; Chloe owns its facts/summaries/filing integration. Lawrence's December 8 decisions keep source roles unknown for this build and approve Chloe's conflicts route and reviewed job wiring. Positional passage IDs in current facts need coordination with the stable-ID store projection. Step 5's Nomic pair scorer is delivered below and awaits shared integration review. Steps 6-12, including stable-ID projections, the FTS5 writer, `searchCourse`/`fetchPassages`, persistence/source tests and job wiring remain open. X/Y stay unmeasured, hybrid retrieval and actual Codex MCP acceptance remain open, and Operations has not started.
 
 ## Applicable workflow rules
 
@@ -44,6 +44,8 @@ Following [Lawrence's request and dependency approval](https://github.com/lawren
 PR #19 merged at `8f3be1604680eab0fe3642e5763c790c516a3caa` into `construction/01-functional-design`. The merge tree exactly matches tested head `fbe14ab`, so the 203 passing tests, 2 threshold todos and passing typecheck cover the shared delivery. [Issue #14 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7534855511) includes the full hash and adapter smoke command. Main is unchanged. This closes gateway integration and the requested ordering correction; the remaining module steps stay open.
 
 ## Step 5 semantic pair adapter
+
+Implemented and tested at `64f5de94d3cfec413c7b844bc71a723b49d898f0` on `xiaolong/model-search`. [Draft PR #21](https://github.com/lawrencegranda/INFO-5940-project/pull/21) targets the shared construction branch and requests Lawrence's adapter/package-script review. The [Issue #14 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7536902099) provides the import, smoke command and results. Shared integration is pending; this publication record changes documentation only.
 
 `src/library/gateways/semantic-score.ts` exports `createOllamaSemanticScorer` and pure `cosineSimilarity`. The factory implements the existing `SemanticScorer` port without changing `SemanticScore`. One local `/api/embed` request embeds both full texts with the same `clustering: ` prefix, using `truncate: false`. Model identity must match configuration; exactly two vectors must have 768 expected dimensions (configurable, up to 4,096), finite components and nonzero norms. Independently scaled norms and compensated dot summation avoid overflow/underflow; raw cosine stays [-1, 1]. It is not a confidence estimate.
 
