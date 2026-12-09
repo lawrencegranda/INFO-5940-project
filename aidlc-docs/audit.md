@@ -2559,3 +2559,12 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation, M-02 Library UI, Step 6 accepted. Next in the plan: Step 7 (course reading).
 
 ---
+
+## Library Screens — Step 7 Prompt Requested
+
+**Timestamp**: 2026-12-09T09:16:10Z
+**User Input**: "give me a prompt to start the sesison myself"
+**AI Response**: Wrote a self-contained prompt for Iris to start a Step 7 (course reading) session herself, covering the plan step, the screen rules that apply, the design process that worked in Step 6 (research, mockup, confirm, then code), the token rules, and the workflow rules.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7 handoff.
+
+---
