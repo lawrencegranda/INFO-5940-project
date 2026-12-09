@@ -29,7 +29,22 @@ export type StoredDocument = {
   firstSaved: string | null;
   lastConfirmed: string | null;
   notices: Array<{ kind: string; message: string }>;
+  // The latest job of each kind that exists for this document, in the order
+  // those jobs were made. A kind with no job yet is absent; no empty job is
+  // made for it (issue 14, Question 3).
+  jobs: DocumentJob[];
 };
+
+export type DocumentJob = {
+  id: string;
+  kind: string;
+  status: string;
+  message: string | null;
+  attempts: number;
+};
+
+// The job made when a version is saved.
+export const TEXT_READ_JOB = "text-read";
 
 export type MetadataUpdate =
   | { kind: "missing" }
@@ -46,6 +61,7 @@ export type StoredVersion = {
 
 export type LibraryJob = {
   id: string;
+  kind: string;
   documentId: string;
   versionId: string;
   attempts: number;
@@ -218,7 +234,8 @@ export function openStore(dataDir: string): LibraryStore {
       version_id TEXT NOT NULL,
       attempts INTEGER NOT NULL,
       status TEXT NOT NULL,
-      message TEXT
+      message TEXT,
+      kind TEXT NOT NULL DEFAULT 'text-read'
     );
     CREATE TABLE IF NOT EXISTS notices (
       id TEXT PRIMARY KEY,
@@ -265,6 +282,8 @@ export function openStore(dataDir: string): LibraryStore {
     "ALTER TABLE documents ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'",
     "ALTER TABLE documents ADD COLUMN authority_note TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE documents ADD COLUMN revision INTEGER NOT NULL DEFAULT 1",
+    // Jobs saved before job kinds existed were all text reads.
+    "ALTER TABLE jobs ADD COLUMN kind TEXT NOT NULL DEFAULT 'text-read'",
   ]) {
     try {
       database.exec(statement);
@@ -452,7 +471,7 @@ export function openStore(dataDir: string): LibraryStore {
     getJob(jobId) {
       const row = database
         .prepare(
-          `SELECT id, document_id AS documentId, version_id AS versionId, attempts, status, message
+          `SELECT id, kind, document_id AS documentId, version_id AS versionId, attempts, status, message
            FROM jobs WHERE id = ?`,
         )
         .get(jobId) as LibraryJob | undefined;
@@ -580,9 +599,9 @@ function saveBytes(
   const jobId = randomUUID();
   database
     .prepare(
-      "INSERT INTO jobs (id, document_id, version_id, attempts, status, message) VALUES (?, ?, ?, 0, 'pending', NULL)",
+      "INSERT INTO jobs (id, document_id, version_id, attempts, status, message, kind) VALUES (?, ?, ?, 0, 'pending', NULL, ?)",
     )
-    .run(jobId, documentId, versionId);
+    .run(jobId, documentId, versionId, TEXT_READ_JOB);
   return {
     stored: true,
     documentId,
@@ -718,7 +737,7 @@ function documentsWhere(
        ORDER BY documents.created_on, documents.id`,
     )
     .all(...params) as Array<
-    Omit<StoredDocument, "notices" | "tags"> & { tagsJson: string }
+    Omit<StoredDocument, "notices" | "tags" | "jobs"> & { tagsJson: string }
   >;
   return rows.map((row) => ({
     id: row.id,
@@ -737,7 +756,22 @@ function documentsWhere(
         "SELECT kind, message FROM notices WHERE document_id = ? ORDER BY id",
       )
       .all(row.id) as Array<{ kind: string; message: string }>,
+    jobs: latestJobs(database, row.id),
   }));
+}
+
+// The newest job of each kind for one document. Newest is the last inserted
+// row, the same tie-break as `latestSuccess()`.
+function latestJobs(database: DatabaseSync, documentId: string): DocumentJob[] {
+  return database
+    .prepare(
+      `SELECT id, kind, status, message, attempts FROM jobs
+       WHERE rowid IN (
+         SELECT MAX(rowid) FROM jobs WHERE document_id = ? GROUP BY kind
+       )
+       ORDER BY rowid`,
+    )
+    .all(documentId) as DocumentJob[];
 }
 
 function applyMetadata(

@@ -12,12 +12,21 @@ import type {
 } from "../library/domain.ts";
 import type { FilingResult } from "../library/knowledge/filing.ts";
 import type {
+  DocumentJob,
   LibraryJob,
   StoredDocument,
   StoredVersion,
 } from "../library/store.ts";
 
-export type { Course, FilingResult, LibraryJob, SaveResult, StoredDocument, StoredVersion };
+export type {
+  Course,
+  DocumentJob,
+  FilingResult,
+  LibraryJob,
+  SaveResult,
+  StoredDocument,
+  StoredVersion,
+};
 
 // Every call ends in one of these. `not-found` is how the library says a
 // document is not in this course (or does not exist); the screens show

@@ -2352,3 +2352,12 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, M-02 Library UI, Steps 3 and 4.
 
 ---
+
+## Library Screens — Step 5 Job Kinds and Inbox
+
+**Timestamp**: 2026-12-09T05:00:45Z
+**User Input**: "Yes, start Step 5"
+**AI Response**: Generated Step 5. Library: `src/library/store.ts` adds a `kind` column to `jobs` (in the create statement and as an `ALTER TABLE` with default `text-read` for older libraries), saves the version job with kind `text-read`, returns `kind` from `getJob`, and adds `jobs` (latest job of each existing kind: `id`, `kind`, `status`, `message`, `attempts`) to every document from `listInbox` and `getDocument`. No empty jobs. `jobs.ts` unchanged. Added `tests/library/job-kinds.example.test.ts` (5 tests). Screen: loaded the ui-ux-pro-max skill (design system query: minimal Swiss style; UX guidance on empty states, colour not alone, error recovery, loading feedback, announcements) and the frontend-design skill, following Iris's saved preference. Wrote `src/ui/screens/Inbox.tsx` and `JobList` in `src/ui/screens/Document.tsx`, wired the inbox into `main.tsx`, and restyled `styles.css` as a ledger (warm paper and ink, deep teal actions, serif titles, system fonts only because the page is local). The filing suggestion runs on a "Suggest a course" press; "File in this course" files through the metadata route only on click; a 409 reloads and says nothing was filed. Added `tests/ui/inbox.example.test.tsx` (11 tests in happy-dom). Full suite: 382 passed, 2 todo; typecheck clean. Ran the library from a scratch folder with three saves and checked the inbox in the browser in dark, light, and 375-pixel widths: rows, dates, a Done read, a PNG shown as "Can't read this file" with the reason and Retry, and the no-model suggestion text all showed; no horizontal scroll. Found that document reads carry no file name or address, so new saves show as "Untitled file"; recorded as an open point for Lawrence. Committed locally; not pushed.
+**Context**: Construction / Code Generation Part 2, M-02 Library UI, Step 5.
+
+---

@@ -2,6 +2,8 @@
 // Import, Inbox, Courses, and Ask. Each screen is filled in by a later step.
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { createLibraryApi } from "./api.ts";
+import { Inbox } from "./screens/Inbox.tsx";
 
 type ScreenId = "import" | "inbox" | "courses" | "ask";
 
@@ -13,6 +15,9 @@ const SCREENS: ReadonlyArray<{ id: ScreenId; label: string }> = [
 ];
 
 const DEFAULT_SCREEN: ScreenId = "inbox";
+
+// Same origin as the library, so paths need no host.
+const api = createLibraryApi();
 
 // `#/courses/...` opens Courses. An unknown or empty hash opens the inbox.
 function screenFromHash(hash: string): ScreenId {
@@ -69,7 +74,11 @@ function App() {
         <h1 ref={heading} tabIndex={-1}>
           {label}
         </h1>
-        <p className="shell-empty">This screen is not built yet.</p>
+        {screen === "inbox" ? (
+          <Inbox api={api} />
+        ) : (
+          <p className="shell-empty">This screen is not built yet.</p>
+        )}
       </main>
     </div>
   );
