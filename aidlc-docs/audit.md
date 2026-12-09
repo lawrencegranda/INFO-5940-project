@@ -2424,3 +2424,12 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation, M-02 Library UI, Step 5 revision.
 
 ---
+
+## Library Screens — Inbox Design Accepted
+
+**Timestamp**: 2026-12-09T08:08:27Z
+**User Input**: "顺眼了"
+**AI Response**: Recorded that Iris accepts the inbox design after the consistency pass. Next: push `iris/library-screens` and ask Lawrence on issue 14 to review the `store.ts` job-kind change, with the questions about file names in document reads and the course-id NUL finding.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 5. Screen accepted by its owner; library change awaits Lawrence's review.
+
+---
