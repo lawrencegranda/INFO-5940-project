@@ -2275,3 +2275,27 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, Step 12, committed locally only. Integration into `construction/01-functional-design` waits for Lawrence's review of PR #23 and the `store.ts` diff, and for the group notice. Step 11 waits for Chloe's Gate 1 read. Steps 6-12 remain unchecked.
 
 ---
+
+## Model and Search - Review Scope Question Posted
+**Timestamp**: 2026-12-09T17:32:42Z
+**User Input**: Xiaolong approved posting the revised scope question and asked to hold all pushes pending Lawrence's response.
+**AI Response**: Posted the approved English draft on Issue #14 as xiaolonglin1124-bit at https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7560056779, explicitly naming README.md among the updated shared documentation. Asked whether PR #23 should expand from Step 6 to include locally implemented Steps 7-10 and Step 12 review preparation, or remain Step 6 only with a follow-up PR. Kept Step 11 pending and reported the recorded 359 passing tests, 2 threshold todos, clean typecheck/whitespace checks and the textual-only dry merge against Iris's c9bd3f9. Verified the visible post and unchanged remote personal head c0e9174. The five unpublished commits through 44838ef remain local; no source, PR metadata or branch publication was changed.
+**Context**: Await Lawrence's explicit scope choice before any push. If he chooses expansion, Xiaolong will publish the five commits to xiaolong/model-search before the assistant updates PR #23's title and description. If he chooses a separate PR, Xiaolong will publish them on a new branch before the assistant opens the follow-up PR; its review waits until PR #23 merges. This audit entry is local and uncommitted. No WhatsApp message was sent.
+
+---
+
+## Model and Search - Commits Published on a Separate Branch
+**Timestamp**: 2026-12-09T23:33:34Z
+**User Input**: Xiaolong asked to publish the five local commits on a new branch so PR #23 stays unchanged while Lawrence decides the review scope.
+**AI Response**: Confirmed on Issue #14 that the scope question was posted and that Lawrence's later comment (approving Safi's plan) did not yet answer it. Pushed 44838ef to the new remote branch xiaolong/model-search-fts. Verified that xiaolong/model-search and PR #23 remain at c0e9174 and that construction/01-functional-design remains at dbcfacb. No pull request was opened and no PR metadata was changed.
+**Context**: If Lawrence chooses expansion, xiaolong/model-search will be fast-forwarded to 44838ef and the extra branch removed. If he chooses a follow-up PR, it will be opened from xiaolong/model-search-fts after PR #23 merges. Steps 6-12 remain unchecked.
+
+---
+
+## Model and Search - Step 6 Approved and PR #23 Scope Expanded
+**Timestamp**: 2026-12-09T23:36:13Z
+**User Input**: Xiaolong shared Lawrence's PR #23 review, which approves Step 6 and allows Steps 7-10 and the Step 12 preparation on the same pull request, and asked to proceed.
+**AI Response**: Recorded Lawrence's approval of Step 6 and its `store.ts` change at c0e9174 (https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7569422348) and checked Step 6 in the plan. Fetched `construction/01-functional-design`; it is still dbcfacb and already contained in the branch, so no update merge was needed. Iris's branch is not merged; `server.ts`, `jobs.ts`, `main.ts` and `package.json` are unchanged; X/Y stay unwired and Step 11 stays pending. Steps 7-10 and 12 remain unchecked until Lawrence reviews them on PR #23.
+**Context**: Construction / Code Generation Part 2. Next: rerun the regression, then publish the commits to `xiaolong/model-search` so PR #23 carries Steps 6-10 and the Step 12 preparation. Xiaolong updates the PR title and description on GitHub.
+
+---
