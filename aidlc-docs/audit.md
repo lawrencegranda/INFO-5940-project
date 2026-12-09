@@ -2115,3 +2115,27 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, Step 12 hand-off.
 
 ---
+
+## Status Check — Filing Route Answer
+**Timestamp**: 2026-12-09T00:27:56Z
+**User Input**: "anyhitng i. need to do now?"
+**AI Response**: Checked issue 14 and PR 20. lawrencegranda answered the Step 11 question at 2026-12-09T00:12:42Z: "[Answer]: A. Add GET /documents/:documentId/filing-suggestion on your branch. A missing or filed document is 404 with { found: false }. An unfiled document returns the suggestFiling result and does not file anything. I will review the server.ts diff." He told irisli0926 the inbox can show the result with a button that files through the existing metadata route, and the student still confirms the course. PR 20 is open, not merged, with no review yet. Proposed: add the route to the plan as Step 11a, then build it.
+**Context**: Construction / Code Generation, after Step 12.
+
+---
+
+## Step 11a — Filing Suggestion Route
+**Timestamp**: 2026-12-09T00:29:14Z
+**User Input**: "Yes, plan and build"
+**AI Response**: Added Decision 10 (Lawrence's answer A) and Step 11a to the plan, then built it. Added `readFilingSuggestion(store, gateway, documentId)` in `src/library/knowledge/filing.ts` (missing or filed document: `{ found: false }`; unfiled: the `suggestFiling` result; saves and files nothing), `GET /documents/:documentId/filing-suggestion` in `src/library/server.ts` through `sendRead`, an optional `gateway` on the server's app object (default `modelNotConnected`, which answers `no-model`), and the Ollama gateway passed to the server in `src/library/main.ts`. Added 3 example tests to `tests/library/knowledge/filing.example.test.ts`. 255 tests pass (2 todo), type check passes. Marked Step 11a done and updated `aidlc-state.md`. Not committed; diff shown for approval.
+**Context**: Construction / Code Generation Part 2, Step 11a.
+
+---
+
+## Step 11a — Commit
+**Timestamp**: 2026-12-09T00:29:33Z
+**User Input**: "Yes, commit and push"
+**AI Response**: Committed and pushed Step 11a (plan Decision 10 and Step 11a, `readFilingSuggestion`, the filing suggestion route, the server gateway option, `main.ts` wiring, tests, state) on `chloe/extraction`; this updates PR 20.
+**Context**: Construction / Code Generation Part 2, Step 11a.
+
+---

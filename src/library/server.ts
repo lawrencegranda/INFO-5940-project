@@ -5,8 +5,11 @@ import {
 } from "node:http";
 import type { CourseGate } from "./course-gate.ts";
 import type { Course, DocumentMetadata, SourcePlace } from "./domain.ts";
+import type { ModelGateway } from "./gateways/contracts.ts";
 import type { JobRunner } from "./jobs.ts";
+import { modelNotConnected } from "./knowledge/build.ts";
 import { readConflicts } from "./knowledge/conflicts.ts";
+import { readFilingSuggestion } from "./knowledge/filing.ts";
 import type { LibraryStore } from "./store.ts";
 
 export const LIBRARY_HOST = "127.0.0.1";
@@ -20,6 +23,9 @@ type LibraryApp = {
   store: LibraryStore;
   gate: CourseGate;
   jobs: JobRunner;
+  // The local model for filing suggestions (Step 11a). Without one the
+  // suggestion route answers `no-model`.
+  gateway?: ModelGateway;
 };
 
 export function startLibraryServer(
@@ -103,6 +109,18 @@ async function handle(
       }
       response.writeHead(200, { "content-type": "application/octet-stream" });
       response.end(Buffer.from(result.value));
+      return;
+    }
+    const filing = path.match(/^\/documents\/([^/]+)\/filing-suggestion$/);
+    if (request.method === "GET" && filing) {
+      sendRead(
+        response,
+        await readFilingSuggestion(
+          app.store,
+          app.gateway ?? modelNotConnected,
+          decode(filing[1]),
+        ),
+      );
       return;
     }
     const conflicts = path.match(/^\/courses\/([^/]+)\/conflicts$/);

@@ -4,8 +4,10 @@
 // suggestion through the metadata route (US-10). Every outcome other than
 // `suggested` means manual filing, which always stays available.
 
+import type { CourseRead } from "../course-gate.ts";
 import type { Course, PassageDraft } from "../domain.ts";
 import type { GatewayPassage, ModelGateway } from "../gateways/contracts.ts";
+import type { LibraryStore } from "../store.ts";
 import { sections } from "./summaries.ts";
 
 export type FilingInput = {
@@ -122,4 +124,27 @@ export async function suggestFiling(
       model: result.model,
     },
   };
+}
+
+// Step 11a. The read behind GET /documents/:documentId/filing-suggestion
+// (Decision 10). Only an unfiled document has a suggestion; a missing or filed
+// document is not found. It saves nothing and files nothing.
+export async function readFilingSuggestion(
+  store: LibraryStore,
+  gateway: ModelGateway,
+  documentId: string,
+): Promise<CourseRead<FilingResult>> {
+  const document = store.getDocument(documentId);
+  if (!document || document.courseId !== null) {
+    return { found: false };
+  }
+  const value = await suggestFiling(
+    {
+      itemId: documentId,
+      passages: document.currentVersionId ? store.listCitablePassages(document.currentVersionId) : [],
+      courses: store.listCourses(),
+    },
+    gateway,
+  );
+  return { found: true, value };
 }

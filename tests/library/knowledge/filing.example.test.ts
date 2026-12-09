@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { createCourseGate } from "../../../src/library/course-gate.ts";
 import type { Course, PassageDraft } from "../../../src/library/domain.ts";
 import { textExtractor } from "../../../src/library/extraction/extractor.ts";
 import { fakeGateway } from "../../../src/library/gateways/fake.ts";
 import { createJobRunner } from "../../../src/library/jobs.ts";
 import {
   FILING_SCHEMA,
+  readFilingSuggestion,
   suggestFiling,
   type FilingInput,
 } from "../../../src/library/knowledge/filing.ts";
 import { SECTION_CHARACTERS } from "../../../src/library/knowledge/summaries.ts";
+import { startLibraryServer } from "../../../src/library/server.ts";
+import type { LibraryStore } from "../../../src/library/store.ts";
 import { tempStore } from "../helpers.ts";
 
 const courses: Course[] = [
@@ -150,6 +154,102 @@ describe("filing suggestions", () => {
       expect(store.listInbox().map((document) => document.id)).toContain(saved.documentId);
       expect(store.listCourses()).toEqual(before);
     } finally {
+      cleanup();
+    }
+  });
+});
+
+describe("filing suggestion read and route", () => {
+  async function library(store: LibraryStore) {
+    store.save({
+      place: { kind: "web", address: "https://canvas.example.edu/files/notes.txt" },
+      bytes: Buffer.from("CS 5110 notes\n"),
+      course: courses[1],
+      failureReason: null,
+      day: "2026-12-09",
+    });
+    const saved = store.save({
+      place: { kind: "web", address: "https://canvas.example.edu/files/syllabus.txt" },
+      bytes: Buffer.from(syllabus.join("")),
+      course: null,
+      failureReason: null,
+      day: "2026-12-09",
+    });
+    if (!saved.stored || !saved.jobId) throw new Error("expected a stored file with a job");
+    await createJobRunner(store, textExtractor).schedule(saved.jobId);
+    const other = store.save({
+      place: { kind: "web", address: "https://canvas.example.edu/files/filed.txt" },
+      bytes: Buffer.from("INFO 5940 lecture 1\n"),
+      course: courses[0],
+      failureReason: null,
+      day: "2026-12-09",
+    });
+    if (!other.stored) throw new Error("expected a stored file");
+    return { unfiled: saved.documentId, filed: other.documentId };
+  }
+
+  it("returns the suggestion for an unfiled document and does not file it", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const { unfiled } = await library(store);
+      const gateway = fakeGateway.ok({ courseId: "info-5940", passageIds: ["0"] });
+      const read = await readFilingSuggestion(store, gateway, unfiled);
+
+      expect(read).toEqual({
+        found: true,
+        value: {
+          status: "suggested",
+          suggestion: { courseId: "info-5940", title: "INFO 5940", passages: [0], model: "fake-model" },
+        },
+      });
+      expect(gateway.calls[0].scope).toEqual({ kind: "unfiled", itemId: unfiled });
+      expect(store.getDocument(unfiled)?.courseId).toBeNull();
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("does not find a filed or unknown document, and does not call the model", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const { filed } = await library(store);
+      const gateway = fakeGateway.ok({ courseId: "info-5940", passageIds: ["0"] });
+      expect(await readFilingSuggestion(store, gateway, filed)).toEqual({ found: false });
+      expect(await readFilingSuggestion(store, gateway, "no-such-document")).toEqual({ found: false });
+      expect(gateway.calls).toHaveLength(0);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("serves the same body on the route, 404 for filed or unknown documents, and no-model without a gateway", async () => {
+    const { store, cleanup } = tempStore();
+    const { unfiled, filed } = await library(store);
+    const gateway = fakeGateway.ok({ courseId: "cs-5110", passageIds: ["0"] });
+    const jobs = createJobRunner(store, textExtractor);
+    const server = await startLibraryServer({ store, gate: createCourseGate(store), jobs, gateway }, 0);
+    const bare = await startLibraryServer({ store, gate: createCourseGate(store), jobs }, 0);
+    const url = (port: number, id: string) => `http://127.0.0.1:${port}/documents/${id}/filing-suggestion`;
+    try {
+      const found = await fetch(url(server.port, unfiled));
+      expect(found.status).toBe(200);
+      expect(await found.json()).toEqual(
+        await readFilingSuggestion(store, fakeGateway.ok({ courseId: "cs-5110", passageIds: ["0"] }), unfiled),
+      );
+
+      for (const id of [filed, "no-such-document"]) {
+        const missing = await fetch(url(server.port, id));
+        expect(missing.status).toBe(404);
+        expect(await missing.json()).toEqual({ found: false });
+      }
+
+      const noModel = await fetch(url(bare.port, unfiled));
+      expect(noModel.status).toBe(200);
+      expect(await noModel.json()).toEqual({ found: true, value: { status: "no-model" } });
+      expect(store.getDocument(unfiled)?.courseId).toBeNull();
+    } finally {
+      await server.close();
+      await bare.close();
       cleanup();
     }
   });

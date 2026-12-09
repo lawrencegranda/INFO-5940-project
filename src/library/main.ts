@@ -37,7 +37,7 @@ const jobs = createJobRunner(
 
 try {
   const server = await startLibraryServer(
-    { store, gate, jobs },
+    { store, gate, jobs, gateway },
     LIBRARY_PORT,
     LIBRARY_HOST,
   );
