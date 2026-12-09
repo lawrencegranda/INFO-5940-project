@@ -2259,3 +2259,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, Step 8, committed locally only. Only `store.ts` and `index/word-index.ts` changed among shared files; Lawrence reviews the `store.ts` diff with Steps 6, 7 and 9 before push.
 
 ---
+
+## Model and Search - Step 10 Properties Implemented Locally
+**Timestamp**: 2026-12-09T05:40:43Z
+**User Input**: Xiaolong asked to start Step 10.
+**AI Response**: Added `tests/library/model-search.property.test.ts` with five fast-check properties (seed 20261209, shrinking on): query-word normalization; course search and fetch over generated libraries with membership moves, repeated reads, stale and unknown index rows, restart and an unchanged read-only snapshot; read history with same-day and non-successful reads and exact-reference checks; agreement between query parsing and the index on multi-script text; and quote truncation at 8,000 code points. The properties found that FTS5 keeps the accent on Cyrillic `й` while query parsing removed it, so such words were not found. Query words are now only lower-cased and the index tokenizer folds each quoted word; JavaScript folding is used only to choose the representative passage. The minimized case is kept in `tests/library/search.example.test.ts`. Mutations to fetch membership, representative choice, same-day read order and query folding each make a test fail. `npm test` reported 359 passed and 2 threshold todos; typecheck passed; seeds 1, 42, 777 and 20261210 also passed.
+**Context**: Construction / Code Generation Part 2, Step 10, committed locally only. No shared `src/library/` file outside `query/` changed in this step.
+
+---

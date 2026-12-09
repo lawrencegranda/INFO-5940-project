@@ -19,26 +19,28 @@ import {
 // Mode is "keyword"; this is not hybrid retrieval.
 
 const MAX_QUERY_WORDS = 32;
-// Letters, numbers and combining marks, after folding (see foldWord).
+// Letters, numbers and combining marks.
 const WORD = /[\p{L}\p{N}\p{M}]+/gu;
 // How much text to keep before the first match when a preview is cut.
 const PREVIEW_LEAD = 40;
 
-// Lower case without diacritics, close to the index's unicode61 tokenizer
-// with remove_diacritics 2.
+// Used only to pick the representative passage in JavaScript, applied the
+// same way to the query and the passage. Index matching never uses it.
 function foldWord(word: string): string {
-  return word.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+  return word.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 // User text becomes literal words: punctuation and FTS operators are not
-// passed through, repeats are dropped, and the count is bounded.
+// passed through, repeats are dropped, and the count is bounded. Words are
+// only lower-cased (NFC): the index's own tokenizer removes diacritics from
+// each quoted word, so query and index fold the same way in every script.
 export function queryWords(query: unknown): string[] {
   if (typeof query !== "string") {
     return [];
   }
   const words: string[] = [];
-  for (const match of query.matchAll(WORD)) {
-    const word = foldWord(match[0]);
+  for (const match of query.normalize("NFC").matchAll(WORD)) {
+    const word = match[0].toLowerCase();
     if (word.length > 0 && !words.includes(word)) {
       words.push(word);
     }
@@ -122,7 +124,7 @@ export function searchCourse(
     return { status: "index_unavailable", mode: "keyword", items: [] };
   }
   const limit = clampLimit(request.limit);
-  const wanted = new Set(words);
+  const wanted = new Set(words.map(foldWord));
   const items: SearchHit[] = [];
   for (const match of found.matches) {
     if (items.length === limit) {

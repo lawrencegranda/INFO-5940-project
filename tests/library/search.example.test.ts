@@ -70,7 +70,7 @@ const page = (text: string, n: number): PassageDraft => ({
 describe("query words", () => {
   it("keeps literal words only, folded and without repeats", () => {
     expect(queryWords("  Monday's  DEADLINE, deadline!  ")).toEqual(["monday", "s", "deadline"]);
-    expect(queryWords("Café résumé")).toEqual(["cafe", "resume"]);
+    expect(queryWords("Café RÉSUMÉ")).toEqual(["café", "résumé"]);
     expect(queryWords('mon* OR "friday" NOT ^exam')).toEqual(["mon", "or", "friday", "not", "exam"]);
     expect(queryWords("?!... ---")).toEqual([]);
     expect(queryWords(42)).toEqual([]);
@@ -139,6 +139,20 @@ describe("searchCourse", () => {
         mode: "keyword",
         items: [],
       });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("finds a word whose accent the index keeps (fast-check seed 20261209 counterexample)", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(store, [page("йa a ", 1), page("Ёлка и café.", 2)]);
+      const ids = (query: string) =>
+        searchCourse(store, { courseId: info.id, query }).items.map((i) => i.ref.documentId);
+      expect(ids("йa")).toEqual([saved.documentId]);
+      expect(ids("ЁЛКА")).toEqual([saved.documentId]);
+      expect(ids("CAFE")).toEqual([saved.documentId]);
     } finally {
       cleanup();
     }
