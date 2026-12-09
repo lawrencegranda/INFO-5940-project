@@ -2179,3 +2179,19 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation, PR 20 merge.
 
 ---
+
+## Step 14 — Code Summary
+**Timestamp**: 2026-12-09T01:24:10Z
+**User Input**: "Yes, start Step 14"
+**AI Response**: Appended an "Extraction and Knowledge (M-05, M-07)" section to `aidlc-docs/construction/u-01/code/code-summary.md`, leaving Lawrence's section unchanged: each extraction and knowledge file with the rules it carries, the `store.ts`, `jobs.ts`, `server.ts`, and `main.ts` changes, tests (164 in the extraction and knowledge folders; 255 in the full suite), the `gemma3:4b` smoke test, and what is not built or not connected (summaries not called, facts for later-filed documents, console-only model errors, role `unknown`, assignment instructions, Step 13). Marked Step 14 done in the plan and updated `aidlc-state.md`. Not committed; diff shown for approval.
+**Context**: Construction / Code Generation Part 2, Step 14.
+
+---
+
+## Step 14 — Commit
+**Timestamp**: 2026-12-09T01:24:26Z
+**User Input**: "Yes, commit and push"
+**AI Response**: Committed and pushed Step 14 (the extraction and knowledge code summary, plan and state updates) on `chloe/extraction`. It reaches `construction/01-functional-design` with the next pull request.
+**Context**: Construction / Code Generation Part 2, Step 14.
+
+---
