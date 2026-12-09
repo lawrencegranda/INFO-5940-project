@@ -2316,3 +2316,12 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, M-02 Library UI, Step 0.
 
 ---
+
+## Library Screens — Step 0 Pushed and Posted
+
+**Timestamp**: 2026-12-09T03:36:43Z
+**User Input**: "anything i should check i mean i checked whjat u just did i wanna say yes but anything else i should check specifcially? if not yes commit and push"
+**AI Response**: Said nothing else needed checking and pointed out that screen rule 11's fallback (show the course's document list when search cannot be read) is the AI's wording, not Lawrence's, following the earlier no-dead-end UX check. Pushed `iris/library-screens` at `aa511ef`. Posted the Step 0 note Iris approved, unchanged, on issue 14 ([comment 7539438508](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7539438508)). It lists the plan changes, asks Xiaolong to say when `searchCourse` and `fetchPassages` are exported, and tells Safi he will hear when `/hits` and `/passages` are on the shared branch.
+**Context**: Construction / Code Generation Part 2, M-02 Library UI. Step 0 complete. Step 1 next, after a group chat note about `package.json` and `tsconfig.json`.
+
+---
