@@ -3,6 +3,7 @@
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createLibraryApi } from "./api.ts";
+import { Import } from "./screens/Import.tsx";
 import { Inbox } from "./screens/Inbox.tsx";
 
 type ScreenId = "import" | "inbox" | "courses" | "ask";
@@ -76,6 +77,8 @@ function App() {
         </h1>
         {screen === "inbox" ? (
           <Inbox api={api} />
+        ) : screen === "import" ? (
+          <Import api={api} />
         ) : (
           <p className="shell-empty">This screen is not built yet.</p>
         )}

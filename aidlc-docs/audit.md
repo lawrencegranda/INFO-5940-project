@@ -2451,3 +2451,21 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation, M-02 Library UI, Step 6 handoff.
 
 ---
+
+## Library Screens — Step 6 Session Started
+
+**Timestamp**: 2026-12-09T08:16:33Z
+**User Input**: "Build **Step 6 (Import)** of `aidlc-docs/construction/plans/u-01-library-screens-code-generation-plan.md` on branch `iris/library-screens` (currently at `c2b6ab8`, Steps 0–5 done; 1 local commit not yet pushed). Work in this checkout; do not switch branches." (Task brief from the session Iris started with "do another thread give prompt"; full brief covers the plan step, Question 4 = A, screen rule 1, the same-bytes finding, the design tokens Iris accepted, tests, demo, local commit, and asking before push or post.)
+**AI Response**: Read the plan step, Question 4, the library page screen rules, the inbox screen, the route client, and the store's save logic. Building `src/ui/import-memory.ts`, `src/ui/screens/Import.tsx`, and their tests next.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 6 start.
+
+---
+
+## Library Screens — Step 6 Import Built
+
+**Timestamp**: 2026-12-09T08:21:03Z
+**User Input**: (none; work from the Step 6 brief above)
+**AI Response**: Built `src/ui/import-memory.ts` and `src/ui/screens/Import.tsx`, wired the Import tab in `src/ui/main.tsx`, and added Import styles to `src/ui/styles.css` using only the existing tokens. After each save the row reads where the document really is, so a copy already in a course says "Already in your library, in <course>". Added 11 example tests (`tests/ui/import.example.test.tsx`); `npm test` (404 passed) and `npm run typecheck` pass. Measured the screen in the browser: one radius (10px), font sizes 24/16/14, weights 400/600, text colours `--text`, `--muted`, and `--on-accent`, panel controls the same width at 44px high; no sideways scroll at 780px or 375px after fixing a long-file-name overflow; checked light and dark. Demo library running from a scratch folder at http://127.0.0.1:4310/#/import. Step 6 checked off in the plan. Committed locally; nothing pushed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 6. Waiting for Iris to try the screen.
+
+---
