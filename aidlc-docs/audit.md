@@ -2211,3 +2211,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Publication to the personal branch only. No PR ready transition, PR merge, issue/PR comment or WhatsApp message was performed. The complete shared audit prefix and all personal records are retained. The scorer remains unwired and X/Y unmeasured; Step 6 and later implementation remain paused.
 
 ---
+
+## Model and Search - PR #21 Shared Merge Verified
+**Timestamp**: 2026-12-09T03:13:06Z
+**User Input**: Xiaolong approved the PR merge and asked how Lawrence's required approval had been recorded.
+**AI Response**: Rechecked the latest Gmail instructions, clean PR head ba0ea066e5454ed5c8bca26c29e378d74b40515c and shared baseline 3e3f3b7. Marked PR #21 ready and merged it into construction/01-functional-design through xiaolonglin1124-bit at dbcfacb8c3bf659c1c4830cdc33fc0d2d15b04c7, following Xiaolong's explicit merge instruction. Verified merge parents and exact tree equality with the tested head: b19d04f8e5924347b7be3076751cd6f4e395e87c. The existing 323 passing tests, 2 threshold todos, typecheck and both synthetic model smoke results cover the identical delivered files. Independent verification confirmed the merger identity and unchanged main at 642bd9e. Fast-forwarded the personal local branch to the merge and recorded the shared delivery in the personal plan and summary. Clarified that Lawrence's favorable comment and pre-merge instructions were treated as conditional written assent, rather than a formal GitHub Approve review; no such formal review was recorded.
+**Context**: Step 5 shared delivery is complete; the full unit and later stages are not complete. This follow-up changes documentation only and preserves the entire merged audit prefix. No new issue/PR comment or WhatsApp message was posted. The scorer remains unwired, X/Y remain unmeasured, and Step 6 and later implementation remain paused.
+
+---
