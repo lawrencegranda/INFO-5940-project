@@ -2267,3 +2267,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Status check; waiting on Lawrence's review of PR 22.
 
 ---
+
+## Status Check — Team Progress
+**Timestamp**: 2026-12-09T16:34:14Z
+**User Input**: "how much do we have left"
+**AI Response**: "Read the plans on each team branch. Chloe (M-05/M-07): 18 of 19 plan steps done; only Step 13 (stretch) left; PR 22 waiting on review. Lawrence (metadata-ask): 6 of 8 done; Ask route and Ask tests left. Xiaolong (model-search): Steps 6-12 left (Step 6 in PR 23). Iris (library-screens): Steps 0-5 done; Steps 6-11 left, with 7a and 10 waiting on Xiaolong's search and Lawrence's Ask. Safi (capture-mcp): 0 of 11 steps checked; last commit 2026-12-07. Project due 2026-12-16 23:59, then README trial, video and peer evaluation. Noted a garbled sentence in aidlc-state.md on Chloe's progress line."
+**Context**: Status check; team-wide progress summary.
+
+---
