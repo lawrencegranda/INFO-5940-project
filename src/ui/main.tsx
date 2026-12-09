@@ -3,6 +3,8 @@
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createLibraryApi } from "./api.ts";
+import { createImportMemory } from "./import-memory.ts";
+import { createImportQueue } from "./import-queue.ts";
 import { Import } from "./screens/Import.tsx";
 import { Inbox } from "./screens/Inbox.tsx";
 
@@ -19,6 +21,15 @@ const DEFAULT_SCREEN: ScreenId = "inbox";
 
 // Same origin as the library, so paths need no host.
 const api = createLibraryApi();
+
+// One import queue for the page visit, so an import keeps going while the
+// student is on another screen.
+const importQueue = createImportQueue(api, createImportMemory());
+
+// Closing the page mid-import would drop the files not sent yet; ask first.
+window.addEventListener("beforeunload", (event) => {
+  if (importQueue.getSnapshot().running) event.preventDefault();
+});
 
 // `#/courses/...` opens Courses. An unknown or empty hash opens the inbox.
 function screenFromHash(hash: string): ScreenId {
@@ -78,7 +89,7 @@ function App() {
         {screen === "inbox" ? (
           <Inbox api={api} />
         ) : screen === "import" ? (
-          <Import api={api} />
+          <Import api={api} queue={importQueue} />
         ) : (
           <p className="shell-empty">This screen is not built yet.</p>
         )}

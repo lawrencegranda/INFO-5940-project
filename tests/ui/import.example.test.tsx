@@ -4,301 +4,267 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   ApiResult,
   Course,
+  SaveRequest,
   SaveResult,
   StoredDocument,
 } from "../../src/ui/api.ts";
-import type { SaveRequest } from "../../src/ui/api.ts";
 import {
   createImportMemory,
   memoryStore,
   type PickedHandle,
 } from "../../src/ui/import-memory.ts";
-import { Import, type ImportApi } from "../../src/ui/screens/Import.tsx";
+import { createImportQueue, type ImportQueueApi } from "../../src/ui/import-queue.ts";
+import { Import } from "../../src/ui/screens/Import.tsx";
 
 afterEach(cleanup);
 
 const INFO = { id: "info-5940", title: "INFO 5940" };
 const CS = { id: "cs-4780", title: "CS 4780" };
 
-function ok<T>(value: T): Promise<ApiResult<T>> {
-  return Promise.resolve({ kind: "ok", value });
-}
-
+const ok = <T,>(value: T): Promise<ApiResult<T>> => Promise.resolve({ kind: "ok", value });
 const notFound = <T,>(): Promise<ApiResult<T>> => Promise.resolve({ kind: "not-found" });
 
-function storedNew(documentId = "doc-1"): SaveResult {
+function stored(documentId: string, jobId: string | null = "job"): SaveResult {
   return {
     stored: true,
     documentId,
     versionId: "v1",
     firstSaved: "2026-12-09",
     lastConfirmed: "2026-12-09",
-    jobId: "job-1",
+    jobId,
   };
 }
 
-function inboxDocument(id: string): StoredDocument {
+function stubApi(overrides: Partial<ImportQueueApi> = {}): ImportQueueApi {
+  let id = 0;
   return {
-    id,
-    courseId: null,
-    title: null,
-    documentTitle: "",
-    folder: "",
-    tags: [],
-    authorityNote: "",
-    revision: 1,
-    currentVersionId: "v1",
-    firstSaved: "2026-12-09",
-    lastConfirmed: "2026-12-09",
-    notices: [],
-    jobs: [],
-  };
-}
-
-function stubApi(overrides: Partial<ImportApi> = {}): ImportApi {
-  return {
-    save: vi.fn(() => ok(storedNew())),
+    save: vi.fn(() => {
+      id += 1;
+      return ok(stored(`doc-${id}`));
+    }),
     listCourses: vi.fn(() => ok<Course[]>([CS, INFO])),
-    listInbox: vi.fn(() => ok([inboxDocument("doc-1")])),
     readDocument: vi.fn(() => notFound<StoredDocument>()),
     ...overrides,
   };
 }
 
-// A stand-in for Chrome's file handle. Two handles are the same file when
-// they share an entry id, the way `isSameEntry` compares them in Chrome.
-function fakeHandle(entry: string, name: string, read: () => File): PickedHandle {
-  const handle = {
-    entry,
-    name,
-    getFile: async () => read(),
-    isSameEntry: async (other: PickedHandle) => (other as typeof handle).entry === entry,
-  };
-  return handle;
+function setup(overrides: Partial<ImportQueueApi> = {}, pickFiles: (() => Promise<PickedHandle[]>) | null = null) {
+  const api = stubApi(overrides);
+  const queue = createImportQueue(api, createImportMemory(memoryStore()));
+  const view = render(<Import api={api} queue={queue} pickFiles={pickFiles} />);
+  return { api, queue, view };
 }
 
-const fileOf = (name: string, text: string) => new File([text], name, { type: "text/plain" });
-
-function savedRequests(api: ImportApi): SaveRequest[] {
-  return (api.save as ReturnType<typeof vi.fn>).mock.calls.map((call) => call[0] as SaveRequest);
-}
-
-const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
-
-async function chooseFiles() {
-  fireEvent.click(screen.getByTestId("import-choose-button"));
-}
-
-async function drop(files: File[]) {
+const file = (name: string, contents = name) => new File([contents], name);
+const drop = (files: File[]) =>
   fireEvent.drop(screen.getByTestId("import-drop-region"), { dataTransfer: { files } });
-}
-
+const requests = (api: ImportQueueApi) =>
+  (api.save as ReturnType<typeof vi.fn>).mock.calls.map((call) => call[0] as SaveRequest);
+const names = () => screen.getAllByTestId("import-result-name-text").map((node) => node.textContent);
 const statuses = () =>
   screen.getAllByTestId("import-result-status-text").map((node) => node.textContent);
+const summary = () => screen.getByTestId("import-summary-text").textContent;
 
-describe("import identity", () => {
-  it("saves a picked file with its remembered identity", async () => {
-    const handle = fakeHandle("entry-a", "week3.pdf", () => fileOf("week3.pdf", "week three"));
-    const memory = createImportMemory(memoryStore([{ importIdentity: "remembered-1", handle }]));
-    const api = stubApi();
-    const picked = fakeHandle("entry-a", "week3.pdf", () => fileOf("week3.pdf", "week three"));
-    render(<Import api={api} memory={memory} pickFiles={async () => [picked]} />);
+async function done() {
+  await waitFor(() => expect(summary()).toMatch(/^Done\./));
+}
 
-    await chooseFiles();
-    await waitFor(() => expect(statuses()).toEqual(["Saved to the inbox"]));
-    const [request] = savedRequests(api);
-    expect(request.place).toEqual({
-      kind: "local",
-      importIdentity: "remembered-1",
-      displayName: "week3.pdf",
+describe("import screen", () => {
+  it("shows no results until something is imported", () => {
+    setup();
+    expect(screen.queryByTestId("import-results-toggle")).toBeNull();
+    expect(screen.getByText("Drop files or folders here")).toBeTruthy();
+  });
+
+  it("lists a small import as one plain list with problems first", async () => {
+    let call = 0;
+    const { api } = setup({
+      save: vi.fn(() => {
+        call += 1;
+        return call === 2
+          ? ok<SaveResult>({ stored: false, reason: "No bytes arrived." })
+          : ok(stored(`doc-${call}`));
+      }),
     });
-    expect(request.course).toBeNull();
-    expect(text(request.bytes)).toBe("week three");
-  });
-
-  it("uses the same identity when the same file is picked again with changed bytes", async () => {
-    let contents = "draft one";
-    const memory = createImportMemory(memoryStore());
-    const api = stubApi();
-    const pick = async () => [
-      fakeHandle("entry-b", "notes.txt", () => fileOf("notes.txt", contents)),
-    ];
-    render(<Import api={api} memory={memory} pickFiles={pick} />);
-
-    await chooseFiles();
-    await waitFor(() => expect(savedRequests(api)).toHaveLength(1));
-    contents = "draft two";
-    await chooseFiles();
-    await waitFor(() => expect(savedRequests(api)).toHaveLength(2));
-
-    const [first, second] = savedRequests(api);
-    const identity = (request: SaveRequest) =>
-      request.place.kind === "local" ? request.place.importIdentity : null;
-    expect(identity(first)).toBeTruthy();
-    expect(identity(second)).toBe(identity(first));
-    expect(text(first.bytes)).toBe("draft one");
-    expect(text(second.bytes)).toBe("draft two");
-  });
-
-  it("reads a picked file again with its identity from the row", async () => {
-    let contents = "v1";
-    const memory = createImportMemory(memoryStore());
-    const api = stubApi();
-    const handle = fakeHandle("entry-c", "slides.txt", () => fileOf("slides.txt", contents));
-    render(<Import api={api} memory={memory} pickFiles={async () => [handle]} />);
-
-    await chooseFiles();
-    const again = await screen.findByTestId("import-again-button");
-    expect(again.textContent).toBe("Import again");
-    contents = "v2";
-    fireEvent.click(again);
-    await waitFor(() => expect(savedRequests(api)).toHaveLength(2));
-    const [first, second] = savedRequests(api);
-    expect(second.place).toEqual(first.place);
-    expect(text(second.bytes)).toBe("v2");
-    // Still one row for the one file.
-    expect(screen.getAllByTestId("import-result-row")).toHaveLength(1);
-  });
-
-  it("gives a dropped file a new identity every time", async () => {
-    const handle = fakeHandle("entry-d", "reading.txt", () => fileOf("reading.txt", "x"));
-    const memory = createImportMemory(memoryStore([{ importIdentity: "remembered-2", handle }]));
-    const api = stubApi();
-    render(<Import api={api} memory={memory} pickFiles={async () => []} />);
-
-    const file = fileOf("reading.txt", "same bytes");
-    await drop([file]);
-    await waitFor(() => expect(savedRequests(api)).toHaveLength(1));
-    await drop([file]);
-    await waitFor(() => expect(savedRequests(api)).toHaveLength(2));
-
-    const identities = savedRequests(api).map((request) =>
-      request.place.kind === "local" ? request.place.importIdentity : null,
-    );
-    expect(new Set(identities).size).toBe(2);
-    expect(identities).not.toContain("remembered-2");
-    // A dropped file cannot be read again from the computer.
-    expect(screen.queryByTestId("import-again-button")).toBeNull();
-  });
-});
-
-describe("import results", () => {
-  it("shows the library's reason for an empty file and does not say it went to the inbox", async () => {
-    const api = stubApi({
-      save: vi.fn(() => ok<SaveResult>({ stored: false, reason: "No bytes arrived." })),
-    });
-    render(<Import api={api} memory={createImportMemory(memoryStore())} pickFiles={null} />);
-
-    await drop([fileOf("empty.txt", "")]);
-    const row = await screen.findByTestId("import-result-row");
-    await waitFor(() =>
-      expect(within(row).getByTestId("import-result-status-text").textContent).toBe("Not saved"),
-    );
-    expect(within(row).getByTestId("import-result-reason-text").textContent).toBe(
-      "No bytes arrived.",
-    );
-    expect(row.textContent).not.toContain("inbox");
-    expect(api.listInbox).not.toHaveBeenCalled();
-    expect(text(savedRequests(api)[0].bytes)).toBe("");
-  });
-
-  it("shows one row per file, in the order they were chosen", async () => {
-    const api = stubApi();
-    render(<Import api={api} memory={createImportMemory(memoryStore())} pickFiles={null} />);
-    await drop([fileOf("a.txt", "a"), fileOf("b.txt", "b"), fileOf("c.txt", "c")]);
-    await waitFor(() => expect(savedRequests(api)).toHaveLength(3));
-    const rows = screen.getAllByTestId("import-result-row");
-    expect(rows.map((row) => row.querySelector(".row-name")?.textContent)).toEqual([
-      "a.txt",
-      "b.txt",
-      "c.txt",
-    ]);
+    drop([file("a.txt"), file("empty.txt", ""), file("c.txt")]);
+    await done();
+    expect(names()).toEqual(["empty.txt", "a.txt", "c.txt"]);
+    expect(statuses()).toEqual(["No bytes arrived.", "Saved to the inbox", "Saved to the inbox"]);
+    expect(summary()).toBe("Done. 2 saved, 1 not saved.");
+    // No filters, search, or group headers for three files.
+    expect(screen.queryByTestId("import-search-input")).toBeNull();
+    expect(screen.queryByTestId("import-filter-all-button")).toBeNull();
+    expect(screen.queryByTestId("import-group-failed-toggle")).toBeNull();
+    expect(requests(api)[1].bytes.length).toBe(0);
   });
 
   it("saves into the chosen course", async () => {
-    const api = stubApi({
-      readDocument: vi.fn((courseId: string) =>
-        courseId === INFO.id ? ok(inboxDocument("doc-1")) : notFound<StoredDocument>(),
-      ),
-    });
-    render(<Import api={api} memory={createImportMemory(memoryStore())} pickFiles={null} />);
+    const { api } = setup();
     await screen.findByRole("option", { name: "INFO 5940" });
-    fireEvent.change(screen.getByTestId("import-course-select"), {
-      target: { value: INFO.id },
-    });
-    await drop([fileOf("syllabus.txt", "syllabus")]);
-    await waitFor(() => expect(statuses()).toEqual(["Saved to INFO 5940"]));
-    expect(savedRequests(api)[0].course).toEqual(INFO);
+    fireEvent.change(screen.getByTestId("import-course-select"), { target: { value: INFO.id } });
+    drop([file("syllabus.txt")]);
+    await done();
+    expect(statuses()).toEqual(["Saved to INFO 5940"]);
+    expect(requests(api)[0].course).toEqual(INFO);
   });
 
-  it("says a file the library already has is in the course it was first added to", async () => {
-    const api = stubApi({
-      save: vi.fn(() => ok<SaveResult>({ ...storedNew(), jobId: null })),
-      listInbox: vi.fn(() => ok<StoredDocument[]>([])),
+  it("says where a file the library already had is", async () => {
+    setup({
+      save: vi.fn(() => ok(stored("old", null))),
       readDocument: vi.fn((courseId: string) =>
-        courseId === INFO.id ? ok(inboxDocument("doc-1")) : notFound<StoredDocument>(),
+        courseId === INFO.id ? ok({} as StoredDocument) : notFound<StoredDocument>(),
       ),
     });
-    render(<Import api={api} memory={createImportMemory(memoryStore())} pickFiles={null} />);
-    await screen.findByRole("option", { name: "CS 4780" });
-    fireEvent.change(screen.getByTestId("import-course-select"), { target: { value: CS.id } });
-    await drop([fileOf("week3.pdf", "old bytes")]);
-    await waitFor(() =>
-      expect(statuses()).toEqual(["Already in your library, in INFO 5940"]),
-    );
-    expect(screen.getByTestId("import-result-reason-text").textContent).toBe(
-      "It was already in INFO 5940, so it stays there.",
-    );
+    drop([file("week3.pdf")]);
+    await done();
+    expect(statuses()).toEqual(["Already in INFO 5940"]);
+    expect(summary()).toBe("Done. 0 saved, 1 already saved.");
   });
 
-  it("says a file the library already has in the inbox is still in the inbox", async () => {
-    const api = stubApi({
-      save: vi.fn(() => ok<SaveResult>({ ...storedNew(), jobId: null })),
-    });
-    render(<Import api={api} memory={createImportMemory(memoryStore())} pickFiles={null} />);
-    await drop([fileOf("week3.pdf", "old bytes")]);
-    await waitFor(() => expect(statuses()).toEqual(["Already in your library, in the inbox"]));
-  });
-
-  it("names a new course and saves into it", async () => {
-    const api = stubApi({
-      listCourses: vi.fn(() => ok<Course[]>([])),
-      readDocument: vi.fn((courseId: string) =>
-        courseId === "info-6000" ? ok(inboxDocument("doc-1")) : notFound<StoredDocument>(),
-      ),
-    });
-    render(<Import api={api} memory={createImportMemory(memoryStore())} pickFiles={null} />);
-    fireEvent.change(screen.getByTestId("import-course-select"), {
-      target: { value: "__new__" },
-    });
+  it("names a new course before importing into it, then chooses it", async () => {
+    let courses: Course[] = [];
+    const { api } = setup({ listCourses: vi.fn(() => ok(courses)) });
+    fireEvent.change(screen.getByTestId("import-course-select"), { target: { value: "__new__" } });
     const choose = screen.getByTestId("import-choose-button") as HTMLButtonElement;
     expect(choose.disabled).toBe(true);
+    expect(screen.getByText("Name the new course first.")).toBeTruthy();
     fireEvent.change(screen.getByTestId("import-new-course-input"), {
       target: { value: "INFO 6000" },
     });
     expect(choose.disabled).toBe(false);
-    await drop([fileOf("intro.txt", "intro")]);
-    await waitFor(() => expect(statuses()).toEqual(["Saved to INFO 6000"]));
-    expect(savedRequests(api)[0].course).toEqual({ id: "info-6000", title: "INFO 6000" });
+    courses = [{ id: "info-6000", title: "INFO 6000" }];
+    drop([file("intro.txt")]);
+    await done();
+    expect(requests(api)[0].course).toEqual({ id: "info-6000", title: "INFO 6000" });
+    expect(statuses()).toEqual(["Saved to INFO 6000"]);
+    await waitFor(() =>
+      expect((screen.getByTestId("import-course-select") as HTMLSelectElement).value).toBe(
+        "info-6000",
+      ),
+    );
   });
 
-  it("shows the library's message when a save fails and can send the file again", async () => {
-    let answer: ApiResult<SaveResult> = {
-      kind: "error",
-      message: "The library is not answering at 127.0.0.1:4310.",
+  it("saves a picked file with its remembered identity", async () => {
+    const handle: PickedHandle & { entry: string } = {
+      entry: "a",
+      name: "week3.pdf",
+      getFile: async () => file("week3.pdf", "week three"),
+      isSameEntry: async (other) => (other as typeof handle).entry === "a",
     };
-    const api = stubApi({ save: vi.fn(() => Promise.resolve(answer)) });
-    render(<Import api={api} memory={createImportMemory(memoryStore())} pickFiles={null} />);
-    await drop([fileOf("notes.txt", "notes")]);
-    await waitFor(() => expect(statuses()).toEqual(["Not saved"]));
-    expect(screen.getByTestId("import-result-reason-text").textContent).toContain(
-      "not answering",
+    const api = stubApi();
+    const queue = createImportQueue(
+      api,
+      createImportMemory(memoryStore([{ importIdentity: "remembered-1", handle }])),
     );
-    answer = { kind: "ok", value: storedNew() };
-    fireEvent.click(screen.getByTestId("import-again-button"));
-    await waitFor(() => expect(statuses()).toEqual(["Saved to the inbox"]));
-    const [first, second] = savedRequests(api);
-    expect(second.place).toEqual(first.place);
-    expect(text(second.bytes)).toBe("notes");
+    render(<Import api={api} queue={queue} pickFiles={async () => [{ ...handle }]} />);
+    fireEvent.click(screen.getByTestId("import-choose-button"));
+    await done();
+    expect(requests(api)[0].place).toEqual({
+      kind: "local",
+      importIdentity: "remembered-1",
+      displayName: "week3.pdf",
+    });
+  });
+
+  it("keeps the results when the student leaves the screen and comes back", async () => {
+    const { api, queue, view } = setup();
+    drop([file("a.txt")]);
+    await done();
+    view.unmount();
+    render(<Import api={api} queue={queue} pickFiles={null} />);
+    expect(names()).toEqual(["a.txt"]);
+    fireEvent.click(screen.getByTestId("import-clear-button"));
+    await waitFor(() => expect(screen.queryByTestId("import-results-toggle")).toBeNull());
+  });
+});
+
+describe("a large import", () => {
+  function manyFiles(count: number) {
+    return Array.from({ length: count }, (_, index) => file(`Lecture ${index + 1}.pdf`));
+  }
+
+  it("groups results, filters them, and searches by name", async () => {
+    let call = 0;
+    setup({
+      save: vi.fn(() => {
+        call += 1;
+        return call <= 2
+          ? ok<SaveResult>({ stored: false, reason: "No bytes arrived." })
+          : ok(stored(`doc-${call}`));
+      }),
+    });
+    drop(manyFiles(30));
+    await done();
+    expect(summary()).toBe("Done. 28 saved, 2 not saved.");
+
+    // Under "All": each group shows a few rows and a "Show all" link.
+    expect(screen.getByTestId("import-filter-all-button").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getByTestId("import-group-failed-toggle").textContent).toBe("Not saved 2");
+    expect(screen.getByTestId("import-group-saved-toggle").textContent).toBe("Saved 28");
+    expect(screen.getAllByTestId("import-result-row")).toHaveLength(2 + 5);
+    expect(screen.queryByTestId("import-filter-waiting-button")).toBeNull();
+
+    // "Show all" opens that group's filter, 50 rows a page.
+    fireEvent.click(screen.getByTestId("import-show-all-button"));
+    expect(screen.getByTestId("import-filter-saved-button").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getAllByTestId("import-result-row")).toHaveLength(28);
+
+    // Search narrows the list and the counts.
+    fireEvent.change(screen.getByTestId("import-search-input"), {
+      target: { value: "lecture 2" },
+    });
+    // "Lecture 2" and "Lecture 20" to "Lecture 29"; "Lecture 2" was not saved.
+    expect(names().every((name) => name?.toLowerCase().includes("lecture 2"))).toBe(true);
+    expect(names()).toHaveLength(10);
+    expect(screen.getByTestId("import-filter-all-button").textContent).toBe("All 11");
+    expect(screen.getByTestId("import-filter-saved-button").textContent).toBe("Saved 10");
+
+    fireEvent.change(screen.getByTestId("import-search-input"), { target: { value: "zzz" } });
+    expect(screen.getByText(/No files match “zzz”/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("import-clear-search-button"));
+    expect((screen.getByTestId("import-search-input") as HTMLInputElement).value).toBe("");
+  });
+
+  it("opens and closes groups and the whole list", async () => {
+    setup();
+    drop(manyFiles(12));
+    await done();
+    const toggle = screen.getByTestId("import-group-saved-toggle");
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryAllByTestId("import-result-row")).toHaveLength(0);
+
+    fireEvent.click(screen.getByTestId("import-results-toggle"));
+    expect(screen.queryByTestId("import-search-input")).toBeNull();
+    expect(screen.getByTestId("import-summary-text").textContent).toBe("Done. 12 saved.");
+  });
+
+  it("stops, then sends the files that were not sent with Try all again", async () => {
+    let release: () => void = () => {};
+    let gate = new Promise<void>((resolve) => (release = resolve));
+    let id = 0;
+    setup({
+      save: vi.fn(async () => {
+        await gate;
+        id += 1;
+        return { kind: "ok", value: stored(`doc-${id}`) } as ApiResult<SaveResult>;
+      }),
+    });
+    drop(manyFiles(12));
+    await waitFor(() => expect(summary()).toBe("Saving 0 of 12…"));
+    fireEvent.click(screen.getByTestId("import-stop-button"));
+    release();
+    await done();
+    expect(summary()).toBe("Done. 4 saved, 8 not saved.");
+    expect(statuses()[0]).toBe("Not sent. You stopped the import.");
+
+    gate = Promise.resolve();
+    fireEvent.click(screen.getByTestId("import-try-all-button"));
+    await waitFor(() => expect(summary()).toBe("Done. 12 saved."));
   });
 });

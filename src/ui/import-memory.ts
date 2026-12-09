@@ -22,10 +22,17 @@ export type HandleStore = {
   add(record: RememberedFile): Promise<void>;
 };
 
+export type Identity = {
+  importIdentity: string;
+  // True when this file was picked before. Its bytes may already be filed in
+  // a course, so the page has to ask where the document is after a save.
+  remembered: boolean;
+};
+
 export type ImportMemory = {
   // The remembered identity for this file, or a new one that is remembered
   // from now on.
-  identityFor(handle: PickedHandle): Promise<string>;
+  identityFor(handle: PickedHandle): Promise<Identity>;
 };
 
 export function newImportIdentity(): string {
@@ -40,11 +47,13 @@ export function createImportMemory(store: HandleStore = indexedDbStore()): Impor
     identityFor(handle) {
       const next = queue.then(async () => {
         for (const record of await store.all()) {
-          if (await sameFile(record.handle, handle)) return record.importIdentity;
+          if (await sameFile(record.handle, handle)) {
+            return { importIdentity: record.importIdentity, remembered: true };
+          }
         }
         const importIdentity = newImportIdentity();
         await store.add({ importIdentity, handle });
-        return importIdentity;
+        return { importIdentity, remembered: false };
       });
       queue = next.catch(() => undefined);
       return next;

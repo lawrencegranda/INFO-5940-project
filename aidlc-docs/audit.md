@@ -2469,3 +2469,84 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation, M-02 Library UI, Step 6. Waiting for Iris to try the screen.
 
 ---
+
+## Library Screens — Import Design Rejected
+
+**Timestamp**: 2026-12-09T08:25:47Z
+**User Input**: "I hate it. I think it's more common to have the file drop or, like, whatever that is, like, the the import section, like taking up the whole width of the screen and then have the imported file listed below. I think that's more common, first of all, and second of all, this is ugly as hell. you can keep this before you confirm your edit with me later. But this is very ugly. Did you use any skills? and it's not even about the skills it's about taste Where did your taste go?"
+**AI Response**: Kept commit 6af3187 as it is. Answered that the ui-ux-pro-max and frontend-design skills were loaded but only used to check rules, and that the layout copied the inbox's side-by-side split without asking what an import page should look like. Building a static mockup of a full-width drop area with the imported files listed below it, in the real stylesheet, for Iris to confirm before the code changes.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 6 revision. Code edit waits for Iris's confirmation.
+
+---
+
+## Library Screens — Import Mockup Rows Rejected
+
+**Timestamp**: 2026-12-09T08:28:37Z
+**User Input**: "This does not look busy. I don't think busy is enough to describe this messiness." (with a screenshot of the mockup's "Imported" list)
+**AI Response**: Named what makes the rows messy: two ragged right-aligned columns (status text of different lengths, and the "Saving…" row shifted because it has no link), each file's status far from its name, four blue "Import again" links, and rows of different heights. Revised the mockup so each row is the file name with its status on the line under it, left-aligned like the inbox rows, and the only link is "Try again" on a file that failed. Picking the same file again with "Choose files" already reuses its remembered identity, so a separate "Import again" link is not needed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 6 revision. Code edit still waits for Iris's confirmation.
+
+---
+
+## Library Screens — Import Results at Scale
+
+**Timestamp**: 2026-12-09T08:33:08Z
+**User Input**: "I think you should categorize the imported section because once I started importing like 10,000 things, it's gonna be super frustrating or like confusing for users. I think there's other things to think about, but I don't think I'm my brain is working quite well, so you gotta think abt it for me."
+**AI Response**: Worked through what a large import needs and updated the mockup: one progress line for the whole import; results grouped as "Not saved", "Saving", "Saved", and "Already in your library", with files that need action first; large groups show a few rows and a "Show all" link; "Try all again" on the "Not saved" group; "Clear list". Also listed behaviour for the real screen: the import keeps going when the student switches tabs, a warning before closing the page mid-import, the import stops after the library stops answering instead of failing every remaining file, a file picked twice in one import is saved once, and only a few rows are drawn per group.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 6 revision. Code edit still waits for Iris's confirmation.
+
+---
+
+## Library Screens — Import Results Need Industry Research
+
+**Timestamp**: 2026-12-09T08:37:22Z
+**User Input**: "是啊，你还有很多东西没有想到，就是比如说我要收起来，或者是放开，或者是我想要 filter。Like 我觉得你可以去先学一下，like what other people do or like what are the best practice in the industry. I mean, these are just UIs, right? It doesn't affect what other people what other people are doing, like in the team."
+**AI Response**: Researching how design systems and products handle many-file uploads (collapse and expand, filtering, progress, failures) before revising the mockup. Iris notes this is page-only work that does not change anything teammates own.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 6 revision. Code edit still waits for Iris's confirmation.
+
+---
+
+## Library Screens — Import Filter Scope Question
+
+**Timestamp**: 2026-12-09T08:47:55Z
+**User Input**: "Anything else to improve? Do you think we should add a filter to it or not? Do you think that's too much? I mean, like we might have different sources, we might have like different classes, but I think I guess that's not part of import."
+**AI Response**: Recommended keeping the status tabs and name search, and leaving course and source filters to the Inbox and Courses screens (Step 7): one import goes to one course, the import screen only takes files from this computer, and each row already says which course a file is in. Proposed four improvements: show the tabs and search only when an import has more than 10 files, drop the "Waiting" tab, show a finished summary with "Clear list", and show a dropped folder's path under each file name.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 6 revision. Code edit still waits for Iris's confirmation.
+
+---
+
+## Library Screens — Import Mockup Final Check Requested
+
+**Timestamp**: 2026-12-09T08:54:35Z
+**User Input**: "use uiuxpro frontend skills to do a final check and yes"
+**AI Response**: Adding the four fixes to the mockup (tabs and search only above 10 files, no "Waiting" tab, a finished summary with "Clear list", folder path under each file name), then running a final check with the ui-ux-pro-max and frontend-design skills.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 6 revision.
+
+---
+
+## Library Screens — Import Mockup Final Check Done
+
+**Timestamp**: 2026-12-09T08:56:33Z
+**User Input**: (none; result of the final check Iris asked for)
+**AI Response**: Added the four fixes to the mockup. The ui-ux-pro-max checklist and a frontend-design pass found and fixed: text actions only 32px tall (now 44px), a dead-end empty search (now "Clear search"), progress read out as one status sentence, a thinner search icon stroke, tabs and search showing on a 3-file import (a CSS display rule overrode `hidden`), a summary that counted already-saved files as saved, three one-file group headers on a small import (now one plain list), and the folder path wording (now "Week 2/ · In the inbox"). Measured: one radius (10px), sizes 14/16/18/24, weights 400/600, every control and text action 44px, no sideways scroll at 375px, light and dark checked.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 6 revision. Building the real screen waits for Iris's OK.
+
+---
+
+## Library Screens — Import Mockup Approved
+
+**Timestamp**: 2026-12-09T09:00:14Z
+**User Input**: "build it lemme see it"
+**AI Response**: Building the real Import screen from the approved mockup: an import queue that survives switching tabs, sends a few files at a time, stops when the library stops answering, and only looks up a file's course when the save answer cannot tell; folder drops with paths; the results layout with summary, tabs, search, collapsible groups, and paging.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 6 revision approved by Iris.
+
+---
+
+## Library Screens — Import Screen Rebuilt
+
+**Timestamp**: 2026-12-09T09:06:02Z
+**User Input**: (none; result of "build it lemme see it")
+**AI Response**: Rebuilt the Import screen from the approved mockup. Added `src/ui/import-queue.ts` (imports run outside React, four files at a time, stop on an unreachable library, Stop and Try all again, folder walking, course lookups only when needed). `import-memory.ts` now says whether a file was picked before. Fixed a race found by a test: a course list that arrived late could drop a course just named on the screen. Added screen rule 13 to `frontend-components.md` and updated the Step 6 note in the plan. 25 import tests; `npm test` (417 passed) and `npm run typecheck` pass. Tried a 60-file drop against the demo library: "Done. 57 saved, 1 already saved, 2 not saved." Measured one radius, sizes 14/16/18/24, weights 400/600, 44px controls, no sideways scroll at 375px and 1280px, light and dark. Committed locally; nothing pushed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 6. Waiting for Iris to try the screen.
+
+---
