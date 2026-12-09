@@ -2099,3 +2099,19 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, Step 12.
 
 ---
+
+## Step 12 — PR 20 Comment Draft
+**Timestamp**: 2026-12-09T00:04:05Z
+**User Input**: "Yes, draft it"
+**AI Response**: Drafted a PR 20 comment for lawrencegranda: the Step 12 `main.ts` change to the real gateway, the smoke test results and where they are recorded, and that Step 11 has not been reviewed. Not posted; shown for approval.
+**Context**: Construction / Code Generation Part 2, Step 12 hand-off.
+
+---
+
+## Step 12 — PR 20 Comment Posted
+**Timestamp**: 2026-12-09T00:26:59Z
+**User Input**: "Yes, post it"
+**AI Response**: Posted the Step 12 and Step 11 review note on PR 20 for lawrencegranda: https://github.com/lawrencegranda/INFO-5940-project/pull/20#issuecomment-7535850872
+**Context**: Construction / Code Generation Part 2, Step 12 hand-off.
+
+---
