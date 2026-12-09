@@ -14,6 +14,11 @@ import type {
   TextReadStatus,
 } from "./domain.ts";
 import { placeKey } from "./domain.ts";
+import {
+  openWordIndex,
+  type WordIndexRebuild,
+  type WordIndexRefresh,
+} from "./index/word-index.ts";
 import type { Claim, PublisherRole } from "./knowledge/precedence.ts";
 import { classifySave } from "./rules.ts";
 
@@ -165,6 +170,9 @@ export type LibraryStore = {
   // One passage of a successful read, only when the whole
   // document/version/read/passage chain matches; otherwise null.
   findPassage(ref: PassageRef): ReadPassage | null;
+  // Word index writer (derived FTS5 data; see index/word-index.ts).
+  refreshWordIndex(documentId: string): WordIndexRefresh;
+  rebuildWordIndex(): WordIndexRebuild;
   saveFacts(
     documentId: string,
     versionId: string,
@@ -306,6 +314,9 @@ export function openStore(dataDir: string): LibraryStore {
       }
     }
   }
+  const wordIndex = openWordIndex(database, (documentId) =>
+    selectedReadRow(database, documentId),
+  );
 
   return {
     save(input) {
@@ -511,6 +522,12 @@ export function openStore(dataDir: string): LibraryStore {
     },
     findPassage(ref) {
       return findPassageRow(database, ref);
+    },
+    refreshWordIndex(documentId) {
+      return wordIndex.refresh(documentId);
+    },
+    rebuildWordIndex() {
+      return wordIndex.rebuild();
     },
     saveFacts(documentId, versionId, facts, day) {
       return saveFactRows(database, documentId, versionId, facts, day);

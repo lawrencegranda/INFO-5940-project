@@ -2235,3 +2235,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, Step 6 publication. Step 6 stays unchecked until Lawrence's review. No merge is performed in this step.
 
 ---
+
+## Model and Search - Step 7 Word Index Implemented Locally
+**Timestamp**: 2026-12-09T05:10:40Z
+**User Input**: Xiaolong asked to start Step 7.
+**AI Response**: Added `src/library/index/word-index.ts`, which creates the `word_index` FTS5 table in `library.sqlite` and a writer for it. Each document has at most one row: its selected successful read joined with a newline separator, plus its document, version and text-read IDs; no course is stored. Added two store methods, `refreshWordIndex(documentId)` and `rebuildWordIndex()`, which run each write in one transaction; if FTS5 cannot be created the library still opens and the writer reports `unavailable`. Added `tests/library/word-index.example.test.ts` with six examples; removing the delete-before-insert or the separator makes tests fail. `npm test` reported 334 passed and 2 threshold todos; typecheck passed on Node 22.23.3 and npm 10.9.9.
+**Context**: Construction / Code Generation Part 2, Step 7, committed locally only. PR #23 (Step 6) is awaiting Lawrence's review; this commit is not pushed until that review and a group notice for the new `store.ts` and `src/library/index/` changes. Job wiring is Step 8.
+
+---
