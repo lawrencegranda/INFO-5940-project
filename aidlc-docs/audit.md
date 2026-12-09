@@ -2334,3 +2334,12 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, M-02 Library UI, Step 1.
 
 ---
+
+## Library Screens — Step 1 Review Request and Step 2 Route Client
+
+**Timestamp**: 2026-12-09T03:59:13Z
+**User Input**: "sure but i say there's barely any value for me to check the ui now i fear cuz it's really nothing in ui? also if in future we r doing relkated stuff i wanna use uiux promax and frontend"
+**AI Response**: Agreed that the Step 1 shell has nothing worth checking visually. Saved Iris's preference to use the ui-ux-pro-max and frontend-design skills for future visible screen work. Pushed `iris/library-screens` at `ab40b54` and posted a review request for Lawrence's three files on issue 14 ([comment 7539801603](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7539801603)). Generated Step 2: `src/ui/api.ts`, one function per library route plus `filingSuggestion`, returning `ok`, `not-found`, `conflict`, or `error`; ids percent-encoded; save bytes sent as base64 without Buffer. Added `tests/ui/api.example.test.ts` (6 tests against a running library, including a course id with a slash, space, and non-ASCII text, another course's read returning not-found, a stale metadata edit returning conflict, the library's own error text, and the library being off). Full suite: 344 passed, 2 todo; typecheck clean. Committed locally; not pushed.
+**Context**: Construction / Code Generation Part 2, M-02 Library UI, Steps 1 and 2.
+
+---
