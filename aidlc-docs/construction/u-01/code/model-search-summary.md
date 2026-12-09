@@ -81,3 +81,58 @@ After Xiaolong authorized publication, pushed tested integration commit `e6fb17e
 PR #21 is merged into `construction/01-functional-design` at `dbcfacb8c3bf659c1c4830cdc33fc0d2d15b04c7` by `xiaolonglin1124-bit`. Its parents are shared `3e3f3b7` and tested PR head `ba0ea06`; the exact tree hash is `b19d04f8e5924347b7be3076751cd6f4e395e87c`, identical to the tested head. Existing 323-pass/2-todo, typecheck and both smoke results apply to the delivered files. Main remains unchanged at `642bd9e`.
 
 The merge followed Xiaolong's explicit instruction and treated Lawrence's favorable comment plus verified pre-merge requirements as conditional written assent. This is distinct from a formal GitHub Approve review, which was not recorded. The personal branch was fast-forwarded locally to the merge before appending this documentation-only record. No new issue/PR comment or WhatsApp message was posted. Scoring stays unwired, X/Y stay unmeasured, and Step 6 and later implementation remain paused.
+
+## Steps 6-10 local delivery (keyword search)
+
+Implemented on `xiaolong/model-search` and not yet pushed beyond Step 6. Commits on top of shared `dbcfacb`: `c0e9174` (Step 6, in PR #23), `d635e2e` (Step 7), `c1320a7` (Step 9), `35f3563` (Step 8) and `0234cb6` (Step 10). Step 9 was written before Step 8 so that the wiring could be tested through the public search functions. A `git merge-tree` check on December 9 found no conflict with the shared branch, which had not moved since `dbcfacb`.
+
+### Delivered behavior
+
+- **Stable-ID projection (Step 6).** `store.selectedRead(documentId)` returns the current version's latest successful read, ordered by `created_on, rowid`, with stored passage IDs and locations; there is no fallback to an older version. `store.findPassage(ref)` resolves an exact `documentId/versionId/textReadId/passageId` chain, including retained older successful reads.
+- **Word index (Step 7).** `src/library/index/word-index.ts` keeps one FTS5 row per document (`unicode61 remove_diacritics 2`), holding the selected read's passages joined by newlines and the version and read IDs. It stores no course column. If FTS5 is unavailable the library still opens and the index reports `unavailable`.
+- **Wiring (Step 8).** The store refreshes the affected entry after `save`, `recordExtraction` and `mergeInto`. Background reads, both automatic attempts and manual retries therefore update the index through the existing job runner, without changes to `jobs.ts`, `main.ts` or `server.ts`. A refresh failure is logged and never fails the write. The table is filled once when it is first created, so earlier libraries become searchable. `CourseGate.search` and the `/search` response are unchanged.
+- **Search and fetch (Step 9).** `src/library/query/contracts.ts` holds the accepted Section 4.2 types and limits. `src/library/query/word-search.ts` exports `searchCourse(store, { courseId, query, limit? })` and `fetchPassages(store, { courseId, refs })`.
+  - Search turns query text into at most 32 distinct lower-cased literal words and quotes each one, so FTS operators stay literal. Every word must occur in the document's indexed read.
+  - Membership is read from `documents.course_id` at query time, and entries that no longer name the selected read are skipped.
+  - Results are ordered by FTS5 rank, then document ID. The default is 10 and the maximum 50. Each hit carries the passage with the most distinct query words and a preview of at most 320 code points.
+  - Fetch returns up to 50 references in request order and caps each quote at 8,000 code points, with `complete`, `returnedRange` and `totalCharacters`. Foreign, unfiled, moved, broken and over-limit references all appear in `missing`.
+  - The mode is always `"keyword"`.
+- **Properties (Step 10).** `tests/library/model-search.property.test.ts` adds five fast-check properties (seed 20261209, shrinking on). The query-word property found that FTS5 keeps the accent on Cyrillic `й` while query parsing removed it. Query words are now only lower-cased, and the index tokenizer folds each quoted word. The minimized case is kept as an example.
+
+### Validation
+
+Node 22.23.3 and npm 10.9.9 on December 9:
+- `npm test` passed with **359 tests and 2 threshold todos** (38 files passed, 1 skipped). Typecheck and whitespace checks passed.
+- The targeted model/search files passed 39 tests. These are `selected-read`, `word-index`, `word-index-wiring`, `search` and `latest-success` examples, plus the new properties.
+- The properties also passed with seeds 1, 42, 777 and 20261210.
+- Each of these mutations made a test fail:
+  - `rowid` order changed to `id`, or to oldest-first;
+  - delete-before-insert removed;
+  - the passage separator removed;
+  - the stale-entry check removed;
+  - the 50-reference cap removed;
+  - word quoting removed;
+  - the read refresh removed;
+  - the one-time fill removed;
+  - fetch membership removed;
+  - the representative-passage choice changed;
+  - the old query folding restored.
+
+The normal suite needs no model, and no model is called by search or fetch.
+
+### Limits observed
+
+- Keyword search only. There is no vector index or result fusion, so US-19/FR-12 hybrid retrieval stays open.
+- The unicode61 tokenizer has no stemming. A probe found `exam` does not match `Exams`.
+- Chinese, Japanese and similar text has no word segmentation: a continuous run of characters is one token. A probe found `考试` does not match `期末考试在周五`, while the whole run does.
+- One index row per document. When query words fall in different passages, the preview shows only the passage with the most of them.
+- Fetch returns a quote from the start of the passage only. There is no continuation request beyond 8,000 code points.
+- An index entry that failed to refresh stays skipped until the document's next save, read or merge. `rebuildWordIndex()` exists, but nothing calls it automatically.
+- Real extracted PDF/HTML text has not been searched yet; Step 11 waits for Chloe's Gate 1 read.
+
+### Integration and remaining work
+
+- The routes `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` belong to Iris, who adds them after merge.
+- Before push, Lawrence reviews the `store.ts` diff. It adds `selectedRead`, `findPassage`, `refreshWordIndex`, `rebuildWordIndex`, `matchWordIndex` and the three write-path refreshes.
+- The group notice precedes publication, and branches merge into `construction/01-functional-design` one at a time.
+- Steps 6-12 stay unchecked until that review and integration. X/Y stay unmeasured, the semantic scorer stays unwired, and Operations has not started.

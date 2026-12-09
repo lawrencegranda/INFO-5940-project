@@ -2267,3 +2267,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, Step 10, committed locally only. No shared `src/library/` file outside `query/` changed in this step.
 
 ---
+
+## Model and Search - Step 12 Review Preparation
+**Timestamp**: 2026-12-09T05:45:32Z
+**User Input**: Xiaolong asked to prepare Step 12.
+**AI Response**: Ran the regression on Node 22.23.3 and npm 10.9.9: `npm test` reported 359 passed and 2 threshold todos (38 files passed, 1 skipped), typecheck and whitespace checks passed, and the targeted model/search files passed 39 tests. A `git merge-tree` check found no conflict with shared `dbcfacb`. Appended a Steps 6-10 section to `aidlc-docs/construction/u-01/code/model-search-summary.md` with delivered behavior, validation, observed limits and the review handoff. Added a "Course keyword search" section to README with usage and limits. Probes confirmed that search has no stemming and does not split Chinese or Japanese text into words; both are documented.
+**Context**: Construction / Code Generation Part 2, Step 12, committed locally only. Integration into `construction/01-functional-design` waits for Lawrence's review of PR #23 and the `store.ts` diff, and for the group notice. Step 11 waits for Chloe's Gate 1 read. Steps 6-12 remain unchecked.
+
+---

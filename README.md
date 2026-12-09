@@ -99,6 +99,33 @@ The response must identify the configured model and contain exactly two finite, 
 
 The smoke records model identity/digest, identical/paraphrased/unrelated/reversed pair scores, missing-model fallback and over-context refusal using synthetic text. `OLLAMA_EMBED_MODEL` selects another installed compatible Nomic tag. The normal tests need no running model. X/Y remain unmeasured, and this scorer is not connected to the job runner yet. Hybrid retrieval and automatic document merging are not enabled by this delivery.
 
+## Course keyword search (Steps 6-10)
+
+Search needs no model. Run its tests with:
+
+```bash
+npx vitest run tests/library/search.example.test.ts tests/library/word-index.example.test.ts tests/library/word-index-wiring.example.test.ts tests/library/model-search.property.test.ts
+```
+
+`FAST_CHECK_SEED` replays a property run; the default seed is 20261209.
+
+```ts
+import { searchCourse, fetchPassages } from "./src/library/query/word-search.ts";
+
+const found = searchCourse(store, { courseId: "info-5940", query: "final exam room", limit: 10 });
+// found: { status: "ok" | "index_unavailable", mode: "keyword", items: SearchHit[] }
+const quotes = fetchPassages(store, { courseId: "info-5940", refs: found.items.map((hit) => hit.ref) });
+// quotes: { items: FetchedPassage[], missing: EvidenceRef[] }
+```
+
+The library keeps a local SQLite FTS5 word index of each document's current successful read. Saving a new version, finishing a read and merging documents update it; a library saved before the index existed is indexed once on the next start. Search and fetch only read.
+
+**Search.** Every query word must appear in the document. Case does not matter, accents are ignored where the index folds them, and punctuation or operators such as `OR`, `*` and quotes are treated as plain text. Only documents now in the requested course are returned. Each result names one exact passage (`courseId`, `documentId`, `versionId`, `textReadId`, `passageId`), its page or character range, the document title and dates, and a preview of at most 320 characters. Results default to 10, with at most 50. `status: "index_unavailable"` means the index could not be used; it is not an empty result.
+
+**Fetch.** Up to 50 references come back in request order. A quote longer than 8,000 characters is cut, marked `complete: false`, and reports `returnedRange` and `totalCharacters`. A reference from another course, an unfiled or moved document, or one that does not resolve is listed in `missing`, with no reason given. Older successful reads stay fetchable by their exact reference.
+
+**Limits.** This is keyword search, not hybrid search: there is no vector index. There is no stemming, so `exam` does not find `Exams`. Chinese and Japanese text is not split into words, so a search must match a whole run of characters: `考试` does not find `期末考试在周五`. A preview shows one passage, even when the query words are spread across several. Fetch has no request for text beyond the first 8,000 characters. Search over real extracted PDF and HTML text has not been checked yet. The HTTP routes for search and fetch are not part of this delivery.
+
 ## Repository Quickstart & Layout
 
 - **Verify your agent loaded AI-DLC `v1.0.1`**:
