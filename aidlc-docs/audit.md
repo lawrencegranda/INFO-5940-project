@@ -3168,3 +3168,12 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, Step 7a started.
 
 ---
+
+## Library Screens — Step 7a Routes Added (Partly Done)
+
+**Timestamp**: 2026-12-10T22:16:00Z
+**User Input**: (none; continuing "Yes, do it here")
+**AI Response**: Merged `construction/01-functional-design` (`b56240c`) into `iris/library-screens`, keeping every `audit.md` entry from both sides. Added `GET /courses/:courseId/hits?q=&limit=` (returns `searchCourse`'s `SearchResult` as is) and `POST /courses/:courseId/passages` with `{ refs }` (returns `fetchPassages`'s `FetchResult` as is; a body without a `refs` list gets 400) to `server.ts`. Tests in `tests/library/search-routes.example.test.ts`: a match, no match, `index_unavailable`, another course's passages listed as missing. Committed locally, not pushed. Still to do in Step 7a: switch the files page search to `/hits` with screen rule 11, push, ask Lawrence to review the `server.ts` diff, and tell Xiaolong and Safi on issue 14. Stopped here because the usage limit was reached.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7a partly done.
+
+---
