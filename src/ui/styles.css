@@ -914,3 +914,333 @@ h3 {
     transform: none;
   }
 }
+
+/* ---- Courses (Step 7) -------------------------------------------------------
+   Course list, one course's files, and one file with its original. */
+
+/* Breadcrumb: text links, full touch height, "/" between. */
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  margin: calc(var(--space-3) * -1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.crumbs li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.crumbs li + li::before {
+  content: "/";
+  color: var(--muted);
+}
+
+.crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  padding: 0 var(--space-1);
+  margin: 0 calc(var(--space-1) * -1);
+  border-radius: var(--radius);
+  color: var(--accent);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .crumbs a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.page-title {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-strong);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.page-title:focus {
+  outline: none;
+}
+
+.page-sub {
+  margin: var(--space-1) 0 var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.page-sub span + span::before {
+  content: "";
+  display: inline-block;
+  width: var(--space-4);
+}
+
+/* Rows that open a page: the whole row is the link. */
+.result-list.links {
+  overflow: hidden;
+}
+
+.link-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  align-items: center;
+  column-gap: var(--space-3);
+  min-height: var(--control-h);
+  padding: var(--space-3) var(--space-4);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.links li + li .link-row {
+  border-top: 1px solid var(--line);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link-row:hover {
+    background: var(--hover);
+  }
+}
+
+.link-row:focus-visible {
+  outline-offset: -2px;
+}
+
+.link-row .chevron {
+  transform: rotate(-90deg);
+}
+
+.link-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Long names wrap to two lines, then end in "…". The full name is the link's
+   title and the document page heading. */
+.link-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.link-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.link-meta .with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.link-meta .status-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* A search hit: two lines of the document's text around the first match. */
+.snippet {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.snippet b {
+  font-weight: var(--weight-strong);
+  color: var(--text);
+}
+
+.course-search {
+  width: 20rem;
+}
+
+.search-note {
+  margin: calc(var(--space-2) * -1) 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* ---- Document page: the original, and details beside it ------------------ */
+
+.reader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.viewer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--control-h);
+  margin-bottom: var(--space-2);
+}
+
+.viewer-title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+}
+
+.viewer {
+  display: block;
+  width: 100%;
+  height: min(75vh, 56rem);
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* Plain text: page-like line length, scrolls inside the frame. */
+.viewer-text {
+  overflow: auto;
+  padding: var(--space-5) var(--space-6);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-md);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.viewer-text > span {
+  display: block;
+  max-width: 70ch;
+}
+
+.viewer-none {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-2);
+  height: auto;
+  min-height: 16rem;
+  padding: var(--space-6);
+}
+
+.reader .split-detail {
+  padding: var(--space-5);
+}
+
+.reader .detail-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.reader .split-detail .button {
+  width: 100%;
+}
+
+/* Where the file was saved from. Addresses are links, file names are text. */
+.places {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.places li {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-h);
+}
+
+.places a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  color: var(--accent);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .places a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.reader .rows .row-meta {
+  flex-wrap: wrap;
+}
+
+.notice-body {
+  display: grid;
+  gap: var(--space-3);
+  flex: 1 1 20rem;
+}
+
+.notice-line {
+  display: flex;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.notice-line .status-icon {
+  margin-top: 4px;
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.reader-notice {
+  margin-bottom: var(--space-5);
+}
+
+@media (max-width: 46rem) {
+  .course-search {
+    width: 100%;
+  }
+  .reader {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .viewer {
+    height: 70vh;
+  }
+  .viewer-text {
+    padding: var(--space-4);
+  }
+  /* On a phone the short details come first, so the tall frame of the
+     original does not sit between the student and the versions. */
+  .reader > aside {
+    order: -1;
+  }
+}
+
+/* Text actions on course pages get the full touch height. */
+.course .link-button {
+  min-height: var(--control-h);
+}

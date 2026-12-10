@@ -147,6 +147,94 @@ export function savedDates(document: {
   return lines;
 }
 
+// ---- File names (issue 14) -------------------------------------------------
+
+// A web address names the file by its last path segment when that looks like
+// a file name ("syllabus.pdf"); otherwise by the address without "https://".
+// A local place is already its file name.
+export function placeName(place: { kind: string; label: string }): string {
+  if (place.kind !== "web") return place.label;
+  let url: URL;
+  try {
+    url = new URL(place.label);
+  } catch {
+    return place.label;
+  }
+  const last = url.pathname.split("/").filter(Boolean).pop() ?? "";
+  let decoded = last;
+  try {
+    decoded = decodeURIComponent(last);
+  } catch {
+    // Keep the raw segment.
+  }
+  if (/\p{L}.*\.[\p{L}\p{N}]{1,8}$/u.test(decoded)) return decoded;
+  return (url.host + url.pathname).replace(/\/+$/, "");
+}
+
+// The name a file is listed under: the title the student gave it, else the
+// name of the first place it came from, else "Untitled file".
+export function documentName(document: {
+  documentTitle: string;
+  places?: ReadonlyArray<{ kind: string; label: string }>;
+}): string {
+  const title = document.documentTitle.trim();
+  if (title !== "") return title;
+  const place = document.places?.[0];
+  const name = place ? placeName(place).trim() : "";
+  return name === "" ? "Untitled file" : name;
+}
+
+// ---- Word search (Step 7) ---------------------------------------------------
+
+// The words the library's search matches: English letters and digits, lower
+// case. Matches `searchStoredText` in the store.
+export function searchWords(query: string): string[] {
+  return query.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+}
+
+export type SnippetPart = { text: string; match: boolean };
+
+// A short piece of `text` around the first searched word, cut at spaces, with
+// every searched word marked. Null when no word is in the text.
+export function snippet(
+  text: string,
+  words: readonly string[],
+  before = 60,
+  after = 160,
+): SnippetPart[] | null {
+  const lower = text.toLowerCase();
+  const positions = words
+    .map((word) => lower.indexOf(word))
+    .filter((index) => index >= 0);
+  if (words.length === 0 || positions.length === 0) return null;
+  const at = Math.min(...positions);
+  let start = Math.max(0, at - before);
+  let end = Math.min(text.length, at + after);
+  if (start > 0) {
+    const space = text.indexOf(" ", start);
+    start = space >= 0 && space < at ? space + 1 : at;
+  }
+  if (end < text.length) {
+    const space = text.lastIndexOf(" ", end);
+    if (space > at) end = space;
+  }
+  let piece = text.slice(start, end).replace(/\s+/g, " ");
+  if (end < text.length) piece = piece.replace(/[\s.,;:!?]+$/, "");
+  piece = piece.trim();
+  const pattern = new RegExp(
+    `(${[...words].sort((a, b) => b.length - a.length).join("|")})`,
+    "gi",
+  );
+  const parts: SnippetPart[] = [];
+  if (start > 0) parts.push({ text: "…", match: false });
+  for (const chunk of piece.split(pattern)) {
+    if (chunk === "") continue;
+    parts.push({ text: chunk, match: words.includes(chunk.toLowerCase()) });
+  }
+  if (end < text.length) parts.push({ text: "…", match: false });
+  return parts;
+}
+
 // ---- New course ids (Step 4 findings) --------------------------------------
 
 // An id for a course the student names. Letters and digits in any script are

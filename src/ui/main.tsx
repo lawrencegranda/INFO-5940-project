@@ -1,10 +1,13 @@
 // Library page entry (plan Step 1). Mounts the app and the navigation between
 // Import, Inbox, Courses, and Ask. Each screen is filled in by a later step.
+// Courses (Step 7) has pages of its own under `#/courses/...`, and each page
+// renders its own heading.
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createLibraryApi } from "./api.ts";
 import { createImportMemory } from "./import-memory.ts";
 import { createImportQueue } from "./import-queue.ts";
+import { courseRoute, Courses } from "./screens/Course.tsx";
 import { Import } from "./screens/Import.tsx";
 import { Inbox } from "./screens/Inbox.tsx";
 
@@ -38,14 +41,20 @@ function screenFromHash(hash: string): ScreenId {
 }
 
 function App() {
-  const [screen, setScreen] = useState<ScreenId>(() =>
-    screenFromHash(window.location.hash),
-  );
+  const [hash, setHash] = useState(() => window.location.hash);
+  const screen = screenFromHash(hash);
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
+  // True once the student has moved to another page, so headings take focus
+  // from then on but not on first load.
+  const [moved, setMoved] = useState(false);
 
   useEffect(() => {
-    const onHash = () => setScreen(screenFromHash(window.location.hash));
+    const onHash = () => {
+      setHash(window.location.hash);
+      setMoved(true);
+      window.scrollTo(0, 0);
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -82,11 +91,18 @@ function App() {
           </ul>
         </nav>
       </header>
-      <main className="shell-main" data-testid={`${screen}-screen-region`}>
-        <h1 ref={heading} tabIndex={-1}>
-          {label}
-        </h1>
-        {screen === "inbox" ? (
+      <main
+        className={screen === "courses" ? "shell-main course" : "shell-main"}
+        data-testid={`${screen}-screen-region`}
+      >
+        {screen === "courses" ? null : (
+          <h1 ref={heading} tabIndex={-1}>
+            {label}
+          </h1>
+        )}
+        {screen === "courses" ? (
+          <Courses api={api} route={courseRoute(hash)} focusHeading={moved} />
+        ) : screen === "inbox" ? (
           <Inbox api={api} />
         ) : screen === "import" ? (
           <Import api={api} queue={importQueue} />

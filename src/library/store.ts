@@ -29,10 +29,20 @@ export type StoredDocument = {
   firstSaved: string | null;
   lastConfirmed: string | null;
   notices: Array<{ kind: string; message: string }>;
+  // Where the file came from, oldest first, so the page can name it (issue 14,
+  // 2026-12-09). A web file shows its cleaned address. A local file shows its
+  // file name, never its remembered import id. A merged document can have
+  // more than one place.
+  places: DocumentPlace[];
   // The latest job of each kind that exists for this document, in the order
   // those jobs were made. A kind with no job yet is absent; no empty job is
   // made for it (issue 14, Question 3).
   jobs: DocumentJob[];
+};
+
+export type DocumentPlace = {
+  kind: "web" | "local";
+  label: string;
 };
 
 export type DocumentJob = {
@@ -111,6 +121,7 @@ export type LibraryStore = {
   save(input: SaveInput): SaveResult;
   listCourses(): Course[];
   listInbox(): StoredDocument[];
+  listCourseDocuments(courseId: string): StoredDocument[];
   getDocument(documentId: string): StoredDocument | null;
   updateMetadata(documentId: string, input: DocumentMetadata): MetadataUpdate;
   listVersions(documentId: string): StoredVersion[];
@@ -306,6 +317,9 @@ export function openStore(dataDir: string): LibraryStore {
     },
     listInbox() {
       return documentsWhere(database, "documents.course_id IS NULL");
+    },
+    listCourseDocuments(courseId) {
+      return documentsWhere(database, "documents.course_id = ?", courseId);
     },
     getDocument(documentId) {
       return (
@@ -737,7 +751,9 @@ function documentsWhere(
        ORDER BY documents.created_on, documents.id`,
     )
     .all(...params) as Array<
-    Omit<StoredDocument, "notices" | "tags" | "jobs"> & { tagsJson: string }
+    Omit<StoredDocument, "notices" | "tags" | "jobs" | "places"> & {
+      tagsJson: string;
+    }
   >;
   return rows.map((row) => ({
     id: row.id,
@@ -756,8 +772,34 @@ function documentsWhere(
         "SELECT kind, message FROM notices WHERE document_id = ? ORDER BY id",
       )
       .all(row.id) as Array<{ kind: string; message: string }>,
+    places: documentPlaces(database, row.id),
     jobs: latestJobs(database, row.id),
   }));
+}
+
+// The places a document was saved from, oldest first. A local place without a
+// display name is left out: its identity is only the remembered import id.
+function documentPlaces(
+  database: DatabaseSync,
+  documentId: string,
+): DocumentPlace[] {
+  const rows = database
+    .prepare(
+      `SELECT kind, identity, display_name AS displayName FROM places
+       WHERE document_id = ? ORDER BY rowid`,
+    )
+    .all(documentId) as Array<{
+    kind: string;
+    identity: string;
+    displayName: string | null;
+  }>;
+  return rows.flatMap((row): DocumentPlace[] => {
+    if (row.kind === "web") return [{ kind: "web", label: row.identity }];
+    if (row.kind === "local" && row.displayName && row.displayName.trim() !== "") {
+      return [{ kind: "local", label: row.displayName }];
+    }
+    return [];
+  });
 }
 
 // The newest job of each kind for one document. Newest is the last inserted

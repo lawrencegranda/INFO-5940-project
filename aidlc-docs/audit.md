@@ -2568,3 +2568,112 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation, M-02 Library UI, Step 7 handoff.
 
 ---
+
+## Library Screens — Step 7 Started
+
+**Timestamp**: 2026-12-09T09:16:56Z
+**User Input**: "Build Step 7 (Course reading) of aidlc-docs/construction/plans/u-01-library-screens-code-generation-plan.md on branch iris/library-screens (Steps 0–6 done, latest commit 3ea5d0c, several local commits not pushed). Work in this checkout; do not switch branches.
+
+Context: I'm Iris (GitHub irisli0926). I own M-02 Library UI in Course Copilot, an INFO 5940 team project: a local-first course library (Node 22, TypeScript, node:sqlite, React 19 bundled by esbuild into dist/ui/, served at http://127.0.0.1:4310/). Teammates: Lawrence (library core, store.ts and server.ts; approves shared-file changes on GitHub issue 14), Chloe (text extraction and knowledge), Xiaolong (model gateway and search), Safi (browser extension and MCP). I write in a mix of Chinese and English and prefer short, plain explanations.
+
+Before anything: follow CLAUDE.md (AI-DLC workflow). Append (never overwrite) an entry to aidlc-docs/audit.md for every message I send, with my exact words and an ISO timestamp. Read the Step 7 line in the plan and the \"Library page screen rules\" in aidlc-docs/construction/u-01/functional-design/frontend-components.md. Rules 5 (not-found shows \"Not in this course\" and nothing else), 8 (HTML originals in a sandboxed frame, scripts off), 9 (same-document notice with a disabled Split button, \"Not available yet\"), 3 (saved dates), and 2 (job labels) apply here. Rule 11 and the /hits route wait for Step 7a; word search uses the existing /search route for now.
+
+What to build (plan Step 7): Course.tsx and the rest of Document.tsx. That means a course list, a course's documents, word search, a document's versions (history), the original viewer, and notices with the disabled Split button. Use only createLibraryApi in src/ui/api.ts (listCourses, readDocument, readHistory, readOriginal, search, retryJob) and the display rules in src/ui/view.ts (originalView, savedDates, dayLabel, jobView). Reuse StatusIcon and JobList from src/ui/screens/Document.tsx. Wire Courses into src/ui/main.tsx; #/courses/... already opens the Courses tab. Plan's example tests: another course's document shows \"Not in this course\", and each original kind (pdf, html, text, download). Screen tests run in happy-dom with a stubbed API, like tests/ui/inbox.example.test.tsx and tests/ui/import.example.test.tsx.
+
+Known gap: new saves show as \"Untitled file\" because document reads don't include file names yet. I asked Lawrence on issue 14; don't change store.ts or server.ts without his OK.
+
+Design process (this is what worked for Import; follow it):
+1. Load the ui-ux-pro-max and frontend-design skills first.
+2. Research how real products and design systems lay out a course or document library: list and detail, search, version history, file preview. Tell me what you're taking from each, with sources.
+3. Think about scale: hundreds of documents per course, long names, many versions, empty states, search with no matches. Think about it for me; don't wait for me to list it.
+4. Build a clickable static mockup first, using the real src/ui/styles.css, in your scratchpad folder, and show it in the browser pane. Don't touch the real code until I say \"build it\".
+5. Before showing me anything, check it with both skills and measure it in the browser: distinct border radii, font sizes, weights, text colours, control heights, and sideways scroll. Check light, dark, ~375px, and ~1280px. Look at screenshots too; numbers alone missed a bug last time.
+
+Design rules (strict): use only the tokens at the top of src/ui/styles.css. Type scale 14/16/18/24, weights 400 and 600 only, one 10px radius for every box, 44px control height (text links in lists too) with 14px padding. Text colours --text and --muted only; --accent only for clickable things; --problem only for the small problem icon. Same-width controls in a panel, no extra boxes, plain wording (I found \"file\" as a verb and \"last confirmed\" confusing). Status is text plus an icon, never colour alone. Reuse the Import screen's pieces where they fit: .toggle, .filter tabs, .search, .result-list rows, .count.
+
+Done looks like: Step 7 checked off in the plan with a short note; npm test and npm run typecheck pass; a demo library running for me to try. Start the demo with node --experimental-strip-types --disable-warning=ExperimentalWarning <repo>/src/library/main.ts from a scratch folder, so my own data/ is untouched; seed a few courses and documents through POST /saves; port 4310. Show the page in the browser pane. Commit locally with the Co-Authored-By line. Ask me before pushing or posting anything on GitHub."
+**AI Response**: Starting Step 7 with the design process Iris set: loading ui-ux-pro-max and frontend-design, researching how real products lay out a course library, then building a clickable mockup in the scratchpad. No real code changes until Iris says "build it".
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7 (course reading).
+
+---
+
+## Library Screens — Course Reading Mockup Ready
+
+**Timestamp**: 2026-12-09T09:23:59Z
+**User Input**: (none; result of the Step 7 request)
+**AI Response**: Loaded ui-ux-pro-max and frontend-design. Researched Canvas Files, Google Drive and Dropbox version history, Zotero 7's item pane preview, Material 3 list-detail, Primer empty states, Spectrum and Atlassian breadcrumbs, and government search-result patterns. Built a clickable mockup in the scratchpad (course list, a 142-file course grouped by folder, filters, search over names and text with snippets, document page with the original beside its text status and versions, same-file notice with a disabled Split button, "Not in this course"). Measured at 1280px light and 375px dark across 13 states: one radius (10px), sizes 14/16/18/24, weights 400/600, text colours --text and --muted (--accent on links, --on-accent on the one primary button), every control 44px, no sideways scroll. Fixed four 32px text actions, a snippet ending in four dots, and the phone order of the document page. Found a gap: no library route lists a course's documents, so the course page cannot be built from the existing routes; asked Iris how to proceed. No real code changed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7 mockup. Waiting for Iris's review and "build it".
+
+---
+
+## Library Screens — Issue 14 Reply Check Requested
+
+**Timestamp**: 2026-12-09T16:37:48Z
+**User Input**: "did we get any reply"
+**AI Response**: Checking issue 14 for replies (read only; the draft comment about the course documents route has not been posted).
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7 mockup review.
+
+---
+
+## Library Screens — Issue 14 Reply Check Done
+
+**Timestamp**: 2026-12-09T16:37:53Z
+**User Input**: (none; result of "did we get any reply")
+**AI Response**: No reply yet. The last comment on issue 14 is Iris's Step 5 review request at 2026-12-09T08:11:06Z (store.ts review, file names in document reads, the NUL course id bug). Lawrence's last comment there was at 02:00:42Z, to Xiaolong. The course documents route has not been asked for yet; the draft comment is still unposted.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7 mockup review.
+
+---
+
+## Library Screens — Course Documents Route Request Approved
+
+**Timestamp**: 2026-12-09T16:47:40Z
+**User Input**: "Yes, post it"
+**AI Response**: Posting the drafted comment on issue 14 asking Lawrence for `GET /courses/:courseId/documents` through the course gate, and for file names in document reads.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7. Iris approved posting the draft shown in the previous message.
+
+---
+
+## Library Screens — Course Documents Route Requested on Issue 14
+
+**Timestamp**: 2026-12-09T16:47:46Z
+**User Input**: (none; result of "Yes, post it")
+**AI Response**: Posted the comment on issue 14 as drafted: [comment 7558783960](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7558783960). It asks Lawrence for `GET /courses/:courseId/documents` through the course gate and for file names in document reads, and offers to write the diff for his review. Nothing else was posted or pushed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7. Waiting for Lawrence's answer and Iris's "build it".
+
+---
+
+## Library Screens — Issue 14 Reply Check Requested
+
+**Timestamp**: 2026-12-10T00:18:47Z
+**User Input**: "check"
+**AI Response**: Checking issue 14 for Lawrence's answer on the course documents route and file names.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7. Waiting for Lawrence's answer and Iris's "build it".
+
+---
+
+## Library Screens — Issue 14 Reply Check Done
+
+**Timestamp**: 2026-12-10T00:19:30Z
+**User Input**: (none; result of "check")
+**AI Response**: Lawrence answered on issue 14 at 2026-12-09T23:33:42Z and approved both requests. He approved writing `GET /courses/:courseId/documents`. An unknown course returns 404 `{ found: false }`, a course with no files returns an empty list, and the route returns only that course's documents in the shared shape. He also approved adding place labels to the shared document read. A web file shows `identity`, the cleaned address. A local file shows `displayName`, never its `identity` (that is only the remembered import id). A document can have more than one place, and no cookies or tokens may be added. He also approved Step 1, covering serveUi, the package.json and tsconfig.json changes, and the `jobs.kind` change. Separately, Xiaolong's PR #23 (search, Steps 6–10) changes store.ts and will ping Iris when the search exports are on the shared branch. No code was changed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7. The library-side blocker is cleared, and Step 7 now waits for Iris's "build it".
+
+---
+
+## Library Screens — Step 7 Build Approved
+
+**Timestamp**: 2026-12-10T00:19:37Z
+**User Input**: "Build it"
+**AI Response**: Starting Step 7 in the real code. Adding `GET /courses/:courseId/documents` and the place labels on the shared document read as Lawrence approved on issue 14, then Course.tsx, the rest of Document.tsx, wiring in main.tsx, tests, the demo on port 4310, and a local commit.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7.
+
+---
+
+## Library Screens — Step 7 Built
+
+**Timestamp**: 2026-12-10T00:29:01Z
+**User Input**: (none; result of "Build it")
+**AI Response**: Built Step 7 from the reviewed mockup. Library: `GET /courses/:courseId/documents` through the course gate, and a `places` list on every document read (web address, or a local file's display name, never its import id), as Lawrence approved on issue 14. Page: `Course.tsx` (course list, a course's files by folder, status filters, word search over names and read text with snippets) and the document page in `Document.tsx` (original viewer for PDF, sandboxed HTML, text, and download; versions; notices with Split disabled, "Not available yet"; where the file was saved from; jobs). The inbox now names untitled files from where they were saved. 445 tests pass and typecheck is clean. A demo library from a scratch folder on port 4310 was seeded through POST /saves and checked in the browser at 1280px light and 375px dark against the design rules. To free port 4310, the stale Step 6 demo from another session's scratch folder was stopped (its data is still on disk). Committed locally; nothing pushed or posted.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7 complete.
+
+---

@@ -86,6 +86,11 @@ async function handle(
       sendJson(response, 200, app.gate.listCourses());
       return;
     }
+    const courseDocuments = path.match(/^\/courses\/([^/]+)\/documents$/);
+    if (request.method === "GET" && courseDocuments) {
+      sendRead(response, app.gate.listCourseDocuments(decode(courseDocuments[1])));
+      return;
+    }
     const history = path.match(
       /^\/courses\/([^/]+)\/documents\/([^/]+)\/history$/,
     );

@@ -13,6 +13,7 @@ import type {
 import type { FilingResult } from "../library/knowledge/filing.ts";
 import type {
   DocumentJob,
+  DocumentPlace,
   LibraryJob,
   StoredDocument,
   StoredVersion,
@@ -21,6 +22,7 @@ import type {
 export type {
   Course,
   DocumentJob,
+  DocumentPlace,
   FilingResult,
   LibraryJob,
   SaveResult,
@@ -68,6 +70,7 @@ export const paths = {
     `/documents/${seg(documentId)}/filing-suggestion`,
   inbox: () => "/inbox",
   courses: () => "/courses",
+  courseDocuments: (courseId: string) => `/courses/${seg(courseId)}/documents`,
   document: (courseId: string, documentId: string) =>
     `/courses/${seg(courseId)}/documents/${seg(documentId)}`,
   history: (courseId: string, documentId: string) =>
@@ -172,6 +175,11 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
     },
     listCourses() {
       return call<Course[]>(paths.courses(), undefined, json);
+    },
+    // Step 7. A course the library does not have is `not-found`; a course
+    // with no files is an empty list.
+    listCourseDocuments(courseId: string) {
+      return call<StoredDocument[]>(paths.courseDocuments(courseId), undefined, found);
     },
     readDocument(courseId: string, documentId: string) {
       return call<StoredDocument>(paths.document(courseId, documentId), undefined, found);

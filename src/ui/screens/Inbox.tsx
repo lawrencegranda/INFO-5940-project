@@ -12,6 +12,7 @@ import {
 import type { Course, FilingResult, LibraryApi, StoredDocument } from "../api.ts";
 import {
   dayLabel,
+  documentName as nameOf,
   INBOX_GROUPS,
   inboxGroup,
   jobView,
@@ -44,9 +45,11 @@ const POLL_MS = 2000;
 
 const NEW_COURSE = "__new__";
 
+// The title the student gave the file, else its file name or address
+// (issue 14), else "Untitled file". The rule lives in view.ts so the course
+// pages use the same names.
 export function documentName(document: StoredDocument): string {
-  const title = document.documentTitle.trim();
-  return title === "" ? "Untitled file" : title;
+  return nameOf(document);
 }
 
 function suggestionKey(document: StoredDocument): string {

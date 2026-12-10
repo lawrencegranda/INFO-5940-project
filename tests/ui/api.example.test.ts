@@ -84,6 +84,13 @@ describe("route client against the running library", () => {
     expect(document.id).toBe(saved.documentId);
     expect(document.courseId).toBe(course.id);
 
+    const listed = ok(await api.listCourseDocuments(course.id));
+    expect(listed.map((entry) => entry.id)).toContain(saved.documentId);
+    expect(listed.find((entry) => entry.id === saved.documentId)?.places).toEqual([
+      { kind: "web", label: "https://canvas.example.edu/files/1" },
+    ]);
+    expect(await api.listCourseDocuments("no-such-course")).toEqual({ kind: "not-found" });
+
     const versions = ok(await api.readHistory(course.id, saved.documentId));
     expect(versions).toHaveLength(1);
     expect(versions[0].current).toBe(true);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dayLabel,
+  documentName,
   formatTags,
   inboxGroup,
   jobKindLabel,
@@ -8,7 +9,10 @@ import {
   jobView,
   originalView,
   parseTags,
+  placeName,
   savedDates,
+  searchWords,
+  snippet,
 } from "../../src/ui/view.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -172,5 +176,49 @@ describe("new course ids", () => {
     expect(newCourseId("..", [])).toBe("course");
     expect(newCourseId("!!!", ["course"])).toBe("course-2");
     expect(newCourseId("CS 4780", ["cs-4780", "cs-4780-2"])).toBe("cs-4780-3");
+  });
+});
+
+describe("file names (issue 14)", () => {
+  it("uses the title first, then the first place, then Untitled file", () => {
+    const web = { kind: "web", label: "https://canvas.example.edu/courses/1/files/9/syllabus%20v2.pdf" };
+    expect(documentName({ documentTitle: " Syllabus ", places: [web] })).toBe("Syllabus");
+    expect(documentName({ documentTitle: "", places: [web] })).toBe("syllabus v2.pdf");
+    expect(documentName({ documentTitle: "", places: [{ kind: "local", label: "Week 3.pdf" }] })).toBe(
+      "Week 3.pdf",
+    );
+    expect(documentName({ documentTitle: "", places: [] })).toBe("Untitled file");
+    expect(documentName({ documentTitle: "" })).toBe("Untitled file");
+  });
+
+  it("names a web page with no file name by its address without https", () => {
+    expect(placeName({ kind: "web", label: "https://canvas.example.edu/courses/1/files/456" })).toBe(
+      "canvas.example.edu/courses/1/files/456",
+    );
+    expect(placeName({ kind: "web", label: "https://example.edu/" })).toBe("example.edu");
+    expect(placeName({ kind: "web", label: "not a url" })).toBe("not a url");
+  });
+});
+
+describe("word search", () => {
+  it("keeps only the words the library matches", () => {
+    expect(searchWords("Midterm, week-3!")).toEqual(["midterm", "week", "3"]);
+    expect(searchWords("期中考试")).toEqual([]);
+  });
+
+  it("cuts a snippet at spaces around the first match and marks every word", () => {
+    const text = `${"lead ".repeat(30)}The midterm review is on Friday. ${"tail ".repeat(60)}`;
+    const parts = snippet(text, ["midterm", "friday"]) ?? [];
+    expect(parts[0]).toEqual({ text: "…", match: false });
+    expect(parts.at(-1)).toEqual({ text: "…", match: false });
+    expect(parts.filter((part) => part.match).map((part) => part.text)).toEqual(["midterm", "Friday"]);
+    const joined = parts.map((part) => part.text).join("");
+    expect(joined).not.toMatch(/\.…$/);
+    expect(joined.startsWith("…lead")).toBe(true);
+  });
+
+  it("is null when no word is in the text", () => {
+    expect(snippet("Office hours", ["midterm"])).toBeNull();
+    expect(snippet("Office hours", [])).toBeNull();
   });
 });
