@@ -2877,3 +2877,12 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, Step 7 redesign, design documents done.
 
 ---
+
+## Library Screens — Step 7 Build Moved to a New Session
+
+**Timestamp**: 2026-12-10T20:33:13Z
+**User Input**: "开一个新的 thread 吧，因为这个已经有点满了。还有什么你觉得如果是可以 improve 的话，你就 improve。然后之前那个动画，你觉得有必要就加，没有必要就不加。然后我觉得，如果是我们有空的话，可以加一个就是那个加载页面的动效，就 just for fun。But I feel like the loading time is like really fast, so maybe that's not worth it. But anyways, do a new thread."
+**AI Response**: Taken as the go-ahead to build Step 7 (course pages) from the approved documents, in a new session on `iris/library-screens` in this checkout. Iris left improvements and motion to judgement: keep the motion in screen rule 21, and skip a decorative loading animation because local reads are fast; show a plain loading line only if a read is slow. Stopped this session's demo library on port 4310 and the old mockup servers, kept mockup 5.1 (port 4325) for reference, and started the build session with a full brief.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7 build handed to a new session.
+
+---
