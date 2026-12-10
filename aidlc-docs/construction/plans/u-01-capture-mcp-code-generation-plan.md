@@ -3,7 +3,7 @@
 **Stage:** Construction / Code Generation, Part 1
 **Unit:** U-01 Local Course Copilot
 **Owner:** Safi (M-01 Capture, M-09 MCP; C-01, C-12)
-**Status:** Draft. Safi answered the questions in `aidlc-docs/construction/plans/u-01-capture-mcp-questions.md` on 2026-12-07. Waiting for team review on issue 14. No code is written until this plan is approved and the approval is logged in `aidlc-docs/audit.md`.
+**Status:** Approved by Lawrence on issue #14. Steps 0 and 2 complete. Step 1 package wiring awaits Iris’s dependency merge.
 **Record note:** A first draft of this file was committed at `dc9f3f5` through the GitHub web upload, outside the AI-DLC workflow. This version replaces it through the workflow, and `audit.md` records both.
 **Branch:** `safi/capture`, started from `construction/01-functional-design` at `7d470b1` (after pull request 17). Not from `main`, and not from `lawrence/metadata-ask`.
 
@@ -84,9 +84,9 @@ Each step is marked [x] in the same session it is finished. Steps run in order i
 
 **Part A: does not wait for anyone**
 
-- [ ] **Step 0.** Log this plan's approval in `aidlc-docs/audit.md` on `safi/capture`.
-- [ ] **Step 1.** The esbuild script and `npm run build:extension`, then `clean-url.ts` with example tests (Canvas, Gradescope, and Ed addresses with tokens, fragments, and session parameters) and a property test: cleaning twice gives the same address, and no known token parameter survives.
-- [ ] **Step 2.** `transfer.ts` with tests: success on the first try, success on the second try, failure after two tries, and `200` with nothing stored.
+- [x] **Step 0.** Log this plan's approval in `aidlc-docs/audit.md` on `safi/capture`.
+- [ ] **Step 1.** The esbuild script and `npm run build:extension`, then `clean-url.ts` with example tests (Canvas, Gradescope, and Ed addresses with tokens, fragments, and session parameters) and a property test: cleaning twice gives the same address, and no known token parameter survives. Build script and URL cleaner implemented. The npm script is deferred until Iris’s merge.
+- [x] **Step 2.** `transfer.ts` with tests: success on the first try, success on the second try, failure after two tries, and `200` with nothing stored.
 - [ ] **Step 3.** `manifest.json`, the popup, and `capture.ts`: Save button, course picker from `GET /courses`, and the page save. Manual check on an ordinary web page with the library running.
 - [ ] **Step 4.** Embedded-file discovery and selection (US-03), with one row per file and the browser's reason for a file that cannot be read.
 - [ ] **Step 5.** `library-client.ts` and the MCP server with `list_courses`, `fetch_document`, and `get_document_history`. Tests start a library on a free port, save a document into a course, and check: the course list, the document read, the history, a foreign-course reference returning not found, `get_conflicts` returning `not_available_yet`, and that the tool list has exactly the six read tools and no write tool. `get_conflicts` is registered in this step.

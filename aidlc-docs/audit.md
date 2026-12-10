@@ -1850,3 +1850,7 @@ and lmk"
 **Context**: Construction / Code Generation Part 1, Step 6 (approval prompt logged). Waiting for team approval. No code.
 
 ---
+
+## 2026-12-10 — U-01 Capture and MCP, Step 0
+
+Lawrence approved Safi's plan on issue #14 and asked Safi to begin. Safi authorized Steps 0–2 on safi/capture, with review before any commit or push. Package manifest and lockfile edits wait for Iris's dependency merge.
