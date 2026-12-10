@@ -2323,3 +2323,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Status check after PR 22 merged.
 
 ---
+
+## Status Check — Are Chloe's Parts Done
+**Timestamp**: 2026-12-10T00:15:59Z
+**User Input**: "am i done on alll my parts"
+**AI Response**: "Yes for the required work: extraction plan Steps 0-12, 14, 6a, 9a, 9b and 11a are done and merged into construction/01-functional-design through PRs 17, 20 and 22. Left: Step 13 (stretch, optional); the state checkbox stays open while Step 13 is unbuilt; a few audit/state commits on chloe/extraction not yet on the shared branch; and the team-wide tasks after the app runs (shared Build and Test, README trial, video, peer evaluation; due 2026-12-16 23:59)."
+**Context**: Status check; Chloe's module work complete except the optional stretch.
+
+---
