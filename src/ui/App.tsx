@@ -3,7 +3,7 @@
 // theme switch; a light main area; and, on some pages, a tinted side panel.
 // Import and Inbox sit in the frame unchanged. Courses has pages of its own
 // under `#/courses/...`, and each page renders its own heading.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Course, LibraryApi } from "./api.ts";
 import { AskIcon, CoursesIcon, ImportIcon, InboxIcon, ThemeIcon } from "./icons.tsx";
 import type { ImportQueue } from "./import-queue.ts";
@@ -12,7 +12,8 @@ import { courseHref, Page } from "./screens/Document.tsx";
 import { Import, type PickFiles } from "./screens/Import.tsx";
 import { Inbox } from "./screens/Inbox.tsx";
 import { applyTheme, readTheme, THEME_CHOICES, themeLabel, type ThemeChoice } from "./theme.ts";
-import { courseColour, courseShortName } from "./view.ts";
+import { courseColours } from "./course-colours.ts";
+import { courseShortName } from "./view.ts";
 
 export type ScreenId = "import" | "inbox" | "courses" | "ask";
 
@@ -128,6 +129,10 @@ function NavPanel(props: {
 }) {
   const [theme, setTheme] = useState<ThemeChoice>(() => readTheme());
   const [themeOpen, setThemeOpen] = useState(false);
+  const colours = useMemo(
+    () => courseColours(props.courses.map((course) => course.id)),
+    [props.courses],
+  );
 
   function choose(choice: ThemeChoice) {
     applyTheme(choice);
@@ -181,12 +186,12 @@ function NavPanel(props: {
             Your courses
           </p>
           <ul className="nav-list courses" aria-labelledby="nav-courses-title">
-            {props.courses.map((course, index) => (
+            {props.courses.map((course) => (
               <li key={course.id}>
                 <a
                   className="nav-link nav-course"
                   href={courseHref(course.id)}
-                  style={{ "--c": courseColour(index) } as CSSProperties}
+                  style={{ "--c": colours.get(course.id) } as CSSProperties}
                   aria-current={
                     props.courseId !== course.id
                       ? undefined

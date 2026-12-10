@@ -13,6 +13,7 @@ import {
   savedDates,
   searchWords,
   snippet,
+  assignCourseColours,
   courseColour,
   courseItems,
   courseShortName,
@@ -291,7 +292,7 @@ describe("course pages (Step 7)", () => {
     expect(siteName({ kind: "local", label: "a.pdf" })).toBeNull();
   });
 
-  it("gives courses one of six colours in order, and a short name (rule 16)", () => {
+  it("names the six course colours by slot, and gives a short name (rule 16)", () => {
     expect([0, 1, 5, 6, 7].map(courseColour)).toEqual([
       "var(--course-1)",
       "var(--course-2)",
@@ -302,6 +303,30 @@ describe("course pages (Step 7)", () => {
     expect(courseShortName("INFO 5940 Applied Generative AI")).toBe("INFO 5940");
     expect(courseShortName("cs4780 Machine Learning")).toBe("CS 4780");
     expect(courseShortName("Design Studio")).toBe("Design Studio");
+  });
+
+  it("keeps a course's colour and gives a new course the least-used one (rule 16)", () => {
+    // First run: course order, one colour each.
+    expect(assignCourseColours(["a", "b", "c"], {})).toEqual({ a: 0, b: 1, c: 2 });
+    // A new course sorting first does not move the others.
+    expect(assignCourseColours(["z", "a", "b", "c"], { a: 0, b: 1, c: 2 })).toEqual({
+      z: 3,
+      a: 0,
+      b: 1,
+      c: 2,
+    });
+    // A removed course frees its colour; its entry is kept.
+    expect(assignCourseColours(["a", "c", "d"], { a: 0, b: 1, c: 2 })).toEqual({
+      a: 0,
+      b: 1,
+      c: 2,
+      d: 1,
+    });
+    // Past six, the least-used colour, lowest first.
+    const seven = assignCourseColours(["a", "b", "c", "d", "e", "f", "g"], {});
+    expect(Object.values(seven)).toEqual([0, 1, 2, 3, 4, 5, 0]);
+    // A bad kept value is replaced.
+    expect(assignCourseColours(["a"], { a: 9 })).toEqual({ a: 0 });
   });
 
   it("keeps every date the files give, and never picks one (rule 18)", () => {

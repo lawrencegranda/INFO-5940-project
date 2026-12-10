@@ -503,9 +503,35 @@ export function writtenIn(
 
 export const COURSE_COLOURS = 6;
 
-// One of six course colours, in course order, repeating after six.
-export function courseColour(index: number): string {
-  return `var(--course-${(((index % COURSE_COLOURS) + COURSE_COLOURS) % COURSE_COLOURS) + 1})`;
+// One of the six course colours, by slot 0 to 5 (larger numbers wrap).
+export function courseColour(slot: number): string {
+  return `var(--course-${(((slot % COURSE_COLOURS) + COURSE_COLOURS) % COURSE_COLOURS) + 1})`;
+}
+
+// Each course keeps its colour once it has one, so adding or removing a
+// course never repaints the others. A course without a colour gets the one
+// fewest current courses use, the lowest slot on a tie: the first six
+// courses get six different colours, in the order given. Kept entries for
+// courses that are gone stay as they are and free their colour.
+export function assignCourseColours(
+  ids: readonly string[],
+  kept: Readonly<Record<string, number>>,
+): Record<string, number> {
+  const slots: Record<string, number> = { ...kept };
+  const use = new Array<number>(COURSE_COLOURS).fill(0);
+  const isSlot = (value: unknown): value is number =>
+    Number.isInteger(value) && (value as number) >= 0 && (value as number) < COURSE_COLOURS;
+  for (const id of ids) {
+    if (isSlot(slots[id])) use[slots[id]] += 1;
+    else delete slots[id];
+  }
+  for (const id of ids) {
+    if (slots[id] !== undefined) continue;
+    const slot = use.indexOf(Math.min(...use));
+    slots[id] = slot;
+    use[slot] += 1;
+  }
+  return slots;
 }
 
 // "INFO 5940" from "INFO 5940 Applied Generative AI". A title that does not

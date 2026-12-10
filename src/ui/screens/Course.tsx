@@ -17,10 +17,10 @@ import {
   type Ref,
 } from "react";
 import type { Course, LibraryApi, SearchMatch, StoredDocument, StoredFact } from "../api.ts";
+import { courseColours } from "../course-colours.ts";
 import { ChevronRight, DeadlineIcon, ExamIcon, SearchIcon } from "../icons.tsx";
 import {
   claimDocuments,
-  courseColour,
   courseItems,
   courseShortName,
   dayHeading,
@@ -194,7 +194,7 @@ type CourseRead =
   | { kind: "not-found" }
   | { kind: "error"; message: string };
 
-async function readCourse(api: CoursesApi, course: Course, index: number): Promise<CourseRead> {
+async function readCourse(api: CoursesApi, course: Course, colour: string): Promise<CourseRead> {
   const [documents, conflicts] = await Promise.all([
     api.listCourseDocuments(course.id),
     api.readConflicts(course.id),
@@ -212,7 +212,7 @@ async function readCourse(api: CoursesApi, course: Course, index: number): Promi
     kind: "ok",
     value: {
       course,
-      colour: courseColour(index),
+      colour,
       documents: documents.value,
       items: courseItems(conflicts.value.results),
       checking: checking.size,
@@ -253,7 +253,8 @@ function useCourse(api: CoursesApi, courseId: string, pollMs: number) {
       setLoad({ state: "not-found" });
       return;
     }
-    const read = await readCourse(api, courses.value[index], index);
+    const colour = courseColours(courses.value.map((entry) => entry.id)).get(courseId)!;
+    const read = await readCourse(api, courses.value[index], colour);
     if (!alive.current) return;
     if (read.kind === "ok") setLoad({ state: "ready", value: { courses: courses.value, data: read.value } });
     else if (read.kind === "not-found") setLoad({ state: "not-found" });
@@ -668,7 +669,10 @@ function CoursesHome(props: PageProps) {
       setLoad({ state: "error", message: problemText(courses) });
       return;
     }
-    const reads = await Promise.all(courses.value.map((course, index) => readCourse(api, course, index)));
+    const colours = courseColours(courses.value.map((course) => course.id));
+    const reads = await Promise.all(
+      courses.value.map((course) => readCourse(api, course, colours.get(course.id)!)),
+    );
     if (!alive.current) return;
     const read: CourseDates[] = [];
     const failed: HomeData["failed"] = [];
@@ -742,6 +746,7 @@ function CoursesHome(props: PageProps) {
   }
 
   const byCourse = new Map(read.map((course) => [course.course.id, course]));
+  const colours = courseColours(courses.map((course) => course.id));
   const rail = (
     <>
       <section className="rail-part" aria-labelledby="home-courses-title">
@@ -749,14 +754,14 @@ function CoursesHome(props: PageProps) {
           Your courses
         </h2>
         <ul className="course-list">
-          {courses.map((course, index) => {
+          {courses.map((course) => {
             const files = byCourse.get(course.id)?.documents.length;
             return (
               <li key={course.id}>
                 <a
                   className="course-row"
                   href={courseHref(course.id)}
-                  style={courseStyle(courseColour(index))}
+                  style={courseStyle(colours.get(course.id)!)}
                   data-testid="course-link"
                 >
                   <span className="dot" aria-hidden="true" />

@@ -10,6 +10,7 @@ import { App, screenFromHash } from "../../src/ui/App.tsx";
 import { createImportMemory, memoryStore } from "../../src/ui/import-memory.ts";
 import { createImportQueue } from "../../src/ui/import-queue.ts";
 import { forgetCourseViews } from "../../src/ui/screens/Course.tsx";
+import { COURSE_COLOURS_KEY } from "../../src/ui/course-colours.ts";
 import { readTheme, THEME_KEY } from "../../src/ui/theme.ts";
 
 const INFO: Course = { id: "info-5940", title: "INFO 5940 Applied Generative AI" };
@@ -17,18 +18,18 @@ const HIST: Course = { id: "hist-2000", title: "HIST 2000 Modern Europe" };
 
 const ok = <T,>(value: T): Promise<ApiResult<T>> => Promise.resolve({ kind: "ok", value });
 
-function stubApi(): LibraryApi {
+function stubApi(courses: Course[] = [INFO, HIST]): LibraryApi {
   return {
-    listCourses: vi.fn(() => ok([INFO, HIST])),
+    listCourses: vi.fn(() => ok(courses)),
     listInbox: vi.fn(() => ok<StoredDocument[]>([])),
     listCourseDocuments: vi.fn(() => ok<StoredDocument[]>([])),
     readConflicts: vi.fn((courseId: string) => ok({ courseId, results: [], notBuilt: [] })),
   } as unknown as LibraryApi;
 }
 
-function renderApp(hash = "") {
+function renderApp(hash = "", courses?: Course[]) {
   window.location.hash = hash;
-  const api = stubApi();
+  const api = stubApi(courses);
   const queue = createImportQueue(api, createImportMemory(memoryStore()));
   render(<App api={api} queue={queue} pickFiles={null} pollMs={0} today="2026-12-10" />);
   return api;
@@ -76,6 +77,30 @@ describe("frame (rule 14)", () => {
     expect(links[0].getAttribute("aria-current")).toBeNull();
     // Inside a course, Courses is the section, not the page.
     expect(screen.getByTestId("nav-courses-link").getAttribute("aria-current")).toBe("true");
+  });
+
+  it("keeps each course's colour when a course is added (rule 16)", async () => {
+    renderApp("#/inbox");
+    await waitFor(() => expect(screen.getAllByTestId("nav-course-link")).toHaveLength(2));
+    expect(JSON.parse(localStorage.getItem(COURSE_COLOURS_KEY) ?? "{}")).toEqual({
+      "info-5940": 0,
+      "hist-2000": 1,
+    });
+
+    // ECON sorts first, but the two older courses keep their colours and
+    // ECON takes the next free one.
+    cleanup();
+    const ECON: Course = { id: "econ-1110", title: "ECON 1110 Microeconomics" };
+    renderApp("#/inbox", [ECON, INFO, HIST]);
+    await waitFor(() => expect(screen.getAllByTestId("nav-course-link")).toHaveLength(3));
+    const style = (name: string) =>
+      screen
+        .getAllByTestId("nav-course-link")
+        .find((link) => link.textContent === name)
+        ?.getAttribute("style");
+    expect(style("ECON 1110")).toContain("--course-3");
+    expect(style("INFO 5940")).toContain("--course-1");
+    expect(style("HIST 2000")).toContain("--course-2");
   });
 
   it("reads the screen from the hash", () => {

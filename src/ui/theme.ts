@@ -3,6 +3,8 @@
 // `index.html` applies a saved choice before the page draws, with the same
 // key and values, so the page never flashes the other theme.
 
+import { safeStorage } from "./storage.ts";
+
 export type ThemeChoice = "auto" | "light" | "dark";
 
 export const THEME_KEY = "cc-theme";
@@ -48,12 +50,4 @@ export function applyTheme(
       ? requestAnimationFrame
       : (callback: () => void) => setTimeout(callback, 16);
   frame(() => frame(() => root.classList.remove("theme-switching")));
-}
-
-function safeStorage(): Storage | null {
-  try {
-    return typeof localStorage === "undefined" ? null : localStorage;
-  } catch {
-    return null;
-  }
 }

@@ -2904,3 +2904,12 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, Step 7 reviewed by Iris and pushed.
 
 ---
+
+## Library Screens — Step 7 Review Fixes and Team Update
+
+**Timestamp**: 2026-12-10T22:05:35Z
+**User Input**: "我不知道你现在想让我 check 什么，我自己的库，我没有库吧？还有就是你现在就是个127.0.0。1的这个。demo 我现在在看，我觉得我们就是无论是什么端点，哦，应该说是手机端或者是再窄一点的屏幕上，上面那个 nav bar 应该是高度是一致的吧？我发现我点 course 点 import 点 inbox 点 ask，它的上面的高度不一样。我觉得每门课的颜色有没有必要让就是用户自己选呢？然后我们一进来是 random assign 一个 color。我觉得每门课颜色固定更好，但是如果是 it's like a lot of work to do 就算了。你看一下最近项目的更新，就是除了我们之外，其他人应该也有更新。然后你觉得可以 post 东西就 post 吧。"
+**AI Response**: Iris has no library of her own, so the demo stands in for it. Phone top bar: on narrow screens the frame is a full-height grid with two auto rows, so on short pages (Import, Inbox, Ask) the spare height went to the bar (120px on Courses, up to 407px on Ask); the frame now gives the bar its own height and the rest to the page. Measured 120px on every screen at 375px and 320px, no sideways scroll. Course colours: each course now keeps its colour in local storage (`src/ui/course-colours.ts`, rule in `assignCourseColours`); a new course gets the least-used colour, so adding a course never repaints the others, and existing colours stay as they were on first run. Not random, so two courses don't share a colour while fewer than seven exist; no colour picker for now. Screen rule 16 in `frontend-components.md` updated. Checked in the demo by adding ANTH 1100, which sorts first: it took colour 5 and the four older courses kept 1 to 4. `npm test`: 483 passed; typecheck clean. Read the team's updates: PR #23 (keyword search) and PR #22 merged into the shared branch; PR #25 (Ask route, Lawrence) and PR #24 (capture, Safi) open; Xiaolong asked for the `/hits` and `/passages` routes on this branch. This branch merges with the shared branch and with `lawrence/ask` with a conflict only in `audit.md`. Pushed and posted the Step 7 update on issue 14.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7 review fixes; team update posted.
+
+---

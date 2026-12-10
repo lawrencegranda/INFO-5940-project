@@ -1902,6 +1902,9 @@ h3 {
 @media (max-width: 46rem) {
   .app {
     grid-template-columns: minmax(0, 1fr);
+    /* The bar keeps its own height; a short page's spare room goes to the
+       page, not the bar. */
+    grid-template-rows: auto 1fr;
   }
   .nav {
     position: static;

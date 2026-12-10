@@ -26,6 +26,8 @@ import {
 afterEach(() => {
   cleanup();
   forgetCourseViews();
+  // Course colours are kept in local storage; each test starts without them.
+  localStorage.clear();
 });
 
 // Thursday.
