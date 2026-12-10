@@ -2196,6 +2196,38 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 
 ---
 
+## PR 20 — Merged
+**Timestamp**: 2026-12-09T01:22:16Z
+**User Input**: (same request: "Yes, merge it")
+**AI Response**: Merged PR 20 into `construction/01-functional-design` at 2026-12-09T01:22:07Z with merge commit `3e3f3b7`. Updated `aidlc-state.md`: Steps 0–12, 6a, 9a, 9b, and 11a are on the shared branch; Step 14 is next and Step 13 is optional.
+**Context**: Construction / Code Generation, PR 20 merge.
+
+---
+
+## Step 14 — Code Summary
+**Timestamp**: 2026-12-09T01:24:10Z
+**User Input**: "Yes, start Step 14"
+**AI Response**: Appended an "Extraction and Knowledge (M-05, M-07)" section to `aidlc-docs/construction/u-01/code/code-summary.md`, leaving Lawrence's section unchanged: each extraction and knowledge file with the rules it carries, the `store.ts`, `jobs.ts`, `server.ts`, and `main.ts` changes, tests (164 in the extraction and knowledge folders; 255 in the full suite), the `gemma3:4b` smoke test, and what is not built or not connected (summaries not called, facts for later-filed documents, console-only model errors, role `unknown`, assignment instructions, Step 13). Marked Step 14 done in the plan and updated `aidlc-state.md`. Not committed; diff shown for approval.
+**Context**: Construction / Code Generation Part 2, Step 14.
+
+---
+
+## Step 14 — Commit
+**Timestamp**: 2026-12-09T01:24:26Z
+**User Input**: "Yes, commit and push"
+**AI Response**: Committed and pushed Step 14 (the extraction and knowledge code summary, plan and state updates) on `chloe/extraction`. It reaches `construction/01-functional-design` with the next pull request.
+**Context**: Construction / Code Generation Part 2, Step 14.
+
+---
+
+## Code Summary — Pull Request
+**Timestamp**: 2026-12-09T01:24:43Z
+**User Input**: "Yes, open the PR"
+**AI Response**: Opening a documentation-only pull request from `chloe/extraction` into `construction/01-functional-design` with the Step 14 code summary, the state update, and the audit entries made after PR 20 merged.
+**Context**: Construction / Code Generation, after Step 14.
+
+---
+
 ## Model and Search - Approved Synchronization Verified Locally
 **Timestamp**: 2026-12-09T02:44:17Z
 **User Input**: Xiaolong asked to apply the approved shared-branch synchronization requirements locally while retaining the publication hold.
@@ -2209,5 +2241,69 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **User Input**: Xiaolong approved publishing the verified synchronization changes to his personal branch.
 **AI Response**: Rechecked the latest Gmail requirements, shared branch 3e3f3b7, personal remote 4aad957 and clean local integration commit e6fb17e0c049643522e8b3f1a53eba3ecfdf6dcb. The shared branch had no newer changes, both prior heads are ancestors, and the approved requirements remain satisfied. Pushed the verified integration commit to origin/xiaolong/model-search as a normal fast-forward, updating draft PR #21. Recorded the publication and lifted the prior hold wording in the personal plan and summary. These follow-up edits affect documentation only; the application tree remains the one validated with 323 passing tests, 2 threshold todos, typecheck and both synthetic local-model smoke scripts.
 **Context**: Publication to the personal branch only. No PR ready transition, PR merge, issue/PR comment or WhatsApp message was performed. The complete shared audit prefix and all personal records are retained. The scorer remains unwired and X/Y unmeasured; Step 6 and later implementation remain paused.
+
+---
+
+## Status Check — After PR 22 Opened
+**Timestamp**: 2026-12-09T16:30:38Z
+**User Input**: "anthing i need to do now?"
+**AI Response**: "Checked GitHub. PR 22 has no review yet. Xiaolong's PR 21 was merged by Lawrence into construction/01-functional-design (dbcfacb), so PR 22 now conflicts in aidlc-docs/audit.md only. Asked Chloe whether to merge the shared branch into chloe/extraction, keeping both sides' audit entries in timestamp order (Decision 5), and push. PR 23 (Xiaolong) and Iris's issue 14 comments do not ask Chloe for anything."
+**Context**: Status check; PR 22 waiting on review and on a conflict fix.
+
+---
+
+## PR 22 — Conflict Fix
+**Timestamp**: 2026-12-09T16:31:37Z
+**User Input**: "Yes, merge it"
+**AI Response**: "Merged origin/construction/01-functional-design (dbcfacb, with Xiaolong's PR 21) into chloe/extraction. The only conflict was aidlc-docs/audit.md: kept both sides' entries in timestamp order (Decision 5), with no lines dropped from either side. Type check passes; 323 tests pass, 2 to-do. Committed and pushed so PR 22 can merge cleanly."
+**Context**: Construction / Code Generation, after Step 14; PR 22 conflict fix.
+
+---
+
+## Status Check — After PR 22 Conflict Fix
+**Timestamp**: 2026-12-09T16:33:29Z
+**User Input**: "anyhing else to do"
+**AI Response**: "Checked GitHub. PR 22 is mergeable with no review or comments yet. No open PR requests Chloe's review, and the latest issue 14 comments (Iris) are addressed to Lawrence. Nothing required from Chloe; PR 22 waits on Lawrence. Optional: Step 13 (stretch)."
+**Context**: Status check; waiting on Lawrence's review of PR 22.
+
+---
+
+## Status Check — Team Progress
+**Timestamp**: 2026-12-09T16:34:14Z
+**User Input**: "how much do we have left"
+**AI Response**: "Read the plans on each team branch. Chloe (M-05/M-07): 18 of 19 plan steps done; only Step 13 (stretch) left; PR 22 waiting on review. Lawrence (metadata-ask): 6 of 8 done; Ask route and Ask tests left. Xiaolong (model-search): Steps 6-12 left (Step 6 in PR 23). Iris (library-screens): Steps 0-5 done; Steps 6-11 left, with 7a and 10 waiting on Xiaolong's search and Lawrence's Ask. Safi (capture-mcp): 0 of 11 steps checked; last commit 2026-12-07. Project due 2026-12-16 23:59, then README trial, video and peer evaluation. Noted a garbled sentence in aidlc-state.md on Chloe's progress line."
+**Context**: Status check; team-wide progress summary.
+
+---
+
+## State File — Fix Chloe's Progress Line
+**Timestamp**: 2026-12-09T16:35:53Z
+**User Input**: "Yes, fix it"
+**AI Response**: "Fixed the garbled half-sentence on Chloe's progress line in aidlc-state.md (a leftover fragment, '.ts` (9a) and `jobs.ts`/`main.ts` (9b) diffs.', from the Step 9b edit). The line now reads: Step 12 smoke test recorded in knowledge-smoke-test.md; Step 14 code summary written on chloe/extraction and opened as PR 22, waiting on Lawrence's review. Showed the diff and asked before committing."
+**Context**: Documentation fix in aidlc-state.md; no code change.
+
+---
+
+## State File Fix — Commit
+**Timestamp**: 2026-12-09T16:40:14Z
+**User Input**: "Yes, commit and push"
+**AI Response**: "Committed and pushed the aidlc-state.md progress-line fix and its audit entries on chloe/extraction; the commit joins PR 22."
+**Context**: Documentation fix in aidlc-state.md.
+
+---
+
+## Status Check — PR 22 Approved
+**Timestamp**: 2026-12-10T00:14:19Z
+**User Input**: "anything i need to do now"
+**AI Response**: "Checked GitHub. Lawrence commented on PR 22 at 2026-12-09T23:33:45Z: 'This can merge.' (docs only; summary keeps role unknown, no hybrid-search, measured X/Y or instructor-detection claims; audit.md only adds entries). PR 22 is mergeable with no conflicts. Lawrence approved Safi's plan on issue 14 and noted Step 7 can use Chloe's conflicts route already on the shared branch; nothing there asks Chloe to act. Asked Chloe whether to merge PR 22."
+**Context**: Status check; PR 22 approved and ready to merge.
+
+---
+
+## PR 22 — Merge
+**Timestamp**: 2026-12-10T00:14:39Z
+**User Input**: "Yes, merge it"
+**AI Response**: "Merging PR 22 (Step 14 code summary, docs only) into construction/01-functional-design with a merge commit, after Lawrence's 'This can merge.' review."
+**Context**: Construction / Code Generation, after Step 14; PR 22 merge.
 
 ---
