@@ -2459,3 +2459,1315 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Existing PR #23 only; no new pull request, shared/main merge, force push, issue/PR comment or team/WhatsApp message was performed. Prior audit bytes are preserved. Step 6 approval remains distinct from the pending broader Steps 7-10 review. Step 11, combined Iris runtime validation and shared integration remain pending; X/Y stay unmeasured and unwired.
 
 ---
+
+
+## Pull Request Merge
+**Timestamp**: 2026-11-15T18:27:18Z
+**User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
+**AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
+**Author**: @lawrencegranda
+**Body**:
+Pull request #1 was merged by @lawrencegranda.
+merged_at: 2026-11-15T18:27:18Z
+merge commit: b6f0ca7297ce08df7c233994b04d4bbc7d5ef54c
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/1
+**Context**: Construction audit reconciliation. Merge record for pull request #1.
+
+---
+## Pull Request Merge
+**Timestamp**: 2026-11-15T18:27:45Z
+**User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
+**AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
+**Author**: @lawrencegranda
+**Body**:
+Pull request #2 was merged by @lawrencegranda.
+merged_at: 2026-11-15T18:27:45Z
+merge commit: 6e5b167db73931f79061574854911ea3af489c33
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/2
+**Context**: Construction audit reconciliation. Merge record for pull request #2.
+
+---
+## Pull Request Merge
+**Timestamp**: 2026-11-19T18:50:29Z
+**User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
+**AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
+**Author**: @lawrencegranda
+**Body**:
+Pull request #3 was merged by @lawrencegranda.
+merged_at: 2026-11-19T18:50:29Z
+merge commit: 743083d10c2223ee138715d47aa8b215bf5b605b
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/3
+**Context**: Construction audit reconciliation. Merge record for pull request #3.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-11-22T21:42:49Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+## Timeline: everything done by EOD Mon 11/23 (Tue = buffer)
+
+```text
+SUN NIGHT ─ all in parallel, nothing blocks these
+├─ Chloe     comments on PR #5 (specific persona)
+├─ Iris      comments on PR #6 (execution plan)
+├─ Safi      comments on PR #7 (versions, frameworks, example test, model)
+├─ Lawrence  comments on PR #8 (module owners, what Jev is, Open questions)
+└─ Everyone  reviews the README draft in this issue
+        │
+MON ~10 AM ▼
+Team meeting (everyone): confirm Course Copilot, vote on Ask/ChatGPT,
+confirm model; record date + attendees
+        │  needs: all 4 PR comments posted
+MON 11 AM–2 PM ▼
+Xiaolong: AI-DLC request-changes session on PR #8
+(apply comments, lift ON HOLD, fix docs, update state, log everything)
+        │  needs: meeting decisions + comments
+MON ~2:30 PM ▼
+Team approves the session's approval prompt
+(short call, or PR comments Xiaolong's agent logs)
+        │
+MON ~3 PM ▼
+Xiaolong: mark PRs #5–#8 ready
+        │
+MON 3–4 PM ▼
+Lawrence: merge #5 → #6 → #7 → #8 (merge commits), then candidate → main
+        │
+MON 4–5 PM ▼
+Iris: README PR off the new main ──► Lawrence merges
+        │  (Iris writes the text earlier and opens the PR only after the merge)
+MON 5–7 PM ▼
+Iris + Chloe: final verification (incognito, artifacts, grep checks)
+        │
+MON by 8 PM ▼
+Lawrence: submit URL on Canvas
+```
+
+**Bottleneck:** everything after Sunday night runs in a single line through Xiaolong's session, then Lawrence's merges. Please both confirm you're free Monday afternoon.
+
+**If it gets tight:**
+- **Lawrence unavailable:** `main` has no branch protection, so another teammate with write access can merge (agree on who beforehand).
+- **No approval call:** approve on PR #8 as comments instead; Xiaolong's agent logs them in `audit.md`.
+- **README:** Iris can write it early but opens the PR only after the merge, because PR #8 also edits README.md.
+- **Not blocking anything:** Safi's prototype branch stays untouched until after the deadline.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7086257369
+**Context**: Construction audit reconciliation. issue #9.
+
+---
+## GitHub Inline Review Comment
+**Timestamp**: 2026-11-22T22:17:59Z
+**User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+I’d propose the following module leads for Construction:
+
+- Safi: M-01 Browser Capture and M-09 MCP. These cover how we capture course material in Chrome and how Codex reads it back.
+- Iris: M-02 Library UI. I think Iris would do a great job with the screens students use to browse courses, fix filing mistakes, and inspect original sources and conflicts.
+- Lawrence: I can take M-03 API and Workflow and M-04 Evidence. The import workflow needs to save the original and establish its version before extraction starts, so I’d keep those two together.
+- Chloe: M-05 Extraction and M-07 Knowledge. These cover how we get usable content out of course materials and turn it into filing suggestions, summaries, and facts linked back to their sources.
+- Xiaolong: M-06 Model Gateways and M-08 Index and Query. The search index uses embeddings from the model gateway, so these can be built and tested together.
+
+Does this split work for everyone? If so, let’s record the leads in the unit plan
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/8#discussion_r4660293171
+**Context**: Construction audit reconciliation. pull request #8. File: aidlc-docs/inception/application-design/unit-of-work.md line 79.
+
+---
+## GitHub Inline Review Comment
+**Timestamp**: 2026-11-22T22:33:13Z
+**User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+Jev is TypeSafe AI’s hosted classifier and reranker. It’s a good fit for choosing among known folders or reordering search results, but it’s a paid API. I’d defer it from the MVP and leave it as an optional extension if we find a clear reason to add it.
+
+We’re already planning to run gemma3:4b through Ollama for summaries and fact extraction, so I’d use it for filing suggestions too. That keeps setup simple, avoids API fees, and keeps filing on the laptop.
+
+When someone saves from Canvas, Gradescope, or Ed, the extension can read the course ID from the page URL when it’s available. The first time it sees that site and course ID, Gemma can use the page context to suggest a course in the local library. Once the student confirms, the extension remembers the mapping and preselects that course on future saves. Gemma can still suggest a folder and tags within that course. For a PDF upload or a page without a recognizable course ID, Gemma can suggest both the course and folder for the student to confirm.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/8#discussion_r4660349245
+**Context**: Construction audit reconciliation. pull request #8. File: aidlc-docs/inception/application-design/unit-of-work.md line 18.
+
+---
+## GitHub Inline Review Comment
+**Timestamp**: 2026-11-22T22:54:04Z
+**User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+I’d add an Open questions section to docs/vision.md with these points.
+
+- How should we organize each course? Should we start with editable folders like Admin, Assignments, Projects, and Readings, or let students set them up themselves? I’d start with a few defaults and let students create, rename, or remove folders and tags. If they upload a syllabus, Gemma could suggest course-specific folders or tags based on the schedule, units, and assignments. The student would confirm before we create anything.
+
+- What should students set up on the first save, and what can they change later? I’d keep setup short. When we first see a course from Canvas, Gradescope, or Ed, suggest a course in the local library and ask the student to confirm it. After that, remember the mapping. Students can import a syllabus whenever they want and edit their course mappings, folders, and tags later.
+
+- How should we handle lecture recordings? I’d use existing captions first. If captions are missing or incomplete and we can access the recording, run English Whisper small.en locally through whisper.cpp in the background. It runs offline after the model download and has no per-minute API cost. We can keep the timestamps so students can find the relevant part of a lecture [Whisper docs](https://github.com/ggml-org/whisper.cpp). If this is too complicated, we can exclude recordings.
+
+- How should Whisper and Ollama share the laptop? For the MVP, I’d allow one heavy background job at a time. Ollama can stay running, but we’d queue background Gemma work behind active transcription and let students browse and search while it runs. Once the transcript is ready, Ollama can summarize it or extract facts. If the laptop is short on memory, we can unload Gemma between jobs. [Ollama model memory settings](https://docs.ollama.com/faq#how-do-i-keep-a-model-loaded-in-memory-or-make-it-unload-immediately)
+
+- What should happen when an LMS capture fails? Show which page or attachment couldn’t be saved and keep anything that already saved successfully. Ask the student to refresh the page, check that they’re signed in, and retry the failed item. If it still fails and they have the PDF, let them upload it manually.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/8#discussion_r4660427686
+**Context**: Construction audit reconciliation. pull request #8. File: aidlc-docs/inception/application-design/unit-of-work.md line 106.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-11-22T23:08:04Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@irisli0926 thank you! i added all three comments to https://github.com/lawrencegranda/INFO-5940-project/pull/8. also left the "open questions" suggestion in https://github.com/lawrencegranda/INFO-5940-project/pull/8#discussion_r4660427686
+
+the readme lgtm overall. once we decide on Jev, let's update that paragraph. i'd also clarify that the library, ingestion, ollama, and mcp server all run on the laptop, so we don't need to deploy a server for the MVP. i'd leave remote chatgpt integration for later.
+
+also, i’m available for the team meeting and for the merges in the afternoon.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7087339700
+**Context**: Construction audit reconciliation. issue #9.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-11-22T23:26:01Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+Small addition to the Step 2 prompt. Please read the Conversation tab **and the inline review comments on PRs #5–#8**. `gh pr view --comments` misses comments attached to lines in the diff. Use both commands so the AI-DLC session sees all the feedback.
+
+```sh
+repo=lawrencegranda/INFO-5940-project
+for pr in 5 6 7 8; do
+  gh pr view "$pr" -R "$repo" --json comments,reviews
+  gh api "repos/$repo/pulls/$pr/comments" --paginate \
+    --jq '.[] | {author: .user.login, path, line, url: .html_url, body}'
+done
+```
+
+I verified that the inline command picks up all three of my PR #8 comments: [module ownership](https://github.com/lawrencegranda/INFO-5940-project/pull/8#discussion_r4660293171), [Jev and local filing](https://github.com/lawrencegranda/INFO-5940-project/pull/8#discussion_r4660349245), and [vision Open Questions](https://github.com/lawrencegranda/INFO-5940-project/pull/8#discussion_r4660427686). Please include them in the Step 2 review and log the feedback and team decisions in `audit.md`.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7087569806
+**Context**: Construction audit reconciliation. issue #9.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-11-22T23:40:11Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@safi902 for the tech-env update on PR #7, could we pair the function and test examples? i'd replace the stub with a small function that picks the applicable deadline and have the Vitest example call it. give it a syllabus and an announcement that moves the same assignment's deadline, then check that the new date wins and both sources stay available. the capture endpoint example could also show a sample response with the source ID and capture status.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7087745145
+**Context**: Construction audit reconciliation. issue #9.
+
+---
+## GitHub Inline Review Comment
+**Timestamp**: 2026-11-22T23:44:13Z
+**User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+**Model benchmark: schedule it before the stack decision, and compare more than one model**
+
+This row says to benchmark gemma3:4b, but §6 and §8 never say when. Under the AI-DLC rules, NFR Requirements is the stage that makes tech-stack choices, so I'd make a quick model probe an input to U-01's NFR Requirements: run sample course files through `ollama run`, with no application code. Then re-check the results on the real pipeline in §6 step 1–2.
+
+Nobody has tested gemma3:4b on our actual tasks yet. I'd keep it as the baseline but compare it with at least:
+- **Qwen 3.5 9B.** I've run Qwen 3.5 models locally through Ollama, and the 9B seems worth testing. The 2B might be enough for course/folder classification. I also tried a 27B, but memory pressure was heavy, so I wouldn't prioritize it for the MVP.
+- **deepseek-r1**, since Safi's prototype already uses it.
+
+Test them on what we actually need:
+- course/folder classification accuracy
+- syllabus summary quality
+- structured deadline/claim extraction accuracy
+- latency and memory on the laptop we'll demo on. This matters with whisper.cpp sharing that laptop, per Lawrence's one-heavy-job note on PR #8.
+
+Qwen 3.5 and deepseek-r1 both "think" by default. We should record whether thinking was on, because it changes latency and can break JSON output. The embedding model is a separate choice and could go in the same probe. Using different models for different tasks is fine if the results justify it, but we don't need to commit to that for the MVP.
+
+On latency, NFR-07 only says "reasonable." I'd ask NFR Requirements to set two budgets:
+- **Interactive** (Codex MCP search/fetch): only the query embedding and SQLite are on this path, not the generative model, so this one should stay within a few seconds.
+- **Background processing** (filing, summaries and claim extraction after a save): something like "a syllabus-sized PDF in about 60 s" is a starting point for discussion, not an agreed target. Saving and keyword search should never wait on it.
+
+If the model misses the background budget, our fallbacks are a smaller model, queuing the work in the background (summaries show up later), or building deadline-type claims first. Any actual cut to the approved claim extraction would still need a team scope decision.
+
+The final model choice belongs to Monday's meeting and Safi's PR #7 thread. This comment is only about where the plan schedules the comparison.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/6#discussion_r4660610515
+**Context**: Construction audit reconciliation. pull request #6. File: aidlc-docs/inception/plans/execution-plan.md line 39.
+
+---
+## GitHub Inline Review Comment
+**Timestamp**: 2026-11-22T23:44:13Z
+**User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+**Extraction formats: add a dated feasibility checkpoint and a rule for when we revisit scope**
+
+I agree with §1: every approved source and format stays required, and a `failed`/`unsupported` status doesn't satisfy FR-05. What's missing is *when* we find out whether each format actually works. §2 still says the OCR and transcription tools "await later technology decisions," and Construction is about three weeks long, including Thanksgiving week.
+
+Suggestions for §8:
+1. **Add a checkpoint around Dec 2.** By then, each required format should have one real attempt on a sample course file with its planned tool: native PDF text, scanned page, image, math/diagram, and audio/video. Before that date we should also check by hand how Canvas, Gradescope and EdStem expose their pages and embeds (iframes, cross-origin PDFs and media). Live saves through the extension need the vertical slice, so that result will realistically come a few days later. It needs its own date too.
+2. **Record actual results**, including failures and limitations: what we tested, on which machine, and what broke. That gives the §7 evidence matrix something real behind it.
+3. **Name planned candidates and mark them unverified.** Tesseract for OCR. For recordings, Lawrence's PR #8 proposal: use existing captions first, then whisper.cpp with `small.en` locally, running one heavy job at a time alongside Ollama.
+4. **Define when we revisit scope.** Suppose a required format still has no working path after the checkpoint. Then the team should make an explicit scope decision through AI-DLC, as a request change against FR-05 backed by the recorded results. Lawrence's "if this is too complicated, we can exclude recordings" option would go through that same decision.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/6#discussion_r4660610523
+**Context**: Construction audit reconciliation. pull request #6. File: aidlc-docs/inception/plans/execution-plan.md line 38.
+
+---
+## GitHub Inline Review Comment
+**Timestamp**: 2026-11-22T23:44:13Z
+**User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+**Stage depth vs. the Dec 16 deadline, with U-01 as one unit**
+
+I'm fine keeping U-01 as a single unit. Splitting it now would mean reopening Units Generation right before the milestone. My concern is time. With one unit, Code Generation can't start until Functional Design, NFR Requirements, NFR Design and Infrastructure Design are all approved for all nine modules. Each of those stages has its own plan, question file and approval gate.
+
+The rules give us some room. `common/depth-levels.md` keeps stage selection binary, and every executed stage still produces all of its artifacts, but the amount of detail is meant to fit the problem. So I'd suggest:
+- **Keep all four stages, artifacts and approvals, but write NFR Design and Infrastructure Design concisely.** Everything runs on one laptop: Chrome, Node, SQLite, Ollama, whisper.cpp and Codex over stdio. Question categories that don't apply (cloud, load balancing, scaling) can get a one-line N/A with a reason. The rule files allow skipping a category as long as it's explicitly justified.
+- **Answer those stages' question files during team sessions**, so the gates don't sit waiting.
+- **Add target dates to §8:**
+  - all four U-01 design stages approved by about Dec 1
+  - the Code Generation plan approved by about Dec 2, with its steps ordered so the §6 vertical slice comes first
+  - about Dec 3–11 for building and integration
+  - Dec 12–16 for Build and Test, the demo video and the presentation
+
+Does that timeline look realistic to everyone, given Thanksgiving week?
+
+**Depends on Monday's decision:** if the team defers Jev from the MVP, as Lawrence suggested on PR #8, it currently shows up in FR-06, FR-12, NFR-02, NFR-05, US-09, US-19, US-24, US-25, component C-08 and the §2/§7 rows here. All of those should change together in the AI-DLC request-changes pass, not just this plan.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/6#discussion_r4660610526
+**Context**: Construction audit reconciliation. pull request #6. File: aidlc-docs/inception/plans/execution-plan.md line 61.
+
+---
+## GitHub Pull Request Review
+**Timestamp**: 2026-11-22T23:44:13Z
+**User Input**: "(none; this entry records a GitHub review, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+Execution-plan review: three inline comments on the model benchmark, extraction feasibility, and Construction stage depth/timeline. Non-blocking, as input for the AI-DLC request-changes pass.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/6#pullrequestreview-6015162772
+**Context**: Construction audit reconciliation. pull request #6. Review state: COMMENTED.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-11-22T23:44:50Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+**README draft review (Iris)**
+
+I re-checked the draft against the PR #8 artifacts and Lawrence's feedback. The counts and names in it match: 15 FRs, 7 NFRs, 25 stories, 12 components, nine modules, the six MCP tool names, and FR-14 "no built-in chatbot." I've updated my local copy. I won't open the README PR until #5–#8 and `candidate/course-copilot` are merged into `main`.
+
+**Already applied locally**
+- §3 now says the library, the ingestion pipeline, Ollama and the MCP server all run on the student's laptop, so the MVP needs no deployed server.
+- Remote ChatGPT MCP integration stays out of scope and is described as coming after the MVP.
+- §2 now says "benchmark early in Construction" instead of "before Construction," to match the execution plan.
+
+**Waiting on Monday's meeting**
+- **Jev:** Lawrence's definition (TypeSafe AI's hosted classifier and reranker) is in the draft. The text still describes the opt-in feature, because that's what the approved requirements say (FR-06, FR-12, NFR-02, NFR-05). If we defer Jev, I'll update the README once Xiaolong's AI-DLC pass has changed the requirements and design to match.
+- **Model:** gemma3:4b stays as the baseline. If we decide to compare it with Qwen 3.5 and/or deepseek-r1 before choosing, the README will say that, not name a final pick (see my comments on PR #6).
+- **Meetings:** I need the actual date, format and attendees of the problem-discussion meeting, plus our confirmed regular cadence. §4 keeps its placeholder until someone confirms these.
+
+**Before I open the PR**
+- Re-read the README against `main` after the merges. That includes any changes from Xiaolong's request-changes pass, for example if the component count or the Jev wording changes.
+- Run the Step 5 checks: no `TBD` and no `<!-- TEAM` placeholders left.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7087802622
+**Context**: Construction audit reconciliation. issue #9.
+
+---
+## GitHub Pull Request Comment
+**Timestamp**: 2026-11-23T00:46:01Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @chloeshixuanwang-bit
+**Body**:
+Review of the stories and persona (Chloe)
+
+**1. Make P-01 specific.** P-01 reads as a role, not a person. I'd keep the "requirements-derived, not user research" label but add an illustrative profile, clearly marked synthetic:
+- Name and program: e.g. "Maya, first-year MPS Information Science student"
+- Course load: three courses (INFO 5940, HCI 5300, ML 4100)
+- Tools: Canvas for syllabi, Gradescope for briefs, EdStem for announcements, and an AI assistant she already uses
+- One concrete week: the syllabus says Assignment 2 is due Nov 20; an instructor EdStem post moves it to Nov 22; her own study notes say Nov 24. She asks her assistant "when is A2 due?" and needs the right date with both sources shown.
+
+**2. Is Codex CLI realistic for P-01?** The persona and US-22 assume a student who runs Codex CLI. Should we add a second persona for a student who doesn't use a terminal, or state plainly that P-01 is a technical student and non-CLI users are out of scope for the MVP?
+
+**3. US-17: what counts as "authoritative"?** The criteria depend on an "authoritative announcement" but don't say how authority is established. Can we add a criterion that a student-authored source (a classmate's EdStem reply, personal notes) never supersedes an instructor source and falls to US-18 as an unresolved conflict?
+
+**4. Priorities.** All 25 stories look equally required. Can we mark must-have vs stretch for Dec 16? My proposal: US-06 (audio/video transcription) and US-07 are stretch, and US-05 (OCR) is must-have only for the macOS path.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/5#issuecomment-7088616303
+**Context**: Construction audit reconciliation. pull request #5.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-11-23T00:48:12Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @chloeshixuanwang-bit
+**Body**:
+Posted my review on PR #5: persona, Codex CLI assumption, US-17 authority, priorities.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7088645545
+**Context**: Construction audit reconciliation. issue #9.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-11-23T00:58:58Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @chloeshixuanwang-bit
+**Body**:
+README draft review (Chloe): fixes:
+- §3 promises "OCR or transcription" by Dec 16. If we mark US-06 (audio/video transcription) as stretch per my PR #5 comment, please reword so we don't over-promise.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7088783536
+**Context**: Construction audit reconciliation. issue #9.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-11-23T14:07:11Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+Ticked **PR #6**. I posted a non-blocking Comment review with three inline comments on `execution-plan.md`: [model benchmark and latency budgets](https://github.com/lawrencegranda/INFO-5940-project/pull/6#discussion_r4660610515), [extraction feasibility checkpoint and scope trigger](https://github.com/lawrencegranda/INFO-5940-project/pull/6#discussion_r4660610523), and [Construction stage depth, timeline and Jev consistency](https://github.com/lawrencegranda/INFO-5940-project/pull/6#discussion_r4660610526). They're input for Xiaolong's request-changes pass (they show up in the `gh api .../pulls/6/comments` command above).
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7103508612
+**Context**: Construction audit reconciliation. issue #9.
+
+---
+## GitHub Inline Review Comment
+**Timestamp**: 2026-11-23T17:35:47Z
+**User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @safi902
+**Body**:
+**Tech-env doc (1/3): versions and MCP tools**
+
+Hey, here are my notes on the tech-env doc for Xiaolong's update (issue #9). I tried to match what Lawrence, Iris and Chloe already said on the other PRs. I split them into 3 comments.
+
+**1. Add real versions.** Right now it just says "Node.js LTS" and "lightweight HTTP server." I think we should name the actual tools and versions. These are what the prototype already uses:
+
+| Part | What we use |
+|---|---|
+| Runtime | Node.js 22, TypeScript 5, npm |
+| Backend | Express 4, Zod 4 |
+| UI | React 18 |
+| MCP | MCP TypeScript SDK 1.x, connects to Codex CLI |
+| Storage | SQLite (built into Node 22), files saved on the laptop |
+| Reading files | pdf.js for PDFs, linkedom for web pages |
+| AI model | Ollama with `gemma3:4b` for now (see point 5) |
+| OCR / audio | We pick these later and test them by Iris's ~Dec 2 checkpoint |
+| Jev | Skip it for the MVP, like Lawrence said on PR #8 |
+| Tests | Vitest 5, fast-check 3, supertest |
+
+**2. Fix the MCP tool list.** The doc has 4 tools but we agreed on 6. It should be:
+- `list_courses`: shows the courses
+- `search_course`: searches a course and shows short previews
+- `fetch_document`: gets one file's text
+- `fetch_passages`: gets only the parts you need, with sources
+- `get_document_history`: shows old versions and what changed
+- `get_conflicts`: shows deadline changes and dates that don't match
+
+`fetch_evidence` isn't a tool anymore, so we should delete it.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/7#discussion_r4669544807
+**Context**: Construction audit reconciliation. pull request #7. File: aidlc-docs/inception/application-design/application-design.md line 49.
+
+---
+## GitHub Inline Review Comment
+**Timestamp**: 2026-11-23T17:36:25Z
+**User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @safi902
+**Body**:
+**Tech-env doc (2/3): example response and a real test**
+
+**3. Add an example response for saving a page,** like Lawrence asked. Also the doc says port 4123 but the app uses 4310, so we should use 4310.
+
+```http
+POST http://127.0.0.1:4310/api/captures
+Content-Type: application/json
+
+{"courseId":"info5940","sourceUrl":"https://canvas.example.edu/courses/123/pages/syllabus","title":"Syllabus","capturedText":"Final project is due November 20, 2026."}
+```
+
+```json
+201 Created
+{
+  "sourceId": "src_7f3a",
+  "documentId": "doc_91c2",
+  "versionId": "ver_01",
+  "capturedAt": "2026-11-23T15:04:00Z",
+  "captureStatus": "complete",
+  "extraction": { "status": "complete", "embeds": [] },
+  "duplicateOf": null
+}
+```
+
+`captureStatus` can be `complete`, `partial`, `failed` or `unsupported`. If something couldn't be read, the app says so instead of pretending it worked.
+
+**4. Use a real function and test.** Right now the example function does nothing and the test doesn't really test anything. Lawrence's idea: a function that picks the right deadline, and a test with a syllabus plus an announcement that moves the date. The test checks that the new date wins and that both files are still kept. I ran it and both tests pass.
+
+```ts
+export type DeadlineClaim = {
+  sourceId: string;
+  versionId: string;
+  kind: "syllabus" | "announcement" | "assignment" | "note";
+  assignment: string;        // normalized subject, e.g. "final project"
+  due: string;               // ISO date, e.g. "2026-11-22"
+  publishedAt: string | null;
+  supersedes?: string;       // sourceId this claim explicitly replaces
+};
+
+export type DeadlineResolution =
+  | { status: "resolved"; applicable: DeadlineClaim; history: DeadlineClaim[] }
+  | { status: "conflict"; candidates: DeadlineClaim[] }
+  | { status: "single"; applicable: DeadlineClaim; history: DeadlineClaim[] };
+
+/** A later claim wins only when it explicitly supersedes an earlier source;
+ *  capture or publish time alone never decides. */
+export function resolveDeadline(claims: DeadlineClaim[], assignment: string): DeadlineResolution {
+  const same = claims.filter(c => c.assignment === assignment);
+  const dates = new Set(same.map(c => c.due));
+  if (same.length === 0) throw new Error(`No saved deadline for ${assignment}`);
+  if (dates.size === 1) return { status: "single", applicable: same[0], history: same };
+  const winner = same.find(c => same.some(o => o !== c && c.supersedes === o.sourceId));
+  return winner ? { status: "resolved", applicable: winner, history: same } : { status: "conflict", candidates: same };
+}
+```
+
+```ts
+import { describe, expect, it } from "vitest";
+import { resolveDeadline, type DeadlineClaim } from "./deadline";
+
+const syllabus: DeadlineClaim = { sourceId: "src-syllabus", versionId: "v1", kind: "syllabus",
+  assignment: "final project", due: "2026-11-20", publishedAt: "2026-09-01T12:00:00Z" };
+const announcement: DeadlineClaim = { sourceId: "src-announce", versionId: "v1", kind: "announcement",
+  assignment: "final project", due: "2026-11-22", publishedAt: "2026-11-19T12:00:00Z", supersedes: "src-syllabus" };
+
+describe("resolveDeadline", () => {
+  it("uses the announcement's new date and keeps both sources", () => {
+    const result = resolveDeadline([syllabus, announcement], "final project");
+    expect(result.status).toBe("resolved");
+    if (result.status !== "resolved") return;
+    expect(result.applicable.due).toBe("2026-11-22");
+    expect(result.history.map(c => c.sourceId)).toEqual(["src-syllabus", "src-announce"]);
+  });
+
+  it("flags a conflict when a later source changes the date without saying it replaces the earlier one", () => {
+    const notes = { ...announcement, sourceId: "src-notes", kind: "note" as const, supersedes: undefined };
+    expect(resolveDeadline([syllabus, notes], "final project").status).toBe("conflict");
+  });
+});
+```
+
+The second test is important because a newer file shouldn't win just because it's newer. It only wins if it actually says it replaces the old one (US-17).
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/7#discussion_r4669553328
+**Context**: Construction audit reconciliation. pull request #7. File: aidlc-docs/inception/application-design/application-design.md line 35.
+
+---
+## GitHub Inline Review Comment
+**Timestamp**: 2026-11-23T17:36:49Z
+**User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @safi902
+**Body**:
+**Tech-env doc (3/3): model, local only, wording**
+
+**5. Model.** I agree with Iris on PR #6. Let's keep `gemma3:4b` for now and also try Qwen 3.5 9B and deepseek-r1 on some real course files before we pick one. The doc should say we're testing, not that we already picked.
+
+**6. Keep it all on the laptop.** I'd add one line: "ChatGPT connection and Jev come after the MVP." That matches what Lawrence said on issue #9 and Iris's README draft.
+
+**7. Remove "candidate."** The top of the doc still says "Approved for the `candidate/course-copilot` Inception track." We should take that out once the PRs are merged.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/7#discussion_r4669558415
+**Context**: Construction audit reconciliation. pull request #7. File: aidlc-docs/inception/application-design/application-design.md line 34.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-11-24T01:23:22Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+**Iris’s README is ready for review.** [PR #11](https://github.com/lawrencegranda/INFO-5940-project/pull/11) targets `main` and changes only `README.md`. I checked it against rubric A and E, verified all 12 relative links, and confirmed Safi’s tools are listed as Claude Code and Codex. I checked off my Step 4 item above.
+
+- @lawrencegranda, please review and merge #11.
+- @xiaolonglin1124-bit, the [expanded Nov 23 minutes](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7119034325) are on PR #8 for your AI-DLC follow-up. Please incorporate them and record that #8 brought in the commits from #5–#7, then #10 merged the candidate into `main`. The milestone stops before Construction.
+- Once both updates are on `main`, Iris and Chloe can do the final checks, including opening the repository in incognito. Lawrence then submits the team’s GitHub repository URL on Canvas.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7119051253
+**Context**: Construction audit reconciliation. issue #9.
+
+---
+## GitHub Pull Request Comment
+**Timestamp**: 2026-11-24T01:28:10Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+looks good to me. thank you
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/11#issuecomment-7119129536
+**Context**: Construction audit reconciliation. pull request #11.
+
+---
+## GitHub Pull Request Comment
+**Timestamp**: 2026-11-24T02:18:07Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+thanks! lgtm
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/13#issuecomment-7119989334
+**Context**: Construction audit reconciliation. pull request #13.
+
+---
+## GitHub Pull Request Comment
+**Timestamp**: 2026-11-24T02:18:53Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+closed bc PR#13 was merged
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/12#issuecomment-7120006972
+**Context**: Construction audit reconciliation. pull request #12.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-11-24T02:22:10Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+PR #11 and PR #13  have been merged! everything should be on `main` already. @irisli0926 and @chloeshixuanwang-bit feel free to do the final checks; close the issue once done, and post any problems here. thank you and great work team!!
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7120068159
+**Context**: Construction audit reconciliation. issue #9.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-05T20:44:10Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+Updated the issue so each person has their module, components, and the files to read and write. The order now includes a separate code plan for Safi, Iris, Chloe, and Xiaolong, approved before that code is written. Please comment with the accept block at the bottom.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7445066206
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-05T21:10:25Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+Sounds good, Lawrence! I’m happy to take the Library UI and the files listed for me. The handoff order works for me too. No changes from me.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7445421927
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-05T22:17:39Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+Sounds good, Lawrence! I accept the Model Gateways and Index and Query modules, the files listed for me, and the handoff order. No changes from me.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7446548921
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-05T22:29:29Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+The library handoff is in https://github.com/lawrencegranda/INFO-5940-project/pull/15, on `construction/01-functional-design`.
+
+Every feature branch starts from that branch, not from `main`. The library commit is `555b833`.
+
+You can start now. Write your code plan and get it approved before you write code. Suggested branch names, each cut from `construction/01-functional-design`:
+
+- Safi: `safi/capture`
+- Iris: `iris/library-screens`
+- Chloe: `chloe/extraction`
+- Xiaolong: `xiaolong/model-search`
+
+A live save from Canvas, Gradescope, or Ed is still later. It waits for the extension.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7446764783
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-05T23:41:17Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @chloeshixuanwang-bit
+**Body**:
+I accept M-05 Extraction and M-07 Knowledge (C-06, C-09, C-10), my files, and the order. No changes.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7447764229
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-06T17:14:48Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@chloeshixuanwang-bit, the store and job-status answers are in https://github.com/lawrencegranda/INFO-5940-project/pull/16. Please approve and merge that into `construction/01-functional-design`. Then update `chloe/extraction` from that branch. Do not branch from `lawrence/metadata-ask`.
+
+What that pull request decides:
+
+- A successful read is stored as passages. The original file stays. Search joins the passages. I add the table.
+- A PDF whose pages all parsed stays a success and stays searchable. A page with no text is an omission, not a reason to hide the rest of the file.
+- You add the fact and summary tables. I review the `store.ts` change.
+- You can append `audit.md` on your branch. We will keep both notes and order them by time when we merge.
+- `unsupported` arrives with this pull request. Until it merges, report those files as failed with a plain reason.
+
+Question 4 is still for Xiaolong
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7461435430
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Pull Request Review
+**Timestamp**: 2026-12-06T18:59:05Z
+**User Input**: "(none; this entry records a GitHub review, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @chloeshixuanwang-bit
+**Body**:
+Ran it: 28 passed, 2 todo, typecheck clean. Passage storage and PDF omission rules match my plan's questions 1 and 2.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/16#pullrequestreview-6212529683
+**Context**: Construction audit reconciliation. pull request #16. Review state: APPROVED.
+
+---
+## Pull Request Merge
+**Timestamp**: 2026-12-06T18:59:38Z
+**User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
+**AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
+**Author**: @chloeshixuanwang-bit
+**Body**:
+Pull request #16 was merged by @chloeshixuanwang-bit.
+merged_at: 2026-12-06T18:59:38Z
+merge commit: f52b8619c06c1b8cba828a6ef4b41d9ed387634e
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/16
+**Context**: Construction audit reconciliation. Merge record for pull request #16.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-06T19:04:57Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @chloeshixuanwang-bit
+**Body**:
+@xiaolonglin1124-bit  Lawrence answered my questions 1, 2, 3 and 5 (in u-01-extraction-review-questions.md). Only question 4 is left: does your model gateway take a prompt plus passages and return structured JSON or an "unavailable" result? My Steps 8–11 depend on it.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7463044015
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-06T20:25:20Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@chloeshixuanwang-bit the plan lgtm!
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7464314498
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-06T21:21:29Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+@chloeshixuanwang-bit Question 4: **yes, I'll use your shape.** Here is the planned interface (not written yet) so Steps 9–12 can code against it now:
+
+```ts
+// planned: src/library/gateways/ (on xiaolong/model-search)
+type GatewayScope =
+  | { kind: "course"; courseId: string }   // facts and summaries: passages from this course only
+  | { kind: "unfiled"; itemId: string };   // filing suggestions: passages from this one unfiled file only
+
+type GatewayRequest = {
+  scope: GatewayScope;
+  prompt: string;
+  passages: { passageId: string; text: string; location: PassageLocation }[];
+  schema: object;                          // JSON Schema the answer must match
+};
+
+type GatewayResult<T> =
+  | { status: "ok"; data: T; model: string }
+  | { status: "unavailable"; reason: string }      // Ollama off, model missing, timeout
+  | { status: "invalid_output"; reason: string };  // model answered, but not valid for the schema
+
+interface ModelGateway {
+  generate<T>(req: GatewayRequest): Promise<GatewayResult<T>>;  // never throws
+}
+```
+
+- `unavailable` and `invalid_output` are separate because our rules treat them differently: no model means retrieval-only results, and bad output means an error is shown.
+- The gateway checks only the JSON shape. Checking facts against passages stays in `claims.ts` (your rule 5), and "suggest only existing courses" stays in `filing.ts` (your rule 9).
+- Backend: Ollama on `127.0.0.1:11434` with `gemma3:4b`. The model name is a setting. `gemma3:4b` is the initial candidate; I'll confirm compatibility after installation and a smoke test.
+- Before Gate 2, I'll export a `fakeGateway` with fixed answers plus `unavailable` and `invalid_output` modes, so your tests don't wait on me.
+
+I'll post Gate 2 here with the commit hash when the real gateway can be called. Your revised plan looks good to me too.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7465169283
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-06T21:58:56Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+@lawrencegranda and team: my M-06/M-08 code plan is now on `xiaolong/model-search`, cut from `construction/01-functional-design` at `f52b861`.
+
+[Review the plan](https://github.com/lawrencegranda/INFO-5940-project/blob/d17bddda2d60b0c256c97d788b3d37a6fee5caef/aidlc-docs/construction/plans/u-01-model-search-code-generation-plan.md) — commit `d17bddda2d60b0c256c97d788b3d37a6fee5caef`.
+
+Please approve it or request changes before I write code. This commit adds only my plan; implementation and approval are still pending.
+
+- @chloeshixuanwang-bit: section 4.3 matches my published Q4 reply. After approval, Step 1 delivers the contract and exported `fakeGateway` first. The real gateway and its adapter smoke test come before FTS. I will post a separate Gate 2 notice here with the callable adapter's commit hash, import path and test command. Fact support stays in `claims.ts`; existing-course suggestions stay in `filing.ts`.
+- @lawrencegranda @safi902 @irisli0926: please review the search and exact-passage DTOs in section 4.2, including the 320-character preview, stable evidence references and bounded fetch with `complete: false` for shortened passages.
+- @lawrencegranda: please confirm the team's Node/npm versions. I will keep `@types/node ^26` and rerun the FTS5 check on the agreed runtime. Please also review the proposed one-line `latestSuccess()` tie-break change to `ORDER BY created_on, rowid`; it adds no column or migration.
+- @lawrencegranda @chloeshixuanwang-bit: before source edits I will notify the team group and agree on review and merge order for the shared files, including `store.ts`, `main.ts`, `jobs.ts`, `course-gate.ts`, `package.json` and `package-lock.json`. The later dependency branch should regenerate the lockfile with npm after preserving both branches' dependencies.
+
+Scope to confirm: this slice exposes keyword retrieval (`mode: "keyword"`) and a separate Nomic embedding pair scorer. It does not yet implement vector retrieval or fusion, so the full hybrid-search MVP requirement remains open for the team to resolve and should not be claimed in the demo.
+
+Local preflight passed an isolated Node 22 FTS5 probe, a Gemma 3 structured-JSON request and a Nomic embedding request. These are capability checks, not implemented application code or Gate 2. Shared state and audit files are unchanged.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7465724030
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-07T01:58:58Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@chloeshixuanwang-bit sgtm!! please go ahead
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469384753
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-07T02:08:01Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+@lawrencegranda and team: my M-02 Library UI code plan is on `iris/library-screens`, cut from `construction/01-functional-design`.
+
+[Review the plan](https://github.com/lawrencegranda/INFO-5940-project/blob/2a5bb46d1d3d09454e7b78c0310d7f828d1fe8fd/aidlc-docs/construction/plans/u-01-library-screens-code-generation-plan.md) and [my answers to its eight questions](https://github.com/lawrencegranda/INFO-5940-project/blob/2a5bb46d1d3d09454e7b78c0310d7f828d1fe8fd/aidlc-docs/construction/plans/u-01-library-screens-questions.md). Please approve it or ask for changes. I won't write code until it's approved and logged in `audit.md`.
+
+What the plan builds: import (US-02), inbox, job status and retry, course reading (documents, versions, originals, search), the same-document notice, filing and metadata correction, and course Ask. The screens are React, bundled with esbuild into `dist/ui/` and served by the library at `http://127.0.0.1:4310/`. No screen calls a model.
+
+@lawrencegranda, three answers touch your files. Please confirm:
+- **Q2:** I write `src/ui/serve.ts`, and `server.ts` gets one call to it for `GET /` and `GET /ui/...`. OK if I add that line, or would you rather add it?
+- **Q3:** The inbox and the course document read don't say which job belongs to a document. Could each document carry the latest job of each job kind (text read, word search, summary, meaning search)? Then new job kinds from Chloe and Xiaolong show up without another change.
+- **Q7:** There's no split route yet, and X and Y aren't measured. I'll show the notice with a disabled Split button for now.
+
+I'll also need a JSX setting in `tsconfig.json`. `package.json` gets `react`, `react-dom`, and dev tools (`esbuild`, `happy-dom`, `@testing-library/react`). I'll say so in the group chat before touching either.
+
+The course facts, conflicts, and summaries screens come in a short addendum once @chloeshixuanwang-bit's routes are in. @safi902, after Step 7 I'll send you the page link the extension can open after a save.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469523128
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-07T02:16:32Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+@xiaolonglin1124-bit I read section 4.2. One request from the library screens side, and I'm open to other ways to get there.
+
+The library page reaches search only through HTTP, and 4.2 keeps `GET /courses/:courseId/search` as `{ documentId, text }`, where `text` is the whole document's read. With that shape the search screen can't:
+- show the page or range of a hit, or open the original at that spot (US-04 asks for the page or passage location),
+- tell "no match" apart from "index unavailable",
+and it has to download every matching document's full text to cut its own preview.
+
+Could `GET /courses/:courseId/search` return your `SearchResult` (`status`, `mode`, `items: SearchHit[]`) instead? @lawrencegranda, that's your route, so it needs your OK too. If you'd rather keep the old shape for now, a new route next to it works for me as well.
+
+@safi902, if your MCP search and fetch tools also go through the library's HTTP routes, this affects you too (US-20 previews, US-21 fetch). A passage fetch route might be worth asking for at the same time.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469661299
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## Pull Request Merge
+**Timestamp**: 2026-12-07T15:25:20Z
+**User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
+**AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
+**Author**: @chloeshixuanwang-bit
+**Body**:
+Pull request #17 was merged by @chloeshixuanwang-bit.
+merged_at: 2026-12-07T15:25:20Z
+merge commit: 7d470b1766887592f8710adebf7e34762bd137e6
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/17
+**Context**: Construction audit reconciliation. Merge record for pull request #17.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-07T16:54:29Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@chloeshixuanwang-bit the change lgtm! thanks
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7489433244
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Pull Request Comment
+**Timestamp**: 2026-12-07T17:28:31Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+this lgtm @xiaolonglin1124-bit !
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/18#issuecomment-7490400935
+**Context**: Construction audit reconciliation. pull request #18.
+
+---
+## GitHub Inline Review Comment
+**Timestamp**: 2026-12-07T17:29:33Z
+**User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@xiaolonglin1124-bit whose audit log is this? if it is not yours, maybe move all of yours after this one?
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/18#discussion_r4829337416
+**Context**: Construction audit reconciliation. pull request #18. File: aidlc-docs/audit.md line 1802.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-07T18:43:51Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @safi902
+**Body**:
+I accept my module (M-01 Capture, M-09 MCP; C-01, C-12) and the files listed for me.
+I accept this order.
+Change: none
+
+@xiaolonglin1124-bit I accept section 4.2. `search_course` and `fetch_passages` will call `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` and return `SearchResult` / `FetchResult` unchanged.
+
+@lawrencegranda and team: my capture and MCP code plan is on `safi/capture` at `d6f2711`: `aidlc-docs/construction/plans/u-01-capture-mcp-code-generation-plan.md`, with my answers in `u-01-capture-mcp-questions.md`. Please approve or request changes. I won't write code until it's approved and logged in `audit.md`.
+
+Two things to confirm:
+- **Q1:** the MCP reads through the library's HTTP routes, per Lawrence's note above. `components.md` C-12 still describes it as built from store read ports. OK to follow the HTTP routes?
+- **Q4:** `get_conflicts` stays one of the six tools and returns "Not available yet" until Chloe's precedence view has a route, the same pattern as Iris's Split button. @chloeshixuanwang-bit could you add a route for it?
+
+I'll also need `esbuild` (shared with Iris), `@modelcontextprotocol/sdk` and `zod` in `package.json`. I'll post in the group chat before touching it.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7492453293
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-07T19:17:18Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+thanks @safi902 !! everything lgtm; you can start, and log the approval in audit.md on your branch
+
+for your questions: 
+
+Q1: yes. read the library through its HTTP routes on 127.0.0.1:4310. do not open library.sqlite
+
+Q4: yes. keep get_conflicts and return "Not available yet" until a conflicts route exists. an empty list would mean the course has no conflicts
+
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7493377836
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## Pull Request Merge
+**Timestamp**: 2026-12-07T23:22:49Z
+**User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
+**AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+Pull request #18 was merged by @xiaolonglin1124-bit.
+merged_at: 2026-12-07T23:22:49Z
+merge commit: 6ce9e0bc6af08029e923757ad736cc2c07de9ca3
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/18
+**Context**: Construction audit reconciliation. Merge record for pull request #18.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-07T23:26:02Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+@chloeshixuanwang-bit @lawrencegranda **Step 1 is merged** into `construction/01-functional-design` through [PR #18](https://github.com/lawrencegranda/INFO-5940-project/pull/18).
+
+Shared merge commit: `6ce9e0bc6af08029e923757ad736cc2c07de9ca3`.
+
+Chloe, you can pull the shared branch and start Step 9 against the agreed contract and fake:
+- Contract: `src/library/gateways/contracts.ts` (`ModelGateway`, course/unfiled scope, and `ok` / `unavailable` / `invalid_output`).
+- Test double: `src/library/gateways/fake.ts` (`fakeGateway`, including request-dependent `ok` answers and ordered call recording).
+- Example/test command: `npx vitest run tests/library/model-gateway.example.test.ts`.
+
+The seven gateway examples and the combined suite passed on Node 22.23.3/npm 10.9.9: 147 passed, 2 threshold todos; typecheck passed. The team-group notice was sent before the merge, and the audit-order review is addressed.
+
+This is the Step 1 test-double handoff. I will post Gate 2 separately when the real Ollama application adapter and its smoke test pass.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7499416069
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-08T16:07:29Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@chloeshixuanwang-bit On your Step 9 questions: keep the role `unknown` for this build. The authority note stays a student label, and nothing saved today says a file came from the instructor. An update from two unknown sources shows as a conflict with both sources. That is the right result until there is a real source signal.
+
+You can add the step that connects `draftFacts` to the job runner. After a successful read of a filed document, call it with role `unknown` and then `saveFacts`. I will review the `jobs.ts` or `main.ts` diff. Unfiled documents stay refused.
+
+Step 9a is approved. Add `GET /courses/:courseId/conflicts` on your branch. A missing course is `{ found: false }` and 404, same as the other course reads. `notBuilt` is only documents whose facts are not built. A missing summary does not belong in that list. Each claim in the response keeps its quote and origin. I will review the `server.ts` diff. @irisli0926, this route is Chloe's. `/hits` and `/passages` are still yours.
+
+`claims.ts` at `d25f50c` can merge. Leaving assignment instructions out is right.
+
+@xiaolonglin1124-bit The Ajv and lockfile diff in pull request 19 is fine to merge. `ajv` at `8.20.0`, the existing packages still there, and no change to `store.ts`, `jobs.ts`, `server.ts`, or `main.ts`. Please also change `latestSuccess()` to `ORDER BY created_on, rowid` so it matches `listCitablePassages`.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7522911494
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Pull Request Comment
+**Timestamp**: 2026-12-08T22:43:55Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+@lawrencegranda Thank you for the review in [Issue #14](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7522911494). I’m applying your requested one-line `latestSuccess()` change in `src/library/store.ts`: `ORDER BY created_on, rowid`. `listCitablePassages` already uses the matching tie-break.
+
+A deterministic regression with reversed lexical UUIDs currently fails twice on the old query: citation passages select the later same-day success B, while searchable text/search select obsolete A. It also checks later partial/failed/unsupported reads and date priority. I’ll include that regression, run the full suite, update this PR’s scope/results and merge into `construction/01-functional-design` after verification. No stable-ID projection, FTS, job wiring or route work is included in this correction.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/19#issuecomment-7533634663
+**Context**: Construction audit reconciliation. pull request #19.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-08T23:39:29Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+@lawrencegranda @chloeshixuanwang-bit **PR #19 is merged** into `construction/01-functional-design`.
+
+Shared merge commit: `8f3be1604680eab0fe3642e5763c790c516a3caa`. It contains the callable Ollama gateway plus Lawrence’s requested `latestSuccess()` correction to `ORDER BY created_on, rowid`; same-day text/search selection now agrees with `listCitablePassages`. The regression deliberately reverses UUID order, and checks later unusable reads, date priority, course isolation and original preservation.
+
+The final PR head `fbe14ab` passed **203 tests with 2 threshold todos**, typecheck and whitespace checks on Node 22.23.3/npm 10.9.9. The gateway contract/fake and approved Ajv dependency versions are unchanged by this follow-up; jobs, startup and routes are unchanged.
+
+Chloe, the real adapter is now on the shared branch: import `createOllamaGateway` from `src/library/gateways/ollama.ts`. After updating, run `npm ci`, then `npm run smoke:gateway` with local Ollama and `gemma3:4b`. The synthetic real-adapter results and status behavior are in the earlier Gate 2 notice and README.
+
+The ordering portion of my Step 6 is done; stable read/passage projections remain open, so Step 6 is not marked complete. Next on my side is Step 5’s separate embedding score port, followed by the index/search work. The `unknown` source-role and Chloe-owned conflicts/job-wiring decisions stay as Lawrence specified.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7534855511
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-08T23:49:31Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@chloeshixuanwang-bit Step 9a and Step 9b both match. The conflicts route and the jobs.ts / main.ts hook are good. You can merge chloe/extraction.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7535059896
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-09T00:12:42Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@chloeshixuanwang-bit [Answer]: A. Add GET /documents/:documentId/filing-suggestion on your branch. A missing or filed document is 404 with { found: false }. An unfiled document returns the suggestFiling result and does not file anything. I will review the server.ts diff.
+
+@irisli0926 The inbox can show that result, with a button that files through the existing metadata route. The student still confirms the course.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7535538945
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Pull Request Comment
+**Timestamp**: 2026-12-09T00:46:59Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@chloeshixuanwang-bit Step 12 is good. The real gateway on the facts hook is right, and a missing model still keeps the rule facts.
+
+Step 11 is good. filing.ts only suggests, and Step 11a is the route we chose. A missing or filed document is 404 with { found: false }. This can merge.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/20#issuecomment-7536250192
+**Context**: Construction audit reconciliation. pull request #20.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-09T01:03:35Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+@lawrencegranda @chloeshixuanwang-bit I’m starting approved Step 5 on `xiaolong/model-search`, based on shared `8f3be16`.
+
+Planned source: `src/library/gateways/semantic-score.ts`, implementing the existing `SemanticScorer.score(left, right)` / `SemanticScore` port with local `nomic-embed-text:latest`, validated vectors and raw cosine similarity in [-1, 1]. Both inputs use the same documented Nomic task prefix; `/api/embed` will use `truncate: false` so an over-context input cannot silently become a prefix-only score.
+
+Supporting changes: example/property tests, `scripts/smoke-semantic-score.ts`, a `smoke:semantic` npm script and English plan/README/audit results. No new dependency or changes to store/jobs/main/server, the generation contract, X/Y thresholds or automatic merge activation are planned. The adapter and real-model measurement are separate from later wiring, FTS and hybrid retrieval. I’ll publish the tested commit and measured model/scale when ready.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7536588111
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-09T01:19:52Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+@lawrencegranda @chloeshixuanwang-bit Step 5 (semantic pair-score adapter) is implemented and pushed to `xiaolong/model-search` at `64f5de94d3cfec413c7b844bc71a723b49d898f0`. [Draft PR #21](https://github.com/lawrencegranda/INFO-5940-project/pull/21) targets `construction/01-functional-design`; please review the adapter and npm smoke-script change before shared integration.
+
+```ts
+import { createOllamaSemanticScorer } from './src/library/gateways/semantic-score.ts';
+const scorer = createOllamaSemanticScorer();
+const result = await scorer.score(leftText, rightText);
+// existing SemanticScore: score(value) | missing | unconfident
+```
+
+Reproduce from that branch with Node 22.23.3: `npm ci && npm run smoke:semantic` (Ollama running, `nomic-embed-text:latest` installed). Defaults: loopback `/api/embed`, symmetric `clustering: ` prefix, 768 validated dimensions, `truncate: false`, raw cosine scale [-1, 1]. Model name and expected dimensions are configurable.
+
+Real local smoke: identical = 1; paraphrase = 0.9314717821509205; unrelated control = 0.5980685737204078; reversed paraphrase is identical. Missing model and full over-context text safely return `missing`. Model digest and timings are in the code summary.
+
+Validation: `npm test` — 271 passed, 2 threshold todos; `npm run typecheck` passes. These synthetic measurements do not calibrate X/Y. This step does not wire the scorer into jobs, activate automatic merging, or implement hybrid retrieval; existing defaults and thresholds are unchanged. Step 6's stable read/passage projection is next; the `latestSuccess()` ordering correction is already on the shared branch.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7536902099
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-09T02:00:42Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@xiaolonglin1124-bit The adapter and the smoke:semantic script are good. It stays unwired, and X and Y stay unmeasured.
+
+Update xiaolong/model-search from construction/01-functional-design before merging. Keep both smoke:knowledge and smoke:semantic in package.json, and append your audit note after the entries already on the shared branch.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7537681754
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Pull Request Comment
+**Timestamp**: 2026-12-09T02:01:20Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@xiaolonglin1124-bit The adapter and the smoke:semantic script are good. It stays unwired, and X and Y stay unmeasured.
+
+Update xiaolong/model-search from construction/01-functional-design before merging. Keep both smoke:knowledge and smoke:semantic in package.json, and append your audit note after the entries already on the shared branch.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/21#issuecomment-7537693307
+**Context**: Construction audit reconciliation. pull request #21.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-09T03:36:37Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+@lawrencegranda thanks for the approval. Step 0 is done on `iris/library-screens`: I merged `construction/01-functional-design` at `dbcfacb`, logged your approval in `audit.md`, and added the screen rules to `frontend-components.md`.
+
+I revised [the plan](https://github.com/lawrencegranda/INFO-5940-project/blob/iris/library-screens/aidlc-docs/construction/plans/u-01-library-screens-code-generation-plan.md) for your three directions. They're listed under "Changes since approval":
+- Step 5: I add `jobs.kind` (`ALTER TABLE jobs ADD COLUMN kind TEXT NOT NULL DEFAULT 'text-read'`) and the latest job of each existing kind on the inbox and document reads. No empty jobs. I'll ask you to review the `store.ts`/`jobs.ts` diff.
+- New Step 7a: `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages`, once `searchCourse` and `fetchPassages` are on the shared branch. `/search` stays as it is.
+- Inbox: Chloe's filing suggestion with a "File in this course" button through the metadata route.
+
+@xiaolonglin1124-bit please ping me here when `searchCourse` and `fetchPassages` are exported. @safi902 I'll tell you when `/hits` and `/passages` are on the shared branch.
+
+Next: Step 1. I'll post in the group chat before I change `package.json` and `tsconfig.json`.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7539438508
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-09T03:57:28Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+@lawrencegranda Step 1 is on `iris/library-screens` at `ab40b54`. Could you review the three files that are yours?
+
+- `src/library/server.ts`: one line, `if (request.method === "GET" && (await serveUi(path, response))) return;`. `serveUi` answers `/`, `/ui/main.js`, and `/ui/styles.css` from a fixed list. Any other `/ui/` path is 404 (tested with `/ui/../store.ts`, `/ui/../../data/library.sqlite`, and encoded versions). Every other path goes to your routes as before.
+- `package.json`: `react`/`react-dom` 19.3.1; dev `esbuild`, `@types/react`, `@types/react-dom`, `happy-dom`, `@testing-library/react`, plus `@testing-library/dom`, which is a required peer of `@testing-library/react` that npm didn't install on its own. `npm start` now runs `build:ui` first.
+- `tsconfig.json`: `"jsx": "react-jsx"`.
+
+Full suite: 338 passed, 2 todo; typecheck clean. @safi902 `esbuild` is at `^0.28.2` here.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7539801603
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-09T08:11:06Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+@lawrencegranda Step 5 is on `iris/library-screens` at `c84a4e6`. Could you review `src/library/store.ts`? It adds `kind` to `jobs` (in `CREATE TABLE` and as `ALTER TABLE jobs ADD COLUMN kind TEXT NOT NULL DEFAULT 'text-read'`), saves the version job as `text-read`, and adds `jobs` (latest of each existing kind: `id`, `kind`, `status`, `message`, `attempts`) to `listInbox` and `getDocument`. No empty jobs; `jobs.ts` is unchanged. Tests: `tests/library/job-kinds.example.test.ts`, including a database made before the column.
+
+Two questions:
+- **Names in the inbox:** document reads carry no file name or address, so every new save shows as "Untitled file". Could the inbox and document reads include the document's places (`kind`, `identity` — the web address or remembered file — and `displayName`)? I can add it in `store.ts` if you agree.
+- **A small store bug:** a property test found that a course id containing a NUL character is cut off when saved (`"a\^@b"` becomes `"a"`), which could merge two courses. The page never makes such ids, so it doesn't block me. Your call whether the save should refuse them.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7544702583
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-09T16:47:41Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+@lawrencegranda Step 7 (course reading) needs one read the library doesn't have yet: `GET /courses/:courseId/documents` returning that course's `StoredDocument[]` through the course gate (only `documentsWhere("documents.course_id = ?")`, no new fields). Without it the course page can't list files. While you're there: could document reads include the file name (the local `displayName` or the web `address`)? In a course of 100+ files, "Untitled file" rows are hard to tell apart. I can write the diff for you to review if that's easier.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7558783960
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-09T23:29:37Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@safi902 your plan is approved. Please write the approval into `aidlc-docs/audit.md` as Step 0 and begin.
+
+**You can build these today, in this order:** 0, 1, 2, 3, 4, 5, 7, then 10. Steps 8 and 9 come at the end.
+
+**Step 7 is unblocked now.** @chloeshixuanwang-bit's conflicts route is already on `construction/01-functional-design`. `GET /courses/:courseId/conflicts` returns `{ found: true, value: { courseId, results, notBuilt } }`, and `404 { found: false }` for a course the library does not have.
+
+**Step 6 is the one real block.** `search_course` and `fetch_passages` need `searchCourse` and `fetchPassages` from @xiaolonglin1124-bit, plus `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` from @irisli0926. None of those exist on any pushed branch yet. Start Step 6 only after one of us posts here that both are on the shared branch. While you wait, one trap: the library answers an unknown path with `404 { found: false }`, not a network error, so a client written early will look like "no match" instead of "route missing".
+
+**Do not touch `package.json` yet.** @irisli0926's branch adds `esbuild`, `react`, `react-dom`, `happy-dom` and the testing libraries, and regenerates the lockfile. Merge after hers, then add `@modelcontextprotocol/sdk` and `zod` in one commit.
+
+**One correction to Steps 3 and 4, from reading the live server.** The library sends no `Access-Control-Allow-Origin` header and has no `OPTIONS` handler, so a fetch from the page's own context is blocked by the browser. Keep every library call inside the extension:
+
+- Fetch the embedded file from the LMS inside the content script. Same origin, so the browser allows it, and the student's session still applies.
+- Pass those bytes to your background service worker, and call `127.0.0.1:4310` only from there or from the popup. Your host permission `http://127.0.0.1:4310/*` covers that.
+
+Push the branch and open a pull request after Step 2. And if any part of this plan now looks wrong to you, say so here before you write code. Thank you!
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7569337532
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-09T23:33:42Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@irisli0926 Step 1 is good. `server.ts` has one GET call to `serveUi`. If that returns false, the existing routes still run. The page serves only `/`, `/ui/main.js`, and `/ui/styles.css` from a fixed list. `/ui/../store.ts`, `/ui/../../data/library.sqlite`, the encoded forms, and any other unlisted path return 404. `package.json` adds the React packages and the build and test tools only. ajv, pdfjs-dist, linkedom, and the other scripts are still there. `tsconfig.json` only adds the JSX line. Keep those three files on your branch until the shared-file merge.
+
+The `jobs.kind` store change is good. The save job is `text-read`. An older database gets that kind from the new column. The inbox and the course document read include the latest job of each kind that already exists: `id`, `kind`, `status`, `message`, `attempts`. A new version's pending text-read is the one that shows. No empty jobs. `jobs.ts` did not need a change.
+
+Yes, include the place that is already stored. A web file shows `identity`, which is the cleaned address. A local file shows `displayName`. A local file's `identity` is only the remembered import id, so do not show that as the name. A document can have more than one place. Do not add cookies or tokens.
+
+Yes, write `GET /courses/:courseId/documents`. An unknown course is 404 `{ found: false }`, same as the other course reads. A course with no files is an empty list. Return only that course's documents, the same shape the other reads return. Put the place labels on the shared document read.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7569421802
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Pull Request Comment
+**Timestamp**: 2026-12-09T23:33:45Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@chloeshixuanwang-bit This can merge. The diff since `dbcfacb` is docs only: the code summary, the plan checkbox, state, and audit. Your section is appended after the library section, which is unchanged. The summary keeps role `unknown`, leaves assignment instructions out, and keeps rule facts when the model is missing. It does not claim hybrid search, measured X or Y, or instructor detection. `audit.md` only adds entries.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/22#issuecomment-7569422728
+**Context**: Construction audit reconciliation. pull request #22.
+
+---
+## Pull Request Merge
+**Timestamp**: 2026-12-10T00:14:56Z
+**User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
+**AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
+**Author**: @chloeshixuanwang-bit
+**Body**:
+Pull request #22 was merged by @chloeshixuanwang-bit.
+merged_at: 2026-12-10T00:14:56Z
+merge commit: c9fcff76e303bfb9984d17ab6f9575e5d7f98b19
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/22
+**Context**: Construction audit reconciliation. Merge record for pull request #22.
+
+---
+## GitHub Pull Request Comment
+**Timestamp**: 2026-12-10T01:40:48Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+@lawrencegranda The initialization-isolation fix (`52a86d6`) is now included in this PR, with eight new regression cases. Validation: 400 passed, 2 threshold todos; typecheck and whitespace checks pass.
+
+Could you review Steps 7–10 and this follow-up? Step 11 remains pending, and X/Y stay unmeasured and unwired.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7571950183
+**Context**: Construction audit reconciliation. pull request #23.
+
+---
+## GitHub Pull Request Comment
+**Timestamp**: 2026-12-10T16:34:30Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@xiaolonglin1124-bit Steps 7–10 and `52a86d6` are good. Keyword search and passage fetch match the contract, and a transient index startup error no longer leaves the index stuck unavailable. This pull request can merge.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7593044449
+**Context**: Construction audit reconciliation. pull request #23.
+
+---
+## GitHub Pull Request Comment
+**Timestamp**: 2026-12-10T17:18:53Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@safi902 Two changes before this merges.
+
+`cleanUrl` still keeps `jwt`. Deleting a token also rewrites a kept value, so `file=a%20b` becomes `file=a+b`. The library compares those strings exactly, so one source becomes two files. Strip credential parameters, including `jwt`, and leave every kept parameter encoded as it arrived. Add a test that putting a credential on an address does not change the cleaned address.
+
+`transfer` never starts the second try if the first request stays pending. Give each attempt a timeout that covers the request and the response body, and test that a stalled first attempt runs the second.
+
+Update from `construction/01-functional-design` before the next push. `audit.md` and `aidlc-state.md` both conflict. Keep the shared audit as it is, then append your entries. Step 0 should record the approval comment as posted, with its timestamp `2026-12-09T23:29:37Z` and its link: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7569337532
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/24#issuecomment-7594217521
+**Context**: Construction audit reconciliation. pull request #24.
+
+---
+## Pull Request Merge
+**Timestamp**: 2026-12-10T17:49:53Z
+**User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
+**AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+Pull request #23 was merged by @xiaolonglin1124-bit.
+merged_at: 2026-12-10T17:49:53Z
+merge commit: b56240c1a1a3b21c985bba09c8a1d0646bfa0811
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/23
+**Context**: Construction audit reconciliation. Merge record for pull request #23.
+
+---
+## GitHub Issue Comment
+**Timestamp**: 2026-12-10T18:29:06Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+@irisli0926 PR #23 has been merged into `construction/01-functional-design` (merge commit `b56240c1a1a3b21c985bba09c8a1d0646bfa0811`).
+
+`searchCourse` and `fetchPassages` are exported from `src/library/query/word-search.ts`, with their types in `src/library/query/contracts.ts`. You can pull the shared branch and add the agreed routes:
+
+- `GET /courses/:courseId/hits?q=&limit=` → `SearchResult`
+- `POST /courses/:courseId/passages` with `{ refs }` → `FetchResult`
+
+`GET /courses/:courseId/search` stays unchanged. If `aidlc-docs/audit.md` conflicts, preserve the shared branch’s existing entries and append your new entries without dropping either side.
+
+@safi902 The search functions are now on the shared branch. Your Step 6 still waits until Iris’s `/hits` and `/passages` routes are also merged.
+
+Step 11 and the combined runtime check remain pending; X/Y remain unmeasured and unwired.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7596258607
+**Context**: Construction audit reconciliation. issue #14.
+
+---
