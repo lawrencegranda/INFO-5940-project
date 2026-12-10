@@ -108,15 +108,27 @@ No new route. The test saves a file with the failing extractor and the missing s
 { "questionId": "q-1", "text": "When is the draft due?" }
 ```
 
-The route reads only that course. It calls the search port Xiaolong will provide. Every citation in a generated answer must be in that request's retrieved passages. A citation outside that set is dropped and the answer is not shown. No saved evidence returns a disclosed empty result, not an invented fact.
+The route reads only that course. A course the library does not have is 404 `{ "found": false }`, the same as the other course reads. Ask calls `searchCourse` with the question text, then `fetchPassages` on the hit refs. `searchCourse` returns previews of at most 320 code points. The model is sent only the quotes `fetchPassages` returned. A shortened quote stays `complete: false`, and only that returned text may be cited.
 
-The model gateway is Xiaolong's. When it is missing, the response is retrieval-only and says no generated answer is available. When the model returns a citation that was not retrieved, the response is an error and does not show that answer.
+An `ok` search with no hits is the disclosed empty result, and the model is not called. `index_unavailable` is a disclosed search failure, and the model is not called. A question with no words is the same empty result, because `searchCourse` returns `ok` with no hits.
+
+The model gateway is `generate` on Xiaolong's `ModelGateway`, with course scope and the fetched quotes. The requested JSON is `{ "text": string, "passageIds": string[] }`. Every `passageId` must be one of the fetched passages. A citation outside that set is an error, and the answer is not shown. `invalid_output` is the same error. When the gateway is `unavailable` and passages were fetched, the response is retrieval-only and says no generated answer is available.
+
+The response is one of:
+
+| Status               | When                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `answer`             | The model returned text, and every citation is in the fetched set. Includes `questionId`, citations, and the model name. |
+| `retrieval-only`     | Passages were fetched and the gateway is `unavailable`.                                                                  |
+| `no-evidence`        | The search is `ok` and has no hits.                                                                                      |
+| `search-unavailable` | The search status is `index_unavailable`.                                                                                |
+| `error`              | The output is invalid, or a citation was not in the fetched set.                                                         |
 
 Ask state is in the library process, keyed by course id. It is not written to SQLite. A restart clears it. A new question in the same course replaces the visible result. An older in-flight request cannot overwrite that newer result. Course A and course B do not share a result.
 
 Ask cannot save, edit metadata, retry a job, or read another course. The question text is data. It cannot trigger those actions.
 
-Step 7 and Step 8 stay unchecked until Chloe's successful text read and Xiaolong's search and model gateway are on this branch, and a local model is installed.
+Chloe's text read, `searchCourse`, `fetchPassages`, and the model gateway are on this branch. Step 7 and Step 8 use the stand-in gateway. A local model is not required to finish them.
 
 ## Where the code goes
 
@@ -126,6 +138,7 @@ Step 7 and Step 8 stay unchecked until Chloe's successful text read and Xiaolong
 | `src/library/store.ts`                   | Columns and the transactional update. Bytes and version rows are not rewritten. |
 | `src/library/jobs.ts`                    | Map the four handoff results onto the job status table above.                   |
 | `src/library/server.ts`                  | The metadata route. Ask is added only with Step 7.                              |
+| `tests/library/ask.example.test.ts`      | The Step 8 cases. The stand-in gateway. No Ollama call.                         |
 | `tests/library/metadata.example.test.ts` | Correction, conflict, course move, unchanged bytes.                             |
 | `tests/library/recovery.example.test.ts` | Unsupported status and a retry that keeps the original.                         |
 | `tests/library/no-model.example.test.ts` | Save and read with a failing extractor and no semantic score.                   |
@@ -141,8 +154,8 @@ Step 7 and Step 8 stay unchecked until Chloe's successful text read and Xiaolong
 
 ## Steps that stay planned
 
-- [ ] **Step 7. Ask route.** Implement the contract above. Do not start this step with the six steps above.
-- [ ] **Step 8. Ask tests.** No evidence, a bad citation, a missing model, and a late course A answer that must not appear for course B.
+- [ ] **Step 7. Ask route.** Implement the contract above. Search with `searchCourse`, then fetch with `fetchPassages`, then call the gateway with the returned quotes. Do not start this step with the six steps above.
+- [ ] **Step 8. Ask tests.** No evidence, a search-unavailable index, a bad citation, a missing model, and a late course A answer that must not appear for course B. Use the stand-in gateway.
 
 ## Later test that stays open
 

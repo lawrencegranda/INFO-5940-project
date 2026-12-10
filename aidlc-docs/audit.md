@@ -3771,3 +3771,14 @@ Step 11 and the combined runtime check remain pending; X/Y remain unmeasured and
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
+
+## Ask Plan — Wiring Update
+**Timestamp**: 2026-12-10T20:18:29Z
+**User Input**: "follow AI-DLC with appending to audit. remember.
+
+go ahead, review the current plan, and update"
+**AI Response**: "Reviewed the approved Ask section against searchCourse, fetchPassages, and ModelGateway on lawrence/ask. The behavior stays. The plan now names search then fetch, separates no-evidence from index_unavailable, lists the five response statuses, and says Steps 7 and 8 use the stand-in gateway. No Ask code was written."
+**Context**: Construction / Code Generation. Plan update only, in aidlc-docs/construction/plans/u-01-metadata-ask-code-generation-plan.md. Steps 7 and 8 remain unchecked.
+
+---
