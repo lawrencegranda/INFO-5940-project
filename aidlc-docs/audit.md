@@ -2895,3 +2895,12 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, Step 7 built; waiting for Iris's review.
 
 ---
+
+## Library Screens — Step 7 Push Approved
+
+**Timestamp**: 2026-12-10T22:02:28Z
+**User Input**: "我 review 过了，我觉得你可以 push 了。还有什么需要我人工 review 的东西吗？有没有什么 specific items？"
+**AI Response**: Logged this entry, committed it, and pushed `iris/library-screens` to origin. Did not post on issue 14, since Iris approved the push only. Listed the items that tests and measurements cannot check, for Iris to look at by hand: her own library's check pages, Safari and Firefox, VoiceOver, colours shifting when a course is added, week boundaries, and the copy.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7 reviewed by Iris and pushed.
+
+---
