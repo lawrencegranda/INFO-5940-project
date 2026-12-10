@@ -19,3 +19,25 @@ it('removes repeated credential parameters and preserves file identifiers idempo
     expect(cleanUrl(cleaned)).toBe(cleaned);
   }));
 });
+
+it('strips jwt and leaves kept parameters encoded exactly as they arrived', () => {
+  expect(cleanUrl('https://example.org/f?file=a%20b&jwt=eyJ.x.y')).toBe('https://example.org/f?file=a%20b');
+  expect(cleanUrl('https://example.org/f?file=a+b&id_jwt=x&JWT=y')).toBe('https://example.org/f?file=a+b');
+  expect(cleanUrl('https://example.org/f?file=a%2Bb&access%5Ftoken=x')).toBe('https://example.org/f?file=a%2Bb');
+});
+
+it('adding a credential to an address does not change the cleaned address', () => {
+  // Kept values use both spellings of a space ('+' and '%20'); neither may be rewritten.
+  const kept = fc.tuple(fc.constantFrom('file', 'id', 'page', 'name'), fc.string(), fc.boolean())
+    .map(([key, value, plus]) => key + '=' + encodeURIComponent(value).replace(/%20/g, plus ? '+' : '%20'));
+  const credential = fc.tuple(fc.constantFrom('jwt', 'token', 'access_token', 'session_id', 'sid', 'X-Amz-Signature', 'verifier'), fc.string())
+    .map(([key, value]) => key + '=' + encodeURIComponent(value));
+  fc.assert(fc.property(fc.array(kept, { maxLength: 4 }), fc.array(credential, { minLength: 1, maxLength: 3 }), fc.nat(), (params, creds, seed) => {
+    const plain = 'https://lms.example.org/courses/1/files' + (params.length ? '?' + params.join('&') : '');
+    const mixed = [...params];
+    creds.forEach((c, i) => mixed.splice((seed + i) % (mixed.length + 1), 0, c));
+    const withCredential = 'https://lms.example.org/courses/1/files?' + mixed.join('&') + '#page=2';
+    expect(cleanUrl(withCredential)).toBe(cleanUrl(plain));
+    expect(cleanUrl(plain)).toBe(plain);
+  }));
+});
