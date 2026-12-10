@@ -1,6 +1,6 @@
 # Model and Search - Delivery and Review Status
 
-**Owner:** Xiaolong (M-06, M-08). Steps 1-5 are delivered through PRs #18/#19/#21. Lawrence [approved Step 6 at `c0e9174`](https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7569422348) and permitted Steps 7-10 and Step 12 preparation on PR #23. PR #23 contains that expanded scope and awaits his broader review; it is not merged. Step 11 remains pending. The pushed correction baseline `e69b761` passed 392 tests with 2 threshold todos, typecheck and whitespace checks. A further local schema-isolation correction passes 400 tests with 2 threshold todos, typecheck and whitespace checks; it is committed locally and not pushed. X/Y remain unmeasured and the scorer unwired. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
+**Owner:** Xiaolong (M-06, M-08). Steps 1-5 are delivered through PRs #18/#19/#21. Lawrence [approved Step 6 at `c0e9174`](https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7569422348) and permitted Steps 7-10 and Step 12 preparation on PR #23. PR #23 contains that expanded scope and awaits his broader review; it is not merged. Step 11 remains pending. The pushed correction baseline `e69b761` passed 392 tests with 2 threshold todos, typecheck and whitespace checks. The schema-isolation follow-up in `52a86d6` is published on PR #23 and passes 400 tests with 2 threshold todos, typecheck and whitespace checks. X/Y remain unmeasured and the scorer unwired. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
 
 ## Published correction baseline and local follow-up
 
@@ -8,13 +8,13 @@ The published `e69b761` corrections use NFC-aligned query/index text and FTS-sel
 
 Failure recovery uses bounded store refresh/manual-rebuild attempts (at most two) and preserved successful extraction status; document reads are unchanged, and dirty-document failures show as `index_unavailable` for the affected document's current course. True global FTS/schema failures or an incomplete whole-index fill can affect all courses. A failed search read answers only that query. A save or merge never refills the whole index; a refill runs at startup, from the background text-read job or from an explicit refresh/rebuild. Initial/revision builds use a completed marker; dirty-document failures persist separately. Startup checks source/index IDs to recover missed hooks or failed marker writes, and clean startup performs no writes. Existing text-read retry and explicit index refresh/rebuild remain recovery paths; no new job kind or extraction retry policy is introduced.
 
-### Further local schema-isolation correction — verified locally, not published
+### Schema-isolation follow-up — published in PR #23
 
 The pushed baseline has a reproduced `schemaReady` latch: a transient schema-check failure during one document refresh can keep otherwise healthy courses unavailable until a later writer initialization succeeds. The verified local correction retains previously confirmed readiness after inconclusive lookup errors and invalidates it immediately when a required table or state singleton is positively missing. It adds no query-time repair or whole-index refill to saves/merges. Step 11, Lawrence's broader review and combined Iris runtime validation remain open.
 
 - `tests/library/word-index-initialization.example.test.ts` adds eight cases. The two temporary-lookup cases failed on the old code; all eight pass after the fix, including missing-schema guards and first initialization failure.
 - Focused initialization/failure/store-recovery tests: **31 passed**. Full `npm test`: **400 passed, 2 threshold todos**, 41 files passed and 1 skipped, on Node 22.23.3/npm 10.9.9.
-- The README model/search command now covers **80 passing tests across nine files**. `npm run typecheck` and `git diff --check` pass. These are local results; the application correction is committed locally and unpublished.
+- The README model/search command now covers **80 passing tests across nine files**. `npm run typecheck` and `git diff --check` pass. These results validate the application correction published in `52a86d6`; shared integration remains pending.
 - Independent source/test review found no further issue in this change. Stored passages, existing document reads, protected owner files, dependency manifests and thresholds remain unchanged.
 
 ### Published-baseline validation — e69b761
@@ -26,7 +26,7 @@ The pushed baseline has a reproduced `schemaReady` latch: a transient schema-che
 - The generated property found a pinned-runtime FTS `MATCH` numeric-rowid binding issue: highlighting could select a different matching document. Highlighting now uses string document/version/read predicates, and the minimized two-document/reversed-passage case is an example regression.
 - The partial PBT scope remains pure transformations, exact source round trips and reference/versioning invariants; realistic generated libraries, Unicode inputs, deterministic seeds and shrinking remain in the normal test command. Optional Security/Resiliency extensions remain disabled. This is a local code-review correction, not U-01 or final Build and Test completion.
 
-The latest Lawrence instructions override older wiring intentions: keep `server.ts`, `jobs.ts`, `main.ts`, `course-gate.ts`, package and lockfile unchanged; do not merge Iris's branch or enable scoring/thresholds. Audit entries from PR metadata updates and local corrections are preserved in this local commit; publication remains pending.
+The latest Lawrence instructions override older wiring intentions: keep `server.ts`, `jobs.ts`, `main.ts`, `course-gate.ts`, package and lockfile unchanged; do not merge Iris's branch or enable scoring/thresholds. Audit entries from PR metadata updates and corrections are preserved on `xiaolong/model-search` as part of PR #23; shared integration remains pending.
 
 ## Historical gateway delivery — December 7–8
 
@@ -153,7 +153,7 @@ The normal suite needs no model, and no model is called by search or fetch.
 - Chinese, Japanese and similar text has no word segmentation: a continuous run of characters is one token. A probe found `考试` does not match `期末考试在周五`, while the whole run does.
 - One index row per document. When query words fall in different passages, the preview shows only the passage with the most of them.
 - Fetch returns a quote from the start of the passage only. There is no continuation request beyond 8,000 code points.
-- The pushed baseline includes persistent failure/completion metadata and bounded writer/startup repair. Dirty-document failures affect their current course; true global index failures may affect all courses. The further local schema-check latch correction remains unverified and unpushed. Search/fetch do not rebuild the index.
+- The pushed baseline includes persistent failure/completion metadata and bounded writer/startup repair. Dirty-document failures affect their current course; true global index failures may affect all courses. The schema-check latch correction is verified by eight initialization regressions and published in `52a86d6`, with 400 full-suite tests passing and 2 threshold todos. Search/fetch do not rebuild the index.
 - Real extracted PDF/HTML text has not been searched yet. Step 11 remains pending under Lawrence's December 9 PR #23 review boundary; this local correction does not repeat or reopen Chloe's accepted Gate 1.
 
 ### Integration and remaining work

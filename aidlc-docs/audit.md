@@ -2451,3 +2451,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Commit-only authorization on xiaolong/model-search. This audit entry records the request and pre-commit verification; Git history records the resulting commit. No push, PR update, merge or team/WhatsApp message is included. Publication, Lawrence's broader review, Step 11 and Iris runtime integration remain pending; X/Y stay unmeasured and unwired.
 
 ---
+
+## Model and Search - Initialization Fix Published to PR #23
+**Timestamp**: 2026-12-10T01:16:33Z
+**User Input**: Xiaolong authorized publishing the initialization-isolation fix to the existing PR #23.
+**AI Response**: Fetched both team branches and confirmed shared c9fcff7 is already an ancestor of the personal branch. Verified SSH authentication as xiaolonglin1124-bit and pushed 52a86d6 to xiaolong/model-search without force. GitHub confirmed PR #23 includes that commit. Through the verified browser account, updated the existing English description to mark the initialization issue fixed, identify the eight new regressions, and report 400 passing tests with 2 threshold todos and 80 model/search tests. Verified the rendered description and GitHub metadata. Updated README, the existing plan and summary to reflect publication and removed stale unverified/unpushed wording. The application and test files are unchanged from the validated 52a86d6 tree; this follow-up only records publication.
+**Context**: Existing PR #23 only; no new pull request, shared/main merge, force push, issue/PR comment or team/WhatsApp message was performed. Prior audit bytes are preserved. Step 6 approval remains distinct from the pending broader Steps 7-10 review. Step 11, combined Iris runtime validation and shared integration remain pending; X/Y stay unmeasured and unwired.
+
+---
