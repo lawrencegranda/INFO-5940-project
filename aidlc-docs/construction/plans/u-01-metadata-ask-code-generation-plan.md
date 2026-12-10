@@ -154,8 +154,8 @@ Chloe's text read, `searchCourse`, `fetchPassages`, and the model gateway are on
 
 ## Steps that stay planned
 
-- [ ] **Step 7. Ask route.** Implement the contract above. Search with `searchCourse`, then fetch with `fetchPassages`, then call the gateway with the returned quotes. Do not start this step with the six steps above.
-- [ ] **Step 8. Ask tests.** No evidence, a search-unavailable index, a bad citation, a missing model, and a late course A answer that must not appear for course B. Use the stand-in gateway.
+- [x] **Step 7. Ask route.** Implement the contract above. Search with `searchCourse`, then fetch with `fetchPassages`, then call the gateway with the returned quotes. Do not start this step with the six steps above.
+- [x] **Step 8. Ask tests.** No evidence, a search-unavailable index, a bad citation, a missing model, and a late course A answer that must not appear for course B. Use the stand-in gateway.
 
 ## Later test that stays open
 

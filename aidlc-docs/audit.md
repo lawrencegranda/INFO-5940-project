@@ -3782,3 +3782,38 @@ go ahead, review the current plan, and update"
 **Context**: Construction / Code Generation. Plan update only, in aidlc-docs/construction/plans/u-01-metadata-ask-code-generation-plan.md. Steps 7 and 8 remain unchecked.
 
 ---
+
+
+## Ask Route — Steps 7 and 8
+**Timestamp**: 2026-12-10T20:21:00Z
+**User Input**: "commit, push, open PR (so visible), then start the implementation.
+
+## 1. Execution Loop (Repeat for each Step)
+Execute *one step at a time* in the following sequence. If you cannot complete any of the intermediate steps in the plan, but can implement a subsequent one, skip the intermediate, and continue.
+
+•⁠  ⁠*Phase A — Implement & Test (Author Mode)*
+  - Write clean, idiomatic code for the current step following repo conventions.
+  - Write/update unit and integration tests covering happy paths, edge cases, and failure modes.
+  - Run the test suite, linter, and type-checker locally. Fix any failures before proceeding.
+
+•⁠  ⁠*Phase B — Unbiased Step Review (Adversarial Reviewer Mode)*
+  - If your harness supports sub-agents, spawn a fresh sub-agent with zero prior conversation history to run this review. Otherwise, reset your framing: act as a strict, skeptical Staff Engineer who did NOT write this code.
+  - Diff only the changes made in this step.
+  - Do not praise the code or list style nitpicks. Flag concrete bugs, missed edge cases, race conditions, broken assumptions, or missing test assertions.
+  - *If issues are found*: Fix them, re-run tests, and re-verify before moving on.
+  - Make sure FULLY aligned to the plan. If anything needs to change in the plan, openly say it.
+
+•⁠  ⁠*Phase C — Checkpoint*
+  - Summarize what was built, tests passed, and what the unbiased review caught/fixed.
+  - Continue if all good. Otherwise, pause and ask me if needed.
+
+## 2. Final Review (Once all steps are complete)
+When all steps pass their individual reviews, perform a *holistic PR-level audit* across the entire git diff:
+1.⁠ ⁠Verify 100% of acceptance criteria.
+2.⁠ ⁠Check for cross-file regressions, dead code, leaky abstractions, or missing documentation/migrations.
+3.⁠ ⁠Run the full test suite and build check.
+4.⁠ ⁠Output a structured *PR Readiness Report* (Summary of changes, Edge cases covered, Residual risks, and Verification evidence) ready to post to GitHub."
+**AI Response**: "Opened pull request 25 with the Ask plan update. Implemented POST /courses/:courseId/ask in src/library/ask.ts and src/library/server.ts, with tests/library/ask.example.test.ts. A fresh review found that the arrival token was taken only after the body was read, so an older request could replace a newer result. The token is now taken when the request arrives, and a bad body gives it back. An empty citation list is allowed, because the plan rejects a citation outside the fetched set and does not require one. The final suite is 411 passed and 2 todo. Typecheck passed."
+**Context**: Construction / Code Generation, Steps 7 and 8 on lawrence/ask. X and Y stay unmeasured. No push of this audit entry has happened yet in this record.
+
+---
