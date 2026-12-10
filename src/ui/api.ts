@@ -10,23 +10,27 @@ import type {
   SaveResult,
   SourcePlace,
 } from "../library/domain.ts";
+import type { CourseConflicts } from "../library/knowledge/conflicts.ts";
 import type { FilingResult } from "../library/knowledge/filing.ts";
 import type {
   DocumentJob,
   DocumentPlace,
   LibraryJob,
   StoredDocument,
+  StoredFact,
   StoredVersion,
 } from "../library/store.ts";
 
 export type {
   Course,
+  CourseConflicts,
   DocumentJob,
   DocumentPlace,
   FilingResult,
   LibraryJob,
   SaveResult,
   StoredDocument,
+  StoredFact,
   StoredVersion,
 };
 
@@ -77,6 +81,7 @@ export const paths = {
     `${paths.document(courseId, documentId)}/history`,
   original: (courseId: string, documentId: string, versionId: string) =>
     `${paths.document(courseId, documentId)}/original?version=${encodeURIComponent(versionId)}`,
+  conflicts: (courseId: string) => `/courses/${seg(courseId)}/conflicts`,
   search: (courseId: string, query: string) =>
     `/courses/${seg(courseId)}/search?q=${encodeURIComponent(query)}`,
   job: (jobId: string) => `/jobs/${seg(jobId)}`,
@@ -193,6 +198,12 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
         undefined,
         async (response) => new Uint8Array(await response.arrayBuffer()),
       );
+    },
+    // Step 7. Deadlines, exam dates, and exam places for one course, with
+    // every file's claim and quote. A course the library does not have is
+    // `not-found`.
+    readConflicts(courseId: string) {
+      return call<CourseConflicts>(paths.conflicts(courseId), undefined, found);
     },
     search(courseId: string, query: string) {
       return call<SearchMatch[]>(paths.search(courseId, query), undefined, json);

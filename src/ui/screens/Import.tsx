@@ -408,15 +408,30 @@ function Results(props: {
         <RowList
           rows={groupRows.slice(0, shown)}
           more={
-            left > 0 ? (
-              <button
-                type="button"
-                className="link-button"
-                onClick={() => setShown((count) => count + PAGE)}
-                data-testid="import-show-more-button"
-              >
-                Show {n(Math.min(PAGE, left))} more
-              </button>
+            left > 0 || shown > PAGE ? (
+              <>
+                {left > 0 ? (
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => setShown((count) => count + PAGE)}
+                    data-testid="import-show-more-button"
+                  >
+                    Show {n(Math.min(PAGE, left))} more
+                  </button>
+                ) : null}
+                {/* Screen rule 20: what opens can close again. */}
+                {shown > PAGE ? (
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => setShown(PAGE)}
+                    data-testid="import-show-fewer-button"
+                  >
+                    Show fewer
+                  </button>
+                ) : null}
+              </>
             ) : null
           }
         />

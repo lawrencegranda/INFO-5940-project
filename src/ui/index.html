@@ -4,6 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Course Copilot library</title>
+    <script>
+      // Screen rule 15: apply the saved theme before the page draws, so it
+      // never flashes the other theme. Same key and values as src/ui/theme.ts.
+      try {
+        var theme = localStorage.getItem("cc-theme");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      } catch (error) {}
+    </script>
     <link rel="stylesheet" href="/ui/styles.css" />
     <script type="module" src="/ui/main.js"></script>
   </head>

@@ -13,6 +13,21 @@ import {
   savedDates,
   searchWords,
   snippet,
+  courseColour,
+  courseItems,
+  courseShortName,
+  dayHeading,
+  howFar,
+  itemName,
+  longDay,
+  nextDate,
+  shortDay,
+  siteName,
+  weekTab,
+  writtenIn,
+  quoteExcerpt,
+  type ItemClaim,
+  type ItemResult,
 } from "../../src/ui/view.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -220,5 +235,135 @@ describe("word search", () => {
   it("is null when no word is in the text", () => {
     expect(snippet("Office hours", ["midterm"])).toBeNull();
     expect(snippet("Office hours", [])).toBeNull();
+  });
+});
+
+describe("course pages (Step 7)", () => {
+  it("names items from subject keys and invents nothing (rule 19)", () => {
+    expect(itemName("assignment-4")).toBe("Assignment 4");
+    expect(itemName("project-check-in")).toBe("Project check-in");
+    expect(itemName("ps-9")).toBe("Problem set 9");
+    expect(itemName("problem-set-9")).toBe("Problem set 9");
+    expect(itemName("hw-3")).toBe("Homework 3");
+    expect(itemName("final-exam")).toBe("Final exam");
+    expect(itemName("cs-lab-7b")).toBe("Cs lab 7b");
+    expect(itemName("")).toBe("");
+  });
+
+  it("puts a day in This week, Next week, Later, or the past (rule 17)", () => {
+    // Thursday, December 10. This week ends Sunday the 13th.
+    const today = "2026-12-10";
+    expect(weekTab("2026-12-09", today)).toBe("past");
+    expect(weekTab("2026-12-10", today)).toBe("this");
+    expect(weekTab("2026-12-13", today)).toBe("this");
+    expect(weekTab("2026-12-14", today)).toBe("next");
+    expect(weekTab("2026-12-20", today)).toBe("next");
+    expect(weekTab("2026-12-21", today)).toBe("later");
+    // On a Sunday, this week is today only.
+    expect(weekTab("2026-12-13", "2026-12-13")).toBe("this");
+    expect(weekTab("2026-12-14", "2026-12-13")).toBe("next");
+  });
+
+  it("words days the same way everywhere", () => {
+    const today = "2026-12-10";
+    expect(shortDay("2026-12-16", today)).toBe("Wed, Dec 16");
+    expect(shortDay("2027-01-08", today)).toBe("Fri, Jan 8, 2027");
+    expect(longDay("2026-12-18", today)).toBe("Friday, December 18");
+    expect(longDay("Barton Hall 200", today)).toBe("Barton Hall 200");
+    expect(dayHeading("2026-12-10", today)).toBe("Today");
+    expect(dayHeading("2026-12-11", today)).toBe("Tomorrow");
+    expect(dayHeading("2026-12-16", today)).toBe("Wednesday");
+    expect(howFar("2026-12-16", today)).toBe("In 6 days");
+    expect(howFar("2026-12-07", today)).toBe("3 days ago");
+  });
+
+  it("says where an item is written (rule 17)", () => {
+    const canvas = { places: [{ kind: "web", label: "https://canvas.cornell.edu/courses/1" }] };
+    const ed = { places: [{ kind: "web", label: "https://edstem.org/us/courses/6" }] };
+    const local = { places: [{ kind: "local", label: "notes.txt" }] };
+    expect(writtenIn([canvas])).toBe("Canvas");
+    expect(writtenIn([canvas, canvas, ed])).toBe("Canvas and Ed");
+    expect(writtenIn([local])).toBe("an imported file");
+    expect(writtenIn([canvas, local, local])).toBe("Canvas and 2 imported files");
+    expect(writtenIn([null])).toBe("a saved file");
+    expect(siteName({ kind: "web", label: "https://school.instructure.com/x" })).toBe("Canvas");
+    expect(siteName({ kind: "web", label: "https://www.example.edu/page" })).toBe("example.edu");
+    expect(siteName({ kind: "local", label: "a.pdf" })).toBeNull();
+  });
+
+  it("gives courses one of six colours in order, and a short name (rule 16)", () => {
+    expect([0, 1, 5, 6, 7].map(courseColour)).toEqual([
+      "var(--course-1)",
+      "var(--course-2)",
+      "var(--course-6)",
+      "var(--course-1)",
+      "var(--course-2)",
+    ]);
+    expect(courseShortName("INFO 5940 Applied Generative AI")).toBe("INFO 5940");
+    expect(courseShortName("cs4780 Machine Learning")).toBe("CS 4780");
+    expect(courseShortName("Design Studio")).toBe("Design Studio");
+  });
+
+  it("keeps every date the files give, and never picks one (rule 18)", () => {
+    const claim = (subject: string, value: string, documentId: string): ItemClaim => ({
+      subject,
+      value,
+      quote: `${subject} ${value}`,
+      capturedAt: "2026-12-01",
+      source: { documentId },
+    });
+    const results: ItemResult[] = [
+      {
+        kind: "conflict",
+        subject: "assignment-4:deadline",
+        claims: [claim("assignment-4:deadline", "2026-12-18", "ed"), claim("assignment-4:deadline", "2026-12-16", "syl")],
+      },
+      {
+        kind: "applies",
+        subject: "final-exam:exam-date",
+        claim: claim("final-exam:exam-date", "2026-12-17", "syl"),
+        agreeing: [],
+        disagreements: [],
+      },
+      {
+        kind: "applies",
+        subject: "final-exam:exam-place",
+        claim: claim("final-exam:exam-place", "Barton Hall 200", "syl"),
+        agreeing: [],
+        disagreements: [],
+      },
+      {
+        kind: "applies",
+        subject: "lonely:exam-place",
+        claim: claim("lonely:exam-place", "Gates G01", "syl"),
+        agreeing: [],
+        disagreements: [],
+      },
+    ];
+    const items = courseItems(results);
+    expect(items.map((item) => item.key)).toEqual(["assignment-4", "final-exam"]);
+    expect(items[0].dates.map((group) => group.value)).toEqual(["2026-12-16", "2026-12-18"]);
+    expect(items[0].exam).toBe(false);
+    expect(items[1].exam).toBe(true);
+    expect(items[1].places.map((group) => group.value)).toEqual(["Barton Hall 200"]);
+    expect(nextDate(items[0], "2026-12-17")).toBe("2026-12-18");
+    expect(nextDate(items[0], "2026-12-19")).toBeNull();
+  });
+});
+
+describe("quote excerpts (rule 18)", () => {
+  it("shows the quote's own sentences that name the item and give a date", () => {
+    const passage = "Assignments\nAssignment 4: due December 16.\nFinal project: due December 18.";
+    expect(quoteExcerpt(passage, "assignment-4")).toBe("Assignment 4: due December 16.");
+    expect(quoteExcerpt(passage, "final-project")).toBe("Final project: due December 18.");
+    expect(quoteExcerpt("Snow day.\nPS9 deadline pushed to Sunday, December 13.", "problem-set-9")).toBe(
+      "PS9 deadline pushed to Sunday, December 13.",
+    );
+    // "Assignment 4" is not "Assignment 40".
+    expect(quoteExcerpt("Assignment 40 due May 2.", "assignment-4")).toBe("Assignment 40 due May 2.");
+    expect(quoteExcerpt("Read chapter 3. Quiz 2 is on Friday.", "quiz-2")).toBe("Quiz 2 is on Friday.");
+    expect(quoteExcerpt("Syllabus\nAssignment 4: Agents. Due Wednesday, December 16.\nOffice hours.", "assignment-4")).toBe(
+      "Assignment 4: Agents. Due Wednesday, December 16.",
+    );
   });
 });

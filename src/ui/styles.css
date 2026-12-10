@@ -4,26 +4,50 @@
    - Type scale: 14 / 16 / 18 / 24 px. Weights: 400 and 600 only.
    - One radius (10 px) for every box: cards, rows, controls, buttons.
    - One control height (44 px) for every select, input, and button.
-   - Text colours: --text and --muted only. --accent marks what can be
-     clicked. --problem is used for the small problem icon and nothing else.
-   System fonts only: the page is local and loads nothing from the network. */
+   - Text colours: --text and --muted in the main area; --on-nav and
+     --on-nav-muted play the same two roles on the navigation panel. --accent
+     marks what can be clicked. --problem is used for the small problem icon
+     and nothing else. Course colours mean course only (screen rule 16).
+   System fonts only: the page is local and loads nothing from the network.
+
+   Each colour is `light-dark(light, dark)`. Auto follows the system setting;
+   the theme switch sets `data-theme` on the root, which fixes the scheme
+   (screen rule 15). The values are the approved ones in
+   `course-page-journey.md`. */
 
 :root {
   color-scheme: light dark;
 
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --text: #111827;
-  --muted: #5b6472;
-  --line: #e2e5ea;
-  --line-strong: #cdd2d9;
-  --hover: #f0f2f5;
-  --accent: #2557d6;
-  --accent-hover: #1e47b3;
-  --accent-subtle: #ebf1fe;
-  --on-accent: #ffffff;
-  --problem: #d22c2c;
-  --on-problem: #ffffff;
+  --bg: light-dark(#f6f7f9, #0f1115);
+  --surface: light-dark(#ffffff, #171a20);
+  --text: light-dark(#111827, #e8eaed);
+  --muted: light-dark(#5b6472, #9ba3af);
+  --line: light-dark(#e2e5ea, #272b34);
+  --line-strong: light-dark(#cdd2d9, #3a3f4a);
+  --hover: light-dark(#f0f2f5, #1e222a);
+  --accent: light-dark(#2557d6, #7aa7ff);
+  --accent-hover: light-dark(#1e47b3, #9dbdff);
+  --accent-subtle: light-dark(#ebf1fe, #1a2440);
+  --on-accent: light-dark(#ffffff, #0b1020);
+  --problem: light-dark(#d22c2c, #f87171);
+  --on-problem: light-dark(#ffffff, #1a0b0b);
+
+  /* The frame (Step 7): the navigation panel and the tinted side panel. */
+  --nav: light-dark(#1c2230, #0a0c10);
+  --nav-line: light-dark(#2c3444, #1d2129);
+  --on-nav: light-dark(#eef0f4, #e8eaed);
+  --on-nav-muted: light-dark(#a8b0be, #9ba3af);
+  --nav-active: light-dark(#2c3548, #1b2030);
+  --panel: light-dark(#eef1f5, #12151b);
+  --panel-line: light-dark(#dde2e9, #232832);
+
+  /* One colour per course, repeating after six. Never on text. */
+  --course-1: light-dark(#2f8f83, #4fb8aa);
+  --course-2: light-dark(#7a5cc7, #a48ae6);
+  --course-3: light-dark(#c27a1a, #e0a24d);
+  --course-4: light-dark(#c24d6e, #e07a96);
+  --course-5: light-dark(#3b74c9, #75a3ec);
+  --course-6: light-dark(#5f8a2e, #93c162);
 
   --text-sm: 0.875rem; /* 14 */
   --text-md: 1rem; /* 16 */
@@ -41,34 +65,34 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
+  --space-7: 48px;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 16px;
   font-weight: var(--weight-regular);
   line-height: 1.5;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1115;
-    --surface: #171a20;
-    --text: #e8eaed;
-    --muted: #9ba3af;
-    --line: #272b34;
-    --line-strong: #3a3f4a;
-    --hover: #1e222a;
-    --accent: #7aa7ff;
-    --accent-hover: #9dbdff;
-    --accent-subtle: #1a2440;
-    --on-accent: #0b1020;
-    --problem: #f87171;
-    --on-problem: #1a0b0b;
-  }
+/* The theme switch wins over the system setting. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Changing theme changes colours at once, never through a fade. */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
 }
 
 * {
@@ -107,68 +131,184 @@ h3 {
   color: var(--muted);
 }
 
-/* ---- Shell ---------------------------------------------------------------- */
+/* ---- Frame: dark navigation panel, light main area, tinted side panel ---- */
 
-.shell-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--space-6);
-  padding: 0 var(--space-5);
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+.app {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: 100vh;
 }
 
-.shell-name {
-  font-size: var(--text-md);
+.nav {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: var(--space-5) var(--space-3);
+  overflow-y: auto;
+  background: var(--nav);
+  color: var(--on-nav);
+}
+
+.nav-name {
+  padding: 0 var(--space-3) var(--space-5);
+  font-size: var(--text-lg);
   font-weight: var(--weight-strong);
 }
 
-.shell-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
+.nav-list {
+  display: grid;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.shell-nav a {
-  display: inline-flex;
+.nav-link {
+  display: flex;
   align-items: center;
-  min-height: 48px;
+  gap: var(--space-3);
+  min-height: var(--control-h);
   padding: 0 var(--space-3);
-  color: var(--muted);
+  border-radius: var(--radius);
+  color: var(--on-nav-muted);
   font-size: var(--text-md);
   text-decoration: none;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 }
 
-.shell-nav a[aria-current="page"] {
-  color: var(--text);
+.nav-link svg {
+  flex: none;
+}
+
+.nav-link[aria-current] {
+  background: var(--nav-active);
+  color: var(--on-nav);
   font-weight: var(--weight-strong);
-  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .shell-nav a:hover {
-    color: var(--text);
+  .nav-link:hover {
+    color: var(--on-nav);
+    background: var(--nav-active);
   }
 }
 
-.shell-main {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-5) 64px;
+.nav :focus-visible {
+  outline: 2px solid var(--on-nav);
+  outline-offset: 2px;
 }
 
-.shell-main h1 {
-  font-size: var(--text-xl);
+.nav-section {
+  margin: var(--space-6) 0 var(--space-2);
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
   font-weight: var(--weight-strong);
-  line-height: 1.25;
+  color: var(--on-nav-muted);
 }
 
-.shell-main h1:focus {
-  outline: none;
+.nav-course .dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius);
+  background: var(--c);
+}
+
+.nav-course-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Theme: Auto, Light, Dark. */
+.theme-wrap {
+  margin-top: auto;
+  padding-top: var(--space-6);
+}
+
+.theme-label {
+  margin: 0 0 var(--space-2);
+}
+
+.theme {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--nav-line);
+  border-radius: var(--radius);
+}
+
+.theme button {
+  min-height: var(--control-h);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--on-nav-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.theme button[aria-pressed="true"] {
+  background: var(--nav-active);
+  color: var(--on-nav);
+  font-weight: var(--weight-strong);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .theme button:hover {
+    color: var(--on-nav);
+  }
+}
+
+/* On wide screens the switch sits at the foot of the panel; this button is
+   for phones only. */
+.theme-toggle {
+  display: none;
+}
+
+/* The main area, and the side panel on pages that have one. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.page.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.main {
+  min-width: 0;
+  padding: var(--space-6) var(--space-7) var(--space-7);
+}
+
+.main-inner {
+  max-width: 52rem;
+}
+
+.main-inner.wide {
+  max-width: 72rem;
+}
+
+.rail {
+  min-height: 100%;
+  padding: var(--space-6) var(--space-5);
+  background: var(--panel);
+  border-left: 1px solid var(--panel-line);
+}
+
+.screen-title {
+  margin-bottom: var(--space-1);
 }
 
 .shell-empty {
@@ -850,6 +990,9 @@ h3 {
 }
 
 .result-more {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
   padding: 0 var(--space-4) 0 calc(var(--space-4) + 16px + var(--space-3));
 }
 
@@ -895,9 +1038,6 @@ h3 {
 }
 
 @media (max-width: 30rem) {
-  .shell-main {
-    padding: var(--space-5) var(--space-4) 48px;
-  }
   .split-detail {
     padding: var(--space-5);
   }
@@ -915,8 +1055,9 @@ h3 {
   }
 }
 
-/* ---- Courses (Step 7) -------------------------------------------------------
-   Course list, one course's files, and one file with its original. */
+/* ---- Course pages (Step 7, screen rules 14 to 22) -----------------------------
+   The Courses home, one course, the check page, the files page, and the
+   saved file page. Mockup 5.1. */
 
 /* Breadcrumb: text links, full touch height, "/" between. */
 .crumbs {
@@ -953,13 +1094,7 @@ h3 {
   color: var(--accent);
   font-weight: var(--weight-strong);
   text-decoration: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .crumbs a:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
+  overflow-wrap: anywhere;
 }
 
 .page-title {
@@ -974,90 +1109,619 @@ h3 {
   outline: none;
 }
 
-.page-sub {
-  margin: var(--space-1) 0 var(--space-5);
+/* Page head: the title, then one muted line of facts. */
+.head {
+  margin-bottom: var(--space-7);
+}
+
+.head.head-tight {
+  margin-bottom: var(--space-6);
+}
+
+.head-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.course-mark {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius);
+  background: var(--c);
+}
+
+.head-sub {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+  margin-top: var(--space-2);
   font-size: var(--text-sm);
   color: var(--muted);
 }
 
-.page-sub span + span::before {
-  content: "";
-  display: inline-block;
-  width: var(--space-4);
+.head-problem {
+  margin: calc(var(--space-6) * -1) 0 var(--space-6);
 }
 
-/* Rows that open a page: the whole row is the link. */
-.result-list.links {
-  overflow: hidden;
+.loading {
+  min-height: 1.5em;
 }
 
-.link-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 16px;
-  align-items: center;
-  column-gap: var(--space-3);
+/* Text links that get the full touch height on course pages. */
+.page .link-button {
   min-height: var(--control-h);
-  padding: var(--space-3) var(--space-4);
-  color: var(--text);
-  text-decoration: none;
-}
-
-.links li + li .link-row {
-  border-top: 1px solid var(--line);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .link-row:hover {
+  .crumbs a:hover,
+  .actions a:hover,
+  .rail-more:hover,
+  .quiet-box a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* ---- Side panel -------------------------------------------------------------- */
+
+.rail-part + .rail-part {
+  margin-top: var(--space-6);
+}
+
+.rail-title {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+}
+
+.rail-list,
+.course-list,
+.copies {
+  margin: 0 calc(var(--space-2) * -1);
+  padding: 0;
+  list-style: none;
+}
+
+.rail-row {
+  display: grid;
+  gap: 2px;
+  min-height: var(--control-h);
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: background-color 120ms ease;
+}
+
+.rail-row .sub,
+.course-row .sub {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.rail-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.rail .search {
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.rail-note {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.rail-note .status-icon {
+  margin-top: 3px;
+  width: 14px;
+  height: 14px;
+}
+
+.course-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-3);
+  min-height: var(--control-h);
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+
+.course-row .dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 7px;
+  border-radius: var(--radius);
+  background: var(--c);
+}
+
+.course-row-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.copy {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-h);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.copy[aria-current="true"] {
+  font-weight: var(--weight-strong);
+}
+
+.copy .note {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--muted);
+}
+
+.copy-mark {
+  display: grid;
+  place-items: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rail-row:hover,
+  .course-row:hover,
+  .copy:hover {
     background: var(--hover);
   }
 }
 
-.link-row:focus-visible {
-  outline-offset: -2px;
+/* ---- Dates that differ: one line each, above "Coming up" ------------------ */
+
+.callouts {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-7);
 }
 
-.link-row .chevron {
-  transform: rotate(-90deg);
+.callout {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    background-color 120ms ease,
+    transform 160ms var(--ease-out);
 }
 
-.link-text {
+.callout .status-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.callout-text {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
 
-/* Long names wrap to two lines, then end in "…". The full name is the link's
-   title and the document page heading. */
-.link-name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
+.callout-text strong {
   font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+}
+
+.callout-text span {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.go {
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+}
+
+.callout-more {
+  margin-top: calc(var(--space-1) * -1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .callout:hover {
+    background: var(--hover);
+  }
+}
+
+/* ---- Coming up -------------------------------------------------------------- */
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.section-head .section-title {
+  padding-bottom: var(--space-3);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  color: var(--text);
+}
+
+/* The underline under the chosen tab slides to it (screen rule 21). */
+.tabs {
+  position: relative;
+  display: flex;
+  margin-bottom: -1px;
+}
+
+.tabs .filter[aria-pressed="true"] {
+  box-shadow: none;
+}
+
+.tab-line {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--w, 0);
+  height: 2px;
+  background: var(--accent);
+  transform: translateX(var(--x, 0));
+  transition:
+    transform 200ms var(--ease-in-out),
+    width 200ms var(--ease-in-out);
+}
+
+.agenda {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.day-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.day-name {
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+}
+
+.day-date {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.day ul,
+.files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agenda-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto 16px;
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: 64px;
+  margin: 0 calc(var(--space-3) * -1);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    background-color 120ms ease,
+    transform 160ms var(--ease-out);
+}
+
+/* The course colour behind the item's icon ties each row to its course. */
+.kind-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: var(--c);
+}
+
+.agenda-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.agenda-name {
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 
-.link-meta {
+.agenda-kind {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 2px var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.agenda-kind .status-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.exam-word {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+
+/* The course an item belongs to, on the Courses home. */
+.course-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+
+.course-tag::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius);
+  background: var(--c);
+}
+
+.agenda-from {
+  max-width: 14rem;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chev {
+  color: var(--muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .agenda-row:hover,
+  .file-row:hover {
+    background: var(--hover);
+  }
+}
+
+.quiet {
+  padding: var(--space-6) 0;
+  color: var(--muted);
+}
+
+.quiet.loading {
+  padding: var(--space-2) 0;
+}
+
+.quiet-box {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-6) 0;
+  color: var(--muted);
+}
+
+.quiet-title {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+}
+
+.quiet-box a,
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  color: var(--accent);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.foot {
+  margin-top: var(--space-6);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.foot .link-button + .link-button {
+  margin-left: var(--space-4);
+}
+
+.past:not(:empty) {
+  margin-top: var(--space-6);
+}
+
+/* ---- Check page: each date is a column, split by one line ----------------- */
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-strong);
+  line-height: 1.3;
+}
+
+.verdict .status-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.verdict-sub {
+  max-width: 38rem;
+  margin: var(--space-2) 0 var(--space-7);
+  color: var(--muted);
+}
+
+.verdict-sub.places-differ {
+  margin-top: calc(var(--space-6) * -1);
+}
+
+.versus {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+
+.side {
+  padding: var(--space-5) var(--space-6) 0 0;
+  min-width: 0;
+}
+
+.side + .side {
+  padding-left: var(--space-6);
+  border-left: 1px solid var(--line);
+}
+
+.side-date {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+}
+
+.side-count {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.entry {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4) 0;
+}
+
+.entry + .entry {
+  border-top: 1px solid var(--line);
+}
+
+.entry-name {
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.entry-where {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.entry blockquote {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--panel);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+  font-size: var(--text-sm);
+}
+
+/* ---- Files page ----------------------------------------------------------------- */
+
+.files-search {
+  width: auto;
+  max-width: 32rem;
+  margin-bottom: var(--space-5);
+}
+
+.file-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: 64px;
+  margin: 0 calc(var(--space-3) * -1);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+
+.file-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.file-name {
+  overflow-wrap: anywhere;
+}
+
+.file-row .sub {
+  display: flex;
+  flex-wrap: wrap;
   gap: 2px var(--space-4);
   font-size: var(--text-sm);
   color: var(--muted);
 }
 
-.link-meta .with-icon {
+.file-row .with-icon {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.link-meta .status-icon {
+.file-row .status-icon {
   width: 14px;
   height: 14px;
 }
 
-/* A search hit: two lines of the document's text around the first match. */
+.file-row .side {
+  padding: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* A search hit: two lines of the file's text around the first match. */
 .snippet {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -1073,37 +1737,23 @@ h3 {
   color: var(--text);
 }
 
-.course-search {
-  width: 20rem;
-}
-
 .search-note {
   margin: calc(var(--space-2) * -1) 0 var(--space-4);
   font-size: var(--text-sm);
   color: var(--muted);
 }
 
-/* ---- Document page: the original, and details beside it ------------------ */
+/* ---- Saved file page ---------------------------------------------------------- */
 
-.reader {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 20rem;
-  gap: var(--space-5);
-  align-items: start;
-}
-
-.viewer-head {
+.file-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-3);
-  min-height: var(--control-h);
-  margin-bottom: var(--space-2);
+  margin: var(--space-5) 0 var(--space-6);
 }
 
-.viewer-title {
-  font-size: var(--text-md);
-  font-weight: var(--weight-strong);
+.file-actions:empty {
+  margin: 0 0 var(--space-6);
 }
 
 .viewer {
@@ -1116,14 +1766,16 @@ h3 {
   background: var(--surface);
 }
 
-/* Plain text: page-like line length, scrolls inside the frame. */
+/* Plain text: the saved copy on the tinted panel, page-like line length. */
 .viewer-text {
   overflow: auto;
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-6);
+  border: 0;
+  background: var(--panel);
   color: var(--text);
   font: inherit;
   font-size: var(--text-md);
-  line-height: 1.6;
+  line-height: 1.7;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1131,6 +1783,10 @@ h3 {
 .viewer-text > span {
   display: block;
   max-width: 70ch;
+}
+
+.viewer-text .here {
+  font-weight: var(--weight-strong);
 }
 
 .viewer-none {
@@ -1143,20 +1799,7 @@ h3 {
   padding: var(--space-6);
 }
 
-.reader .split-detail {
-  padding: var(--space-5);
-}
-
-.reader .detail-section:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.reader .split-detail .button {
-  width: 100%;
-}
-
-/* Where the file was saved from. Addresses are links, file names are text. */
+/* Where the file was saved from, when it came from more than one place. */
 .places {
   display: grid;
   margin: 0;
@@ -1180,17 +1823,6 @@ h3 {
   color: var(--accent);
   font-weight: var(--weight-strong);
   text-decoration: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .places a:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-}
-
-.reader .rows .row-meta {
-  flex-wrap: wrap;
 }
 
 .notice-body {
@@ -1220,12 +1852,158 @@ h3 {
   margin-bottom: var(--space-5);
 }
 
+/* ---- Motion (screen rule 21) ----------------------------------------------------
+   Pages change often, so they appear at once. What moves: the tab underline
+   (200 ms, on-screen movement), and a slight press on rows and buttons. */
+
+.callout:active,
+.agenda-row:active,
+.file-row:active,
+.filter:active {
+  transform: scale(0.99);
+}
+
+.file-row,
+.filter {
+  transition:
+    background-color 120ms ease,
+    transform 160ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-line,
+  .callout,
+  .agenda-row,
+  .file-row,
+  .filter {
+    transition: none;
+  }
+  .callout:active,
+  .agenda-row:active,
+  .file-row:active,
+  .filter:active {
+    transform: none;
+  }
+}
+
+/* ---- Narrow screens: the panel becomes a top bar, the side panel moves below -- */
+
+@media (max-width: 60rem) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rail {
+    min-height: 0;
+    border-left: 0;
+    border-top: 1px solid var(--panel-line);
+  }
+}
+
 @media (max-width: 46rem) {
-  .course-search {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nav {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    height: auto;
+    padding: var(--space-3) var(--space-4);
+  }
+  .nav-name {
+    margin-right: auto;
+    padding: 0;
+  }
+  .nav-list.screens {
+    order: 3;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     width: 100%;
   }
-  .reader {
+  .nav-list.screens .nav-link {
+    justify-content: center;
+    padding: 0 var(--space-1);
+  }
+  .nav-list.screens svg {
+    display: none;
+  }
+  /* The course list moves into the Courses page. */
+  .nav-section,
+  .nav-list.courses {
+    display: none;
+  }
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-h);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--nav-line);
+    border-radius: var(--radius);
+    background: none;
+    color: var(--on-nav);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+  .theme-wrap {
+    display: none;
+    order: 2;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  .nav.theme-open .theme-wrap {
+    display: block;
+  }
+  .theme button {
+    padding: 0 var(--space-2);
+  }
+  .main {
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+  .rail {
+    padding: var(--space-5) var(--space-4);
+  }
+  .head {
+    margin-bottom: var(--space-6);
+  }
+  .callouts {
+    margin-bottom: var(--space-6);
+  }
+  .callout {
+    grid-template-columns: 20px minmax(0, 1fr);
+    padding: var(--space-4);
+  }
+  .callout .go {
+    grid-column: 2;
+  }
+  .agenda-row {
+    grid-template-columns: 40px minmax(0, 1fr) 16px;
+    column-gap: var(--space-3);
+  }
+  .agenda-from {
+    display: none;
+  }
+  .file-row {
+    grid-template-columns: minmax(0, 1fr) 16px;
+  }
+  .file-row .side {
+    display: none;
+  }
+  .versus {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .side,
+  .side + .side {
+    padding: var(--space-4) 0 0;
+    border-left: 0;
+  }
+  .side + .side {
+    margin-top: var(--space-4);
+    border-top: 1px solid var(--line-strong);
   }
   .viewer {
     height: 70vh;
@@ -1233,14 +2011,10 @@ h3 {
   .viewer-text {
     padding: var(--space-4);
   }
-  /* On a phone the short details come first, so the tall frame of the
-     original does not sit between the student and the versions. */
-  .reader > aside {
-    order: -1;
+  .files-search {
+    max-width: none;
   }
-}
-
-/* Text actions on course pages get the full touch height. */
-.course .link-button {
-  min-height: var(--control-h);
+  .tabs.filters {
+    border-bottom: 0;
+  }
 }

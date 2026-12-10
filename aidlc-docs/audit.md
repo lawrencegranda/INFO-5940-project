@@ -2886,3 +2886,12 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, Step 7 build handed to a new session.
 
 ---
+
+## Library Screens — Step 7 Course Pages Built
+
+**Timestamp**: 2026-12-10T20:52:00Z
+**User Input**: (none; build session started from "开一个新的 thread 吧，因为这个已经有点满了。…But anyways, do a new thread.")
+**AI Response**: Built Step 7 from mockup 5.1, `course-page-journey.md`, and screen rules 14 to 22. Shared frame in `src/ui/App.tsx` with the dark navigation panel, the course list with course colours, and the Auto/Light/Dark switch (`theme.ts`, applied before first paint by an inline script in `index.html`); Import and Inbox moved into it without content changes. Tokens in `styles.css` rewritten as `light-dark()` pairs with the approved values. `readConflicts` added to `api.ts`. `view.ts` gained item names, week tabs, day wording, "written in", course colours and short names, and quote excerpts. `Course.tsx` now holds the Courses home, one course, the check page, and the files page; `Document.tsx` holds the saved file page (original viewer, saved copies, notices with the disabled Split button, jobs, dates in this file). Motion is only rule 21: the tab underline (200 ms) and a slight press; no loading animation, and "Loading…" appears only after 300 ms. Improvements made: a stored fact's `quote` is its whole passage, so the check page shows the quote's own sentences that name the item and give a date; a text original opened from a check page sets that sentence in bold and scrolls to it; the files search runs as the student types; Import's longer list gained "Show fewer" (rule 20). `npm test`: 481 passed, typecheck clean. Demo library run from a scratch folder on port 4310 with four seeded courses and four items whose files differ; measured at 1440 px light and 375 px dark: one 10px radius, sizes 14/16/18/24, weights 400/600, no control under 44px, no sideways scroll, lowest text contrast 5.28:1 (light) and 6.85:1 (dark). Committed locally; nothing pushed or posted.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7 built; waiting for Iris's review.
+
+---

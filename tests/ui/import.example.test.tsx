@@ -229,6 +229,20 @@ describe("a large import", () => {
     expect((screen.getByTestId("import-search-input") as HTMLInputElement).value).toBe("");
   });
 
+  it("shows 50 more rows in one filter, and fewer again (rule 20)", async () => {
+    setup();
+    drop(manyFiles(60));
+    await done();
+    fireEvent.click(screen.getByTestId("import-filter-saved-button"));
+    expect(screen.getAllByTestId("import-result-row")).toHaveLength(50);
+    expect(screen.queryByTestId("import-show-fewer-button")).toBeNull();
+    fireEvent.click(screen.getByTestId("import-show-more-button"));
+    expect(screen.getAllByTestId("import-result-row")).toHaveLength(60);
+    expect(screen.queryByTestId("import-show-more-button")).toBeNull();
+    fireEvent.click(screen.getByTestId("import-show-fewer-button"));
+    expect(screen.getAllByTestId("import-result-row")).toHaveLength(50);
+  });
+
   it("opens and closes groups and the whole list", async () => {
     setup();
     drop(manyFiles(12));

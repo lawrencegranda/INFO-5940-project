@@ -1,6 +1,8 @@
 // Document screen parts. Step 5 adds the job status list, used by the inbox.
-// Step 7 adds one document inside a course: its original, its versions, its
-// notices, and its jobs. Screen rules 2, 3, 5, 8, and 9; US-07, US-12, US-23.
+// Step 7 adds the parts every course page shares (the main area and side
+// panel, breadcrumbs, loading) and the saved file page: the saved copy, where
+// it came from, the dates found in it, its saved copies, its notices, and its
+// jobs. Screen rules 2, 3, 5, 8, 9, 21, and 22; US-07, US-12, US-23.
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type {
   ApiResult,
@@ -12,12 +14,19 @@ import type {
   StoredVersion,
 } from "../api.ts";
 import {
+  courseItems,
   dayLabel,
   documentName,
+  fileSource,
+  itemName,
   jobView,
   originalView,
   placeName,
+  quoteExcerpt,
   savedDates,
+  shortDay,
+  siteName,
+  webPlace,
   type JobTone,
   type OriginalView,
 } from "../view.ts";
@@ -165,13 +174,63 @@ export type Load<T> =
 // finished read shows without a page reload. Same as the inbox.
 export const POLL_MS = 2000;
 
+// Local reads are fast, so nothing is shown while one runs, and pages appear
+// at once (screen rule 21). Only a read slower than this says "Loading…".
+export const SLOW_MS = 300;
+
 export const coursesHref = () => "#/courses";
 export const courseHref = (courseId: string) =>
   `#/courses/${encodeURIComponent(courseId)}`;
-export const documentHref = (courseId: string, documentId: string) =>
-  `${courseHref(courseId)}/documents/${encodeURIComponent(documentId)}`;
+export const filesHref = (courseId: string) => `${courseHref(courseId)}/files`;
+export const itemHref = (courseId: string, item: string) =>
+  `${courseHref(courseId)}/items/${encodeURIComponent(item)}`;
+// `item` is the check page the student came from, so the saved file page can
+// lead back to it and point at the quote.
+export const documentHref = (courseId: string, documentId: string, item?: string | null) =>
+  `${courseHref(courseId)}/documents/${encodeURIComponent(documentId)}${
+    item ? `?item=${encodeURIComponent(item)}` : ""
+  }`;
+
+// The main area of the frame, with an optional tinted side panel (rule 14).
+export function Page(props: {
+  children: ReactNode;
+  rail?: ReactNode;
+  wide?: boolean;
+  testId?: string;
+}) {
+  return (
+    <main
+      className={props.rail ? "page" : "page single"}
+      data-testid={props.testId ?? "courses-screen-region"}
+    >
+      <div className="main">
+        <div className={props.wide ? "main-inner wide" : "main-inner"}>{props.children}</div>
+      </div>
+      {props.rail ? (
+        <aside className="rail" aria-label="More on this page" data-testid="page-rail">
+          {props.rail}
+        </aside>
+      ) : null}
+    </main>
+  );
+}
+
+// Says "Loading…" only once a read has taken longer than SLOW_MS.
+export function Loading(props: { label?: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <p className="quiet loading" aria-busy="true" data-testid="page-loading">
+      {slow ? (props.label ?? "Loading…") : null}
+    </p>
+  );
+}
 
 export function Crumbs(props: { items: ReadonlyArray<{ href: string; label: string }> }) {
+  if (props.items.length === 0) return null;
   return (
     <nav aria-label="Breadcrumb">
       <ol className="crumbs">
@@ -195,7 +254,7 @@ export function useHeadingFocus(focus: boolean, ready: boolean) {
   useEffect(() => {
     if (!focus || !ready || done.current) return;
     done.current = true;
-    heading.current?.focus();
+    heading.current?.focus({ preventScroll: true });
   }, [focus, ready]);
   return heading;
 }
@@ -232,17 +291,20 @@ function InfoIcon() {
   );
 }
 
-// ---- One document in a course ---------------------------------------------
+// ---- One saved file (screen rule 22) ----------------------------------------
 
 export type DocumentApi = Pick<
   LibraryApi,
-  "listCourses" | "readDocument" | "readHistory" | "readOriginal" | "retryJob"
+  "listCourses" | "readDocument" | "readHistory" | "readOriginal" | "readConflicts" | "retryJob"
 >;
 
 type DocumentPage = {
   course: Course | null;
   document: StoredDocument;
   versions: StoredVersion[];
+  // The dates this file gives, one per item and date. Empty when the
+  // conflicts read failed: the file itself still opens.
+  dates: Array<{ item: string; value: string; quote: string }>;
 };
 
 type Original =
@@ -256,10 +318,14 @@ export function CourseDocument(props: {
   api: DocumentApi;
   courseId: string;
   documentId: string;
+  // The check page the student came from, if any.
+  item?: string | null;
   focusHeading: boolean;
   pollMs?: number;
+  today?: string;
 }) {
   const { api, courseId, documentId } = props;
+  const item = props.item ?? null;
   const pollMs = props.pollMs ?? POLL_MS;
   const [load, setLoad] = useState<Load<DocumentPage>>({ state: "loading" });
   const [chosenId, setChosenId] = useState<string | null>(null);
@@ -268,10 +334,11 @@ export function CourseDocument(props: {
   const alive = useRef(true);
 
   const reload = useCallback(async () => {
-    const [courses, document, history] = await Promise.all([
+    const [courses, document, history, conflicts] = await Promise.all([
       api.listCourses(),
       api.readDocument(courseId, documentId),
       api.readHistory(courseId, documentId),
+      api.readConflicts(courseId),
     ]);
     if (!alive.current) return;
     // Screen rule 5: a read that is not found shows "Not in this course".
@@ -287,6 +354,18 @@ export function CourseDocument(props: {
       setLoad({ state: "error", message: problemText(history) });
       return;
     }
+    const dates: DocumentPage["dates"] = [];
+    if (conflicts.kind === "ok") {
+      for (const entry of courseItems(conflicts.value.results)) {
+        for (const group of entry.dates) {
+          const claim = group.claims.find((each) => each.source.documentId === documentId);
+          if (claim) {
+            dates.push({ item: entry.key, value: group.value, quote: quoteExcerpt(claim.quote, entry.key) });
+          }
+        }
+      }
+      dates.sort((left, right) => (left.value < right.value ? -1 : left.value > right.value ? 1 : 0));
+    }
     setLoad({
       state: "ready",
       value: {
@@ -296,6 +375,7 @@ export function CourseDocument(props: {
             : null,
         document: document.value,
         versions: history.value,
+        dates,
       },
     });
   }, [api, courseId, documentId]);
@@ -326,6 +406,7 @@ export function CourseDocument(props: {
   const chosenVersionId = chosen?.id ?? null;
 
   useEffect(() => {
+    if (load.state !== "ready") return;
     if (chosenVersionId === null) {
       setOriginal({ state: "none", message: "There is no saved copy of this file." });
       return;
@@ -345,45 +426,43 @@ export function CourseDocument(props: {
     return () => {
       live = false;
     };
-  }, [api, courseId, documentId, chosenVersionId]);
+  }, [api, courseId, documentId, chosenVersionId, load.state]);
 
   const heading = useHeadingFocus(props.focusHeading, load.state !== "loading");
   const crumbs: Array<{ href: string; label: string }> = [
     { href: coursesHref(), label: "Courses" },
   ];
   if (page?.course) crumbs.push({ href: courseHref(courseId), label: page.course.title });
+  if (page?.course && item) crumbs.push({ href: itemHref(courseId, item), label: itemName(item) });
 
   if (load.state === "loading") {
     return (
-      <>
-        <Crumbs items={crumbs} />
-        <p className="muted" aria-busy="true">
-          Loading the file…
-        </p>
-      </>
+      <Page>
+        <Loading />
+      </Page>
     );
   }
 
   if (load.state === "not-found") {
     // Nothing about the file, not even whether it exists elsewhere.
     return (
-      <>
+      <Page>
         <Crumbs items={crumbs} />
         <h1 ref={heading} className="page-title" tabIndex={-1} data-testid="document-heading">
           Not in this course
         </h1>
-      </>
+      </Page>
     );
   }
 
   if (load.state === "error") {
     return (
-      <>
+      <Page>
         <Crumbs items={crumbs} />
         <h1 ref={heading} className="page-title" tabIndex={-1} data-testid="document-heading">
           Couldn't open this file
         </h1>
-        <p className="page-sub">The library did not send it.</p>
+        <p className="head-sub">The library did not send it.</p>
         <LoadProblem
           message={load.message}
           onRetry={() => {
@@ -392,116 +471,161 @@ export function CourseDocument(props: {
           }}
           testId="document-load-problem"
         />
-      </>
+      </Page>
     );
   }
 
-  const { document } = load.value;
+  const { document, dates } = load.value;
   const name = documentName(document);
+  const web = webPlace(document.places);
+  const site = web ? siteName(web) : null;
   const shownVersions = allVersions ? versions : versions.slice(0, VERSION_PREVIEW);
+  const quote = item ? (dates.find((date) => date.item === item)?.quote ?? null) : null;
+  const older = chosen !== null && !chosen.current;
+
+  const rail = (
+    <>
+      {dates.length > 0 ? (
+        <section className="rail-part" aria-labelledby="document-dates-title">
+          <h2 className="rail-title" id="document-dates-title">
+            Dates in this file
+          </h2>
+          <ul className="rail-list">
+            {dates.map((date) => (
+              <li key={`${date.item}:${date.value}`}>
+                <a className="rail-row" href={itemHref(courseId, date.item)} data-testid="document-date-link">
+                  <span>{itemName(date.item)}</span>
+                  <span className="sub">{shortDay(date.value, props.today)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section className="rail-part" aria-labelledby="document-copies-title" data-testid="document-versions-region">
+        <h2 className="rail-title" id="document-copies-title">
+          Saved copies
+        </h2>
+        <ul className="copies" id="document-copies">
+          {shownVersions.map((version) => {
+            const onScreen = version.id === chosen?.id;
+            return (
+              <li key={version.id}>
+                <button
+                  type="button"
+                  className="copy"
+                  aria-current={onScreen}
+                  onClick={() => setChosenId(version.id)}
+                  data-testid="document-version-button"
+                >
+                  <span className="copy-mark">{onScreen ? <StatusIcon tone="done" /> : null}</span>
+                  <span>{dayLabel(version.firstSaved)}</span>
+                  <span className="note">{versionNote(version)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {versions.length > VERSION_PREVIEW ? (
+          <button
+            type="button"
+            className="link-button rail-more"
+            aria-expanded={allVersions}
+            aria-controls="document-copies"
+            onClick={() => setAllVersions((open) => !open)}
+            data-testid="document-all-versions-button"
+          >
+            {allVersions ? "Show fewer" : `Show all ${versions.length.toLocaleString("en-US")}`}
+          </button>
+        ) : null}
+      </section>
+
+      <section className="rail-part" aria-labelledby="document-text-title">
+        <h2 className="rail-title" id="document-text-title">
+          Text
+        </h2>
+        <JobList
+          jobs={document.jobs}
+          onRetry={api.retryJob}
+          onChanged={() => void reload()}
+          testIdPrefix="document-job"
+        />
+      </section>
+
+      {document.places.length > 1 ? (
+        <section className="rail-part" aria-labelledby="document-places-title">
+          <h2 className="rail-title" id="document-places-title">
+            Saved from
+          </h2>
+          <ul className="places">
+            {document.places.map((place) => (
+              <li key={`${place.kind}:${place.label}`} data-testid="document-place-text">
+                {place.kind === "web" ? (
+                  <a href={place.label} target="_blank" rel="noreferrer noopener">
+                    {placeName(place)}
+                  </a>
+                ) : (
+                  place.label
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </>
+  );
 
   return (
-    <>
+    <Page rail={rail}>
       <Crumbs items={crumbs} />
       <h1 ref={heading} className="page-title" tabIndex={-1} data-testid="document-heading">
         {name}
       </h1>
-      <p className="page-sub" data-testid="document-dates-text">
-        {savedDates(document).map((line) => (
-          <span key={line.label}>
-            {line.label} {line.value}
-          </span>
-        ))}
+      <p className="head-sub" data-testid="document-dates-text">
+        <span>{fileSource(document)}</span>
+        {older && chosen ? (
+          <>
+            <span>Saved {dayLabel(chosen.firstSaved)}</span>
+            <span>Older copy</span>
+          </>
+        ) : (
+          savedDates(document).map((line) => (
+            <span key={line.label}>
+              {line.label} {line.value}
+            </span>
+          ))
+        )}
       </p>
+
+      <div className="file-actions">
+        {web && site ? (
+          <a
+            className="button button-secondary"
+            href={web.label}
+            target="_blank"
+            rel="noreferrer noopener"
+            data-testid="document-open-site-link"
+          >
+            Open on {site}
+          </a>
+        ) : null}
+        {original.state === "ready" ? (
+          <DownloadLink bytes={original.bytes} name={downloadName(name, original.view)} />
+        ) : null}
+      </div>
 
       {document.notices.map((notice, index) => (
         <NoticeBox key={`${notice.kind}-${index}`} kind={notice.kind} message={notice.message} />
       ))}
 
-      <div className="reader">
-        <section aria-labelledby="document-original-title">
-          <div className="viewer-head">
-            <h2 className="viewer-title" id="document-original-title">
-              {chosen && !chosen.current
-                ? `Original from ${dayLabel(chosen.firstSaved)}`
-                : "Original"}
-            </h2>
-          </div>
-          <OriginalViewer original={original} name={name} />
-        </section>
-
-        <aside className="split-detail" aria-label="About this file">
-          <section className="detail-section">
-            <h2 className="section-title">Text</h2>
-            <JobList
-              jobs={document.jobs}
-              onRetry={api.retryJob}
-              onChanged={() => void reload()}
-              testIdPrefix="document-job"
-            />
-          </section>
-
-          {versions.length > 1 ? (
-            <section className="detail-section" data-testid="document-versions-region">
-              <h2 className="section-title">
-                Versions <span className="count">{versions.length.toLocaleString("en-US")}</span>
-              </h2>
-              <ul className="rows">
-                {shownVersions.map((version) => (
-                  <li key={version.id}>
-                    <button
-                      type="button"
-                      className="row"
-                      aria-current={version.id === chosen?.id}
-                      onClick={() => setChosenId(version.id)}
-                      data-testid="document-version-button"
-                    >
-                      <span className="row-name">{dayLabel(version.firstSaved)}</span>
-                      <span className="row-meta">{versionNote(version)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {versions.length > shownVersions.length ? (
-                <button
-                  type="button"
-                  className="link-button"
-                  onClick={() => setAllVersions(true)}
-                  data-testid="document-all-versions-button"
-                >
-                  Show all {versions.length.toLocaleString("en-US")}
-                </button>
-              ) : null}
-            </section>
-          ) : null}
-
-          {document.places.length > 0 ? (
-            <section className="detail-section">
-              <h2 className="section-title">Saved from</h2>
-              <ul className="places">
-                {document.places.map((place) => (
-                  <li key={`${place.kind}:${place.label}`} data-testid="document-place-text">
-                    {place.kind === "web" ? (
-                      <a href={place.label} target="_blank" rel="noreferrer noopener">
-                        {placeName(place)}
-                      </a>
-                    ) : (
-                      place.label
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-
-          {original.state === "ready" ? (
-            <section className="detail-section">
-              <DownloadLink bytes={original.bytes} name={downloadName(name, original.view)} />
-            </section>
-          ) : null}
-        </aside>
-      </div>
-    </>
+      <section aria-labelledby="document-original-title">
+        <h2 className="visually-hidden" id="document-original-title">
+          {older && chosen ? `Saved copy from ${dayLabel(chosen.firstSaved)}` : "Saved copy"}
+        </h2>
+        <OriginalViewer original={original} name={name} quote={older ? null : quote} />
+      </section>
+    </Page>
   );
 }
 
@@ -591,7 +715,7 @@ function DownloadLink(props: { bytes: Uint8Array; name: string }) {
       aria-disabled={url === null}
       data-testid="document-download-link"
     >
-      Download original
+      Download
     </a>
   );
 }
@@ -601,7 +725,7 @@ function DownloadLink(props: { bytes: Uint8Array; name: string }) {
 const HTML_POLICY =
   '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; font-src data:">';
 
-function OriginalViewer(props: { original: Original; name: string }) {
+function OriginalViewer(props: { original: Original; name: string; quote: string | null }) {
   const { original } = props;
   const label = `Original of ${props.name}`;
   const pdfBytes = original.state === "ready" && original.view.kind === "pdf" ? original.bytes : null;
@@ -641,21 +765,44 @@ function OriginalViewer(props: { original: Original; name: string }) {
     );
   }
   if (view.kind === "text") {
-    return (
-      <pre
-        className="viewer viewer-text"
-        tabIndex={0}
-        aria-label={label}
-        data-testid="document-original-text"
-      >
-        <span>{decodeText(bytes)}</span>
-      </pre>
-    );
+    return <TextOriginal text={decodeText(bytes)} label={label} quote={props.quote} />;
   }
   return (
     <ViewerNone title="This file can't be shown here" testId="document-original-download">
       {view.reason}
     </ViewerNone>
+  );
+}
+
+// A text original. Opened from a check page, the quote that gives the date
+// is set in bold and scrolled into view, so the student finds the words.
+function TextOriginal(props: { text: string; label: string; quote: string | null }) {
+  const here = useRef<HTMLElement>(null);
+  // An excerpt of several sentences is marked from its first sentence.
+  const target = props.quote?.split(" … ")[0] ?? null;
+  const at = target ? props.text.indexOf(target) : -1;
+  useEffect(() => {
+    here.current?.scrollIntoView?.({ block: "center" });
+  }, [at]);
+  return (
+    <pre
+      className="viewer viewer-text"
+      tabIndex={0}
+      aria-label={props.label}
+      data-testid="document-original-text"
+    >
+      {at >= 0 && target ? (
+        <span>
+          {props.text.slice(0, at)}
+          <strong ref={here} className="here" data-testid="document-quote-text">
+            {target}
+          </strong>
+          {props.text.slice(at + target.length)}
+        </span>
+      ) : (
+        <span>{props.text}</span>
+      )}
+    </pre>
   );
 }
 
