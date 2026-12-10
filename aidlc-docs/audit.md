@@ -1464,12 +1464,13 @@ also, we need to do the plan for the passages table? then push, and then merge?"
 ---
 
 ## Passages — Approved to Build
+
 **Timestamp**: 2026-12-06T17:08:00Z
 **User Input**: "what is next? are we ready to build?
 
 if so, commit and push, then build, then review.
 
-follow AI-DLC. 
+follow AI-DLC.
 
 then tell me what next"
 **AI Response**: The passages plan is approved. Committed and pushed the review answers and the plan. Implementation of the passages table follows this commit. The original file stays. Search will use the passages joined in order.
@@ -1478,6 +1479,7 @@ then tell me what next"
 ---
 
 ## Passages — Implemented
+
 **Timestamp**: 2026-12-06T17:11:00Z
 **User Input**: "go ahead. commit and push.
 
@@ -1492,6 +1494,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Plan — Drafted
+
 **Timestamp**: 2026-12-06T00:12:27Z
 **User Input**: "im chloe"
 **AI Response**: Drafted `aidlc-docs/construction/plans/u-01-extraction-code-generation-plan.md` for M-05 Extraction and M-07 Knowledge (C-06, C-09, C-10) from Lawrence's approved code-generation plan, issue 14, the U-01 functional design, and the Inception component descriptions. The plan was then checked against the course requirements, the prototype branches, and Lawrence's metadata and Ask plan. `pdfjs-dist` and `linkedom` were tried on Node 22. Four open questions went to Lawrence and one to Xiaolong. The draft was pushed to `chloe/extraction` at `da299a6`, and review was requested on issue 14.
@@ -1500,6 +1503,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Plan — Review Answers Received
+
 **Timestamp**: 2026-12-06T18:59:38Z
 **User Input**: "check these pages again. i think lawrence posted something new. what should i do nwo"
 **AI Response**: Lawrence answered questions 1, 2, 3, 5, and 6 in `u-01-extraction-review-questions.md` and in pull request 16. Chloe ran pull request 16 (28 passed, 2 todo, type check clean), approved it, and merged it into `construction/01-functional-design` at `f52b861`. `chloe/extraction` was then updated from that branch. Question 4, the gateway shape, was asked of Xiaolong on issue 14.
@@ -1508,6 +1512,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Plan — Revised
+
 **Timestamp**: 2026-12-06T19:20:28Z
 **User Input**: "done"
 **AI Response**: Revised the plan with Lawrence's answers. Added a Decisions section. Passages now use `PassageDraft` from `domain.ts`. A PDF whose pages all parsed is a `success`, with pages without text named as omissions. Added Step 8 for the fact and summary tables in `store.ts`, reviewed by Lawrence. Step 0 now appends `audit.md` on this branch. Steps were renumbered 0–14. Question 4 remains open for Xiaolong; Steps 0–8 do not depend on it. Team approval was requested on issue 14.
@@ -1516,6 +1521,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Plan — Step 0 Rule Range Corrected
+
 **Timestamp**: 2026-12-06T19:21:00Z
 **User Input**: "which one is better?" then "Yes, both"
 **AI Response**: Checked the revised plan against `chloe/extraction` at `96a4b26`. `PassageDraft`, `PassageLocation`, `unsupported`, `listPassages`, and `extractionNotConnected` match the plan. `npm test` reported 28 passed and 2 todo, and `npm run typecheck` was clean. Found that plan rules 8 (a summary is a derived draft) and 9 (filing suggests only existing courses) are not in `business-rules.md`, so Step 0 now adds rules 3–12 instead of 3–7 and 10–12. Also noted that `u-01-extraction-review-questions.md` and the issue 14 comment to Xiaolong name Steps 8–11 as the gateway steps; after renumbering they are Steps 9–12. Lawrence's file was not edited. Chloe's earlier entries were appended after Lawrence's 17:11 entry and will be ordered by timestamp at merge (Decision 5).
@@ -1524,6 +1530,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Plan — Revision Commit Approved
+
 **Timestamp**: 2026-12-06T19:21:30Z
 **User Input**: "Yes, commit and push"
 **AI Response**: Chloe approved the diff of the revised plan and the audit entries. Committed both files on `chloe/extraction` and pushed them. Next, a comment on issue 14 asks the team to approve the revised plan.
@@ -1532,6 +1539,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Plan — Revision Pushed
+
 **Timestamp**: 2026-12-06T19:24:53Z
 **User Input**: "Signed in, push" then "Logged in now"
 **AI Response**: The first push of `7463e17` failed because this Mac had no GitHub sign-in. Chloe ran `gh auth login` as `chloeshixuanwang-bit`. Committed this entry and pushed `chloe/extraction`. A comment on issue 14 asking for team approval is drafted and waits for Chloe's OK.
@@ -1540,6 +1548,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Plan — Commit Author Corrected
+
 **Timestamp**: 2026-12-06T19:26:53Z
 **User Input**: "i want to be chloeshixuanwang-bit" then "after force pish, i would show as chloeshixuanwang-bit right" then "yes i want to force push"
 **AI Response**: Set this repo's git author to `chloeshixuanwang-bit` with the GitHub noreply email. Rewrote the two commits that had been authored as `chloewang2027`, with no change to their content: `7463e17` is now `2327498`, and `358a87e` is now `e58f4f8`. The "Revision Pushed" entry above names `7463e17`, which is now `2327498`. Force-pushed `chloe/extraction` with lease. No other branch was changed.
@@ -1548,6 +1557,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Plan — Team Approval Requested
+
 **Timestamp**: 2026-12-06T19:27:32Z
 **User Input**: "Yes, post it"
 **AI Response**: Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7463410520. It asks Lawrence and the team to approve the revised plan at `2327498`, lists the changes (Decisions section, `PassageDraft`, a fully parsed PDF as `success` with omissions, Step 8 tables under Lawrence's review, Steps 0–14, Step 0 rules 3–12), and tells Xiaolong that question 4 now covers Steps 9–12.
@@ -1556,6 +1566,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Plan — Question 4 Answer Added
+
 **Timestamp**: 2026-12-07T01:55:43Z
 **User Input**: "based on the update, is there anyhtring i need to do now?" then "yes"
 **AI Response**: Read three new comments on issue 14. Lawrence wrote "@chloeshixuanwang-bit the plan lgtm!" (2026-12-06T20:25:20Z). Xiaolong answered question 4, "yes, I'll use your shape", posted the planned `ModelGateway` interface, and wrote "Your revised plan looks good to me too." (2026-12-06T21:21:29Z). Xiaolong also asked for review of his own plan on `xiaolong/model-search`. Updated the extraction plan: added Decision 4 with the gateway shape; Steps 9–11 now say `unavailable` uses the no-model path and `invalid_output` rejects the draft and shows the error; tests use Xiaolong's `fakeGateway`; a new hand-off says Step 9 starts once his `ModelGateway` interface and `fakeGateway` are on `construction/01-functional-design`; no questions remain open. Also confirmed `gemma3:4b` is installed in Ollama on Chloe's Mac. The team approval is not logged yet: Lawrence's approval came before this change, and Safi and Iris have not commented.
@@ -1564,6 +1575,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Plan — Question 4 Update Committed
+
 **Timestamp**: 2026-12-07T01:56:24Z
 **User Input**: "Yes, commit and push"
 **AI Response**: Chloe approved the diff. Committed the plan update for question 4 and the audit entries on `chloe/extraction` and pushed them. A short note on issue 14 naming this change, and asking Safi and Iris to approve, is drafted and waits for Chloe's OK.
@@ -1572,6 +1584,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Plan — Question 4 Update Announced
+
 **Timestamp**: 2026-12-07T01:57:21Z
 **User Input**: "Yes, post it"
 **AI Response**: Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469360030. It names the question 4 change at `548d95d` as the only change since `2327498`, asks Lawrence and Xiaolong whether their approvals still stand, and asks Safi and Iris to approve or request changes.
@@ -1580,6 +1593,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Plan — Approved by the Team
+
 **Timestamp**: 2026-12-07T02:00:00Z
 **User Input**: "so is thre anyting i need to do now?" then "start"
 **AI Response**: Read issue 14. Lawrence replied to the question 4 note at 2026-12-07T01:58:58Z: "@chloeshixuanwang-bit sgtm!! please go ahead". Xiaolong wrote earlier, at 2026-12-06T21:21:29Z: "Your revised plan looks good to me too." The only later change records his own answer to question 4. Asked Chloe whether to start now or wait for Safi and Iris, who had not replied. Chloe chose to start. The plan at `548d95d` is approved for Code Generation Part 2. If Safi or Iris later ask for a change, the plan is fixed first and the affected code is regenerated.
@@ -1588,6 +1602,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 0
+
 **Timestamp**: 2026-12-07T02:00:25Z
 **User Input**: "start"
 **AI Response**: Step 0 done. The plan, its review, and the team approval are in this file. Added "Extraction outcomes and course knowledge" to `aidlc-docs/construction/u-01/functional-design/business-rules.md` as rules 23–32, which are plan rules 3–12. Marked Step 0 [x] and set the plan status to approved. Added a Chloe line under Code Generation in `aidlc-state.md`. No application code yet.
@@ -1596,6 +1611,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 0 Committed
+
 **Timestamp**: 2026-12-07T02:01:40Z
 **User Input**: "Yes, go on"
 **AI Response**: Chloe approved the Step 0 diff. Committed and pushed Step 0 on `chloe/extraction`. Starting Step 1.
@@ -1604,6 +1620,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 1
+
 **Timestamp**: 2026-12-07T02:03:05Z
 **User Input**: "Yes, go on"
 **AI Response**: Step 1 done. Wrote `src/library/extraction/types.ts` (detection result, omissions, and `ReaderResult`, reusing `PassageDraft` from `domain.ts`) and `src/library/extraction/detect.ts` (picks PDF, HTML, text, or unsupported from the first 1024 bytes, never the file name; HTML follows the WHATWG sniffing pattern list; known image, audio, video, and ZIP signatures are named as unsupported). Added `tests/library/extraction/detect.example.test.ts` with 20 example tests. Added `pdfjs-dist` 6.5.438 and `linkedom` 0.18.15 to `package.json` dependencies; `npm audit --omit=dev` found 0 vulnerabilities. `npm test`: 48 passed, 2 todo. `npm run typecheck`: clean. Marked Step 1 [x].
@@ -1612,6 +1629,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 1 Committed
+
 **Timestamp**: 2026-12-07T02:03:44Z
 **User Input**: "Yes, go on"
 **AI Response**: Chloe approved Step 1. Committed and pushed Step 1 on `chloe/extraction`. Starting Step 2.
@@ -1620,6 +1638,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 2
+
 **Timestamp**: 2026-12-07T02:05:16Z
 **User Input**: "Yes, go on"
 **AI Response**: Step 2 done. Wrote `src/library/extraction/text.ts` (UTF-8 decoding that counts unreadable bytes and keeps the rest; CRLF becomes LF; empty or whitespace-only text fails; fully unreadable text fails; binary bytes are `unsupported`) and `src/library/extraction/html.ts` (linkedom; keeps visible text one block per line; drops scripts, styles, the head, hidden elements, and forms; reports iframe, embed, object, img, video, and audio references once each as omissions and never fetches them; a page with no visible text fails). Both return the whole read as one range passage; Step 4 splits passages. Exported `isBinaryByte` from `detect.ts` for the text reader. Added four fixtures under `tests/library/extraction/fixtures/` and `readers.example.test.ts` with 17 tests, including empty, binary, and script-only inputs. One test input in the new file was wrong on the first run (it contained a valid ASCII byte); the test input was corrected, and the reader was not changed. `npm test`: 65 passed, 2 todo. `npm run typecheck`: clean. Marked Step 2 [x].
@@ -1628,6 +1647,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 2 Committed
+
 **Timestamp**: 2026-12-07T02:05:43Z
 **User Input**: "Yes, go on"
 **AI Response**: Chloe approved Step 2. Committed and pushed Step 2 on `chloe/extraction`. Starting Step 3.
@@ -1636,6 +1656,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 3
+
 **Timestamp**: 2026-12-07T02:07:27Z
 **User Input**: "Yes, go on"
 **AI Response**: Step 3 done. Design first: a PDF in which no page has a text layer (a scan) was not covered. Under rule 23 as written it would be a `success` with no passages. Updated business rule 23 and plan rule 3 so that such a PDF is `unsupported` (reading it needs OCR, which is post-MVP), and added that fixture to the plan's Step 3. Also recorded in Step 3 that each page passage ends with a line break, because `store.ts` joins passages with no separator. Then wrote `src/library/extraction/pdf.ts` with `pdfjs-dist`: one passage per page with text, located by page number; a page without text is an omission; a page that fails to load stops the read (`partial` with the earlier pages, or `failed` if it was page 1); a file that cannot be opened is `failed`; a password-protected PDF is `unsupported`; pdfjs gets a copy of the bytes. Added `tests/library/extraction/fixtures/make-pdf-fixtures.mjs`, which writes five small PDFs by hand, and `pdf.example.test.ts` with 7 tests. The first type check failed because `isEvalSupported` is not an option in pdfjs-dist 6; that option was removed from `pdf.ts`. `npm test`: 72 passed, 2 todo. `npm run typecheck`: clean. Marked Step 3 [x].
@@ -1644,6 +1665,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 3 Committed
+
 **Timestamp**: 2026-12-07T02:08:59Z
 **User Input**: "Yes, go on"
 **AI Response**: Chloe accepted the rule 23 change (a PDF with no text layer on any page is `unsupported`) and approved Step 3. Committed and pushed Step 3 on `chloe/extraction`. Starting Step 4.
@@ -1652,6 +1674,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 4
+
 **Timestamp**: 2026-12-07T02:09:47Z
 **User Input**: "Yes, go on"
 **AI Response**: Step 4 done. Wrote `src/library/extraction/passages.ts`: `splitPassages` cuts a read into range passages of at most 600 characters (`MAX_PASSAGE_LENGTH`). It groups whole lines, ends a passage at a paragraph break once it has at least 200 characters, cuts a long line after a sentence end or a space, cuts at the limit only when a line has no space, and never splits a surrogate pair. Passages cover the text with no gap or overlap, so joining them gives the text back, matching `store.ts`, which joins with no separator. Regenerated the passage line in `text.ts` and `html.ts` to call `splitPassages` in place of one whole-text passage. PDF pages stay one passage per page. Added `passages.example.test.ts` with 10 tests. `npm test`: 82 passed, 2 todo. `npm run typecheck`: clean. Marked Step 4 [x].
@@ -1660,6 +1683,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 4 Committed
+
 **Timestamp**: 2026-12-07T02:10:33Z
 **User Input**: "Yes, go on"
 **AI Response**: Chloe approved Step 4. Committed and pushed Step 4 on `chloe/extraction`. Starting Step 5.
@@ -1668,6 +1692,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 5
+
 **Timestamp**: 2026-12-07T02:11:23Z
 **User Input**: "Yes, go on"
 **AI Response**: Step 5 done. Wrote `tests/library/extraction/extraction.property.test.ts` with fast-check, 10 properties. Split passages joined in order equal the input text; every range is inside the read, contiguous, and points to its own text; the text reader's passages joined equal the decoded text; detection returns one of four formats for any bytes; the text, HTML, and PDF readers never throw on random bytes (plus HTML-like and `%PDF-`-prefixed bytes) and return one of the four statuses, with no passages for `failed` or `unsupported`; each reader gives the same result twice for the same bytes. The seed is logged and set by `FAST_CHECK_SEED`, default 20261207, as in the existing property tests. Passed with the default seed and with seeds 1, 42, 777, and 99991. The check that the extractor's returned `text` equals its joined passages needs `extractor.ts`, so it is added in Step 6. `npm test`: 92 passed, 2 todo. `npm run typecheck`: clean. No source file changed. Marked Step 5 [x].
@@ -1676,6 +1701,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Push-Back Review
+
 **Timestamp**: 2026-12-07T02:12:22Z
 **User Input**: "do i need to push back" then "none"
 **AI Response**: Said nothing so far is wrong or blocking, and listed choices made during generation that the team had not discussed: the rule 23 change for scanned PDFs, which affects Lawrence's job status and Iris's screens; every `<img>` reported as an embedded-file omission; the 600-character passage size; unreadable bytes left in passages as U+FFFD; and a `%PDF-` header accepted anywhere in the first kilobyte. Chloe chose to change none of them. Committed and pushed Step 5 on `chloe/extraction` and started Step 6.
@@ -1684,6 +1710,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 6
+
 **Timestamp**: 2026-12-07T02:13:43Z
 **User Input**: "none"
 **AI Response**: Step 6 done. Wrote `src/library/extraction/extractor.ts`: `textExtractor` implements `TextExtractor` from `jobs.ts`. It detects the format, runs the matching reader, and returns `status`, `text` (the passages joined in order with no separator, as `store.ts` joins them), `reason` (the reader's reason plus one plain sentence per kind of omission), and `passages`. An unsupported format returns `unsupported` with "This file type cannot be read yet: <kind>." Changed `src/library/main.ts` to pass `textExtractor` to `createJobRunner` in place of `extractionNotConnected` (the import line and the argument). Added `extractor.example.test.ts` with 11 tests, including a saved PDF that ends with a succeeded job, page passages from `listPassages`, and a course search hit, and a saved PNG that ends `unsupported` with no passages. Added the property that the extractor's `text` equals its passages joined, moved from Step 5. `npm test`: 104 passed, 2 todo. `npm run typecheck`: clean. Started the library from a temporary folder; it listened on 127.0.0.1:4310 and was stopped. Found, outside this plan: on a successful read, `jobs.ts` sets the job message to null, and `store.ts` saves `text_reads.reason` but no method reads it back, so the omission reason of a successful read (for example "Page 2 has no text layer and was not read.") cannot reach the library screen yet (US-23, US-07). Not changed here; `jobs.ts` and that part of `store.ts` are Lawrence's. Marked Step 6 [x]. Gate 1 is reached; the notice on issue 14 waits for Chloe's OK.
@@ -1692,6 +1719,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 6 Committed
+
 **Timestamp**: 2026-12-07T02:14:32Z
 **User Input**: "Yes, commit and post"
 **AI Response**: Chloe approved Step 6. Committed and pushed Step 6 on `chloe/extraction`, then posted the Gate 1 notice on issue 14.
@@ -1700,6 +1728,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Gate 1 Notice Posted
+
 **Timestamp**: 2026-12-07T02:14:39Z
 **User Input**: "Yes, commit and post"
 **AI Response**: Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469630912. It tells Xiaolong and Lawrence that Gate 1 is reached on `chloe/extraction` at `de770ef`, with the test command; asks them to review the rule 23 change for scanned PDFs; and asks Lawrence whether his branch can expose the reason of a successful read with omissions, which `jobs.ts` and `store.ts` do not pass to the screen yet (US-23).
@@ -1708,6 +1737,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 7
+
 **Timestamp**: 2026-12-07T02:17:53Z
 **User Input**: "Yes, go on"
 **AI Response**: Step 7 done. Wrote `src/library/knowledge/precedence.ts`: `precedenceView(courseId, claims)` is pure and needs no model. For each exact subject in the course it returns `applies` (the claim, agreeing claims, superseded claims, and non-instructor disagreements) or `conflict` (every competing claim with its source). Only an instructor claim that names the old value in `replaces` supersedes; capture time is never used; student and unknown sources never apply or supersede when instructor evidence exists; claims from other courses are ignored. Recorded these design choices in the plan's Step 7 before checking it off. Added `tests/library/knowledge/precedence.example.test.ts` (14 tests, from the US-17 and US-18 scenarios: syllabus November 20, instructor update to November 22, recaptured syllabus, student note November 24) and `precedence.property.test.ts` (6 properties: no other-course claim, every course claim shown once, an update changes only its own subject, no non-instructor winner or supersession over instructor evidence, unresolved disagreement stays a conflict with every value, same result for any input order). One example expectation had the sort order reversed on the first run; the test was corrected and the code was not changed. Passed with seeds 20261207, 1, 42, and 777. `npm test`: 124 passed, 2 todo. `npm run typecheck`: clean. Marked Step 7 [x].
@@ -1716,6 +1746,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 7 Committed
+
 **Timestamp**: 2026-12-07T02:19:12Z
 **User Input**: "Yes, go on"
 **AI Response**: Chloe approved Step 7. Committed and pushed Step 7 on `chloe/extraction`. Starting Step 8.
@@ -1724,6 +1755,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 8
+
 **Timestamp**: 2026-12-07T02:21:12Z
 **User Input**: "Yes, go on"
 **AI Response**: Step 8 done. Added to `src/library/store.ts`: the `course_facts`, `document_summaries`, and `knowledge_builds` tables; the types `FactDraft`, `StoredFact`, `SummaryDraft`, `StoredSummary`, `KnowledgeSave`, and `KnowledgeRebuild`; and the methods `listCitablePassages`, `saveFacts`, `listFacts`, `saveSummary`, `getSummary`, and `listKnowledgeToRebuild`. Existing store code was not changed; the additions are the import of the `Claim` type, the new types, the table definitions, six method entries, and helper functions at the end of the file. Found while writing: `listPassages` returns the passages of every read of a version, so a position is not stable when a version is read twice; facts cite a position in the latest successful read instead, through `listCitablePassages`. Recorded these design choices in the plan's Step 8. Added `tests/library/knowledge/store-knowledge.example.test.ts` with 11 tests: save and read inside the course, nothing for another course, unfiled refused, missing passage refused, re-save replaces, summary save and read, summary citation checks, rebuild list, course move, new version, and a version read twice. `npm test`: 135 passed, 2 todo. `npm run typecheck`: clean. Marked Step 8 [x]. Lawrence's review of the `store.ts` diff is requested before the branch merges (Decision 3).
@@ -1732,6 +1764,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 8 Committed
+
 **Timestamp**: 2026-12-07T02:22:34Z
 **User Input**: "Yes, commit and ask"
 **AI Response**: Chloe approved Step 8. Committed and pushed Step 8 on `chloe/extraction`, then asked Lawrence on issue 14 to review the `store.ts` diff.
@@ -1740,6 +1773,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Store Review Requested
+
 **Timestamp**: 2026-12-07T02:22:42Z
 **User Input**: "Yes, commit and ask"
 **AI Response**: Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469762692. It asks Lawrence to review the `store.ts` diff of Step 8 at `6843ec9` before the branch merges, names `listCitablePassages` as the point to check, and gives the test command. It tells Xiaolong that Steps 0–8 are done and Step 9 waits for his `ModelGateway` and `fakeGateway` on `construction/01-functional-design`.
@@ -1748,6 +1782,7 @@ and lmk"
 ---
 
 ## Review of Xiaolong's Model and Search Plan
+
 **Timestamp**: 2026-12-07T02:24:14Z
 **User Input**: "si there anything else i need to do now" then "Yes, review it"
 **AI Response**: Checked issue 14 and the branches: no new replies; Iris pushed `iris/library-screens`; Xiaolong's branch still has only his plan (`d17bddd`). Read `u-01-model-search-code-generation-plan.md` on `xiaolong/model-search` and checked it against Chloe's plan and code. Section 4.3 matches Decision 4. Findings: (1) Chloe's own `listCitablePassages` from Step 8 orders reads by `created_on DESC, id DESC`; `created_on` is a day and `id` a random UUID, so two successful reads on the same day are picked at random. Xiaolong's plan names the same problem in `latestSuccess()` and proposes ordering by `rowid`. Chloe's Step 8 test used two different days and did not catch it. (2) The gateway takes passages with a string `passageId`, while Chloe's facts cite a passage by its position in the latest successful read; Xiaolong's plan asks Lawrence for a projection with stable passage IDs. The two need one agreed passage reference. (3) Step 9 tests need a fake whose `ok` answer can depend on the request, for the wrong-date case. (4) Xiaolong's Step 1 adds only new files under `src/library/gateways/`, so it could merge to the shared branch before either branch touches `store.ts`, `main.ts`, or `package.json`. (5) Range passages can be cut inside a word only when a line has more than 600 characters with no space; FTS separators between passages would split that word. (6) Chloe's Mac runs Node v22.21.0, a data point for Lawrence's runtime question. No document or code was changed by this review.
@@ -1756,6 +1791,7 @@ and lmk"
 ---
 
 ## Review of Xiaolong's Plan — Posted
+
 **Timestamp**: 2026-12-07T02:25:06Z
 **User Input**: "Yes, post it"
 **AI Response**: Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469802659. It asks Xiaolong to agree on `passageId` as the one passage reference, says Chloe will fix the same-day read order in `listCitablePassages` the same way as his `rowid` proposal, asks for a fake whose `ok` answer can depend on the request, proposes merging his Step 1 (new gateway files only) first, then `chloe/extraction`, then his store and search work, notes the FTS separator edge case and Chloe's Node v22.21.0, and approves his plan from Chloe's side.
@@ -1764,6 +1800,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 8 Same-Day Read Fix
+
 **Timestamp**: 2026-12-07T02:26:50Z
 **User Input**: "Yes, fix it"
 **AI Response**: Fixed through the plan first. Added to the plan's Step 8 design note that the latest successful read is chosen by `created_on`, then SQLite `rowid`, matching Xiaolong's proposed tie-break for `latestSuccess()`. Regenerated the one query in `citablePassages` in `src/library/store.ts` from `ORDER BY created_on DESC, id DESC` to `ORDER BY created_on DESC, rowid DESC`. Added the test "picks the later of two successful reads made on the same day" to `store-knowledge.example.test.ts`. Against the old query the new test passed once by chance on the first run, then failed 5 of 5 runs; against the fixed query it passed 5 of 5. `npm test`: 136 passed, 2 todo. `npm run typecheck`: clean. Lawrence's `latestSuccess()` has the same tie and was not changed; that is his and Xiaolong's Step 6.
@@ -1772,6 +1809,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge — Lawrence's Gate 1 and Store Review
+
 **Timestamp**: 2026-12-07T03:40:28Z
 **User Input**: "anything i need to do now?" then "Yes, do it"
 **AI Response**: Read Lawrence's reply on issue 14 (2026-12-07T02:29:10Z). He wrote "Gate 1 is good." He confirmed rule 23: a PDF with no text on any page is `unsupported`, and a PDF with some empty pages stays `succeeded` with the empty pages as omissions. He wrote "The `store.ts` diff in `6843ec9` is accepted." and that `listCitablePassages` is the right read for facts. He asked: "On a success, set the job `message` to `draft.reason` when that reason is a non-empty string. A success with no omission still has no message. The status stays `succeeded`. Put that in `jobs.ts` on `chloe/extraction`." He asked Chloe to say so in the group chat and then merge into `construction/01-functional-design`, Chloe's branch first. He also told Xiaolong to apply `created_on, rowid` to `listCitablePassages`, which Chloe already did in `8a6404d`. Xiaolong pushed `8cc9621` (gateway contract and `fakeGateway`) to `xiaolong/model-search`; it is not on the shared branch. Because `jobs.ts` was not in the approved plan, added plan Step 6a quoting Lawrence's request, and added `jobs.ts` to the plan's file list and checklist, before changing code.
@@ -1780,6 +1818,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 6a
+
 **Timestamp**: 2026-12-07T03:41:01Z
 **User Input**: "Yes, do it"
 **AI Response**: Step 6a done. Changed one line in `runJob` in `src/library/jobs.ts`: on a successful read, `message = draft.reason ? draft.reason : null` in place of `message = null`, with a one-line comment. Status stays `succeeded`. Added `tests/library/extraction/job-message.example.test.ts` with 4 tests: a saved PDF with a page without text ends `succeeded` with "Page 2 has no text layer and was not read."; a fully read PDF ends `succeeded` with no message; an empty reason gives no message; a retry that succeeds replaces the earlier failure message. Lawrence's existing job tests still pass. `npm test`: 140 passed, 2 todo. `npm run typecheck`: clean. Marked Step 6a [x]. Lawrence reviews the `jobs.ts` diff.
@@ -1788,6 +1827,7 @@ and lmk"
 ---
 
 ## Step 6a — Commit, Issue 14 Reply, and Pull Request
+
 **Timestamp**: 2026-12-07T15:23:25Z
 **User Input**: "Yes, all three"
 **AI Response**: Committed and pushed Step 6a on `chloe/extraction`, replied on issue 14 for Lawrence's review of the `jobs.ts` diff (noting the `rowid` fix to `listCitablePassages` is already in `8a6404d`), and opened https://github.com/lawrencegranda/INFO-5940-project/pull/17 from `chloe/extraction` into `construction/01-functional-design` (Step 6a commit `db6c309`; issue comment https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7486772813, whose Xiaolong mention was corrected from `@xiaolong`, a different GitHub user, to `@xiaolonglin1124-bit`). Not merged: the merge waits until Chloe has posted the group-chat notice Lawrence asked for.
@@ -1796,6 +1836,7 @@ and lmk"
 ---
 
 ## Merge of PR 17 into the Shared Branch
+
 **Timestamp**: 2026-12-07T15:25:05Z
 **User Input**: "yes do it"
 **AI Response**: Chloe confirmed the go-ahead to merge after the group-chat notice Lawrence asked for. Merging https://github.com/lawrencegranda/INFO-5940-project/pull/17 (`chloe/extraction` into `construction/01-functional-design`) with a merge commit, the same way PR 16 was merged, then running `npm test` and `npm run typecheck` on the merged shared branch. Lawrence's review of the `jobs.ts` diff (Step 6a) was still pending at merge time.
@@ -1804,6 +1845,7 @@ and lmk"
 ---
 
 ## Model and Search Plan — Approved
+
 **Timestamp**: 2026-12-07T03:05:00Z
 **User Input**: Xiaolong asked to apply the approved review decisions to the plan.
 **AI Response**: Read the new comments on issue 14. Lawrence approved the M-06/M-08 plan published at `d17bddd` (https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469867442, 2026-12-07T02:29:34Z): "I accept section 4.2 and section 4.3. You can write the code." Chloe approved from her side with four requests (https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469802659, 2026-12-07T02:25:30Z). Updated the plan with a "Review decisions" section: Iris adds `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages`, the old search route stays, this branch exports `searchCourse` and `fetchPassages`, Node 22.23.3 and npm 10.9.9 are the team runtime, `latestSuccess()` gets `ORDER BY created_on, rowid` after Chloe's merge (her `8a6404d` already does this for `listCitablePassages`), `passageId` is the one passage reference, `fakeGateway` `ok` accepts a function, and Chloe merges first.
@@ -1812,6 +1854,7 @@ and lmk"
 ---
 
 ## Model and Search — Step 1 Generated
+
 **Timestamp**: 2026-12-07T03:09:05Z
 **User Input**: Xiaolong asked to start Step 1.
 **AI Response**: Wrote `src/library/gateways/contracts.ts` (the published `GatewayScope`, `GatewayRequest`, `GatewayResult` and `ModelGateway`), `src/library/gateways/fake.ts` (`fakeGateway.ok` with a fixed value or a function of the request, `unavailable`, `invalidOutput`, `from`, and recorded calls; a throwing answer becomes `invalid_output`), and `tests/library/model-gateway.example.test.ts` (7 examples). New files only. `tsc` 7.0.2 with `@types/node` 26 type-checked `src` and the new test cleanly. The 7 examples passed under Node 22.23.5 through a `node:test` stand-in for vitest, because this machine's sandbox could not reach the npm registry; `npm test` still needs to run on Xiaolong's Mac. No model or network call was made. Step 1 is checked in the plan.
@@ -1820,6 +1863,7 @@ and lmk"
 ---
 
 ## Model and Search - Step 2 Prerequisites Verified
+
 **Timestamp**: 2026-12-07T04:10:23Z
 **User Input**: Xiaolong asked to prepare the development environment, verify the full test suite and local models, publish the Step 1 handoff, and complete Step 2.
 **AI Response**: Created the lasting repository clone and configured its author and SSH push target for xiaolonglin1124-bit; a push dry run succeeded. Downloaded the official Node 22.23.3 macOS installer and verified its published SHA256, trusted signature and notarization. Used its extracted arm64 runtime with npm 10.9.9 to run the full current-branch suite: 35 tests passed, 2 threshold todos, and typecheck passed; the property seed was 20261205. The default Node executable remains 20.13.1 until administrator installation. Node's SQLite 3.51.3 passed an in-memory FTS5 probe. Local Ollama 0.30.11 passed a synthetic Gemma structured-JSON request in 5.090 seconds and a Nomic embedding request in 0.577 seconds, with 3 finite, nonzero 768-dimensional vectors. Published the English Step 1 update on Issue #14 at https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7471450136 and marked Step 2 complete with these results.
@@ -1828,13 +1872,16 @@ and lmk"
 ---
 
 ## Model and Search - Installed Runtime Verified
+
 **Timestamp**: 2026-12-07T04:21:10Z
 **User Input**: Xiaolong asked to verify the completed Node installation.
 **AI Response**: Verified that the default /usr/local/bin/node is v22.23.3 and /usr/local/bin/npm is 10.9.9. The default runtime passed an in-memory node:sqlite FTS5 check. The full suite reported 35 passed and 2 threshold todos with local loopback ports allowed, and typecheck passed without a PATH override. An initial sandbox run blocked three HTTP tests with listen EPERM; those tests passed in the authorized loopback-enabled run. Updated the current plan to record installation completion and remove obsolete runtime-installation prerequisites.
 **Context**: Construction / Code Generation Part 2, Step 2 follow-up. Earlier installation-pending entries remain historical. Step 3 and Gate 2 remain pending under the agreed merge order. No application source, dependency manifests, lockfile or aidlc-state.md changed.
 
 ---
+
 ## Model and Search - Step 1 Shared-Baseline Update
+
 **Timestamp**: 2026-12-07T17:19:59Z
 **User Input**: Xiaolong asked to continue the model and search handoff after Chloe's merge.
 **AI Response**: Updated xiaolong/model-search from construction/01-functional-design at 7d470b1, which includes Chloe's PR #17. Preserved the audit's shared prefix and all 43 appended entries from both branches, ordering those entries by timestamp. The combined Node 22.23.3/npm 10.9.9 suite passed with 147 tests and 2 threshold todos, and typecheck passed. Prepared the small Step 1 PR containing the gateway contract, fake, seven examples and the personal workflow records.
@@ -1843,6 +1890,7 @@ and lmk"
 ---
 
 ## Model and Search - Audit Review Ordering Corrected
+
 **Timestamp**: 2026-12-07T17:34:07Z
 **User Input**: Xiaolong asked to address the audit-ordering feedback on PR #18.
 **AI Response**: Kept the complete shared audit from 7d470b1 unchanged, including Chloe's final PR #17 merge record, and placed all five existing Model and Search entries together after it. Preserved each personal entry's content and chronological order. Verified the shared prefix byte-for-byte and confirmed that the PR's audit diff only appends personal records.
@@ -1851,6 +1899,7 @@ and lmk"
 ---
 
 ## Lawrence's Step 6a Review, PR 18, and Start of Step 9
+
 **Timestamp**: 2026-12-07T23:52:41Z
 **User Input**: "us there antrhing else i need to do now" then "do whatwver you think make most sense first"
 **AI Response**: Read issue 14. Lawrence wrote on the Step 6a `jobs.ts` change: "@chloeshixuanwang-bit the change lgtm! thanks" (2026-12-07T16:54:29Z). Xiaolong merged his Step 1 (gateway contract and `fakeGateway`) into `construction/01-functional-design` through PR 18 (`6ce9e0b`) and wrote that Chloe can start Step 9. Safi asked (Q4) for a route for the precedence view so `get_conflicts` can stop returning "Not available yet"; Lawrence agreed the tool returns "Not available yet" until such a route exists. That route is not in Chloe's approved plan, so it needs a plan amendment and team approval before any code. Chose Step 9 first, because it is on the critical path to Gate 2 and the demo; the route amendment comes after. Updated `chloe/extraction` from the shared branch (fast-forward to `6ce9e0b`).
@@ -1859,6 +1908,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 9
+
 **Timestamp**: 2026-12-07T23:56:36Z
 **User Input**: "do whatwver you think make most sense first"
 **AI Response**: Step 9 done, plan first. Added a design note to the plan's Step 9 before code: `draftFacts(input, gateway)` takes the course, the citable passages of one version, the publisher role, and the capture day, and returns `{ facts, rejected, error, model }` without opening the database; passages go to the gateway with `passageId` equal to their position, which is the number a fact stores; three single-valued fact kinds (`deadline`, `exam-date`, `exam-place`) with subject keys such as `assignment-2:deadline`; a date without a year takes the capture year; the rule 5 check for model facts; duplicates kept once as the rule fact; the role is an input (no step yet names the saved evidence for an instructor role, and the authority note is not authority); connecting `draftFacts` to the job runner is not part of Step 9. Assignment instructions were left out of Step 9 because an assignment has many instructions and one value per subject would show false conflicts. Wrote `src/library/knowledge/claims.ts`. Tests: `tests/library/knowledge/claims.example.test.ts` (15: date and subject names, the rule path, the model path with `fakeGateway` including a request-dependent wrong date, a missing passage, a place not in the passage, `unavailable`, `invalid_output`, an answer without a fact list, no passages, and an end-to-end save through `saveFacts` read by `precedenceView`) and `claims.property.test.ts` (3 properties: no kept model fact has a passage or value outside the document; rule facts are kept whatever the model answers; same input gives the same result). With the date check removed, the first property failed with a counterexample, so it guards rule 5. `npm test`: 165 passed, 2 todo. `npm run typecheck`: clean. Marked Step 9 [x].
@@ -1867,6 +1917,7 @@ and lmk"
 ---
 
 ## Step 9 — Commit and Open Questions on Issue 14
+
 **Timestamp**: 2026-12-08T00:03:50Z
 **User Input**: "Yes, both"
 **AI Response**: Committing and pushing Step 9 on `chloe/extraction`, then posting on issue 14 the two open questions from Step 9: which saved evidence sets a source's publisher role to `instructor`, and who connects `draftFacts` to the job runner. Also telling the team that assignment instructions were left out of Step 9. Committed `d25f50c`. Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7500210463 with options for Q1 (A: capture sets `instructor` from where a source came from; B: the student marks it, shown as the student's marking; C: `unknown` for the MVP), Chloe leaning to A with C as fallback, and offering to add the job-runner connection to her plan for Q2.
@@ -1875,6 +1926,7 @@ and lmk"
 ---
 
 ## Conflicts Route — Plan Draft
+
 **Timestamp**: 2026-12-08T00:24:48Z
 **User Input**: "Yes, draft it"
 **AI Response**: Drafting a proposed plan step for a read-only route that returns the precedence view for one course, so Safi's MCP tool `get_conflicts` (her Q4 on issue 14) can stop returning "Not available yet". The step is marked proposed and needs team approval on issue 14 before any code. Added Step 9a to the plan and a proposed `conflicts.ts` row to the file table: `readConflicts(store, courseId)` returns not found for an unknown course, otherwise the precedence view over the stored facts plus `notBuilt` (documents whose facts are not built yet), so an empty result is never shown as "no conflicts" while facts are missing; route `GET /courses/:courseId/conflicts`. Because the team agreed routes are Iris's, the step asks whether Iris adds the route or this branch adds that one route with Lawrence reviewing. Not committed; shown to Chloe first.
@@ -1883,6 +1935,7 @@ and lmk"
 ---
 
 ## Conflicts Route — Proposal Posted
+
 **Timestamp**: 2026-12-08T00:25:57Z
 **User Input**: "Yes, commit and post"
 **AI Response**: Committing and pushing the proposed Step 9a on `chloe/extraction` and posting it on issue 14 for approval, tagging Safi, Lawrence, and Iris, with the question of who adds the route. Committed `4789dec`. Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7500671338: A, Iris adds the route with `/hits` and `/passages`; B, Chloe adds that one route to `server.ts` with Lawrence reviewing. Chloe leans to B and leaves it to Iris and Lawrence.
@@ -1891,6 +1944,7 @@ and lmk"
 ---
 
 ## Model and Search - Real Gateway Implemented and Verified
+
 **Timestamp**: 2026-12-08T03:20:36Z
 **User Input**: Xiaolong asked to review the latest team updates and continue the approved real Ollama gateway implementation.
 **AI Response**: Reviewed Gmail and Issue #14: Safi accepted Section 4.2, Chloe completed her fake-backed Step 9, and source-role/job-wiring/conflicts-route questions remain team decisions. Recorded the earlier Step 1 merge at 6ce9e0b and its Issue #14 handoff. Refreshed the shared baseline and sent the INFO 5940 group the exact gateway path and Ajv dependency notice before edits. Added ollama.ts, validate.ts, pinned Ajv 8.20.0, deterministic adapter examples, generated properties, a synthetic local smoke command and documentation. Preserved the published contract/fake, all existing runtime dependencies and the shared application source/state. Fixed the existing knowledge-test helper's UTC-date dependency with a scoped Date-only clock, and fixed late-response cleanup after timeout. The final combined suite passed 200 tests with 2 threshold todos; typecheck and whitespace checks passed. The final real-adapter Gemma smoke returned the expected course deadline/reference in 1.933 seconds, an unfiled suggestion in 0.844 seconds, and unavailable for a nonexistent model. Production npm audit reported no vulnerabilities; existing Vitest development advisories remain documented.
@@ -1899,6 +1953,7 @@ and lmk"
 ---
 
 ## Model and Search - Gate 2 Published
+
 **Timestamp**: 2026-12-08T03:26:43Z
 **User Input**: Xiaolong asked to continue the approved gateway delivery.
 **AI Response**: Pushed the tested implementation at cf79d398e147c4d911d3ba5ff7be4bd32a119208 to xiaolong/model-search. Using xiaolonglin1124-bit, opened draft PR #19 into construction/01-functional-design and posted the callable-adapter handoff on Issue #14 at https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7504682752. The notice includes the exact commit, import path, smoke command, measured synthetic results, status semantics and the pending dependency review. Verified the published author, branch, draft state and comment. The pre-edit group notice was sent and received Lawrence's thumbs-up reaction. A separate Gate 2 group follow-up could not be verified as sent after native input reported no available window; no successful follow-up send is claimed.
@@ -1907,6 +1962,7 @@ and lmk"
 ---
 
 ## Gate 2 Notice and Start of Step 10
+
 **Timestamp**: 2026-12-08T14:22:06Z
 **User Input**: "antrinfg i need to do now?" then "start step 10"
 **AI Response**: Read issue 14. Xiaolong reported Gate 2 (2026-12-08T03:24:14Z): `createOllamaGateway` in `src/library/gateways/ollama.ts` at `cf79d39` on `xiaolong/model-search`, in draft PR 19, not yet merged into `construction/01-functional-design` (Lawrence reviews the Ajv and lockfile diff first). No replies yet to Q1, Q2, or Step 9a. Step 12 waits for PR 19 to merge and for Steps 10 and 11. Starting Step 10 (document summaries), design note in the plan first.
@@ -1915,6 +1971,7 @@ and lmk"
 ---
 
 ## Extraction and Knowledge Code Generation — Step 10
+
 **Timestamp**: 2026-12-08T14:24:54Z
 **User Input**: "start step 10"
 **AI Response**: Step 10 done, plan first. Added a design note to the plan's Step 10 before code: `draftSummary(input, gateway)` returns `drafted` with a `SummaryDraft`, `no-model`, or `rejected` with an error, and opens no database; passages go to the gateway with `passageId` equal to their position; a summary is kept only if its text is non-empty and at most 2,000 characters and it cites at least one passage, all of them sent (rule 28); because a small local model reads a limited context, and Xiaolong's real gateway refuses requests over 256 KB, passages are sent in sections of at most 8,000 characters without splitting a passage, one call per section, and the summary is one paragraph per section; more than 8 sections is refused as too long; any `unavailable` section means no summary, and any `invalid_output` or failed check means nothing saved and the error shown; only the changed document's summary is rebuilt because the Step 8 store already hides summaries that no longer match the current version. Wrote `src/library/knowledge/summaries.ts` and `tests/library/knowledge/summaries.example.test.ts` (10 tests, including the course scope request, sections, too long, a later section unavailable, invalid output, five unusable answers, no stored text, and a store test where a new version of one document leaves another document's summary in place and the course word search still finds the new text without a summary). The full run found that two Step 8 tests in `store-knowledge.example.test.ts` dated their manual reads with fixed days ("2026-12-07", "2026-12-08") while the job runner dates its read with the real day, so the same-day test failed from 2026-12-08 on and the other would fail from 2026-12-09. The store code is correct; the two tests now use the real day as the job runner does. `npm test`: 175 passed, 2 todo. `npm run typecheck`: clean. Marked Step 10 [x]. Observation for Step 12 and Xiaolong: the Ollama adapter sets `num_predict` but not `num_ctx`, so a long prompt may be cut by Ollama's default context; Step 9 sends all passages of a document in one call.
@@ -1923,6 +1980,7 @@ and lmk"
 ---
 
 ## Step 10 — Commit
+
 **Timestamp**: 2026-12-08T16:54:47Z
 **User Input**: "Yes, commit and push"
 **AI Response**: Committed and pushed Step 10 (summaries, its tests, and the two Step 8 test date fixes) on `chloe/extraction`.
@@ -1931,6 +1989,7 @@ and lmk"
 ---
 
 ## Status Check — Team Answers on Issue 14
+
 **Timestamp**: 2026-12-08T16:30:00Z
 **User Input**: "do i have anthring i need to do now?"
 **AI Response**: Checked issue 14 and PR 19. Lawrence answered on issue 14 (2026-12-08T16:07:29Z): Q1, keep the role `unknown` for this build; Q2, Chloe connects `draftFacts` to the job runner (role `unknown`, then `saveFacts`, filed documents only; Lawrence reviews the `jobs.ts`/`main.ts` diff); Step 9a approved, Chloe adds `GET /courses/:courseId/conflicts` (404 and `{ found: false }` for a missing course, `notBuilt` lists only documents whose facts are not built, each claim keeps its quote and origin; Lawrence reviews the `server.ts` diff); `claims.ts` at `d25f50c` can merge. PR 19 is still an open draft. Proposed recording these decisions in the plan before any code.
@@ -1939,6 +1998,7 @@ and lmk"
 ---
 
 ## Plan Update — Lawrence's Issue 14 Answers
+
 **Timestamp**: 2026-12-08T16:45:00Z
 **User Input**: "Yes, update the plan"
 **AI Response**: Updated the code generation plan: added Decisions 7–9 from Lawrence's 2026-12-08 answers (role stays `unknown`; Chloe connects `draftFacts` to the job runner; Step 9a approved with the route on this branch); marked Step 9a approved and added his conditions (404 and `{ found: false }`, `notBuilt` only for facts, quotes and origin kept); added Step 9b (`buildFacts` in `src/library/knowledge/build.ts`, an optional after-read hook in `jobs.ts`, the hook in `main.ts` with an `unavailable` gateway until Step 12); updated the file table, checklist, and open questions. Updated `aidlc-state.md`. No code changed.
@@ -1947,6 +2007,7 @@ and lmk"
 ---
 
 ## Plan Update — Commit
+
 **Timestamp**: 2026-12-08T16:55:00Z
 **User Input**: "Yes, commit and push"
 **AI Response**: Committed and pushed the plan update (Decisions 7–9, Step 9a approved, Step 9b added), `aidlc-state.md`, and these audit entries on `chloe/extraction`.
@@ -1955,6 +2016,7 @@ and lmk"
 ---
 
 ## Step 9a — Conflicts Read and Route
+
 **Timestamp**: 2026-12-08T18:30:00Z
 **User Input**: "Yes, start 9a"
 **AI Response**: Built Step 9a. Added `readConflicts(store, courseId)` in `src/library/knowledge/conflicts.ts` and `GET /courses/:courseId/conflicts` in `src/library/server.ts` (sent through `sendRead`: 404 and `{ found: false }` for a missing course). Made `precedenceView` generic over the claim type so each stored fact keeps its quote and origin; its behaviour is unchanged. `notBuilt` lists only documents whose facts are not built. Added 5 example tests in `tests/library/knowledge/conflicts.example.test.ts`. 180 tests pass (2 todo), type check passes. Marked Step 9a done in the plan with its design notes and updated `aidlc-state.md`. Not committed; diff shown for approval.
@@ -1963,6 +2025,7 @@ and lmk"
 ---
 
 ## Step 9a — Commit
+
 **Timestamp**: 2026-12-08T18:40:00Z
 **User Input**: "Yes, commit and push"
 **AI Response**: Committed and pushed Step 9a (conflicts read, route, generic precedence view, tests, plan and state updates) on `chloe/extraction`.
@@ -1971,6 +2034,7 @@ and lmk"
 ---
 
 ## Step 9a — Issue 14 Comment Draft
+
 **Timestamp**: 2026-12-08T18:50:00Z
 **User Input**: "Yes, draft it"
 **AI Response**: Drafted an issue 14 comment for lawrencegranda and safi902 announcing Step 9a at `8f6430b`: the route, its 404 and response shape, what `notBuilt` means, the `server.ts` and `precedence.ts` changes for Lawrence's review, and that `get_conflicts` can use the route (facts are not built automatically until Step 9b). Not posted; shown for approval.
@@ -1979,6 +2043,7 @@ and lmk"
 ---
 
 ## Step 9a — Issue 14 Comment Posted
+
 **Timestamp**: 2026-12-08T18:55:00Z
 **User Input**: "Yes, post it"
 **AI Response**: Posted the Step 9a comment on issue 14 for lawrencegranda and safi902: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7534882252
@@ -1987,6 +2052,7 @@ and lmk"
 ---
 
 ## Step 9b — Course Facts After a Successful Read
+
 **Timestamp**: 2026-12-08T19:30:00Z
 **User Input**: "Yes, start 9b"
 **AI Response**: Built Step 9b. Added `buildFacts(store, gateway, documentId, versionId)` and the stand-in gateway `modelNotConnected` in `src/library/knowledge/build.ts` (unfiled: no gateway call, nothing saved; filed: `draftFacts` with role `unknown` and the version's first-saved day, then `saveFacts`). Added an optional `afterRead` hook to `createJobRunner` in `src/library/jobs.ts`, called once after a read ends `succeeded`; a hook error is logged and the job stays `succeeded`. Wired the hook in `src/library/main.ts` with `modelNotConnected` (rule facts only until Step 12). Added 7 example tests in `tests/library/knowledge/build.example.test.ts`. 187 tests pass (2 todo), type check passes. Marked Step 9b done in the plan with its design notes and updated `aidlc-state.md`. Not committed; diff shown for approval.
@@ -1995,6 +2061,7 @@ and lmk"
 ---
 
 ## Step 9b — Commit
+
 **Timestamp**: 2026-12-08T19:40:00Z
 **User Input**: "Yes, commit and push"
 **AI Response**: Committed and pushed Step 9b (`buildFacts`, the after-read hook in `jobs.ts`, the hook in `main.ts`, tests, plan and state updates) on `chloe/extraction`.
@@ -2003,6 +2070,7 @@ and lmk"
 ---
 
 ## Step 9b — Issue 14 Comment Draft
+
 **Timestamp**: 2026-12-08T19:45:00Z
 **User Input**: "Yes, draft it"
 **AI Response**: Drafted an issue 14 comment asking lawrencegranda to review Step 9b at `1a61fc0` (`jobs.ts` after-read hook, `main.ts` wiring with `modelNotConnected`), listing what is not in the step, and telling safi902 that the conflicts route now shows facts for newly read filed documents. Not posted; shown for approval.
@@ -2011,6 +2079,7 @@ and lmk"
 ---
 
 ## Step 9b — Issue 14 Comment Posted
+
 **Timestamp**: 2026-12-08T19:50:00Z
 **User Input**: "Yes, post it"
 **AI Response**: Posted the Step 9b review request on issue 14 for lawrencegranda and safi902: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7534973281
@@ -2019,6 +2088,7 @@ and lmk"
 ---
 
 ## Step 11 — Filing Suggestions
+
 **Timestamp**: 2026-12-08T20:30:00Z
 **User Input**: "Yes, start Step 11"
 **AI Response**: Built Step 11. Added `suggestFiling(input, gateway)` in `src/library/knowledge/filing.ts`: unfiled scope, the student's courses in the prompt, only the first 8,000-character section of the file sent; results `suggested`, `nothing-to-suggest` (no gateway call), `no-model`, `no-match`, or `rejected` with an error (invalid output, a course that is not the student's, missing or unsent passage citations). It never files and never creates a course; no confidence threshold is invented (US-09). Added 9 example tests in `tests/library/knowledge/filing.example.test.ts`. 196 tests pass (2 todo), type check passes. Marked Step 11 done in the plan with its design notes, noting that wiring it to a route or screen is a team question, and updated `aidlc-state.md`. Not committed; diff shown for approval.
@@ -2027,6 +2097,7 @@ and lmk"
 ---
 
 ## Step 11 — Commit
+
 **Timestamp**: 2026-12-08T20:40:00Z
 **User Input**: "Yes, commit and push"
 **AI Response**: Committed and pushed Step 11 (`suggestFiling`, its tests, plan and state updates) on `chloe/extraction`.
@@ -2035,6 +2106,7 @@ and lmk"
 ---
 
 ## Step 11 — Issue 14 Comment Draft
+
 **Timestamp**: 2026-12-08T20:45:00Z
 **User Input**: "Yes, draft it"
 **AI Response**: Drafted an issue 14 comment for lawrencegranda and irisli0926 announcing Step 11 at `ffa4c58` and asking who connects `suggestFiling`: A) Chloe adds `GET /documents/:documentId/filing-suggestion` (unfiled only, on request; Lawrence reviews; Iris shows it on the inbox screen); B) Iris adds the route and screen; C) the job runner builds and saves suggestions (needs a new table). The draft leans A. Not posted; shown for approval.
@@ -2043,6 +2115,7 @@ and lmk"
 ---
 
 ## Step 11 — Issue 14 Comment Posted
+
 **Timestamp**: 2026-12-08T20:50:00Z
 **User Input**: "Yes, post it"
 **AI Response**: Posted the Step 11 comment and the filing-suggestion wiring question (A/B/C, leaning A) on issue 14 for lawrencegranda and irisli0926: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7535108386
@@ -2051,6 +2124,7 @@ and lmk"
 ---
 
 ## Model and Search - Approved Latest-Read Ordering Correction
+
 **Timestamp**: 2026-12-08T23:35:55Z
 **User Input**: Xiaolong approved the requested ordering correction and PR #19 integration using GitHub for coordination.
 **AI Response**: Confirmed Lawrence's dependency approval and explicit rowid request in Issue #14 comment 7522911494, and refreshed the shared branch at 6ce9e0b. Posted the source-change and planned merge notice on PR #19 at comment 7533634663. Honored Xiaolong's read-only WhatsApp boundary; no WhatsApp message was sent. Changed only latestSuccess's ordering from created_on/id to created_on/rowid and added three deterministic examples. The old query failed two examples with reversed lexical read UUIDs; the corrected query passed all three and the related knowledge suite. Full verification passed 203 tests with 2 threshold todos, typecheck and whitespace checks on Node 22.23.3/npm 10.9.9. The tests also check unsuccessful later reads, date priority, course isolation and original bytes.
@@ -2059,6 +2133,7 @@ and lmk"
 ---
 
 ## Status Check — PR 19 Merged, 9a and 9b Approved
+
 **Timestamp**: 2026-12-08T23:53:00Z
 **User Input**: "abyrhing i need to do now?"
 **AI Response**: Checked issue 14 and PR 19. xiaolonglin1124-bit merged PR 19 into `construction/01-functional-design` at 2026-12-08T23:38:29Z (merge commit `8f3be16`; `createOllamaGateway` in `src/library/gateways/ollama.ts`; run `npm ci` then `npm run smoke:gateway`). lawrencegranda at 2026-12-08T23:49:31Z: "Step 9a and Step 9b both match. The conflicts route and the jobs.ts / main.ts hook are good. You can merge chloe/extraction." No answer yet on the Step 11 filing question. The shared branch is 4 commits ahead and `chloe/extraction` 12 ahead; merging them conflicts only in `aidlc-docs/audit.md` (resolved by Decision 5: keep both sides, ordered by timestamp). Ollama with `gemma3:4b` is installed locally. Proposed: merge the shared branch into `chloe/extraction`, then open a pull request into the shared branch.
@@ -2069,6 +2144,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Merge — Shared Branch Into chloe/extraction, Then Pull Request
+
 **Timestamp**: 2026-12-08T23:53:08Z
 **User Input**: "Yes, merge and open PR"
 **AI Response**: Merging `origin/construction/01-functional-design` (with PR 19) into `chloe/extraction`, resolving the `audit.md` conflict by Decision 5 (both sides kept, ordered by timestamp), running `npm ci`, tests, and type check, then opening a pull request into `construction/01-functional-design`.
@@ -2077,6 +2153,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Merge — Done, Pull Request Opened
+
 **Timestamp**: 2026-12-08T23:54:06Z
 **User Input**: (same request: "Yes, merge and open PR")
 **AI Response**: Merged `origin/construction/01-functional-design` (PR 19) into `chloe/extraction` as `328822e`. Resolved `audit.md` by Decision 5: every entry from both sides kept, merged in timestamp order with each side's own order unchanged; no shared line removed. `npm ci`, 252 tests pass (2 todo), type check passes. Pushed and opened a pull request from `chloe/extraction` into `construction/01-functional-design` for Steps 9, 9a, 9b, 10, and 11, noting that Step 11 has not been reviewed.
@@ -2085,6 +2162,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Step 12 — Real Model Smoke Test
+
 **Timestamp**: 2026-12-09T00:01:44Z
 **User Input**: "Yes, start Step 12"
 **AI Response**: Built Step 12. `main.ts` now passes `createOllamaGateway` (model from `OLLAMA_MODEL`, default `gemma3:4b`) to the Step 9b facts hook in place of `modelNotConnected`. Added `scripts/smoke-knowledge.ts` and `npm run smoke:knowledge`. Ran `npm run smoke:gateway` (all three checks as expected) and `npm run smoke:knowledge` with local Ollama 0.40.21 and `gemma3:4b`: facts saved for both files (the model added the midterm date and final project deadline; one model fact giving a date as an exam place was rejected by the passage check; the exam place was missed); the moved Assignment 2 deadline shows as a conflict between two `unknown` sources, as agreed; the syllabus summary was correct but repeated one point; the filing suggestion was correct. Recorded everything, including wrong answers and timings (3–18 s per call), in `aidlc-docs/construction/u-01/code/knowledge-smoke-test.md`. 252 tests pass (2 todo), type check passes. Marked Step 12 done in the plan and updated `aidlc-state.md`. Not committed; diff shown for approval.
@@ -2093,6 +2171,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Step 12 — Commit
+
 **Timestamp**: 2026-12-09T00:02:55Z
 **User Input**: "Yes, commit and push"
 **AI Response**: Committed and pushed Step 12 (real gateway in `main.ts`, `scripts/smoke-knowledge.ts`, the `smoke:knowledge` script, the smoke test record, plan and state updates) on `chloe/extraction`; this updates PR 20.
@@ -2101,6 +2180,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Step 12 — PR 20 Comment Draft
+
 **Timestamp**: 2026-12-09T00:04:05Z
 **User Input**: "Yes, draft it"
 **AI Response**: Drafted a PR 20 comment for lawrencegranda: the Step 12 `main.ts` change to the real gateway, the smoke test results and where they are recorded, and that Step 11 has not been reviewed. Not posted; shown for approval.
@@ -2109,6 +2189,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Step 12 — PR 20 Comment Posted
+
 **Timestamp**: 2026-12-09T00:26:59Z
 **User Input**: "Yes, post it"
 **AI Response**: Posted the Step 12 and Step 11 review note on PR 20 for lawrencegranda: https://github.com/lawrencegranda/INFO-5940-project/pull/20#issuecomment-7535850872
@@ -2117,6 +2198,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Status Check — Filing Route Answer
+
 **Timestamp**: 2026-12-09T00:27:56Z
 **User Input**: "anyhitng i. need to do now?"
 **AI Response**: Checked issue 14 and PR 20. lawrencegranda answered the Step 11 question at 2026-12-09T00:12:42Z: "[Answer]: A. Add GET /documents/:documentId/filing-suggestion on your branch. A missing or filed document is 404 with { found: false }. An unfiled document returns the suggestFiling result and does not file anything. I will review the server.ts diff." He told irisli0926 the inbox can show the result with a button that files through the existing metadata route, and the student still confirms the course. PR 20 is open, not merged, with no review yet. Proposed: add the route to the plan as Step 11a, then build it.
@@ -2125,6 +2207,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Step 11a — Filing Suggestion Route
+
 **Timestamp**: 2026-12-09T00:29:14Z
 **User Input**: "Yes, plan and build"
 **AI Response**: Added Decision 10 (Lawrence's answer A) and Step 11a to the plan, then built it. Added `readFilingSuggestion(store, gateway, documentId)` in `src/library/knowledge/filing.ts` (missing or filed document: `{ found: false }`; unfiled: the `suggestFiling` result; saves and files nothing), `GET /documents/:documentId/filing-suggestion` in `src/library/server.ts` through `sendRead`, an optional `gateway` on the server's app object (default `modelNotConnected`, which answers `no-model`), and the Ollama gateway passed to the server in `src/library/main.ts`. Added 3 example tests to `tests/library/knowledge/filing.example.test.ts`. 255 tests pass (2 todo), type check passes. Marked Step 11a done and updated `aidlc-state.md`. Not committed; diff shown for approval.
@@ -2133,6 +2216,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Step 11a — Commit
+
 **Timestamp**: 2026-12-09T00:29:33Z
 **User Input**: "Yes, commit and push"
 **AI Response**: Committed and pushed Step 11a (plan Decision 10 and Step 11a, `readFilingSuggestion`, the filing suggestion route, the server gateway option, `main.ts` wiring, tests, state) on `chloe/extraction`; this updates PR 20.
@@ -2141,6 +2225,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Step 11a — Issue 14 Comment Draft
+
 **Timestamp**: 2026-12-09T01:19:55Z
 **User Input**: "Yes, draft it"
 **AI Response**: Drafted an issue 14 comment for lawrencegranda and irisli0926 announcing the filing suggestion route at `041ee3e` (in PR 20): its 404 and response shapes, the `server.ts` and `main.ts` changes for Lawrence's review, and how the inbox can show each status. Not posted; shown for approval.
@@ -2149,6 +2234,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Step 11a — Issue 14 Comment Posted
+
 **Timestamp**: 2026-12-09T01:20:14Z
 **User Input**: "Yes, post it"
 **AI Response**: Posted the filing suggestion route notice on issue 14 for lawrencegranda and irisli0926: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7536907399
@@ -2157,6 +2243,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Status Check — PR 20 Approved
+
 **Timestamp**: 2026-12-09T01:20:52Z
 **User Input**: "anything i need to do now?"
 **AI Response**: Checked PR 20 and issue 14. lawrencegranda on PR 20 at 2026-12-09T00:46:59Z: "Step 12 is good. The real gateway on the facts hook is right, and a missing model still keeps the rule facts. Step 11 is good. filing.ts only suggests, and Step 11a is the route we chose. A missing or filed document is 404 with { found: false }. This can merge." PR 20 is mergeable with no conflicts, and the shared branch has nothing new. Chloe merged PR 17 herself, so she merges PR 20. xiaolonglin1124-bit posted his Step 5 semantic scorer as draft PR 21 and asked lawrencegranda and Chloe to review it; it does not change Chloe's files. Proposed: merge PR 20, then Step 14.
@@ -2165,6 +2252,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## PR 20 — Merge
+
 **Timestamp**: 2026-12-09T01:21:51Z
 **User Input**: "Yes, merge it"
 **AI Response**: Merging PR 20 (`chloe/extraction` into `construction/01-functional-design`) with a merge commit, after Lawrence's approval on PR 20.
@@ -2173,6 +2261,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - PR #19 Shared Merge Verified
+
 **Timestamp**: 2026-12-08T23:40:03Z
 **User Input**: Xiaolong approved integrating the verified ordering correction and gateway through GitHub.
 **AI Response**: Updated PR #19's title and description around the final gateway/ordering scope, marked it ready, and merged into construction/01-functional-design at 8f3be1604680eab0fe3642e5763c790c516a3caa. Posted the English shared-hash handoff on Issue #14 at comment 7534855511. Verified the merge parents and exact tree equality with tested head fbe14ab, whose full suite passed 203 tests with 2 threshold todos and typecheck. Main remains at 642bd9e. Fast-forwarded the personal branch to the merge and recorded the completed handoff. All WhatsApp access in this work was read-only; no WhatsApp message was sent.
@@ -2181,6 +2270,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Step 5 Semantic Scorer Verified
+
 **Timestamp**: 2026-12-09T01:15:00Z
 **User Input**: Xiaolong asked to complete the approved semantic similarity scoring interface.
 **AI Response**: Refreshed shared baseline 8f3be16 and announced semantic-score.ts, tests, smoke script and documentation scope in Issue #14 comment 7536588111 before editing. Implemented the existing score port with local nomic-embed-text:latest, symmetric clustering prefixes, truncate:false, strict model/vector validation, bounded local transport and safe missing/unconfident results. Scaled cosine and compensated summation retain raw [-1,1] values for extreme finite vectors. Added 58 examples, 10 property/anchor tests and npm run smoke:semantic; four generated properties use 100 cases each with seed 20261208 and shrinking. Independent review's malformed-signal cleanup edge was fixed. Full checks passed 271 tests with 2 threshold todos, typecheck and whitespace checks. The real 768-dimensional Nomic adapter returned identical=1 in 867 ms, paraphrase=0.9314717821509205 in 65 ms, unrelated=0.5980685737204078 in 46 ms and the reversed paraphrase score unchanged in 39 ms; missing-model and over-context cases returned missing. Recorded the installed model digest and exact prefix/scale in the summary.
@@ -2189,6 +2279,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Step 5 Published for Review
+
 **Timestamp**: 2026-12-09T01:20:19Z
 **User Input**: Xiaolong asked to complete the approved semantic similarity scoring interface.
 **AI Response**: Committed and pushed the verified implementation at 64f5de94d3cfec413c7b844bc71a723b49d898f0 to xiaolong/model-search. Opened draft PR #21 into construction/01-functional-design and requested Lawrence's review of the adapter and npm smoke-script change. Posted the English import, reproduction command, measured outcomes and validation handoff on Issue #14 at comment 7536902099. Verified both publications under xiaolonglin1124-bit and recorded their links in the personal plan and code summary.
@@ -2197,6 +2288,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## PR 20 — Merged
+
 **Timestamp**: 2026-12-09T01:22:16Z
 **User Input**: (same request: "Yes, merge it")
 **AI Response**: Merged PR 20 into `construction/01-functional-design` at 2026-12-09T01:22:07Z with merge commit `3e3f3b7`. Updated `aidlc-state.md`: Steps 0–12, 6a, 9a, 9b, and 11a are on the shared branch; Step 14 is next and Step 13 is optional.
@@ -2205,6 +2297,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Step 14 — Code Summary
+
 **Timestamp**: 2026-12-09T01:24:10Z
 **User Input**: "Yes, start Step 14"
 **AI Response**: Appended an "Extraction and Knowledge (M-05, M-07)" section to `aidlc-docs/construction/u-01/code/code-summary.md`, leaving Lawrence's section unchanged: each extraction and knowledge file with the rules it carries, the `store.ts`, `jobs.ts`, `server.ts`, and `main.ts` changes, tests (164 in the extraction and knowledge folders; 255 in the full suite), the `gemma3:4b` smoke test, and what is not built or not connected (summaries not called, facts for later-filed documents, console-only model errors, role `unknown`, assignment instructions, Step 13). Marked Step 14 done in the plan and updated `aidlc-state.md`. Not committed; diff shown for approval.
@@ -2213,6 +2306,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Step 14 — Commit
+
 **Timestamp**: 2026-12-09T01:24:26Z
 **User Input**: "Yes, commit and push"
 **AI Response**: Committed and pushed Step 14 (the extraction and knowledge code summary, plan and state updates) on `chloe/extraction`. It reaches `construction/01-functional-design` with the next pull request.
@@ -2221,6 +2315,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Code Summary — Pull Request
+
 **Timestamp**: 2026-12-09T01:24:43Z
 **User Input**: "Yes, open the PR"
 **AI Response**: Opening a documentation-only pull request from `chloe/extraction` into `construction/01-functional-design` with the Step 14 code summary, the state update, and the audit entries made after PR 20 merged.
@@ -2229,6 +2324,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Approved Synchronization Verified Locally
+
 **Timestamp**: 2026-12-09T02:44:17Z
 **User Input**: Xiaolong asked to apply the approved shared-branch synchronization requirements locally while retaining the publication hold.
 **AI Response**: Verified Lawrence's Issue #14 review at comment 7537681754, fetched shared 3e3f3b703dcc38f74c78940a58530893e8bf7d4a and integrated it locally into xiaolong/model-search. Resolved only the package.json and audit.md conflicts: all shared npm scripts remain, including smoke:knowledge, alongside smoke:semantic; the complete incoming audit byte prefix precedes all three personal append records and this entry. Independent review confirmed incoming production files, state and lockfile are unchanged, the semantic scorer remains unwired, and both thresholds remain null. Full checks passed 323 tests with 2 threshold todos, typecheck and whitespace validation on Node 22.23.3/npm 10.9.9. Both synthetic real-model smoke scripts completed: Nomic reproduced the earlier scores, symmetry and missing-model/over-context fallbacks; Gemma saved facts, retained the unknown-source deadline conflict, drafted a summary and suggested the existing INFO course. Passage validation rejected one incorrect exam-place model fact. Recorded the owner approval, local integration and actual outcomes in the personal plan and summary.
@@ -2237,6 +2333,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Authorized Synchronization Publication
+
 **Timestamp**: 2026-12-09T03:03:07Z
 **User Input**: Xiaolong approved publishing the verified synchronization changes to his personal branch.
 **AI Response**: Rechecked the latest Gmail requirements, shared branch 3e3f3b7, personal remote 4aad957 and clean local integration commit e6fb17e0c049643522e8b3f1a53eba3ecfdf6dcb. The shared branch had no newer changes, both prior heads are ancestors, and the approved requirements remain satisfied. Pushed the verified integration commit to origin/xiaolong/model-search as a normal fast-forward, updating draft PR #21. Recorded the publication and lifted the prior hold wording in the personal plan and summary. These follow-up edits affect documentation only; the application tree remains the one validated with 323 passing tests, 2 threshold todos, typecheck and both synthetic local-model smoke scripts.
@@ -2245,6 +2342,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Status Check — After PR 22 Opened
+
 **Timestamp**: 2026-12-09T16:30:38Z
 **User Input**: "anthing i need to do now?"
 **AI Response**: "Checked GitHub. PR 22 has no review yet. Xiaolong's PR 21 was merged by Lawrence into construction/01-functional-design (dbcfacb), so PR 22 now conflicts in aidlc-docs/audit.md only. Asked Chloe whether to merge the shared branch into chloe/extraction, keeping both sides' audit entries in timestamp order (Decision 5), and push. PR 23 (Xiaolong) and Iris's issue 14 comments do not ask Chloe for anything."
@@ -2253,6 +2351,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## PR 22 — Conflict Fix
+
 **Timestamp**: 2026-12-09T16:31:37Z
 **User Input**: "Yes, merge it"
 **AI Response**: "Merged origin/construction/01-functional-design (dbcfacb, with Xiaolong's PR 21) into chloe/extraction. The only conflict was aidlc-docs/audit.md: kept both sides' entries in timestamp order (Decision 5), with no lines dropped from either side. Type check passes; 323 tests pass, 2 to-do. Committed and pushed so PR 22 can merge cleanly."
@@ -2261,6 +2360,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Status Check — After PR 22 Conflict Fix
+
 **Timestamp**: 2026-12-09T16:33:29Z
 **User Input**: "anyhing else to do"
 **AI Response**: "Checked GitHub. PR 22 is mergeable with no review or comments yet. No open PR requests Chloe's review, and the latest issue 14 comments (Iris) are addressed to Lawrence. Nothing required from Chloe; PR 22 waits on Lawrence. Optional: Step 13 (stretch)."
@@ -2269,6 +2369,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Status Check — Team Progress
+
 **Timestamp**: 2026-12-09T16:34:14Z
 **User Input**: "how much do we have left"
 **AI Response**: "Read the plans on each team branch. Chloe (M-05/M-07): 18 of 19 plan steps done; only Step 13 (stretch) left; PR 22 waiting on review. Lawrence (metadata-ask): 6 of 8 done; Ask route and Ask tests left. Xiaolong (model-search): Steps 6-12 left (Step 6 in PR 23). Iris (library-screens): Steps 0-5 done; Steps 6-11 left, with 7a and 10 waiting on Xiaolong's search and Lawrence's Ask. Safi (capture-mcp): 0 of 11 steps checked; last commit 2026-12-07. Project due 2026-12-16 23:59, then README trial, video and peer evaluation. Noted a garbled sentence in aidlc-state.md on Chloe's progress line."
@@ -2277,14 +2378,16 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## State File — Fix Chloe's Progress Line
+
 **Timestamp**: 2026-12-09T16:35:53Z
 **User Input**: "Yes, fix it"
-**AI Response**: "Fixed the garbled half-sentence on Chloe's progress line in aidlc-state.md (a leftover fragment, '.ts` (9a) and `jobs.ts`/`main.ts` (9b) diffs.', from the Step 9b edit). The line now reads: Step 12 smoke test recorded in knowledge-smoke-test.md; Step 14 code summary written on chloe/extraction and opened as PR 22, waiting on Lawrence's review. Showed the diff and asked before committing."
+**AI Response**: "Fixed the garbled half-sentence on Chloe's progress line in aidlc-state.md (a leftover fragment, '.ts`(9a) and`jobs.ts`/`main.ts` (9b) diffs.', from the Step 9b edit). The line now reads: Step 12 smoke test recorded in knowledge-smoke-test.md; Step 14 code summary written on chloe/extraction and opened as PR 22, waiting on Lawrence's review. Showed the diff and asked before committing."
 **Context**: Documentation fix in aidlc-state.md; no code change.
 
 ---
 
 ## State File Fix — Commit
+
 **Timestamp**: 2026-12-09T16:40:14Z
 **User Input**: "Yes, commit and push"
 **AI Response**: "Committed and pushed the aidlc-state.md progress-line fix and its audit entries on chloe/extraction; the commit joins PR 22."
@@ -2293,6 +2396,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Status Check — PR 22 Approved
+
 **Timestamp**: 2026-12-10T00:14:19Z
 **User Input**: "anything i need to do now"
 **AI Response**: "Checked GitHub. Lawrence commented on PR 22 at 2026-12-09T23:33:45Z: 'This can merge.' (docs only; summary keeps role unknown, no hybrid-search, measured X/Y or instructor-detection claims; audit.md only adds entries). PR 22 is mergeable with no conflicts. Lawrence approved Safi's plan on issue 14 and noted Step 7 can use Chloe's conflicts route already on the shared branch; nothing there asks Chloe to act. Asked Chloe whether to merge PR 22."
@@ -2301,6 +2405,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## PR 22 — Merge
+
 **Timestamp**: 2026-12-10T00:14:39Z
 **User Input**: "Yes, merge it"
 **AI Response**: "Merging PR 22 (Step 14 code summary, docs only) into construction/01-functional-design with a merge commit, after Lawrence's 'This can merge.' review."
@@ -2309,6 +2414,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - PR #21 Shared Merge Verified
+
 **Timestamp**: 2026-12-09T03:13:06Z
 **User Input**: Xiaolong approved the PR merge and asked how Lawrence's required approval had been recorded.
 **AI Response**: Rechecked the latest Gmail instructions, clean PR head ba0ea066e5454ed5c8bca26c29e378d74b40515c and shared baseline 3e3f3b7. Marked PR #21 ready and merged it into construction/01-functional-design through xiaolonglin1124-bit at dbcfacb8c3bf659c1c4830cdc33fc0d2d15b04c7, following Xiaolong's explicit merge instruction. Verified merge parents and exact tree equality with the tested head: b19d04f8e5924347b7be3076751cd6f4e395e87c. The existing 323 passing tests, 2 threshold todos, typecheck and both synthetic model smoke results cover the identical delivered files. Independent verification confirmed the merger identity and unchanged main at 642bd9e. Fast-forwarded the personal local branch to the merge and recorded the shared delivery in the personal plan and summary. Clarified that Lawrence's favorable comment and pre-merge instructions were treated as conditional written assent, rather than a formal GitHub Approve review; no such formal review was recorded.
@@ -2317,6 +2423,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Step 6 Stable-ID Projection Implemented
+
 **Timestamp**: 2026-12-09T04:54:55Z
 **User Input**: Xiaolong asked to start Step 6.
 **AI Response**: Added two read-only methods to `src/library/store.ts`. `selectedRead(documentId)` returns the current version's latest successful read, ordered by `created_on` then `rowid`, with its document, version and text-read IDs and each passage's stable UUID, position, quote and location. `findPassage(ref)` returns one passage of a successful read only when the full document/version/read/passage chain matches. Existing methods, the schema and save/version/filing rules are unchanged. Added `tests/library/selected-read.example.test.ts` with five examples; reverting the tie-break to `id` makes two of them fail. `npm test` reported 328 passed and 2 threshold todos; typecheck passed on Node 22.23.3 and npm 10.9.9.
@@ -2325,6 +2432,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Step 6 Publication Requested
+
 **Timestamp**: 2026-12-09T04:55:55Z
 **User Input**: Xiaolong confirmed that the group notice was sent and asked to publish Step 6 and open a pull request.
 **AI Response**: Committed the Step 6 projection, tests, plan and audit updates, pushed `xiaolong/model-search` and opened a pull request into `construction/01-functional-design` for Lawrence's review of the `store.ts` diff.
@@ -2333,6 +2441,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Step 7 Word Index Implemented Locally
+
 **Timestamp**: 2026-12-09T05:10:40Z
 **User Input**: Xiaolong asked to start Step 7.
 **AI Response**: Added `src/library/index/word-index.ts`, which creates the `word_index` FTS5 table in `library.sqlite` and a writer for it. Each document has at most one row: its selected successful read joined with a newline separator, plus its document, version and text-read IDs; no course is stored. Added two store methods, `refreshWordIndex(documentId)` and `rebuildWordIndex()`, which run each write in one transaction; if FTS5 cannot be created the library still opens and the writer reports `unavailable`. Added `tests/library/word-index.example.test.ts` with six examples; removing the delete-before-insert or the separator makes tests fail. `npm test` reported 334 passed and 2 threshold todos; typecheck passed on Node 22.23.3 and npm 10.9.9.
@@ -2341,6 +2450,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Step 9 Search and Fetch Implemented Locally
+
 **Timestamp**: 2026-12-09T05:14:41Z
 **User Input**: Xiaolong asked to start Step 9.
 **AI Response**: Added `src/library/query/contracts.ts` with the Section 4.2 types and limits, and `src/library/query/word-search.ts`, which exports `searchCourse(store, request)` and `fetchPassages(store, request)`. Search turns query text into folded literal words, checks course membership at query time, skips stale index entries, ranks by FTS5 rank then document ID, and returns at most 50 hits (default 10) with a 320-code-point preview and an exact evidence reference. Fetch returns at most 50 passages in request order, caps each quote at 8,000 code points with `complete: false`, keeps older successful reads fetchable, and lists every other reference as missing. Added one read-only store method, `matchWordIndex(courseId, words)`, whose reader quotes each word. Added `tests/library/search.example.test.ts` with thirteen examples; removing the stale-entry check, the 50-reference cap or the word quoting makes a test fail. `npm test` reported 347 passed and 2 threshold todos; typecheck passed on Node 22.23.3 and npm 10.9.9. The mode stays `keyword`; this is not hybrid retrieval.
@@ -2349,6 +2459,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Step 8 Index Wiring Implemented Locally
+
 **Timestamp**: 2026-12-09T05:19:48Z
 **User Input**: Xiaolong asked to start Step 8.
 **AI Response**: Connected the word index to the store's write paths instead of the job runner: `save`, `recordExtraction` and `mergeInto` now refresh the affected document's index entry, so background reads, both automatic attempts and manual retries keep it current without changes to `jobs.ts`, `main.ts` or `server.ts`. A failed refresh is logged and never fails the underlying write. The index is filled once when its table is first created, so existing libraries become searchable; queries never rebuild it. `CourseGate.search` keeps its current `/search` response. Added `tests/library/word-index-wiring.example.test.ts` with five examples and split the Step 9 stale-entry example into an automatic-refresh case and a stale-index case. Removing the read refresh or the one-time fill makes a test fail. `npm test` reported 353 passed and 2 threshold todos; typecheck passed.
@@ -2357,6 +2468,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Step 10 Properties Implemented Locally
+
 **Timestamp**: 2026-12-09T05:40:43Z
 **User Input**: Xiaolong asked to start Step 10.
 **AI Response**: Added `tests/library/model-search.property.test.ts` with five fast-check properties (seed 20261209, shrinking on): query-word normalization; course search and fetch over generated libraries with membership moves, repeated reads, stale and unknown index rows, restart and an unchanged read-only snapshot; read history with same-day and non-successful reads and exact-reference checks; agreement between query parsing and the index on multi-script text; and quote truncation at 8,000 code points. The properties found that FTS5 keeps the accent on Cyrillic `й` while query parsing removed it, so such words were not found. Query words are now only lower-cased and the index tokenizer folds each quoted word; JavaScript folding is used only to choose the representative passage. The minimized case is kept in `tests/library/search.example.test.ts`. Mutations to fetch membership, representative choice, same-day read order and query folding each make a test fail. `npm test` reported 359 passed and 2 threshold todos; typecheck passed; seeds 1, 42, 777 and 20261210 also passed.
@@ -2365,6 +2477,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Step 12 Review Preparation
+
 **Timestamp**: 2026-12-09T05:45:32Z
 **User Input**: Xiaolong asked to prepare Step 12.
 **AI Response**: Ran the regression on Node 22.23.3 and npm 10.9.9: `npm test` reported 359 passed and 2 threshold todos (38 files passed, 1 skipped), typecheck and whitespace checks passed, and the targeted model/search files passed 39 tests. A `git merge-tree` check found no conflict with shared `dbcfacb`. Appended a Steps 6-10 section to `aidlc-docs/construction/u-01/code/model-search-summary.md` with delivered behavior, validation, observed limits and the review handoff. Added a "Course keyword search" section to README with usage and limits. Probes confirmed that search has no stemming and does not split Chinese or Japanese text into words; both are documented.
@@ -2373,6 +2486,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Review Scope Question Posted
+
 **Timestamp**: 2026-12-09T17:32:42Z
 **User Input**: Xiaolong approved posting the revised scope question and asked to hold all pushes pending Lawrence's response.
 **AI Response**: Posted the approved English draft on Issue #14 as xiaolonglin1124-bit at https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7560056779, explicitly naming README.md among the updated shared documentation. Asked whether PR #23 should expand from Step 6 to include locally implemented Steps 7-10 and Step 12 review preparation, or remain Step 6 only with a follow-up PR. Kept Step 11 pending and reported the recorded 359 passing tests, 2 threshold todos, clean typecheck/whitespace checks and the textual-only dry merge against Iris's c9bd3f9. Verified the visible post and unchanged remote personal head c0e9174. The five unpublished commits through 44838ef remain local; no source, PR metadata or branch publication was changed.
@@ -2381,6 +2495,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Commits Published on a Separate Branch
+
 **Timestamp**: 2026-12-09T23:33:34Z
 **User Input**: Xiaolong asked to publish the five local commits on a new branch so PR #23 stays unchanged while Lawrence decides the review scope.
 **AI Response**: Confirmed on Issue #14 that the scope question was posted and that Lawrence's later comment (approving Safi's plan) did not yet answer it. Pushed 44838ef to the new remote branch xiaolong/model-search-fts. Verified that xiaolong/model-search and PR #23 remain at c0e9174 and that construction/01-functional-design remains at dbcfacb. No pull request was opened and no PR metadata was changed.
@@ -2389,6 +2504,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Step 6 Approved and PR #23 Scope Expanded
+
 **Timestamp**: 2026-12-09T23:36:13Z
 **User Input**: Xiaolong shared Lawrence's PR #23 review, which approves Step 6 and allows Steps 7-10 and the Step 12 preparation on the same pull request, and asked to proceed.
 **AI Response**: Recorded Lawrence's approval of Step 6 and its `store.ts` change at c0e9174 (https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7569422348) and checked Step 6 in the plan. Fetched `construction/01-functional-design`; it is still dbcfacb and already contained in the branch, so no update merge was needed. Iris's branch is not merged; `server.ts`, `jobs.ts`, `main.ts` and `package.json` are unchanged; X/Y stay unwired and Step 11 stays pending. Steps 7-10 and 12 remain unchecked until Lawrence reviews them on PR #23.
@@ -2397,6 +2513,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Expanded PR #23 Metadata Updated
+
 **Timestamp**: 2026-12-09T23:41:41Z
 **User Input**: Xiaolong provided the English title and description for the expanded PR #23.
 **AI Response**: Verified Lawrence's explicit approval of Step 6 at c0e9174 and permission to include Steps 7-10 and Step 12 preparation on PR #23 in comment 7569422348. Confirmed that the remote personal branch had already advanced to 8058875. Through the verified xiaolonglin1124-bit browser account, saved the supplied title, Add keyword search over course readings (Steps 6-10, Step 12 prep), and the supplied English description. The description requests Lawrence's review of the broader store.ts diff, reports the recorded 359 passing tests and 2 threshold todos, preserves the stated keyword-search limits, and keeps Step 11 and combined runtime validation with Iris pending. Verified the saved title and rendered description through the UI and GitHub metadata.
@@ -2405,6 +2522,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Local Review Corrections Verified
+
 **Timestamp**: 2026-12-10T00:28:18Z
 **User Input**: Xiaolong requested local fixes for the search and indexing issues identified in the review, with regression coverage and updated delivery documentation.
 **AI Response**: Aligned NFC query/index text and delegated representative passage selection to SQLite FTS highlights, mapping offsets to unchanged source passages. Highlighting uses the full string document/version/read identity chain after a shrunk property exposed incorrect numeric-rowid filtering on the pinned SQLite runtime. Added derived revision/completion/dirty metadata, contained read/write failures, bounded updates and startup repairs at two attempts, persisted failure visibility through existing document notices, and reconciled source/index IDs at startup without rewriting healthy indexes or repairing during queries. Converted older successful body-only reads into durable full-body range passages at startup while retaining original text, bytes and document/version/read IDs. Removed a redundant post-migration rebuild so legacy startup retries remain bounded. Updated the existing English plan, README and code summary. Final npm test: 391 passed and 2 existing threshold todos, 40 files passed and 1 skipped, on Node 22.23.3/npm 10.9.9; the model/search subset has 71 passing tests. Typecheck and whitespace checks pass.
@@ -2413,6 +2531,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Review Corrections Narrowed
+
 **Timestamp**: 2026-12-10T00:37:52Z
 **User Input**: Xiaolong asked to apply the recommended changes after the review of the local corrections: remove the passage backfill and document notices, limit index failures to the affected document or course, restore the README introduction, then merge the shared branch and publish to PR #23.
 **AI Response**: Removed the startup passage backfill, so the index never writes stored passages; reads saved before passages existed stay unsearchable until read again. Removed the `word-index-unavailable` document notice, so `getDocument`, `listInbox` and `updateMetadata` keep their existing shape. A failed search read now answers only that query, an inconsistent entry marks only its document's course unavailable, and a failed dirty marker no longer marks the whole index incomplete. Saves and merges never refill the whole index; a refill runs at startup, from the background text-read job or from an explicit refresh/rebuild. Restored the README introduction sentence. Updated the tests, README, code summary and plan. These changes supersede the notice and backfill parts of the previous entry. `npm test`: 392 passed, 2 threshold todos; typecheck and whitespace checks pass; a mutation that lets a save refill the index is caught.
@@ -2421,6 +2540,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - PR Description Updated and Pushed Corrections Reviewed
+
 **Timestamp**: 2026-12-10T00:50:19Z
 **User Input**: Xiaolong provided a revised English PR description and requested an update to PR #23 and a review of the pushed changes.
 **AI Response**: Verified that local and remote xiaolong/model-search are at e69b761, including correction commit 68fb956 and shared c9fcff7. Confirmed the PR remains open and unmerged. Re-ran npm test: 392 passed, 2 threshold todos, 40 files passed and 1 skipped; typecheck and whitespace checks pass. The five model/search properties also pass separately with seeds 1, 42, 777 and 20261210. Reviewed store/index/query behavior and confirmed one-document save/merge work, unchanged stored passages and existing document-read payloads, stable-reference highlighting, and read-only query behavior. Reproduced a remaining P2 failure-isolation case: a transient schema query error during a document refresh clears the shared schemaReady flag, leaving healthy-course search unavailable until another writer initialization succeeds. Updated the PR description through the verified xiaolonglin1124-bit browser account with the supplied scope and verified tests, qualified global versus document-specific failures, added the body-only legacy-read limitation and explicitly recorded the remaining review finding. Verified the saved rendered description and GitHub metadata.
@@ -2429,6 +2549,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Read-Only Re-Review
+
 **Timestamp**: 2026-12-10T00:57:23Z
 **User Input**: Xiaolong requested another review of the current model/search changes.
 **AI Response**: Confirmed local and remote PR #23 still use e69b761. Reproduced the previously reported P2 schemaReady latch: after temporary schema lookup failures during one document refresh, healthy-course searches remain unavailable until writer initialization succeeds. Additional focused checks found no new search/reference defect. Noted stale current-plan statements about automatic legacy passage creation and the 391-test count; the actual narrowed scope leaves legacy passages untouched and the same-tree validated count is 392 passed with 2 threshold todos. README/summary failure-isolation claims also need the existing global-failure qualification. No full-suite rerun was needed on the unchanged application tree.
@@ -2437,6 +2558,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Initialization Failure Isolation Corrected Locally
+
 **Timestamp**: 2026-12-10T01:03:42Z
 **User Input**: Xiaolong approved fixes for initialization-failure isolation and the current documentation inconsistencies identified in re-review.
 **AI Response**: Preserved previously verified schema readiness after inconclusive initialization lookup failures, while invalidating it immediately when a required FTS/state/dirty table or state singleton is positively missing. Added eight focused initialization regressions; the two temporary-lookup cases failed on the old source and all eight pass after the fix. The related initialization/failure/store-recovery group passes 31 tests. Final npm test reports 400 passed and 2 existing threshold todos (41 files passed, 1 skipped) on Node 22.23.3/npm 10.9.9. Typecheck and whitespace checks pass; the model/search subset now contains 80 passing tests across nine files. Independent code/test review found no remaining issue in this local change. Updated the English plan, README and summary, removed the obsolete body-only passage migration claim, and distinguished the pushed 392-test baseline from the verified local result.
@@ -2445,6 +2567,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Local Commit Authorized
+
 **Timestamp**: 2026-12-10T01:05:58Z
 **User Input**: Xiaolong requested a local commit of the verified initialization-isolation fix.
 **AI Response**: Verified the six-file scope and existing xiaolonglin1124-bit commit identity, retained all prior audit bytes, and prepared the local commit named "fix: preserve index readiness after transient initialization errors". The application source and eight regression cases match the tree validated with 400 passing tests and 2 threshold todos, typecheck and whitespace checks. Updated current documentation to distinguish this local commit from the pushed e69b761 baseline and corrected the remaining stale Step 12 verification sentence. No additional application change or test rerun was needed.
@@ -2453,6 +2576,7 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 ---
 
 ## Model and Search - Initialization Fix Published to PR #23
+
 **Timestamp**: 2026-12-10T01:16:33Z
 **User Input**: Xiaolong authorized publishing the initialization-isolation fix to the existing PR #23.
 **AI Response**: Fetched both team branches and confirmed shared c9fcff7 is already an ancestor of the personal branch. Verified SSH authentication as xiaolonglin1124-bit and pushed 52a86d6 to xiaolong/model-search without force. GitHub confirmed PR #23 includes that commit. Through the verified browser account, updated the existing English description to mark the initialization issue fixed, identify the eight new regressions, and report 400 passing tests with 2 threshold todos and 80 model/search tests. Verified the rendered description and GitHub metadata. Updated README, the existing plan and summary to reflect publication and removed stale unverified/unpushed wording. The application and test files are unchanged from the validated 52a86d6 tree; this follow-up only records publication.
@@ -2460,8 +2584,8 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 
 ---
 
-
 ## Pull Request Merge
+
 **Timestamp**: 2026-11-15T18:27:18Z
 **User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
 **AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
@@ -2474,7 +2598,9 @@ merge commit: b6f0ca7297ce08df7c233994b04d4bbc7d5ef54c
 **Context**: Construction audit reconciliation. Merge record for pull request #1.
 
 ---
+
 ## Pull Request Merge
+
 **Timestamp**: 2026-11-15T18:27:45Z
 **User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
 **AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
@@ -2487,7 +2613,9 @@ merge commit: 6e5b167db73931f79061574854911ea3af489c33
 **Context**: Construction audit reconciliation. Merge record for pull request #2.
 
 ---
+
 ## Pull Request Merge
+
 **Timestamp**: 2026-11-19T18:50:29Z
 **User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
 **AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
@@ -2500,12 +2628,15 @@ merge commit: 743083d10c2223ee138715d47aa8b215bf5b605b
 **Context**: Construction audit reconciliation. Merge record for pull request #3.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-11-22T21:42:49Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
 **Author**: @irisli0926
 **Body**:
+
 ## Timeline: everything done by EOD Mon 11/23 (Tue = buffer)
 
 ```text
@@ -2547,15 +2678,18 @@ Lawrence: submit URL on Canvas
 **Bottleneck:** everything after Sunday night runs in a single line through Xiaolong's session, then Lawrence's merges. Please both confirm you're free Monday afternoon.
 
 **If it gets tight:**
+
 - **Lawrence unavailable:** `main` has no branch protection, so another teammate with write access can merge (agree on who beforehand).
 - **No approval call:** approve on PR #8 as comments instead; Xiaolong's agent logs them in `audit.md`.
 - **README:** Iris can write it early but opens the PR only after the merge, because PR #8 also edits README.md.
 - **Not blocking anything:** Safi's prototype branch stays untouched until after the deadline.
-**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7086257369
-**Context**: Construction audit reconciliation. issue #9.
+  **Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7086257369
+  **Context**: Construction audit reconciliation. issue #9.
 
 ---
+
 ## GitHub Inline Review Comment
+
 **Timestamp**: 2026-11-22T22:17:59Z
 **User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2574,7 +2708,9 @@ Does this split work for everyone? If so, let’s record the leads in the unit p
 **Context**: Construction audit reconciliation. pull request #8. File: aidlc-docs/inception/application-design/unit-of-work.md line 79.
 
 ---
+
 ## GitHub Inline Review Comment
+
 **Timestamp**: 2026-11-22T22:33:13Z
 **User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2589,7 +2725,9 @@ When someone saves from Canvas, Gradescope, or Ed, the extension can read the co
 **Context**: Construction audit reconciliation. pull request #8. File: aidlc-docs/inception/application-design/unit-of-work.md line 18.
 
 ---
+
 ## GitHub Inline Review Comment
+
 **Timestamp**: 2026-11-22T22:54:04Z
 **User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2606,11 +2744,13 @@ I’d add an Open questions section to docs/vision.md with these points.
 - How should Whisper and Ollama share the laptop? For the MVP, I’d allow one heavy background job at a time. Ollama can stay running, but we’d queue background Gemma work behind active transcription and let students browse and search while it runs. Once the transcript is ready, Ollama can summarize it or extract facts. If the laptop is short on memory, we can unload Gemma between jobs. [Ollama model memory settings](https://docs.ollama.com/faq#how-do-i-keep-a-model-loaded-in-memory-or-make-it-unload-immediately)
 
 - What should happen when an LMS capture fails? Show which page or attachment couldn’t be saved and keep anything that already saved successfully. Ask the student to refresh the page, check that they’re signed in, and retry the failed item. If it still fails and they have the PDF, let them upload it manually.
-**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/8#discussion_r4660427686
-**Context**: Construction audit reconciliation. pull request #8. File: aidlc-docs/inception/application-design/unit-of-work.md line 106.
+  **Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/8#discussion_r4660427686
+  **Context**: Construction audit reconciliation. pull request #8. File: aidlc-docs/inception/application-design/unit-of-work.md line 106.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-11-22T23:08:04Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2625,7 +2765,9 @@ also, i’m available for the team meeting and for the merges in the afternoon.
 **Context**: Construction audit reconciliation. issue #9.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-11-22T23:26:01Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2647,7 +2789,9 @@ I verified that the inline command picks up all three of my PR #8 comments: [mod
 **Context**: Construction audit reconciliation. issue #9.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-11-22T23:40:11Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2658,7 +2802,9 @@ I verified that the inline command picks up all three of my PR #8 comments: [mod
 **Context**: Construction audit reconciliation. issue #9.
 
 ---
+
 ## GitHub Inline Review Comment
+
 **Timestamp**: 2026-11-22T23:44:13Z
 **User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2669,10 +2815,12 @@ I verified that the inline command picks up all three of my PR #8 comments: [mod
 This row says to benchmark gemma3:4b, but §6 and §8 never say when. Under the AI-DLC rules, NFR Requirements is the stage that makes tech-stack choices, so I'd make a quick model probe an input to U-01's NFR Requirements: run sample course files through `ollama run`, with no application code. Then re-check the results on the real pipeline in §6 step 1–2.
 
 Nobody has tested gemma3:4b on our actual tasks yet. I'd keep it as the baseline but compare it with at least:
+
 - **Qwen 3.5 9B.** I've run Qwen 3.5 models locally through Ollama, and the 9B seems worth testing. The 2B might be enough for course/folder classification. I also tried a 27B, but memory pressure was heavy, so I wouldn't prioritize it for the MVP.
 - **deepseek-r1**, since Safi's prototype already uses it.
 
 Test them on what we actually need:
+
 - course/folder classification accuracy
 - syllabus summary quality
 - structured deadline/claim extraction accuracy
@@ -2681,6 +2829,7 @@ Test them on what we actually need:
 Qwen 3.5 and deepseek-r1 both "think" by default. We should record whether thinking was on, because it changes latency and can break JSON output. The embedding model is a separate choice and could go in the same probe. Using different models for different tasks is fine if the results justify it, but we don't need to commit to that for the MVP.
 
 On latency, NFR-07 only says "reasonable." I'd ask NFR Requirements to set two budgets:
+
 - **Interactive** (Codex MCP search/fetch): only the query embedding and SQLite are on this path, not the generative model, so this one should stay within a few seconds.
 - **Background processing** (filing, summaries and claim extraction after a save): something like "a syllabus-sized PDF in about 60 s" is a starting point for discussion, not an agreed target. Saving and keyword search should never wait on it.
 
@@ -2691,7 +2840,9 @@ The final model choice belongs to Monday's meeting and Safi's PR #7 thread. This
 **Context**: Construction audit reconciliation. pull request #6. File: aidlc-docs/inception/plans/execution-plan.md line 39.
 
 ---
+
 ## GitHub Inline Review Comment
+
 **Timestamp**: 2026-11-22T23:44:13Z
 **User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2699,18 +2850,21 @@ The final model choice belongs to Monday's meeting and Safi's PR #7 thread. This
 **Body**:
 **Extraction formats: add a dated feasibility checkpoint and a rule for when we revisit scope**
 
-I agree with §1: every approved source and format stays required, and a `failed`/`unsupported` status doesn't satisfy FR-05. What's missing is *when* we find out whether each format actually works. §2 still says the OCR and transcription tools "await later technology decisions," and Construction is about three weeks long, including Thanksgiving week.
+I agree with §1: every approved source and format stays required, and a `failed`/`unsupported` status doesn't satisfy FR-05. What's missing is _when_ we find out whether each format actually works. §2 still says the OCR and transcription tools "await later technology decisions," and Construction is about three weeks long, including Thanksgiving week.
 
 Suggestions for §8:
+
 1. **Add a checkpoint around Dec 2.** By then, each required format should have one real attempt on a sample course file with its planned tool: native PDF text, scanned page, image, math/diagram, and audio/video. Before that date we should also check by hand how Canvas, Gradescope and EdStem expose their pages and embeds (iframes, cross-origin PDFs and media). Live saves through the extension need the vertical slice, so that result will realistically come a few days later. It needs its own date too.
 2. **Record actual results**, including failures and limitations: what we tested, on which machine, and what broke. That gives the §7 evidence matrix something real behind it.
 3. **Name planned candidates and mark them unverified.** Tesseract for OCR. For recordings, Lawrence's PR #8 proposal: use existing captions first, then whisper.cpp with `small.en` locally, running one heavy job at a time alongside Ollama.
 4. **Define when we revisit scope.** Suppose a required format still has no working path after the checkpoint. Then the team should make an explicit scope decision through AI-DLC, as a request change against FR-05 backed by the recorded results. Lawrence's "if this is too complicated, we can exclude recordings" option would go through that same decision.
-**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/6#discussion_r4660610523
-**Context**: Construction audit reconciliation. pull request #6. File: aidlc-docs/inception/plans/execution-plan.md line 38.
+   **Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/6#discussion_r4660610523
+   **Context**: Construction audit reconciliation. pull request #6. File: aidlc-docs/inception/plans/execution-plan.md line 38.
 
 ---
+
 ## GitHub Inline Review Comment
+
 **Timestamp**: 2026-11-22T23:44:13Z
 **User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2721,6 +2875,7 @@ Suggestions for §8:
 I'm fine keeping U-01 as a single unit. Splitting it now would mean reopening Units Generation right before the milestone. My concern is time. With one unit, Code Generation can't start until Functional Design, NFR Requirements, NFR Design and Infrastructure Design are all approved for all nine modules. Each of those stages has its own plan, question file and approval gate.
 
 The rules give us some room. `common/depth-levels.md` keeps stage selection binary, and every executed stage still produces all of its artifacts, but the amount of detail is meant to fit the problem. So I'd suggest:
+
 - **Keep all four stages, artifacts and approvals, but write NFR Design and Infrastructure Design concisely.** Everything runs on one laptop: Chrome, Node, SQLite, Ollama, whisper.cpp and Codex over stdio. Question categories that don't apply (cloud, load balancing, scaling) can get a one-line N/A with a reason. The rule files allow skipping a category as long as it's explicitly justified.
 - **Answer those stages' question files during team sessions**, so the gates don't sit waiting.
 - **Add target dates to §8:**
@@ -2736,7 +2891,9 @@ Does that timeline look realistic to everyone, given Thanksgiving week?
 **Context**: Construction audit reconciliation. pull request #6. File: aidlc-docs/inception/plans/execution-plan.md line 61.
 
 ---
+
 ## GitHub Pull Request Review
+
 **Timestamp**: 2026-11-22T23:44:13Z
 **User Input**: "(none; this entry records a GitHub review, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2747,7 +2904,9 @@ Execution-plan review: three inline comments on the model benchmark, extraction 
 **Context**: Construction audit reconciliation. pull request #6. Review state: COMMENTED.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-11-22T23:44:50Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2758,23 +2917,28 @@ Execution-plan review: three inline comments on the model benchmark, extraction 
 I re-checked the draft against the PR #8 artifacts and Lawrence's feedback. The counts and names in it match: 15 FRs, 7 NFRs, 25 stories, 12 components, nine modules, the six MCP tool names, and FR-14 "no built-in chatbot." I've updated my local copy. I won't open the README PR until #5–#8 and `candidate/course-copilot` are merged into `main`.
 
 **Already applied locally**
+
 - §3 now says the library, the ingestion pipeline, Ollama and the MCP server all run on the student's laptop, so the MVP needs no deployed server.
 - Remote ChatGPT MCP integration stays out of scope and is described as coming after the MVP.
 - §2 now says "benchmark early in Construction" instead of "before Construction," to match the execution plan.
 
 **Waiting on Monday's meeting**
+
 - **Jev:** Lawrence's definition (TypeSafe AI's hosted classifier and reranker) is in the draft. The text still describes the opt-in feature, because that's what the approved requirements say (FR-06, FR-12, NFR-02, NFR-05). If we defer Jev, I'll update the README once Xiaolong's AI-DLC pass has changed the requirements and design to match.
 - **Model:** gemma3:4b stays as the baseline. If we decide to compare it with Qwen 3.5 and/or deepseek-r1 before choosing, the README will say that, not name a final pick (see my comments on PR #6).
 - **Meetings:** I need the actual date, format and attendees of the problem-discussion meeting, plus our confirmed regular cadence. §4 keeps its placeholder until someone confirms these.
 
 **Before I open the PR**
+
 - Re-read the README against `main` after the merges. That includes any changes from Xiaolong's request-changes pass, for example if the component count or the Jev wording changes.
 - Run the Step 5 checks: no `TBD` and no `<!-- TEAM` placeholders left.
-**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7087802622
-**Context**: Construction audit reconciliation. issue #9.
+  **Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7087802622
+  **Context**: Construction audit reconciliation. issue #9.
 
 ---
+
 ## GitHub Pull Request Comment
+
 **Timestamp**: 2026-11-23T00:46:01Z
 **User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2783,6 +2947,7 @@ I re-checked the draft against the PR #8 artifacts and Lawrence's feedback. The 
 Review of the stories and persona (Chloe)
 
 **1. Make P-01 specific.** P-01 reads as a role, not a person. I'd keep the "requirements-derived, not user research" label but add an illustrative profile, clearly marked synthetic:
+
 - Name and program: e.g. "Maya, first-year MPS Information Science student"
 - Course load: three courses (INFO 5940, HCI 5300, ML 4100)
 - Tools: Canvas for syllabi, Gradescope for briefs, EdStem for announcements, and an AI assistant she already uses
@@ -2797,7 +2962,9 @@ Review of the stories and persona (Chloe)
 **Context**: Construction audit reconciliation. pull request #5.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-11-23T00:48:12Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2808,19 +2975,24 @@ Posted my review on PR #5: persona, Codex CLI assumption, US-17 authority, prior
 **Context**: Construction audit reconciliation. issue #9.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-11-23T00:58:58Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
 **Author**: @chloeshixuanwang-bit
 **Body**:
 README draft review (Chloe): fixes:
+
 - §3 promises "OCR or transcription" by Dec 16. If we mark US-06 (audio/video transcription) as stretch per my PR #5 comment, please reword so we don't over-promise.
-**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7088783536
-**Context**: Construction audit reconciliation. issue #9.
+  **Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7088783536
+  **Context**: Construction audit reconciliation. issue #9.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-11-23T14:07:11Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2831,7 +3003,9 @@ Ticked **PR #6**. I posted a non-blocking Comment review with three inline comme
 **Context**: Construction audit reconciliation. issue #9.
 
 ---
+
 ## GitHub Inline Review Comment
+
 **Timestamp**: 2026-11-23T17:35:47Z
 **User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2843,20 +3017,21 @@ Hey, here are my notes on the tech-env doc for Xiaolong's update (issue #9). I t
 
 **1. Add real versions.** Right now it just says "Node.js LTS" and "lightweight HTTP server." I think we should name the actual tools and versions. These are what the prototype already uses:
 
-| Part | What we use |
-|---|---|
-| Runtime | Node.js 22, TypeScript 5, npm |
-| Backend | Express 4, Zod 4 |
-| UI | React 18 |
-| MCP | MCP TypeScript SDK 1.x, connects to Codex CLI |
-| Storage | SQLite (built into Node 22), files saved on the laptop |
-| Reading files | pdf.js for PDFs, linkedom for web pages |
-| AI model | Ollama with `gemma3:4b` for now (see point 5) |
-| OCR / audio | We pick these later and test them by Iris's ~Dec 2 checkpoint |
-| Jev | Skip it for the MVP, like Lawrence said on PR #8 |
-| Tests | Vitest 5, fast-check 3, supertest |
+| Part          | What we use                                                   |
+| ------------- | ------------------------------------------------------------- |
+| Runtime       | Node.js 22, TypeScript 5, npm                                 |
+| Backend       | Express 4, Zod 4                                              |
+| UI            | React 18                                                      |
+| MCP           | MCP TypeScript SDK 1.x, connects to Codex CLI                 |
+| Storage       | SQLite (built into Node 22), files saved on the laptop        |
+| Reading files | pdf.js for PDFs, linkedom for web pages                       |
+| AI model      | Ollama with `gemma3:4b` for now (see point 5)                 |
+| OCR / audio   | We pick these later and test them by Iris's ~Dec 2 checkpoint |
+| Jev           | Skip it for the MVP, like Lawrence said on PR #8              |
+| Tests         | Vitest 5, fast-check 3, supertest                             |
 
 **2. Fix the MCP tool list.** The doc has 4 tools but we agreed on 6. It should be:
+
 - `list_courses`: shows the courses
 - `search_course`: searches a course and shows short previews
 - `fetch_document`: gets one file's text
@@ -2869,7 +3044,9 @@ Hey, here are my notes on the tech-env doc for Xiaolong's update (issue #9). I t
 **Context**: Construction audit reconciliation. pull request #7. File: aidlc-docs/inception/application-design/application-design.md line 49.
 
 ---
+
 ## GitHub Inline Review Comment
+
 **Timestamp**: 2026-11-23T17:36:25Z
 **User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2908,10 +3085,10 @@ export type DeadlineClaim = {
   sourceId: string;
   versionId: string;
   kind: "syllabus" | "announcement" | "assignment" | "note";
-  assignment: string;        // normalized subject, e.g. "final project"
-  due: string;               // ISO date, e.g. "2026-11-22"
+  assignment: string; // normalized subject, e.g. "final project"
+  due: string; // ISO date, e.g. "2026-11-22"
   publishedAt: string | null;
-  supersedes?: string;       // sourceId this claim explicitly replaces
+  supersedes?: string; // sourceId this claim explicitly replaces
 };
 
 export type DeadlineResolution =
@@ -2921,13 +3098,21 @@ export type DeadlineResolution =
 
 /** A later claim wins only when it explicitly supersedes an earlier source;
  *  capture or publish time alone never decides. */
-export function resolveDeadline(claims: DeadlineClaim[], assignment: string): DeadlineResolution {
-  const same = claims.filter(c => c.assignment === assignment);
-  const dates = new Set(same.map(c => c.due));
+export function resolveDeadline(
+  claims: DeadlineClaim[],
+  assignment: string,
+): DeadlineResolution {
+  const same = claims.filter((c) => c.assignment === assignment);
+  const dates = new Set(same.map((c) => c.due));
   if (same.length === 0) throw new Error(`No saved deadline for ${assignment}`);
-  if (dates.size === 1) return { status: "single", applicable: same[0], history: same };
-  const winner = same.find(c => same.some(o => o !== c && c.supersedes === o.sourceId));
-  return winner ? { status: "resolved", applicable: winner, history: same } : { status: "conflict", candidates: same };
+  if (dates.size === 1)
+    return { status: "single", applicable: same[0], history: same };
+  const winner = same.find((c) =>
+    same.some((o) => o !== c && c.supersedes === o.sourceId),
+  );
+  return winner
+    ? { status: "resolved", applicable: winner, history: same }
+    : { status: "conflict", candidates: same };
 }
 ```
 
@@ -2935,10 +3120,23 @@ export function resolveDeadline(claims: DeadlineClaim[], assignment: string): De
 import { describe, expect, it } from "vitest";
 import { resolveDeadline, type DeadlineClaim } from "./deadline";
 
-const syllabus: DeadlineClaim = { sourceId: "src-syllabus", versionId: "v1", kind: "syllabus",
-  assignment: "final project", due: "2026-11-20", publishedAt: "2026-09-01T12:00:00Z" };
-const announcement: DeadlineClaim = { sourceId: "src-announce", versionId: "v1", kind: "announcement",
-  assignment: "final project", due: "2026-11-22", publishedAt: "2026-11-19T12:00:00Z", supersedes: "src-syllabus" };
+const syllabus: DeadlineClaim = {
+  sourceId: "src-syllabus",
+  versionId: "v1",
+  kind: "syllabus",
+  assignment: "final project",
+  due: "2026-11-20",
+  publishedAt: "2026-09-01T12:00:00Z",
+};
+const announcement: DeadlineClaim = {
+  sourceId: "src-announce",
+  versionId: "v1",
+  kind: "announcement",
+  assignment: "final project",
+  due: "2026-11-22",
+  publishedAt: "2026-11-19T12:00:00Z",
+  supersedes: "src-syllabus",
+};
 
 describe("resolveDeadline", () => {
   it("uses the announcement's new date and keeps both sources", () => {
@@ -2946,12 +3144,22 @@ describe("resolveDeadline", () => {
     expect(result.status).toBe("resolved");
     if (result.status !== "resolved") return;
     expect(result.applicable.due).toBe("2026-11-22");
-    expect(result.history.map(c => c.sourceId)).toEqual(["src-syllabus", "src-announce"]);
+    expect(result.history.map((c) => c.sourceId)).toEqual([
+      "src-syllabus",
+      "src-announce",
+    ]);
   });
 
   it("flags a conflict when a later source changes the date without saying it replaces the earlier one", () => {
-    const notes = { ...announcement, sourceId: "src-notes", kind: "note" as const, supersedes: undefined };
-    expect(resolveDeadline([syllabus, notes], "final project").status).toBe("conflict");
+    const notes = {
+      ...announcement,
+      sourceId: "src-notes",
+      kind: "note" as const,
+      supersedes: undefined,
+    };
+    expect(resolveDeadline([syllabus, notes], "final project").status).toBe(
+      "conflict",
+    );
   });
 });
 ```
@@ -2961,7 +3169,9 @@ The second test is important because a newer file shouldn't win just because it'
 **Context**: Construction audit reconciliation. pull request #7. File: aidlc-docs/inception/application-design/application-design.md line 35.
 
 ---
+
 ## GitHub Inline Review Comment
+
 **Timestamp**: 2026-11-23T17:36:49Z
 **User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2978,7 +3188,9 @@ The second test is important because a newer file shouldn't win just because it'
 **Context**: Construction audit reconciliation. pull request #7. File: aidlc-docs/inception/application-design/application-design.md line 34.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-11-24T01:23:22Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -2989,11 +3201,13 @@ The second test is important because a newer file shouldn't win just because it'
 - @lawrencegranda, please review and merge #11.
 - @xiaolonglin1124-bit, the [expanded Nov 23 minutes](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7119034325) are on PR #8 for your AI-DLC follow-up. Please incorporate them and record that #8 brought in the commits from #5–#7, then #10 merged the candidate into `main`. The milestone stops before Construction.
 - Once both updates are on `main`, Iris and Chloe can do the final checks, including opening the repository in incognito. Lawrence then submits the team’s GitHub repository URL on Canvas.
-**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7119051253
-**Context**: Construction audit reconciliation. issue #9.
+  **Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7119051253
+  **Context**: Construction audit reconciliation. issue #9.
 
 ---
+
 ## GitHub Pull Request Comment
+
 **Timestamp**: 2026-11-24T01:28:10Z
 **User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3004,7 +3218,9 @@ looks good to me. thank you
 **Context**: Construction audit reconciliation. pull request #11.
 
 ---
+
 ## GitHub Pull Request Comment
+
 **Timestamp**: 2026-11-24T02:18:07Z
 **User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3015,7 +3231,9 @@ thanks! lgtm
 **Context**: Construction audit reconciliation. pull request #13.
 
 ---
+
 ## GitHub Pull Request Comment
+
 **Timestamp**: 2026-11-24T02:18:53Z
 **User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3026,18 +3244,22 @@ closed bc PR#13 was merged
 **Context**: Construction audit reconciliation. pull request #12.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-11-24T02:22:10Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
 **Author**: @lawrencegranda
 **Body**:
-PR #11 and PR #13  have been merged! everything should be on `main` already. @irisli0926 and @chloeshixuanwang-bit feel free to do the final checks; close the issue once done, and post any problems here. thank you and great work team!!
+PR #11 and PR #13 have been merged! everything should be on `main` already. @irisli0926 and @chloeshixuanwang-bit feel free to do the final checks; close the issue once done, and post any problems here. thank you and great work team!!
 **Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/9#issuecomment-7120068159
 **Context**: Construction audit reconciliation. issue #9.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-05T20:44:10Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3048,7 +3270,9 @@ Updated the issue so each person has their module, components, and the files to 
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-05T21:10:25Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3059,7 +3283,9 @@ Sounds good, Lawrence! I’m happy to take the Library UI and the files listed f
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-05T22:17:39Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3070,7 +3296,9 @@ Sounds good, Lawrence! I accept the Model Gateways and Index and Query modules, 
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-05T22:29:29Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3092,7 +3320,9 @@ A live save from Canvas, Gradescope, or Ed is still later. It waits for the exte
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-05T23:41:17Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3103,7 +3333,9 @@ I accept M-05 Extraction and M-07 Knowledge (C-06, C-09, C-10), my files, and th
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-06T17:14:48Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3124,7 +3356,9 @@ Question 4 is still for Xiaolong
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Pull Request Review
+
 **Timestamp**: 2026-12-06T18:59:05Z
 **User Input**: "(none; this entry records a GitHub review, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3135,7 +3369,9 @@ Ran it: 28 passed, 2 todo, typecheck clean. Passage storage and PDF omission rul
 **Context**: Construction audit reconciliation. pull request #16. Review state: APPROVED.
 
 ---
+
 ## Pull Request Merge
+
 **Timestamp**: 2026-12-06T18:59:38Z
 **User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
 **AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
@@ -3148,18 +3384,22 @@ merge commit: f52b8619c06c1b8cba828a6ef4b41d9ed387634e
 **Context**: Construction audit reconciliation. Merge record for pull request #16.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-06T19:04:57Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
 **Author**: @chloeshixuanwang-bit
 **Body**:
-@xiaolonglin1124-bit  Lawrence answered my questions 1, 2, 3 and 5 (in u-01-extraction-review-questions.md). Only question 4 is left: does your model gateway take a prompt plus passages and return structured JSON or an "unavailable" result? My Steps 8–11 depend on it.
+@xiaolonglin1124-bit Lawrence answered my questions 1, 2, 3 and 5 (in u-01-extraction-review-questions.md). Only question 4 is left: does your model gateway take a prompt plus passages and return structured JSON or an "unavailable" result? My Steps 8–11 depend on it.
 **Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7463044015
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-06T20:25:20Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3170,7 +3410,9 @@ merge commit: f52b8619c06c1b8cba828a6ef4b41d9ed387634e
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-06T21:21:29Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3181,23 +3423,23 @@ merge commit: f52b8619c06c1b8cba828a6ef4b41d9ed387634e
 ```ts
 // planned: src/library/gateways/ (on xiaolong/model-search)
 type GatewayScope =
-  | { kind: "course"; courseId: string }   // facts and summaries: passages from this course only
-  | { kind: "unfiled"; itemId: string };   // filing suggestions: passages from this one unfiled file only
+  | { kind: "course"; courseId: string } // facts and summaries: passages from this course only
+  | { kind: "unfiled"; itemId: string }; // filing suggestions: passages from this one unfiled file only
 
 type GatewayRequest = {
   scope: GatewayScope;
   prompt: string;
   passages: { passageId: string; text: string; location: PassageLocation }[];
-  schema: object;                          // JSON Schema the answer must match
+  schema: object; // JSON Schema the answer must match
 };
 
 type GatewayResult<T> =
   | { status: "ok"; data: T; model: string }
-  | { status: "unavailable"; reason: string }      // Ollama off, model missing, timeout
-  | { status: "invalid_output"; reason: string };  // model answered, but not valid for the schema
+  | { status: "unavailable"; reason: string } // Ollama off, model missing, timeout
+  | { status: "invalid_output"; reason: string }; // model answered, but not valid for the schema
 
 interface ModelGateway {
-  generate<T>(req: GatewayRequest): Promise<GatewayResult<T>>;  // never throws
+  generate<T>(req: GatewayRequest): Promise<GatewayResult<T>>; // never throws
 }
 ```
 
@@ -3211,7 +3453,9 @@ I'll post Gate 2 here with the commit hash when the real gateway can be called. 
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-06T21:58:56Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3235,7 +3479,9 @@ Local preflight passed an isolated Node 22 FTS5 probe, a Gemma 3 structured-JSON
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-07T01:58:58Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3246,7 +3492,9 @@ Local preflight passed an isolated Node 22 FTS5 probe, a Gemma 3 structured-JSON
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-07T02:08:01Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3259,6 +3507,7 @@ Local preflight passed an isolated Node 22 FTS5 probe, a Gemma 3 structured-JSON
 What the plan builds: import (US-02), inbox, job status and retry, course reading (documents, versions, originals, search), the same-document notice, filing and metadata correction, and course Ask. The screens are React, bundled with esbuild into `dist/ui/` and served by the library at `http://127.0.0.1:4310/`. No screen calls a model.
 
 @lawrencegranda, three answers touch your files. Please confirm:
+
 - **Q2:** I write `src/ui/serve.ts`, and `server.ts` gets one call to it for `GET /` and `GET /ui/...`. OK if I add that line, or would you rather add it?
 - **Q3:** The inbox and the course document read don't say which job belongs to a document. Could each document carry the latest job of each job kind (text read, word search, summary, meaning search)? Then new job kinds from Chloe and Xiaolong show up without another change.
 - **Q7:** There's no split route yet, and X and Y aren't measured. I'll show the notice with a disabled Split button for now.
@@ -3270,7 +3519,9 @@ The course facts, conflicts, and summaries screens come in a short addendum once
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-07T02:16:32Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3279,9 +3530,10 @@ The course facts, conflicts, and summaries screens come in a short addendum once
 @xiaolonglin1124-bit I read section 4.2. One request from the library screens side, and I'm open to other ways to get there.
 
 The library page reaches search only through HTTP, and 4.2 keeps `GET /courses/:courseId/search` as `{ documentId, text }`, where `text` is the whole document's read. With that shape the search screen can't:
+
 - show the page or range of a hit, or open the original at that spot (US-04 asks for the page or passage location),
 - tell "no match" apart from "index unavailable",
-and it has to download every matching document's full text to cut its own preview.
+  and it has to download every matching document's full text to cut its own preview.
 
 Could `GET /courses/:courseId/search` return your `SearchResult` (`status`, `mode`, `items: SearchHit[]`) instead? @lawrencegranda, that's your route, so it needs your OK too. If you'd rather keep the old shape for now, a new route next to it works for me as well.
 
@@ -3290,7 +3542,9 @@ Could `GET /courses/:courseId/search` return your `SearchResult` (`status`, `mod
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## Pull Request Merge
+
 **Timestamp**: 2026-12-07T15:25:20Z
 **User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
 **AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
@@ -3303,7 +3557,9 @@ merge commit: 7d470b1766887592f8710adebf7e34762bd137e6
 **Context**: Construction audit reconciliation. Merge record for pull request #17.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-07T16:54:29Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3314,7 +3570,9 @@ merge commit: 7d470b1766887592f8710adebf7e34762bd137e6
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Pull Request Comment
+
 **Timestamp**: 2026-12-07T17:28:31Z
 **User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3325,7 +3583,9 @@ this lgtm @xiaolonglin1124-bit !
 **Context**: Construction audit reconciliation. pull request #18.
 
 ---
+
 ## GitHub Inline Review Comment
+
 **Timestamp**: 2026-12-07T17:29:33Z
 **User Input**: "(none; this entry records a GitHub inline review, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3336,7 +3596,9 @@ this lgtm @xiaolonglin1124-bit !
 **Context**: Construction audit reconciliation. pull request #18. File: aidlc-docs/audit.md line 1802.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-07T18:43:51Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3351,6 +3613,7 @@ Change: none
 @lawrencegranda and team: my capture and MCP code plan is on `safi/capture` at `d6f2711`: `aidlc-docs/construction/plans/u-01-capture-mcp-code-generation-plan.md`, with my answers in `u-01-capture-mcp-questions.md`. Please approve or request changes. I won't write code until it's approved and logged in `audit.md`.
 
 Two things to confirm:
+
 - **Q1:** the MCP reads through the library's HTTP routes, per Lawrence's note above. `components.md` C-12 still describes it as built from store read ports. OK to follow the HTTP routes?
 - **Q4:** `get_conflicts` stays one of the six tools and returns "Not available yet" until Chloe's precedence view has a route, the same pattern as Iris's Split button. @chloeshixuanwang-bit could you add a route for it?
 
@@ -3359,7 +3622,9 @@ I'll also need `esbuild` (shared with Iris), `@modelcontextprotocol/sdk` and `zo
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-07T19:17:18Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3367,7 +3632,7 @@ I'll also need `esbuild` (shared with Iris), `@modelcontextprotocol/sdk` and `zo
 **Body**:
 thanks @safi902 !! everything lgtm; you can start, and log the approval in audit.md on your branch
 
-for your questions: 
+for your questions:
 
 Q1: yes. read the library through its HTTP routes on 127.0.0.1:4310. do not open library.sqlite
 
@@ -3377,7 +3642,9 @@ Q4: yes. keep get_conflicts and return "Not available yet" until a conflicts rou
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## Pull Request Merge
+
 **Timestamp**: 2026-12-07T23:22:49Z
 **User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
 **AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
@@ -3390,7 +3657,9 @@ merge commit: 6ce9e0bc6af08029e923757ad736cc2c07de9ca3
 **Context**: Construction audit reconciliation. Merge record for pull request #18.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-07T23:26:02Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3401,6 +3670,7 @@ merge commit: 6ce9e0bc6af08029e923757ad736cc2c07de9ca3
 Shared merge commit: `6ce9e0bc6af08029e923757ad736cc2c07de9ca3`.
 
 Chloe, you can pull the shared branch and start Step 9 against the agreed contract and fake:
+
 - Contract: `src/library/gateways/contracts.ts` (`ModelGateway`, course/unfiled scope, and `ok` / `unavailable` / `invalid_output`).
 - Test double: `src/library/gateways/fake.ts` (`fakeGateway`, including request-dependent `ok` answers and ordered call recording).
 - Example/test command: `npx vitest run tests/library/model-gateway.example.test.ts`.
@@ -3412,7 +3682,9 @@ This is the Step 1 test-double handoff. I will post Gate 2 separately when the r
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-08T16:07:29Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3431,7 +3703,9 @@ Step 9a is approved. Add `GET /courses/:courseId/conflicts` on your branch. A mi
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Pull Request Comment
+
 **Timestamp**: 2026-12-08T22:43:55Z
 **User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3444,7 +3718,9 @@ A deterministic regression with reversed lexical UUIDs currently fails twice on 
 **Context**: Construction audit reconciliation. pull request #19.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-08T23:39:29Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3463,7 +3739,9 @@ The ordering portion of my Step 6 is done; stable read/passage projections remai
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-08T23:49:31Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3474,7 +3752,9 @@ The ordering portion of my Step 6 is done; stable read/passage projections remai
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-09T00:12:42Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3487,7 +3767,9 @@ The ordering portion of my Step 6 is done; stable read/passage projections remai
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Pull Request Comment
+
 **Timestamp**: 2026-12-09T00:46:59Z
 **User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3500,7 +3782,9 @@ Step 11 is good. filing.ts only suggests, and Step 11a is the route we chose. A 
 **Context**: Construction audit reconciliation. pull request #20.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-09T01:03:35Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3515,7 +3799,9 @@ Supporting changes: example/property tests, `scripts/smoke-semantic-score.ts`, a
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-09T01:19:52Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3524,7 +3810,7 @@ Supporting changes: example/property tests, `scripts/smoke-semantic-score.ts`, a
 @lawrencegranda @chloeshixuanwang-bit Step 5 (semantic pair-score adapter) is implemented and pushed to `xiaolong/model-search` at `64f5de94d3cfec413c7b844bc71a723b49d898f0`. [Draft PR #21](https://github.com/lawrencegranda/INFO-5940-project/pull/21) targets `construction/01-functional-design`; please review the adapter and npm smoke-script change before shared integration.
 
 ```ts
-import { createOllamaSemanticScorer } from './src/library/gateways/semantic-score.ts';
+import { createOllamaSemanticScorer } from "./src/library/gateways/semantic-score.ts";
 const scorer = createOllamaSemanticScorer();
 const result = await scorer.score(leftText, rightText);
 // existing SemanticScore: score(value) | missing | unconfident
@@ -3539,7 +3825,9 @@ Validation: `npm test` — 271 passed, 2 threshold todos; `npm run typecheck` pa
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-09T02:00:42Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3552,7 +3840,9 @@ Update xiaolong/model-search from construction/01-functional-design before mergi
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Pull Request Comment
+
 **Timestamp**: 2026-12-09T02:01:20Z
 **User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3565,7 +3855,9 @@ Update xiaolong/model-search from construction/01-functional-design before mergi
 **Context**: Construction audit reconciliation. pull request #21.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-09T03:36:37Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3574,6 +3866,7 @@ Update xiaolong/model-search from construction/01-functional-design before mergi
 @lawrencegranda thanks for the approval. Step 0 is done on `iris/library-screens`: I merged `construction/01-functional-design` at `dbcfacb`, logged your approval in `audit.md`, and added the screen rules to `frontend-components.md`.
 
 I revised [the plan](https://github.com/lawrencegranda/INFO-5940-project/blob/iris/library-screens/aidlc-docs/construction/plans/u-01-library-screens-code-generation-plan.md) for your three directions. They're listed under "Changes since approval":
+
 - Step 5: I add `jobs.kind` (`ALTER TABLE jobs ADD COLUMN kind TEXT NOT NULL DEFAULT 'text-read'`) and the latest job of each existing kind on the inbox and document reads. No empty jobs. I'll ask you to review the `store.ts`/`jobs.ts` diff.
 - New Step 7a: `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages`, once `searchCourse` and `fetchPassages` are on the shared branch. `/search` stays as it is.
 - Inbox: Chloe's filing suggestion with a "File in this course" button through the metadata route.
@@ -3585,7 +3878,9 @@ Next: Step 1. I'll post in the group chat before I change `package.json` and `ts
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-09T03:57:28Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3602,7 +3897,9 @@ Full suite: 338 passed, 2 todo; typecheck clean. @safi902 `esbuild` is at `^0.28
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-09T08:11:06Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3611,13 +3908,16 @@ Full suite: 338 passed, 2 todo; typecheck clean. @safi902 `esbuild` is at `^0.28
 @lawrencegranda Step 5 is on `iris/library-screens` at `c84a4e6`. Could you review `src/library/store.ts`? It adds `kind` to `jobs` (in `CREATE TABLE` and as `ALTER TABLE jobs ADD COLUMN kind TEXT NOT NULL DEFAULT 'text-read'`), saves the version job as `text-read`, and adds `jobs` (latest of each existing kind: `id`, `kind`, `status`, `message`, `attempts`) to `listInbox` and `getDocument`. No empty jobs; `jobs.ts` is unchanged. Tests: `tests/library/job-kinds.example.test.ts`, including a database made before the column.
 
 Two questions:
+
 - **Names in the inbox:** document reads carry no file name or address, so every new save shows as "Untitled file". Could the inbox and document reads include the document's places (`kind`, `identity` — the web address or remembered file — and `displayName`)? I can add it in `store.ts` if you agree.
 - **A small store bug:** a property test found that a course id containing a NUL character is cut off when saved (`"a\^@b"` becomes `"a"`), which could merge two courses. The page never makes such ids, so it doesn't block me. Your call whether the save should refuse them.
-**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7544702583
-**Context**: Construction audit reconciliation. issue #14.
+  **Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7544702583
+  **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-09T16:47:41Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3628,7 +3928,9 @@ Two questions:
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-09T23:29:37Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3654,7 +3956,9 @@ Push the branch and open a pull request after Step 2. And if any part of this pl
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-09T23:33:42Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3671,7 +3975,9 @@ Yes, write `GET /courses/:courseId/documents`. An unknown course is 404 `{ found
 **Context**: Construction audit reconciliation. issue #14.
 
 ---
+
 ## GitHub Pull Request Comment
+
 **Timestamp**: 2026-12-09T23:33:45Z
 **User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3682,7 +3988,9 @@ Yes, write `GET /courses/:courseId/documents`. An unknown course is 404 `{ found
 **Context**: Construction audit reconciliation. pull request #22.
 
 ---
+
 ## Pull Request Merge
+
 **Timestamp**: 2026-12-10T00:14:56Z
 **User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
 **AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
@@ -3695,7 +4003,9 @@ merge commit: c9fcff76e303bfb9984d17ab6f9575e5d7f98b19
 **Context**: Construction audit reconciliation. Merge record for pull request #22.
 
 ---
+
 ## GitHub Pull Request Comment
+
 **Timestamp**: 2026-12-10T01:40:48Z
 **User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3708,7 +4018,9 @@ Could you review Steps 7–10 and this follow-up? Step 11 remains pending, and X
 **Context**: Construction audit reconciliation. pull request #23.
 
 ---
+
 ## GitHub Pull Request Comment
+
 **Timestamp**: 2026-12-10T16:34:30Z
 **User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3719,7 +4031,9 @@ Could you review Steps 7–10 and this follow-up? Step 11 remains pending, and X
 **Context**: Construction audit reconciliation. pull request #23.
 
 ---
+
 ## GitHub Pull Request Comment
+
 **Timestamp**: 2026-12-10T17:18:53Z
 **User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3736,7 +4050,9 @@ Update from `construction/01-functional-design` before the next push. `audit.md`
 **Context**: Construction audit reconciliation. pull request #24.
 
 ---
+
 ## Pull Request Merge
+
 **Timestamp**: 2026-12-10T17:49:53Z
 **User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
 **AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
@@ -3749,7 +4065,9 @@ merge commit: b56240c1a1a3b21c985bba09c8a1d0646bfa0811
 **Context**: Construction audit reconciliation. Merge record for pull request #23.
 
 ---
+
 ## GitHub Issue Comment
+
 **Timestamp**: 2026-12-10T18:29:06Z
 **User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
 **AI Response**: "Appended the GitHub record below verbatim. No application change."
@@ -3772,8 +4090,8 @@ Step 11 and the combined runtime check remain pending; X/Y remain unmeasured and
 
 ---
 
-
 ## Ask Plan — Wiring Update
+
 **Timestamp**: 2026-12-10T20:18:29Z
 **User Input**: "follow AI-DLC with appending to audit. remember.
 
@@ -3783,37 +4101,11 @@ go ahead, review the current plan, and update"
 
 ---
 
-
 ## Ask Route — Steps 7 and 8
+
 **Timestamp**: 2026-12-10T20:21:00Z
-**User Input**: "commit, push, open PR (so visible), then start the implementation.
-
-## 1. Execution Loop (Repeat for each Step)
-Execute *one step at a time* in the following sequence. If you cannot complete any of the intermediate steps in the plan, but can implement a subsequent one, skip the intermediate, and continue.
-
-•⁠  ⁠*Phase A — Implement & Test (Author Mode)*
-  - Write clean, idiomatic code for the current step following repo conventions.
-  - Write/update unit and integration tests covering happy paths, edge cases, and failure modes.
-  - Run the test suite, linter, and type-checker locally. Fix any failures before proceeding.
-
-•⁠  ⁠*Phase B — Unbiased Step Review (Adversarial Reviewer Mode)*
-  - If your harness supports sub-agents, spawn a fresh sub-agent with zero prior conversation history to run this review. Otherwise, reset your framing: act as a strict, skeptical Staff Engineer who did NOT write this code.
-  - Diff only the changes made in this step.
-  - Do not praise the code or list style nitpicks. Flag concrete bugs, missed edge cases, race conditions, broken assumptions, or missing test assertions.
-  - *If issues are found*: Fix them, re-run tests, and re-verify before moving on.
-  - Make sure FULLY aligned to the plan. If anything needs to change in the plan, openly say it.
-
-•⁠  ⁠*Phase C — Checkpoint*
-  - Summarize what was built, tests passed, and what the unbiased review caught/fixed.
-  - Continue if all good. Otherwise, pause and ask me if needed.
-
-## 2. Final Review (Once all steps are complete)
-When all steps pass their individual reviews, perform a *holistic PR-level audit* across the entire git diff:
-1.⁠ ⁠Verify 100% of acceptance criteria.
-2.⁠ ⁠Check for cross-file regressions, dead code, leaky abstractions, or missing documentation/migrations.
-3.⁠ ⁠Run the full test suite and build check.
-4.⁠ ⁠Output a structured *PR Readiness Report* (Summary of changes, Edge cases covered, Residual risks, and Verification evidence) ready to post to GitHub."
-**AI Response**: "Opened pull request 25 with the Ask plan update. Implemented POST /courses/:courseId/ask in src/library/ask.ts and src/library/server.ts, with tests/library/ask.example.test.ts. A fresh review found that the arrival token was taken only after the body was read, so an older request could replace a newer result. The token is now taken when the request arrives, and a bad body gives it back. An empty citation list is allowed, because the plan rejects a citation outside the fetched set and does not require one. The final suite is 411 passed and 2 todo. Typecheck passed."
+**User Input**: "commit, push, open PR (so visible), then start the implementation."
 **Context**: Construction / Code Generation, Steps 7 and 8 on lawrence/ask. X and Y stay unmeasured. No push of this audit entry has happened yet in this record.
+**AI Response**: "Opened pull request 25 and added POST /courses/:courseId/ask. Ask searches the course, fetches those passages, and rejects a citation that was not fetched. A review fixed the arrival order so an older request cannot replace a newer question. The suite finished at 411 passed and 2 todo, and the type check passed."
 
 ---
