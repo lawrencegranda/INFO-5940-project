@@ -45,7 +45,7 @@ We schedule Zoom meetings as needed based on project needs and team availability
 
 ## Library slice
 
-This slice stores saved files on the laptop. It does not include the Chrome extension, the screens, text extraction, a word index, or a model call.
+The original library slice stores saved files on the laptop and provides the existing local HTTP interface. The model adapters and course keyword-search additions are described below; capture, screens and extraction remain with their owning modules.
 
 ```bash
 npm install
@@ -80,7 +80,7 @@ The adapter sends one non-streaming [`/api/generate`](https://docs.ollama.com/ap
 
 Defaults are `http://127.0.0.1:11434`, `gemma3:4b`, a 60,000 ms deadline covering headers and body, a 256 KiB UTF-8 request-body cap, a 1 MiB UTF-8 response-envelope cap, and 2,048 generated tokens. These are configurable protective limits, not latency promises. `createOllamaGateway` accepts `baseUrl`, `model`, `timeoutMs`, `maxRequestBytes`, `maxResponseBytes`, `maxOutputTokens`, an injected `fetch`, and a factory-level cancellation `signal`. Only HTTP literal loopback origins (`127.0.0.1` or `[::1]`) are accepted; redirects are rejected. A transport override is trusted test/application code. There is no retry or provider fallback inside the gateway.
 
-This delivery is an importable model adapter. Facts/summaries/job wiring remains with the owning modules. The separate embedding score port and persistent keyword index are later steps; this adapter does not provide hybrid retrieval.
+This delivery is an importable model adapter. Facts/summaries/job wiring remains with the owning modules. The separate [semantic pair scorer](#local-semantic-pair-score-step-5) and [persistent keyword index](#course-keyword-search-steps-6-10) have their own boundaries and validation; the generation adapter does not provide hybrid retrieval.
 
 ## Local semantic pair score (Step 5)
 
@@ -101,10 +101,12 @@ The smoke records model identity/digest, identical/paraphrased/unrelated/reverse
 
 ## Course keyword search (Steps 6-10)
 
+PR [#23](https://github.com/lawrencegranda/INFO-5940-project/pull/23) contains Steps 6-10 and Step 12 review preparation. Lawrence approved Step 6 at `c0e9174` and permitted the expanded scope; Steps 7-10 still await his review. Step 11, including real extracted PDF/HTML search, remains pending. It includes the review corrections, which pass 392 tests with 2 threshold todos, typecheck and whitespace checks. This work is not merged into the shared branch.
+
 Search needs no model. Run its tests with:
 
 ```bash
-npx vitest run tests/library/search.example.test.ts tests/library/word-index.example.test.ts tests/library/word-index-wiring.example.test.ts tests/library/model-search.property.test.ts
+npx vitest run tests/library/search.example.test.ts tests/library/model-search.property.test.ts tests/library/word-index*.test.ts tests/library/selected-read.example.test.ts tests/library/latest-success.example.test.ts
 ```
 
 `FAST_CHECK_SEED` replays a property run; the default seed is 20261209.
@@ -118,13 +120,17 @@ const quotes = fetchPassages(store, { courseId: "info-5940", refs: found.items.m
 // quotes: { items: FetchedPassage[], missing: EvidenceRef[] }
 ```
 
-The library keeps a local SQLite FTS5 word index of each document's current successful read. Saving a new version, finishing a read and merging documents update it; a library saved before the index existed is indexed once on the next start. Search and fetch only read.
+The library keeps one local SQLite FTS5 row for each document's current successful read. Store hooks update it after a new version, a completed read or a document merge. Derived metadata tracks the index revision, completed backfill and failed document updates. Startup checks freshness and repairs incomplete or stale entries; a healthy index is not rewritten. Stored passages are never written by the index: a very old successful read saved before passages existed (before December 6) has no passages and is not searchable until its text is read again. Original text and locations are retained, while derived index bodies and queries use NFC normalization. Search and fetch only read.
 
-**Search.** Every query word must appear in the document. Case does not matter, accents are ignored where the index folds them, and punctuation or operators such as `OR`, `*` and quotes are treated as plain text. Only documents now in the requested course are returned. Each result names one exact passage (`courseId`, `documentId`, `versionId`, `textReadId`, `passageId`), its page or character range, the document title and dates, and a preview of at most 320 characters. Results default to 10, with at most 50. `status: "index_unavailable"` means the index could not be used; it is not an empty result.
+**Search.** Every query word must appear in the document. Case and accent matching follow SQLite's `unicode61` tokenizer; query words retain their case instead of using a separate JavaScript folding rule. Punctuation and FTS operators such as `OR`, `*` and quotes are treated as plain text. SQLite also selects the representative passage, including matches spanning passage boundaries, while previews use the unchanged original text. Only documents now in the requested course are returned. Each result names one exact passage (`courseId`, `documentId`, `versionId`, `textReadId`, `passageId`), its page or character range, the document title and dates, and a preview of at most 320 Unicode code points. Results default to 10, with at most 50. `status: "index_unavailable"` means the index could not be used; it is not an empty result.
+
+**Recovery.** Index updates receive at most two automatic attempts. A failed update preserves the successful text read and original file and returns `index_unavailable` for the affected document's current course only; document reads keep their existing shape. Other courses remain searchable. A failed search read answers only that query; the next query tries again. A save or merge updates one document's entry and never refills the whole index; a refill of an incomplete index runs at startup, from the background text-read job, or from an explicit `refreshWordIndex`/`rebuildWordIndex`. The existing text-read retry repairs a failed document. Startup retries incomplete builds and failed or stale entries; queries never trigger repairs.
 
 **Fetch.** Up to 50 references come back in request order. A quote longer than 8,000 characters is cut, marked `complete: false`, and reports `returnedRange` and `totalCharacters`. A reference from another course, an unfiled or moved document, or one that does not resolve is listed in `missing`, with no reason given. Older successful reads stay fetchable by their exact reference.
 
 **Limits.** This is keyword search, not hybrid search: there is no vector index. There is no stemming, so `exam` does not find `Exams`. Chinese and Japanese text is not split into words, so a search must match a whole run of characters: `考试` does not find `期末考试在周五`. A preview shows one passage, even when the query words are spread across several. Fetch has no request for text beyond the first 8,000 characters. Search over real extracted PDF and HTML text has not been checked yet. The HTTP routes for search and fetch are not part of this delivery.
+
+The existing `CourseGate.search` and `/search` payload remain `{ documentId, text }[]`; richer bounded results are exported through `searchCourse` and `fetchPassages`. This PR leaves `course-gate.ts`, `jobs.ts`, `main.ts`, `server.ts`, `package.json` and the lockfile unchanged, does not merge Iris's branch, and keeps the semantic scorer unwired with X/Y unmeasured. Iris owns the future `/hits` and `/passages` routes.
 
 ## Repository Quickstart & Layout
 

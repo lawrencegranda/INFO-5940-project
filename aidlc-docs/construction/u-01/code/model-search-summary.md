@@ -1,8 +1,25 @@
-# Model and Search - Gateway Delivery
+# Model and Search - Delivery and Review Status
 
-**Owner:** Xiaolong (M-06, M-08). **Scope:** approved Steps 1-5 and the ordering portion of Step 6. Callable adapter commit: `cf79d398e147c4d911d3ba5ff7be4bd32a119208`; [Gate 2 handoff](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7504682752), [PR #19](https://github.com/lawrencegranda/INFO-5940-project/pull/19). Lawrence approved the dependency diff and requested the ordering correction on December 8; the correction is verified and merged through PR #19 at `8f3be16`. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
+**Owner:** Xiaolong (M-06, M-08). Steps 1-5 are delivered through PRs #18/#19/#21. Lawrence [approved Step 6 at `c0e9174`](https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7569422348) and permitted Steps 7-10 and Step 12 preparation on PR #23. PR #23 contains that expanded scope and awaits his broader review; it is not merged. Step 11 remains pending. The review corrections on PR #23 pass 392 tests with 2 threshold todos, typecheck and whitespace checks. X/Y remain unmeasured and the scorer unwired. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
 
-## Delivered behavior
+## Current local review
+
+The December 9 local corrections use NFC-aligned query/index text and FTS-selected representative passages, and recoverable index failure/backfill state. The index keeps one FTS5 row per document; only derived revision/completion and dirty-document metadata tables are added. Per-term document FTS highlights map onto the current read's passage boundaries, including cross-passage matches, without a second text index or JavaScript folding approximation. Preview offsets map back to the unchanged original passage. Existing table schemas are unchanged, and the index never writes stored passages: a successful read saved before passages existed (before December 6) stays unsearchable until its text is read again. Queries remain read-only.
+
+Failure recovery uses bounded store refresh/manual-rebuild attempts (at most two) and preserved successful extraction status; document reads are unchanged, and the failure shows as `index_unavailable` for the affected document's current course only. A failed search read answers only that query. A save or merge never refills the whole index; a refill runs at startup, from the background text-read job or from an explicit refresh/rebuild. Initial/revision builds use a completed marker; dirty-document failures persist separately. Startup checks source/index IDs to recover missed hooks or failed marker writes, and clean startup performs no writes. Existing text-read retry and explicit index refresh/rebuild remain recovery paths; no new job kind or extraction retry policy is introduced.
+
+### Corrected-tree validation — December 9 (local only)
+
+- `npm test`: **392 passed, 2 threshold todos**, 40 files passed and 1 skipped, on Node 22.23.3/npm 10.9.9. The normal suite uses synthetic fixtures and requires no running model.
+- The model/search subset (the eight files in the README command) contains **72 passing tests**, including 17 focused index-failure/recovery examples and six store-level recovery examples.
+- `npm run typecheck` and `git diff --check` pass. The expanded fast-check properties pass with seed `20261209` and shrinking; the other existing suite seeds are unchanged.
+- Regressions cover Unicode normalization/casing, original-source preview offsets, cross-passage phrases, actual FTS read/write failures, bounded retries, failed initial fill/reopen, metadata-write failures, missed source hooks, healthy no-write startup, current-course isolation, one-document save/merge index work, a single failed query without lasting effect, and untouched pre-passage reads.
+- The generated property found a pinned-runtime FTS `MATCH` numeric-rowid binding issue: highlighting could select a different matching document. Highlighting now uses string document/version/read predicates, and the minimized two-document/reversed-passage case is an example regression.
+- The partial PBT scope remains pure transformations, exact source round trips and reference/versioning invariants; realistic generated libraries, Unicode inputs, deterministic seeds and shrinking remain in the normal test command. Optional Security/Resiliency extensions remain disabled. This is a local code-review correction, not U-01 or final Build and Test completion.
+
+The latest Lawrence instructions override older wiring intentions: keep `server.ts`, `jobs.ts`, `main.ts`, `course-gate.ts`, package and lockfile unchanged; do not merge Iris's branch or enable scoring/thresholds. The uncommitted audit append is a normal local workflow record of the PR metadata update and must be preserved.
+
+## Historical gateway delivery — December 7–8
 
 `createOllamaGateway` from `src/library/gateways/ollama.ts` implements the published `ModelGateway` without changing its contract or fake. It sends selected evidence to one configured local Ollama generation model and returns schema-validated data with model identity. The gateway has no database, retrieval, save, filing, job-retry or action capability. Callers own factual support, actual course membership, reference validation and existing-course suggestions.
 
@@ -27,7 +44,7 @@ The INFO 5940 group received the exact gateway paths and dependency intent befor
 
 Import `createOllamaGateway` from `src/library/gateways/ollama.ts`; run `npm ci` then `npm run smoke:gateway` with the local model installed. `OLLAMA_MODEL` selects the smoke model. The normal regression suite does not require Ollama. README records the defaults and status behavior.
 
-Gate 2 announces the callable generation adapter; Chloe owns its facts/summaries/filing integration. Lawrence's December 8 decisions keep source roles unknown for this build and approve Chloe's conflicts route and reviewed job wiring, included from shared `3e3f3b7`. Positional passage IDs in current facts need coordination with the stable-ID store projection. Step 5's Nomic adapter and its verified synchronization are merged through PR #21 at shared `dbcfacb`. Steps 6-12, including stable-ID projections, the FTS5 writer, `searchCourse`/`fetchPassages`, persistence/source tests and scoring/indexing job wiring remain open. X/Y stay unmeasured, hybrid retrieval and actual Codex MCP acceptance remain open, and Operations has not started.
+Gate 2 delivered the callable generation adapter; Chloe owns facts/summaries/filing integration. The gateway and Nomic pair scorer are merged through PRs #19/#21 at shared `dbcfacb`. Step 6 is approved, while the published FTS/search work and Step 12 preparation in PR #23 await broader review. Step 11 real-source integration, hybrid retrieval and actual Codex MCP acceptance remain open. X/Y stay unmeasured, the scorer stays unwired, and Operations has not started. Facts' passage references remain a cross-module integration check.
 
 ## Applicable workflow rules
 
@@ -66,7 +83,7 @@ Actual `npm run smoke:semantic` observations with `nomic-embed-text:latest`, 768
 
 These are small synthetic observations, not X/Y calibration, general-quality acceptance or a latency guarantee. Long documents may produce no score until a separate chunking design is approved; the adapter never scores a silently truncated prefix. The job runner remains on its existing default and null thresholds, so no automatic merge is activated. Stable-ID projections, FTS/search, job wiring, hybrid retrieval and actual Codex acceptance remain open. [Ollama input truncation](https://docs.ollama.com/api/embed) and [Nomic task prefix](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5#task-instruction-prefixes) references support the selected request behavior. Source scope was announced in Issue #14 comment7536588111 before edits; WhatsApp stayed read-only.
 
-## Local synchronization after owner review
+## Historical local synchronization after owner review — December 8
 
 Integrated shared `3e3f3b703dcc38f74c78940a58530893e8bf7d4a` into the local personal branch. The only conflicts were `package.json` and `aidlc-docs/audit.md`. Every shared script is preserved, including `smoke:knowledge`, with `smoke:semantic` added. The entire incoming audit is kept byte-for-byte before the three earlier personal records and the new synchronization entry. Incoming shared production files, `aidlc-state.md` and lockfile are unchanged; the semantic implementation still matches `64f5de9`. The scorer remains unwired and both thresholds remain null.
 
@@ -76,17 +93,17 @@ The retained Gemma knowledge smoke completed with synthetic course data in a tem
 
 After Xiaolong authorized publication, pushed tested integration commit `e6fb17e0c049643522e8b3f1a53eba3ecfdf6dcb` to the personal branch, updating draft PR #21. This workflow follow-up changes documentation only; all application files match the tree validated with 323 passing tests, 2 threshold todos, typecheck and both local smoke scripts. No shared-branch merge or new issue/PR comment was performed. Step 6 and later implementation have not resumed.
 
-## Step 5 shared delivery
+## Historical Step 5 shared delivery — December 8
 
 PR #21 is merged into `construction/01-functional-design` at `dbcfacb8c3bf659c1c4830cdc33fc0d2d15b04c7` by `xiaolonglin1124-bit`. Its parents are shared `3e3f3b7` and tested PR head `ba0ea06`; the exact tree hash is `b19d04f8e5924347b7be3076751cd6f4e395e87c`, identical to the tested head. Existing 323-pass/2-todo, typecheck and both smoke results apply to the delivered files. Main remains unchanged at `642bd9e`.
 
 The merge followed Xiaolong's explicit instruction and treated Lawrence's favorable comment plus verified pre-merge requirements as conditional written assent. This is distinct from a formal GitHub Approve review, which was not recorded. The personal branch was fast-forwarded locally to the merge before appending this documentation-only record. No new issue/PR comment or WhatsApp message was posted. Scoring stays unwired, X/Y stay unmeasured, and Step 6 and later implementation remain paused.
 
-## Steps 6-10 local delivery (keyword search)
+## Steps 6-10 published for review (keyword search)
 
-Implemented on `xiaolong/model-search` and not yet pushed beyond Step 6. Commits on top of shared `dbcfacb`: `c0e9174` (Step 6, in PR #23), `d635e2e` (Step 7), `c1320a7` (Step 9), `35f3563` (Step 8) and `0234cb6` (Step 10). Step 9 was written before Step 8 so that the wiring could be tested through the public search functions. A `git merge-tree` check on December 9 found no conflict with the shared branch, which had not moved since `dbcfacb`.
+Published on `xiaolong/model-search` in PR #23 at `8058875`. The implementation commits on top of shared `dbcfacb` are `c0e9174` (Step 6), `d635e2e` (Step 7), `c1320a7` (Step 9), `35f3563` (Step 8) and `0234cb6` (Step 10), followed by review-preparation documentation. Step 9 preceded Step 8 so wiring could be tested through the public search functions. The earlier textual `git merge-tree` check against shared `dbcfacb` was clean; it did not establish runtime compatibility with Iris's branch, which is not merged here. Lawrence approved Step 6 only and allowed the remaining work onto the same PR for review.
 
-### Delivered behavior
+### Published behavior at `8058875`
 
 - **Stable-ID projection (Step 6).** `store.selectedRead(documentId)` returns the current version's latest successful read, ordered by `created_on, rowid`, with stored passage IDs and locations; there is no fallback to an older version. `store.findPassage(ref)` resolves an exact `documentId/versionId/textReadId/passageId` chain, including retained older successful reads.
 - **Word index (Step 7).** `src/library/index/word-index.ts` keeps one FTS5 row per document (`unicode61 remove_diacritics 2`), holding the selected read's passages joined by newlines and the version and read IDs. It stores no course column. If FTS5 is unavailable the library still opens and the index reports `unavailable`.
@@ -99,9 +116,9 @@ Implemented on `xiaolong/model-search` and not yet pushed beyond Step 6. Commits
   - The mode is always `"keyword"`.
 - **Properties (Step 10).** `tests/library/model-search.property.test.ts` adds five fast-check properties (seed 20261209, shrinking on). The query-word property found that FTS5 keeps the accent on Cyrillic `й` while query parsing removed it. Query words are now only lower-cased, and the index tokenizer folds each quoted word. The minimized case is kept as an example.
 
-### Validation
+### Historical published-tree validation
 
-Node 22.23.3 and npm 10.9.9 on December 9:
+The following December 9 results on Node 22.23.3/npm 10.9.9 predate the local review corrections. The corrected-tree result is recorded above; these figures remain historical:
 - `npm test` passed with **359 tests and 2 threshold todos** (38 files passed, 1 skipped). Typecheck and whitespace checks passed.
 - The targeted model/search files passed 39 tests. These are `selected-read`, `word-index`, `word-index-wiring`, `search` and `latest-success` examples, plus the new properties.
 - The properties also passed with seeds 1, 42, 777 and 20261210.
@@ -127,12 +144,12 @@ The normal suite needs no model, and no model is called by search or fetch.
 - Chinese, Japanese and similar text has no word segmentation: a continuous run of characters is one token. A probe found `考试` does not match `期末考试在周五`, while the whole run does.
 - One index row per document. When query words fall in different passages, the preview shows only the passage with the most of them.
 - Fetch returns a quote from the start of the passage only. There is no continuation request beyond 8,000 code points.
-- An index entry that failed to refresh stays skipped until the document's next save, read or merge. `rebuildWordIndex()` exists, but nothing calls it automatically.
-- Real extracted PDF/HTML text has not been searched yet; Step 11 waits for Chloe's Gate 1 read.
+- The published tree can leave stale or missing entries after an index refresh/backfill failure. The verified local corrections add persistent failure/completion metadata and bounded writer/startup repair; affected-course search returns unavailable until repaired. Search/fetch do not rebuild the index.
+- Real extracted PDF/HTML text has not been searched yet. Step 11 remains pending under Lawrence's December 9 PR #23 review boundary; this local correction does not repeat or reopen Chloe's accepted Gate 1.
 
 ### Integration and remaining work
 
 - The routes `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` belong to Iris, who adds them after merge.
-- Before push, Lawrence reviews the `store.ts` diff. It adds `selectedRead`, `findPassage`, `refreshWordIndex`, `rebuildWordIndex`, `matchWordIndex` and the three write-path refreshes.
-- The group notice precedes publication, and branches merge into `construction/01-functional-design` one at a time.
-- Steps 6-12 stay unchecked until that review and integration. X/Y stay unmeasured, the semantic scorer stays unwired, and Operations has not started.
+- Lawrence has approved Step 6 at `c0e9174`; he still reviews the broader FTS/store-hooks diff in PR #23. Update from the shared branch before a future push and preserve both audit sides if they conflict.
+- Source/merge coordination uses GitHub; WhatsApp remains read-only. Integrate branches into `construction/01-functional-design` one at a time, then notify Iris that the exported search/fetch functions are available on the shared branch.
+- Step 6 is checked and approved. Steps 7-10 and Step 12 remain unchecked pending broader review/integration, and Step 11 remains pending for real extracted PDF/HTML validation. X/Y stay unmeasured, the semantic scorer stays unwired, and Operations has not started.

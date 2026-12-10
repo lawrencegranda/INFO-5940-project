@@ -2299,3 +2299,27 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2. Next: rerun the regression, then publish the commits to `xiaolong/model-search` so PR #23 carries Steps 6-10 and the Step 12 preparation. Xiaolong updates the PR title and description on GitHub.
 
 ---
+
+## Model and Search - Expanded PR #23 Metadata Updated
+**Timestamp**: 2026-12-09T23:41:41Z
+**User Input**: Xiaolong provided the English title and description for the expanded PR #23.
+**AI Response**: Verified Lawrence's explicit approval of Step 6 at c0e9174 and permission to include Steps 7-10 and Step 12 preparation on PR #23 in comment 7569422348. Confirmed that the remote personal branch had already advanced to 8058875. Through the verified xiaolonglin1124-bit browser account, saved the supplied title, Add keyword search over course readings (Steps 6-10, Step 12 prep), and the supplied English description. The description requests Lawrence's review of the broader store.ts diff, reports the recorded 359 passing tests and 2 threshold todos, preserves the stated keyword-search limits, and keeps Step 11 and combined runtime validation with Iris pending. Verified the saved title and rendered description through the UI and GitHub metadata.
+**Context**: Only PR title and description were changed remotely in this action. No code push, PR merge, branch merge or additional team message was performed. Steps 7-10 still require Lawrence's review; Step 11 remains pending and X/Y stay unmeasured and unwired. This audit append is local and uncommitted; prior audit bytes and application files are preserved.
+
+---
+
+## Model and Search - Local Review Corrections Verified
+**Timestamp**: 2026-12-10T00:28:18Z
+**User Input**: Xiaolong requested local fixes for the search and indexing issues identified in the review, with regression coverage and updated delivery documentation.
+**AI Response**: Aligned NFC query/index text and delegated representative passage selection to SQLite FTS highlights, mapping offsets to unchanged source passages. Highlighting uses the full string document/version/read identity chain after a shrunk property exposed incorrect numeric-rowid filtering on the pinned SQLite runtime. Added derived revision/completion/dirty metadata, contained read/write failures, bounded updates and startup repairs at two attempts, persisted failure visibility through existing document notices, and reconciled source/index IDs at startup without rewriting healthy indexes or repairing during queries. Converted older successful body-only reads into durable full-body range passages at startup while retaining original text, bytes and document/version/read IDs. Removed a redundant post-migration rebuild so legacy startup retries remain bounded. Updated the existing English plan, README and code summary. Final npm test: 391 passed and 2 existing threshold todos, 40 files passed and 1 skipped, on Node 22.23.3/npm 10.9.9; the model/search subset has 71 passing tests. Typecheck and whitespace checks pass.
+**Context**: Construction / Code Generation Part 2, local corrections within the existing approved model/search plan. Step 6 approval and the wider PR #23 review remain distinct; Steps 7-10 still need Lawrence's review, Step 11 stays pending, and the semantic scorer and X/Y remain unwired and unmeasured. Protected jobs/main/server/course-gate/package/lock/state files are byte-identical to the pre-correction state. Prior audit bytes, including the existing uncommitted metadata record, are preserved. Partial PBT remains enabled; optional Security/Resiliency extensions remain disabled. No commit, push, branch merge, PR mutation or team/WhatsApp message was performed.
+
+---
+
+## Model and Search - Review Corrections Narrowed
+**Timestamp**: 2026-12-10T00:37:52Z
+**User Input**: Xiaolong asked to apply the recommended changes after the review of the local corrections: remove the passage backfill and document notices, limit index failures to the affected document or course, restore the README introduction, then merge the shared branch and publish to PR #23.
+**AI Response**: Removed the startup passage backfill, so the index never writes stored passages; reads saved before passages existed stay unsearchable until read again. Removed the `word-index-unavailable` document notice, so `getDocument`, `listInbox` and `updateMetadata` keep their existing shape. A failed search read now answers only that query, an inconsistent entry marks only its document's course unavailable, and a failed dirty marker no longer marks the whole index incomplete. Saves and merges never refill the whole index; a refill runs at startup, from the background text-read job or from an explicit refresh/rebuild. Restored the README introduction sentence. Updated the tests, README, code summary and plan. These changes supersede the notice and backfill parts of the previous entry. `npm test`: 392 passed, 2 threshold todos; typecheck and whitespace checks pass; a mutation that lets a save refill the index is caught.
+**Context**: Construction / Code Generation Part 2, review corrections within the approved model/search plan. `jobs.ts`, `main.ts`, `server.ts`, `course-gate.ts`, `package.json` and the lockfile remain unchanged. Steps 7-10 and 12 stay unchecked pending Lawrence's review; Step 11 stays pending.
+
+---

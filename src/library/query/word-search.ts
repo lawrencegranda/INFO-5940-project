@@ -1,4 +1,4 @@
-import type { LibraryStore, ReadPassage } from "../store.ts";
+import type { LibraryStore } from "../store.ts";
 import {
   FETCH_MAX_REFS,
   PREVIEW_MAX_CODE_POINTS,
@@ -24,23 +24,18 @@ const WORD = /[\p{L}\p{N}\p{M}]+/gu;
 // How much text to keep before the first match when a preview is cut.
 const PREVIEW_LEAD = 40;
 
-// Used only to pick the representative passage in JavaScript, applied the
-// same way to the query and the passage. Index matching never uses it.
-function foldWord(word: string): string {
-  return word.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-}
-
 // User text becomes literal words: punctuation and FTS operators are not
 // passed through, repeats are dropped, and the count is bounded. Words are
-// only lower-cased (NFC): the index's own tokenizer removes diacritics from
-// each quoted word, so query and index fold the same way in every script.
+// NFC-normalized like the derived index but retain their case. SQLite's own
+// tokenizer performs matching and case folding; JavaScript Unicode casing can
+// otherwise turn a valid indexed letter into one unicode61 does not recognize.
 export function queryWords(query: unknown): string[] {
   if (typeof query !== "string") {
     return [];
   }
   const words: string[] = [];
   for (const match of query.normalize("NFC").matchAll(WORD)) {
-    const word = match[0].toLowerCase();
+    const word = match[0];
     if (word.length > 0 && !words.includes(word)) {
       words.push(word);
     }
@@ -64,39 +59,24 @@ function codePointLength(text: string): number {
   return length;
 }
 
-// The query words a passage contains, and the code-point offset of the first.
-function passageMatches(
-  passage: ReadPassage,
-  wanted: ReadonlySet<string>,
-): { count: number; first: number } {
-  const found = new Set<string>();
-  let first = -1;
-  for (const match of passage.text.matchAll(WORD)) {
-    const word = foldWord(match[0]);
-    if (wanted.has(word)) {
-      found.add(word);
-      if (first < 0) {
-        first = codePointLength(passage.text.slice(0, match.index));
-      }
-    }
-  }
-  return { count: found.size, first };
-}
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-// The passage with the most distinct query words; the earliest on a tie.
-// When the words are spread over passages, the preview is only one of them.
-function representative(
-  passages: ReadPassage[],
-  wanted: ReadonlySet<string>,
-): { passage: ReadPassage; first: number } | null {
-  let best: { passage: ReadPassage; count: number; first: number } | null = null;
-  for (const passage of passages) {
-    const { count, first } = passageMatches(passage, wanted);
-    if (count > 0 && (!best || count > best.count)) {
-      best = { passage, count, first };
+// FTS matches the NFC projection. Display and references still use the exact
+// original passage, so translate its match offset across complete graphemes.
+// If a tokenizer boundary is inside a grapheme, keep that grapheme intact at
+// the preview's leading context rather than treating normalized text as source.
+function sourceMatchOffset(text: string, normalizedOffset: number): number {
+  let normalized = 0;
+  let original = 0;
+  for (const { segment } of graphemes.segment(text)) {
+    const length = codePointLength(segment.normalize("NFC"));
+    if (normalized + length > normalizedOffset) {
+      return original;
     }
+    normalized += length;
+    original += codePointLength(segment);
   }
-  return best ? { passage: best.passage, first: best.first } : null;
+  return original;
 }
 
 function preview(text: string, firstMatch: number): string {
@@ -124,7 +104,6 @@ export function searchCourse(
     return { status: "index_unavailable", mode: "keyword", items: [] };
   }
   const limit = clampLimit(request.limit);
-  const wanted = new Set(words.map(foldWord));
   const items: SearchHit[] = [];
   for (const match of found.matches) {
     if (items.length === limit) {
@@ -144,8 +123,10 @@ export function searchCourse(
     ) {
       continue;
     }
-    const best = representative(read.passages, wanted);
-    if (!best) {
+    // The reader chose this passage with the same FTS tokenizer as the
+    // document match. Do not reinterpret its words with JavaScript regexes.
+    const passage = read.passages.find((item) => item.passageId === match.passageId);
+    if (!passage || !Number.isSafeInteger(match.firstMatch) || match.firstMatch < 0) {
       continue;
     }
     items.push({
@@ -154,11 +135,11 @@ export function searchCourse(
         documentId: read.documentId,
         versionId: read.versionId,
         textReadId: read.textReadId,
-        passageId: best.passage.passageId,
+        passageId: passage.passageId,
       },
       title: document.documentTitle,
-      preview: preview(best.passage.text, best.first),
-      location: best.passage.location,
+      preview: preview(passage.text, sourceMatchOffset(passage.text, match.firstMatch)),
+      location: passage.location,
       firstSaved: document.firstSaved ?? "",
       lastConfirmed: document.lastConfirmed ?? "",
     });

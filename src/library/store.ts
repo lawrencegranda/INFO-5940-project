@@ -322,14 +322,32 @@ export function openStore(dataDir: string): LibraryStore {
   );
   // Plan Step 8: the store keeps the derived word index in step with saves,
   // reads and merges, whoever calls them. The index is derived data: a failed
-  // refresh never fails the save, read or merge, and search skips any entry
-  // that does not name the selected read.
-  function refreshIndexQuietly(documentId: string): void {
-    try {
-      wordIndex.writer.refresh(documentId);
-    } catch (error) {
-      console.error("Refreshing the word index failed:", error);
+  // refresh never fails the save, read or merge. Index work gets two attempts.
+  // An exhausted failure makes search report index_unavailable for that
+  // document's course instead of a false empty result.
+  //
+  // A whole-index refill runs only from the background text-read job or an
+  // explicit refresh, never from a save or merge, so those stay one-document
+  // work.
+  function refreshIndex(documentId: string, rebuildIfNeeded = false): WordIndexRefresh {
+    if (rebuildIfNeeded && wordIndex.writer.needsRebuild()) {
+      rebuildIndex();
     }
+    let result: WordIndexRefresh = {
+      status: "unavailable",
+      reason: "The word index could not be updated.",
+    };
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      result = wordIndex.writer.refresh(documentId);
+      if (result.status !== "unavailable") return result;
+    }
+    console.error("Refreshing the word index failed:", result.reason);
+    return result;
+  }
+
+  function rebuildIndex(): WordIndexRebuild {
+    const first = wordIndex.writer.rebuild();
+    return first.status === "unavailable" ? wordIndex.writer.rebuild() : first;
   }
 
   return {
@@ -337,7 +355,7 @@ export function openStore(dataDir: string): LibraryStore {
       const result = saveBytes(database, dataDir, input);
       if (result.stored) {
         // A new current version drops the entry until its own read succeeds.
-        refreshIndexQuietly(result.documentId);
+        refreshIndex(result.documentId);
       }
       return result;
     },
@@ -430,7 +448,8 @@ export function openStore(dataDir: string): LibraryStore {
         .prepare("SELECT document_id AS documentId FROM versions WHERE id = ?")
         .get(versionId) as { documentId: string } | undefined;
       if (owner) {
-        refreshIndexQuietly(owner.documentId);
+        // The background read job may also refill an incomplete index.
+        refreshIndex(owner.documentId, true);
       }
     },
     listPassages(versionId) {
@@ -509,8 +528,8 @@ export function openStore(dataDir: string): LibraryStore {
         throw error;
       }
       // The source entry goes away; the target now indexes the newer copy.
-      refreshIndexQuietly(sourceDocumentId);
-      refreshIndexQuietly(targetDocumentId);
+      refreshIndex(sourceDocumentId);
+      refreshIndex(targetDocumentId);
     },
     flagPair(courseId, documentId, message) {
       database
@@ -552,10 +571,10 @@ export function openStore(dataDir: string): LibraryStore {
       return findPassageRow(database, ref);
     },
     refreshWordIndex(documentId) {
-      return wordIndex.writer.refresh(documentId);
+      return refreshIndex(documentId, true);
     },
     rebuildWordIndex() {
-      return wordIndex.writer.rebuild();
+      return rebuildIndex();
     },
     matchWordIndex(courseId, words) {
       return wordIndex.reader.match(courseId, words);

@@ -109,7 +109,7 @@ function snapshot(dir: string, store: LibraryStore, versionIds: string[]) {
 }
 
 describe("property: query words", () => {
-  it("are literal, folded, distinct, bounded and stable when searched again", () => {
+  it("are NFC literal, case-preserving, distinct, bounded and stable when searched again", () => {
     const text = fc.oneof(
       fc.string({ maxLength: 200 }),
       fc.string({ unit: "grapheme", maxLength: 80 }),
@@ -124,7 +124,8 @@ describe("property: query words", () => {
         expect(new Set(words).size).toBe(words.length);
         for (const word of words) {
           expect(word).toMatch(/^[\p{L}\p{N}\p{M}]+$/u);
-          expect(word).toBe(word.toLowerCase());
+          expect(word).toBe(word.normalize("NFC"));
+          expect(query.normalize("NFC")).toContain(word);
         }
         expect(queryWords(words.join(" "))).toEqual(words);
       }),
@@ -212,8 +213,17 @@ describe("property: course search and fetch", () => {
                   status: "ok",
                   matches: [
                     ...found.matches,
-                    ...docs.map((d) => ({ documentId: d.documentId, versionId: d.versionId, textReadId: "stale" })),
-                    { documentId: "ghost", versionId: "ghost", textReadId: "ghost" },
+                    ...docs.map((d) => ({
+                      documentId: d.documentId,
+                      versionId: d.versionId,
+                      textReadId: "stale",
+                      passageId: "stale",
+                      firstMatch: 0,
+                    })),
+                    {
+                      documentId: "ghost", versionId: "ghost", textReadId: "ghost",
+                      passageId: "ghost", firstMatch: 0,
+                    },
                   ],
                 };
               },
@@ -376,6 +386,7 @@ describe("property: index and query agree on words", () => {
   // Course text in several scripts, with accents, digits and punctuation.
   const letters = fc.constantFrom(
     ..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZéèêëàâäîïôöùûüçñåøÉÀÖÜÇ0123456789αβγδΣΩжзийКЛМ课程考试实验報告",
+    "\u017f", "\u03c2", "\u0438\u0306", "\u03bf\u0301", "\u13a0",
   );
   const word = fc.array(letters, { minLength: 1, maxLength: 10 }).map((chars) => chars.join(""));
   const text = fc

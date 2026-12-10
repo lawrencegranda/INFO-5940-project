@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Course, PassageDraft } from "../../src/library/domain.ts";
 import {
@@ -10,7 +13,7 @@ import {
   queryWords,
   searchCourse,
 } from "../../src/library/query/word-search.ts";
-import type { LibraryStore } from "../../src/library/store.ts";
+import { openStore, type LibraryStore } from "../../src/library/store.ts";
 import { tempStore } from "./helpers.ts";
 
 // Step 9 of the model and search plan: searchCourse and fetchPassages.
@@ -68,10 +71,12 @@ const page = (text: string, n: number): PassageDraft => ({
 });
 
 describe("query words", () => {
-  it("keeps literal words only, folded and without repeats", () => {
-    expect(queryWords("  Monday's  DEADLINE, deadline!  ")).toEqual(["monday", "s", "deadline"]);
-    expect(queryWords("Café RÉSUMÉ")).toEqual(["café", "résumé"]);
-    expect(queryWords('mon* OR "friday" NOT ^exam')).toEqual(["mon", "or", "friday", "not", "exam"]);
+  it("keeps NFC literal words without rewriting their case or duplicating exact terms", () => {
+    expect(queryWords("  Monday's  DEADLINE, deadline! deadline ")).toEqual(["Monday", "s", "DEADLINE", "deadline"]);
+    expect(queryWords("Cafe\u0301 RÉSUMÉ")).toEqual(["Café", "RÉSUMÉ"]);
+    expect(queryWords('mon* OR "friday" NOT ^exam')).toEqual(["mon", "OR", "friday", "NOT", "exam"]);
+    // These two letters are not equivalent in unicode61's older case table.
+    expect(queryWords("\u13a0 \uab70 \u13a0")).toEqual(["\u13a0", "\uab70"]);
     expect(queryWords("?!... ---")).toEqual([]);
     expect(queryWords(42)).toEqual([]);
     expect(queryWords(Array.from({ length: 40 }, (_, i) => `w${i}`).join(" "))).toHaveLength(32);
@@ -158,6 +163,114 @@ describe("searchCourse", () => {
     }
   });
 
+  it.each([
+    ["Greek final sigma", "The symbol is \u03bf\u03c2.", "\u03bf\u03c3"],
+    ["long s", "The \u017feminar is scheduled.", "seminar"],
+    ["a combining-mark token boundary", "The expression is a\u0305b.", "a"],
+    ["decomposed Cyrillic", "The label is \u0438\u0306a.", "\u0439a"],
+    ["decomposed Greek", "The symbol is \u03bf\u0301.", "\u03cc"],
+    ["literal Cherokee case", "The label is \u13a0.", "\u13a0"],
+  ])("uses FTS matching for %s while retaining the original exact passage", (_name, body, query) => {
+    const { store, cleanup } = tempStore();
+    try {
+      // Canonical composition shortens this prefix by 400 code points. The
+      // preview must map the index's match position back to the original text.
+      const original = `${"e\u0301 ".repeat(400)}${body}${" tail".repeat(40)}`;
+      const saved = addDocument(store, [page("Welcome information only.", 1), page(original, 3)]);
+      const read = store.selectedRead(saved.documentId)!;
+      const result = searchCourse(store, { courseId: info.id, query });
+      expect(result.status).toBe("ok");
+      expect(result.items).toHaveLength(1);
+      const hit = result.items[0]!;
+      expect(hit.ref).toEqual({
+        courseId: info.id,
+        documentId: saved.documentId,
+        versionId: saved.versionId,
+        textReadId: read.textReadId,
+        passageId: read.passages[1]!.passageId,
+      });
+      expect(hit.location).toEqual({ kind: "page", page: 3 });
+      expect(hit.preview).toContain(body);
+      expect(original).toContain(hit.preview);
+      expect(Array.from(hit.preview).length).toBeLessThanOrEqual(PREVIEW_MAX_CODE_POINTS);
+      expect(fetchPassages(store, { courseId: info.id, refs: [hit.ref] }).items[0]).toMatchObject({
+        ref: hit.ref,
+        quote: original,
+        location: { kind: "page", page: 3 },
+        complete: true,
+      });
+      expect(searchCourse(store, { courseId: cs.id, query }).items).toEqual([]);
+      expect(searchCourse(store, { courseId: info.id, query })).toEqual(result);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("does not write or rebuild when matching normalized Unicode and fetching its original", () => {
+    const dir = mkdtempSync(join(tmpdir(), "course-query-read-only-"));
+    const store = openStore(dir);
+    try {
+      const saved = addDocument(store, [page("The \u017feminar covers \u03bf\u0301.", 4)]);
+      const beforeDatabase = readFileSync(join(dir, "library.sqlite"));
+      const beforeOriginal = store.openBytes(saved.versionId);
+      const result = searchCourse(store, { courseId: info.id, query: "seminar \u03cc" });
+      expect(result.items).toHaveLength(1);
+      const fetched = fetchPassages(store, { courseId: info.id, refs: [result.items[0]!.ref] });
+      expect(fetched.items[0]?.quote).toBe("The \u017feminar covers \u03bf\u0301.");
+      expect(readFileSync(join(dir, "library.sqlite"))).toEqual(beforeDatabase);
+      expect(store.openBytes(saved.versionId)).toEqual(beforeOriginal);
+    } finally {
+      store.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps a valid FTS phrase spanning passages usable without poisoning later queries", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(store, [page("a", 2), page("b", 5)]);
+      const read = store.selectedRead(saved.documentId)!;
+      // unicode61 treats the combining overline as a separator. The quoted
+      // literal therefore matches the phrase across the document's passages.
+      const combined = searchCourse(store, { courseId: info.id, query: "a\u0305b" });
+      expect(combined.status).toBe("ok");
+      expect(combined.items).toHaveLength(1);
+      expect(combined.items[0]?.ref.passageId).toBe(read.passages[0]?.passageId);
+      expect(combined.items[0]?.preview).toBe("a");
+      expect(combined.items[0]?.location).toEqual({ kind: "page", page: 2 });
+      expect(fetchPassages(store, { courseId: info.id, refs: [combined.items[0]!.ref] })
+        .items[0]?.quote).toBe("a");
+
+      const later = searchCourse(store, { courseId: info.id, query: "b" });
+      expect(later.status).toBe("ok");
+      expect(later.items[0]?.ref.passageId).toBe(read.passages[1]?.passageId);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("takes highlight offsets from the matched document rather than another FTS row", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      // Same terms and lengths in reverse passage order. An unconstrained
+      // highlight from the first row would incorrectly cite the second
+      // document's first passage, which contains no "lab" at all.
+      addDocument(store, [page("lab exam ", 1), page("exam ", 2)], { course: null });
+      const saved = addDocument(store, [page("exam ", 1), page("lab exam ", 2)], { course: null });
+      setMeta(store, saved.documentId, info);
+      const read = store.selectedRead(saved.documentId)!;
+      const result = searchCourse(store, { courseId: info.id, query: "lab" });
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0]?.ref.passageId).toBe(read.passages[1]?.passageId);
+      expect(result.items[0]?.preview).toBe("lab exam ");
+      expect(result.items[0]?.location).toEqual({ kind: "page", page: 2 });
+      expect(fetchPassages(store, { courseId: info.id, refs: [result.items[0]!.ref] })
+        .items[0]?.quote).toBe("lab exam ");
+    } finally {
+      cleanup();
+    }
+  });
+
   it("reads course membership at query time: other course, move and unfile", () => {
     const { store, cleanup } = tempStore();
     try {
@@ -215,12 +328,44 @@ describe("searchCourse", () => {
         matchWordIndex: () => ({
           status: "ok",
           matches: [
-            { documentId: saved.documentId, versionId: saved.versionId, textReadId: old.textReadId },
+            {
+              documentId: saved.documentId,
+              versionId: saved.versionId,
+              textReadId: old.textReadId,
+              passageId: old.passages[0]!.passageId,
+              firstMatch: 0,
+            },
           ],
         }),
       };
       // "quiz" is in both reads, but the stale entry is not trusted.
       expect(searchCourse(stale, { courseId: info.id, query: "quiz" }).items).toEqual([]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("rejects representative metadata whose passage is outside the selected read", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(store, [page("The seminar is Monday.", 1)]);
+      const other = addDocument(store, [page("Unrelated private material.", 2)], { course: cs });
+      const ownRead = store.selectedRead(saved.documentId)!;
+      const otherRead = store.selectedRead(other.documentId)!;
+      const stale: LibraryStore = {
+        ...store,
+        matchWordIndex: () => ({
+          status: "ok",
+          matches: [{
+            documentId: saved.documentId,
+            versionId: saved.versionId,
+            textReadId: ownRead.textReadId,
+            passageId: otherRead.passages[0]!.passageId,
+            firstMatch: 0,
+          }],
+        }),
+      };
+      expect(searchCourse(stale, { courseId: info.id, query: "seminar" }).items).toEqual([]);
     } finally {
       cleanup();
     }
