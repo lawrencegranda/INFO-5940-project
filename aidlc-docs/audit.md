@@ -2419,3 +2419,35 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 2, review corrections within the approved model/search plan. `jobs.ts`, `main.ts`, `server.ts`, `course-gate.ts`, `package.json` and the lockfile remain unchanged. Steps 7-10 and 12 stay unchecked pending Lawrence's review; Step 11 stays pending.
 
 ---
+
+## Model and Search - PR Description Updated and Pushed Corrections Reviewed
+**Timestamp**: 2026-12-10T00:50:19Z
+**User Input**: Xiaolong provided a revised English PR description and requested an update to PR #23 and a review of the pushed changes.
+**AI Response**: Verified that local and remote xiaolong/model-search are at e69b761, including correction commit 68fb956 and shared c9fcff7. Confirmed the PR remains open and unmerged. Re-ran npm test: 392 passed, 2 threshold todos, 40 files passed and 1 skipped; typecheck and whitespace checks pass. The five model/search properties also pass separately with seeds 1, 42, 777 and 20261210. Reviewed store/index/query behavior and confirmed one-document save/merge work, unchanged stored passages and existing document-read payloads, stable-reference highlighting, and read-only query behavior. Reproduced a remaining P2 failure-isolation case: a transient schema query error during a document refresh clears the shared schemaReady flag, leaving healthy-course search unavailable until another writer initialization succeeds. Updated the PR description through the verified xiaolonglin1124-bit browser account with the supplied scope and verified tests, qualified global versus document-specific failures, added the body-only legacy-read limitation and explicitly recorded the remaining review finding. Verified the saved rendered description and GitHub metadata.
+**Context**: Construction / Code Generation Part 2, review and PR metadata only. No application code change, commit, push, merge, new issue/PR comment or WhatsApp message was performed. The original audit bytes are preserved and this record is appended locally without committing. Step 6 approval does not approve Steps 7-10; broader review, the remaining P2 fix, Step 11 and combined Iris runtime validation remain open. X/Y stay unmeasured and unwired.
+
+---
+
+## Model and Search - Read-Only Re-Review
+**Timestamp**: 2026-12-10T00:57:23Z
+**User Input**: Xiaolong requested another review of the current model/search changes.
+**AI Response**: Confirmed local and remote PR #23 still use e69b761. Reproduced the previously reported P2 schemaReady latch: after temporary schema lookup failures during one document refresh, healthy-course searches remain unavailable until writer initialization succeeds. Additional focused checks found no new search/reference defect. Noted stale current-plan statements about automatic legacy passage creation and the 391-test count; the actual narrowed scope leaves legacy passages untouched and the same-tree validated count is 392 passed with 2 threshold todos. README/summary failure-isolation claims also need the existing global-failure qualification. No full-suite rerun was needed on the unchanged application tree.
+**Context**: Read-only review; application source, PR metadata and remote branches are unchanged. Only this neutral English audit record is appended locally. The existing P2 fix, documentation alignment, Lawrence's broader review, Step 11 and Iris runtime integration remain pending.
+
+---
+
+## Model and Search - Initialization Failure Isolation Corrected Locally
+**Timestamp**: 2026-12-10T01:03:42Z
+**User Input**: Xiaolong approved fixes for initialization-failure isolation and the current documentation inconsistencies identified in re-review.
+**AI Response**: Preserved previously verified schema readiness after inconclusive initialization lookup failures, while invalidating it immediately when a required FTS/state/dirty table or state singleton is positively missing. Added eight focused initialization regressions; the two temporary-lookup cases failed on the old source and all eight pass after the fix. The related initialization/failure/store-recovery group passes 31 tests. Final npm test reports 400 passed and 2 existing threshold todos (41 files passed, 1 skipped) on Node 22.23.3/npm 10.9.9. Typecheck and whitespace checks pass; the model/search subset now contains 80 passing tests across nine files. Independent code/test review found no remaining issue in this local change. Updated the English plan, README and summary, removed the obsolete body-only passage migration claim, and distinguished the pushed 392-test baseline from the verified local result.
+**Context**: Construction / Code Generation Part 2, local follow-up to e69b761. Only the index readiness implementation, the new regression file and documentation/audit are changed. Stored passages, document reads, store/query source, protected owner files, dependency manifests, state and threshold tests remain byte-identical to the pre-fix state. Prior audit bytes are preserved. No commit, push, PR metadata change, merge or team/WhatsApp message was performed. Publication, Lawrence's broader review, Step 11 and combined Iris runtime validation remain pending; X/Y stay unmeasured and unwired.
+
+---
+
+## Model and Search - Local Commit Authorized
+**Timestamp**: 2026-12-10T01:05:58Z
+**User Input**: Xiaolong requested a local commit of the verified initialization-isolation fix.
+**AI Response**: Verified the six-file scope and existing xiaolonglin1124-bit commit identity, retained all prior audit bytes, and prepared the local commit named "fix: preserve index readiness after transient initialization errors". The application source and eight regression cases match the tree validated with 400 passing tests and 2 threshold todos, typecheck and whitespace checks. Updated current documentation to distinguish this local commit from the pushed e69b761 baseline and corrected the remaining stale Step 12 verification sentence. No additional application change or test rerun was needed.
+**Context**: Commit-only authorization on xiaolong/model-search. This audit entry records the request and pre-commit verification; Git history records the resulting commit. No push, PR update, merge or team/WhatsApp message is included. Publication, Lawrence's broader review, Step 11 and Iris runtime integration remain pending; X/Y stay unmeasured and unwired.
+
+---

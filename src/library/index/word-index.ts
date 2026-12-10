@@ -63,15 +63,21 @@ export function openWordIndex(
   function initialize(): boolean {
     try {
       const documentProjectionExisted = exists(WORD_INDEX_TABLE);
+      // A confirmed missing schema invalidates prior readiness immediately,
+      // even if a later lookup or recreation fails before marking incomplete.
+      if (!documentProjectionExisted) schemaReady = false;
       if (!exists(WORD_INDEX_STATE_TABLE)) {
+        schemaReady = false;
         database.exec(`CREATE TABLE ${WORD_INDEX_STATE_TABLE} (
           singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
           revision INTEGER NOT NULL, complete INTEGER NOT NULL)`);
       }
       if (!exists(WORD_INDEX_DIRTY_TABLE)) {
+        schemaReady = false;
         database.exec(`CREATE TABLE ${WORD_INDEX_DIRTY_TABLE} (document_id TEXT PRIMARY KEY)`);
       }
       if (!database.prepare(`SELECT 1 FROM ${WORD_INDEX_STATE_TABLE} WHERE singleton = 1`).get()) {
+        schemaReady = false;
         database.prepare(`INSERT INTO ${WORD_INDEX_STATE_TABLE}
           (singleton, revision, complete) VALUES (1, ?, 0)`).run(WORD_INDEX_REVISION);
       }
@@ -85,7 +91,9 @@ export function openWordIndex(
       schemaReady = true;
       return true;
     } catch {
-      schemaReady = false;
+      // An inconclusive lookup failure does not revoke a previously verified
+      // schema. The failed document remains dirty; other courses can recover
+      // on their next read without needing another write to initialize them.
       return false;
     }
   }
