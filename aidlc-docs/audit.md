@@ -2913,3 +2913,12 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, Step 7 review fixes; team update posted.
 
 ---
+
+## Library Screens — Step 7a Started
+
+**Timestamp**: 2026-12-10T22:11:00Z
+**User Input**: "Yes, do it here"
+**AI Response**: Taken as the go-ahead to merge `construction/01-functional-design` into `iris/library-screens` and build Step 7a: `GET /courses/:courseId/hits?q=&limit=` returning `SearchResult` and `POST /courses/:courseId/passages` with `{ refs }` returning `FetchResult`, no extra fields, and the files page search switched to `/hits` with screen rule 11. Lawrence reviews the `server.ts` diff.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7a started.
+
+---
