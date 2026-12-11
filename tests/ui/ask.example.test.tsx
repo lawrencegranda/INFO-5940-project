@@ -70,11 +70,16 @@ function startLibrary(scenario: Scenario): Promise<Library> {
   });
 }
 
-function renderAsk(library: Library, hash = `#/ask/${INFO}`) {
+function renderAsk(library: Library, hash = `#/ask/${INFO}`, askTypingMs = 0) {
   window.location.hash = hash;
   const queue = createImportQueue(library.api, createImportMemory(memoryStore()));
-  render(<App api={library.api} queue={queue} pickFiles={null} pollMs={0} today={TODAY} />);
+  render(
+    <App api={library.api} queue={queue} pickFiles={null} pollMs={0} today={TODAY} askTypingMs={askTypingMs} />,
+  );
 }
+
+const box = () => screen.getByTestId("ask-question-input") as HTMLTextAreaElement;
+const courseSelect = () => screen.getByTestId("ask-course-select") as HTMLSelectElement;
 
 async function ask(question: string) {
   const input = await screen.findByTestId("ask-question-input");
@@ -104,7 +109,8 @@ describe("Ask screen (Step 10)", () => {
     const library = await startLibrary("cited");
     renderAsk(library);
 
-    expect((await screen.findByTestId("ask-title-text")).textContent).toBe("Ask INFO 5940");
+    expect((await screen.findByTestId("ask-title-text")).textContent).toBe("Ask");
+    expect(courseSelect().value).toBe(INFO);
     await ask("  Assignment 2 due  ");
 
     const result = await screen.findByTestId("ask-result-region");
@@ -113,7 +119,7 @@ describe("Ask screen (Step 10)", () => {
     expect(within(result).getByTestId("ask-answer-text").textContent).toContain("November 22");
     expect(within(result).getByTestId("ask-model-text").textContent).toBe("Written by fake-model on this laptop.");
     // The box is empty again; the question is shown above the answer.
-    expect((screen.getByTestId("ask-question-input") as HTMLInputElement).value).toBe("");
+    expect(box().value).toBe("");
 
     const sources = await within(result).findAllByTestId("ask-file-region");
     expect(within(result).getByRole("heading", { name: "Sources this answer cites (2)" })).toBeTruthy();
@@ -130,9 +136,13 @@ describe("Ask screen (Step 10)", () => {
     expect(within(sources[1]).getByTestId("ask-open-link").getAttribute("href")).toBe(
       `#/courses/${INFO}/documents/${encodeURIComponent(library.files.syllabus.documentId)}`,
     );
-    // No [1] markers, and nothing to save, edit, retry or file (rule 7).
+    // No [1] markers, and nothing to save, edit, retry or file inside the
+    // answer (rule 7).
     expect(result.textContent).not.toMatch(/\[\d\]/);
-    expect(within(result).queryAllByRole("button")).toEqual([]);
+    expect(within(screen.getByTestId("ask-card-region")).queryAllByRole("button")).toEqual([]);
+    // "Ask another question" goes back to the box.
+    fireEvent.click(within(result).getByRole("button", { name: "Ask another question" }));
+    expect(document.activeElement).toBe(box());
     // No dates differ in this course, so there is no check-page link.
     expect(within(result).queryByTestId("ask-differ-link")).toBeNull();
     expect(screen.getByTestId("ask-note-text").textContent).toBe(
@@ -150,8 +160,9 @@ describe("Ask screen (Step 10)", () => {
     expect(link.getAttribute("href")).toBe(`#/courses/${INFO}/items/assignment-2`);
     const result = screen.getByTestId("ask-result-region");
     const order = [...result.querySelectorAll("[data-testid]")].map((node) => node.getAttribute("data-testid"));
-    expect(order.indexOf("ask-differ-link")).toBeLessThan(order.indexOf("ask-answer-text"));
-    expect(order.indexOf("ask-differ-link")).toBeGreaterThan(order.indexOf("ask-question-text"));
+    // Just above the card that holds the question and the answer (rule 23).
+    expect(order.indexOf("ask-differ-link")).toBeLessThan(order.indexOf("ask-card-region"));
+    expect(order.indexOf("ask-card-region")).toBeLessThan(order.indexOf("ask-answer-text"));
   });
 
   it("labels retrieval-only as no written answer and lists the matching passages", async () => {
@@ -200,8 +211,8 @@ describe("Ask screen (Step 10)", () => {
     const result = await screen.findByTestId("ask-result-region");
     expect(within(result).getByTestId("ask-status-text").textContent).toBe("Ask couldn't finish");
     expect(within(result).getByTestId("ask-reason-text").textContent).toBe("fake: the model wrote no JSON");
-    expect((screen.getByTestId("ask-question-input") as HTMLInputElement).value).toBe("draft Monday");
-    expect(within(result).queryAllByRole("button")).toEqual([]);
+    expect(box().value).toBe("draft Monday");
+    expect(within(screen.getByTestId("ask-card-region")).queryAllByRole("button")).toEqual([]);
   });
 
   it("keeps a waiting question in its course while the student switches course and page (rule 6)", async () => {
@@ -212,19 +223,23 @@ describe("Ask screen (Step 10)", () => {
     // Waiting: the question, that it can take a minute, and how long it has been.
     const waiting = await screen.findByTestId("ask-waiting-region");
     expect(within(waiting).getByTestId("ask-question-text").textContent).toBe("final exam");
-    expect(within(waiting).getByRole("status").textContent).toContain("On this laptop this can take a minute.");
+    expect(within(waiting).getByRole("status").textContent).toBe(
+      "Looking through INFO 5940's files and writing an answer",
+    );
+    expect(waiting.textContent).toContain("On this laptop this can take a minute.");
     expect(within(waiting).getByTestId("ask-elapsed-text").textContent).toMatch(/^Waiting \d+ seconds?$/);
     expect(screen.getByTestId("ask-replace-text").textContent).toBe("Asking again replaces the question below.");
-    // No spinner and no made-up steps.
-    expect(waiting.querySelector("[aria-busy]")).toBeNull();
+    // Three dots that only say it is still working; no made-up steps.
+    expect(waiting.querySelectorAll(".ask-dots i")).toHaveLength(3);
+    expect(waiting.querySelector(".ask-dots")?.getAttribute("aria-hidden")).toBe("true");
     expect(waiting.textContent).not.toMatch(/Searching|Reading/);
 
     // HIST has its own empty box, and names INFO as waiting.
-    fireEvent.change(screen.getByTestId("ask-course-select"), { target: { value: HIST } });
+    fireEvent.change(courseSelect(), { target: { value: HIST } });
     go(`#/ask/${HIST}`);
-    await waitFor(() => expect(screen.getByTestId("ask-title-text").textContent).toBe("Ask HIST 2000"));
+    await waitFor(() => expect(courseSelect().value).toBe(HIST));
     expect(screen.queryByTestId("ask-waiting-region")).toBeNull();
-    expect((screen.getByTestId("ask-question-input") as HTMLInputElement).value).toBe("");
+    expect(box().value).toBe("");
     expect(screen.getByTestId("ask-other-link").textContent).toBe("INFO 5940, Waiting");
     fireEvent.change(screen.getByTestId("ask-question-input"), { target: { value: "essay length" } });
 
@@ -236,7 +251,7 @@ describe("Ask screen (Step 10)", () => {
 
     // HIST is unchanged: its draft is kept and no answer landed there.
     go(`#/ask/${HIST}`);
-    expect(((await screen.findByTestId("ask-question-input")) as HTMLInputElement).value).toBe("essay length");
+    expect(((await screen.findByTestId("ask-question-input")) as HTMLTextAreaElement).value).toBe("essay length");
     expect(screen.queryByTestId("ask-result-region")).toBeNull();
     await waitFor(() => expect(screen.getByTestId("ask-other-link").textContent).toBe("INFO 5940, Answered"));
 
@@ -245,5 +260,61 @@ describe("Ask screen (Step 10)", () => {
     const result = await screen.findByTestId("ask-result-region");
     expect(within(result).getByTestId("ask-question-text").textContent).toBe("final exam");
     expect(within(result).getByTestId("ask-answer-text").textContent).toBe("Barton Hall 200.");
+  });
+
+  it("shows example questions from the course's own items, and Tab fills one in only when the box is empty (rule 23)", async () => {
+    const library = await startLibrary("differ");
+    renderAsk(library);
+    // The course's files date Assignment 2 and say "due".
+    await waitFor(() => expect(screen.getByTestId("ask-example-text").textContent).toBe("Assignment 2 due"));
+    expect(screen.getByText("to use the example")).toBeTruthy();
+    expect(box().getAttribute("aria-describedby")).toBe("ask-example");
+
+    // Tab in the empty box takes the example and keeps focus there.
+    box().focus();
+    expect(fireEvent.keyDown(box(), { key: "Tab" })).toBe(false);
+    expect(box().value).toBe("Assignment 2 due");
+    expect(screen.queryByTestId("ask-example-text")).toBeNull();
+
+    // With text in the box, Tab is left alone so it moves focus as usual.
+    expect(fireEvent.keyDown(box(), { key: "Tab" })).toBe(true);
+    expect(box().value).toBe("Assignment 2 due");
+  });
+
+  it("says what to ask about when the course has no dated items", async () => {
+    const library = await startLibrary("no-evidence");
+    renderAsk(library);
+    await waitFor(() => expect(screen.getByTestId("ask-example-text").textContent).toBe("Ask about INFO 5940's saved files"));
+    expect(screen.queryByText("to use the example")).toBeNull();
+    // Tab moves focus as usual when there is no example.
+    box().focus();
+    expect(fireEvent.keyDown(box(), { key: "Tab" })).toBe(true);
+    expect(box().value).toBe("");
+  });
+
+  it("types the example into the empty box a character at a time", async () => {
+    const library = await startLibrary("differ");
+    renderAsk(library, `#/ask/${INFO}`, 5);
+    const seen = new Set<string>();
+    await waitFor(() => {
+      const text = screen.getByTestId("ask-example-text").textContent ?? "";
+      seen.add(text);
+      expect(text).toBe("Assignment 2 due");
+    });
+    // It was shorter on the way there; with typing off it is shown whole.
+    expect([...seen].some((text) => text.length < "Assignment 2 due".length)).toBe(true);
+  });
+
+  it("asks on Enter, starts a new line on Shift+Enter, and ignores Enter that ends an input-method composition", async () => {
+    const library = await startLibrary("no-evidence");
+    renderAsk(library);
+    const input = await screen.findByTestId("ask-question-input");
+    fireEvent.change(input, { target: { value: "期中" } });
+    expect(fireEvent.keyDown(input, { key: "Enter", isComposing: true })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: "Enter", keyCode: 229 })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: "Enter", shiftKey: true })).toBe(true);
+    expect(screen.queryByTestId("ask-result-region")).toBeNull();
+    expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
+    expect(within(await screen.findByTestId("ask-result-region")).getByTestId("ask-question-text").textContent).toBe("期中");
   });
 });

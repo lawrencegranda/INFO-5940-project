@@ -41,6 +41,8 @@ export function App(props: {
   pickFiles?: PickFiles | null;
   pollMs?: number;
   today?: string;
+  // Ask's example typing speed; tests pass 0 to show each example whole.
+  askTypingMs?: number;
 }) {
   const { api } = props;
   const [hash, setHash] = useState(() => window.location.hash);
@@ -91,7 +93,7 @@ export function App(props: {
 
   let content: ReactNode;
   if (screen === "ask") {
-    content = <Ask api={api} ask={ask} hash={hash} focusHeading={moved} today={props.today} />;
+    content = <Ask api={api} ask={ask} hash={hash} focusHeading={moved} today={props.today} typingMs={props.askTypingMs} />;
   } else if (screen === "courses" && route) {
     content = (
       <Courses

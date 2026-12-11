@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { askCourseFromHash, askHref } from "../../src/ui/screens/Ask.tsx";
 import {
+  askExamples,
   elapsedLabel,
   passagesByFile,
   passageWhere,
@@ -453,5 +454,38 @@ describe("Ask display rules (Step 10)", () => {
       expect(askCourseFromHash(askHref(id))).toBe(id);
     }
     expect(askHref(null)).toBe("#/ask");
+  });
+});
+
+describe("Ask example questions (rule 23)", () => {
+  const claim = (value: string, quote: string) => ({
+    subject: "",
+    value,
+    quote,
+    capturedAt: "2026-12-01",
+    source: { documentId: "d" },
+  });
+  const item = (key: string, exam: boolean, value: string, quote: string) => ({
+    key,
+    exam,
+    dates: [{ value, claims: [claim(value, quote)] }],
+    places: [],
+  });
+
+  it("uses the course's own items, soonest first, with 'due' only when a file says it", () => {
+    const items = [
+      item("final-exam", true, "2026-12-17", "Final exam: December 17, Barton Hall 200."),
+      item("assignment-2", false, "2026-12-16", "Assignment 2 is due December 16."),
+      item("project-check-in", false, "2026-12-12", "Project check-in on December 12."),
+      item("ps-3", false, "2026-11-01", "Problem set 3 is due November 1."),
+    ];
+    expect(askExamples(items, "2026-12-10")).toEqual([
+      "Project check-in",
+      "Assignment 2 due",
+      "Final exam",
+      "Problem set 3 due",
+    ]);
+    expect(askExamples(items, "2026-12-10", 2)).toHaveLength(2);
+    expect(askExamples([], "2026-12-10")).toEqual([]);
   });
 });

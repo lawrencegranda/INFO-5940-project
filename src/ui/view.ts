@@ -726,3 +726,24 @@ export function quoteStart(quote: string, max = 280): { text: string; cut: boole
   const space = head.search(/\s\S*$/);
   return { text: `${(space > max / 2 ? head.slice(0, space) : head).trimEnd()} …`, cut: true };
 }
+
+// Example questions for the empty Ask box (rule 23), made only from the
+// course's own assignments and exams, soonest first. Each is worded so the
+// course's word search can find it: the item's name, plus "due" only when a
+// file that dates the item says "due". Nothing is invented.
+export function askExamples(items: readonly CourseItem[], today: string, max = 4): string[] {
+  const order = [...items].sort((left, right) => {
+    const a = nextDate(left, today) ?? `~${left.dates[0]?.value ?? ""}`;
+    const b = nextDate(right, today) ?? `~${right.dates[0]?.value ?? ""}`;
+    return a < b ? -1 : a > b ? 1 : 0;
+  });
+  const out: string[] = [];
+  for (const item of order) {
+    const name = itemName(item.key);
+    const saysDue = item.dates.some((group) => group.claims.some((claim) => /\bdue\b/i.test(claim.quote)));
+    const example = !item.exam && saysDue ? `${name} due` : name;
+    if (!out.includes(example)) out.push(example);
+    if (out.length === max) break;
+  }
+  return out;
+}

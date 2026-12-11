@@ -1,4 +1,4 @@
-// The course Ask screen (plan Step 10, US-26; screen rules 5, 6, 7, 20, 21).
+// The course Ask screen (plan Step 10, US-26; screen rules 5, 6, 7, 20, 21, 23).
 //
 // One question and one result, not a chat: the route answers once and keeps
 // no conversation, so the page shows what was asked and what came back, and
@@ -14,8 +14,8 @@
 //   not that the text says what the passage says, so the page never says
 //   "verified";
 // - the route sends one response with no progress, so waiting shows the
-//   question, that it can take a minute, and how long it has been. No spinner
-//   and no made-up steps;
+//   question, that it can take a minute, how long it has been, and three dots
+//   that only say it is still working. No made-up steps;
 // - the route reports no conflicts, so when the course's files give different
 //   dates the page links to the check page that already shows them.
 import {
@@ -27,6 +27,9 @@ import {
   useState,
   type CSSProperties,
   type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
 } from "react";
 import type {
   ApiResult,
@@ -40,6 +43,21 @@ import type {
 import { askReducer, courseAsk, emptyAsk, type AskState, type CourseAsk } from "../ask-state.ts";
 import { courseColours } from "../course-colours.ts";
 import {
+  ArrowRightIcon,
+  AskIcon,
+  ChevronDownIcon,
+  ClockIcon,
+  CoursesIcon,
+  FileIcon,
+  GlobeIcon,
+  ImportIcon,
+  LaptopIcon,
+  LockIcon,
+  SearchIcon,
+  SendIcon,
+} from "../icons.tsx";
+import {
+  askExamples,
   courseItems,
   courseShortName,
   differs,
@@ -54,6 +72,7 @@ import {
   savedDates,
   shortDay,
   todayDay,
+  type CourseItem,
 } from "../view.ts";
 import {
   courseHref,
@@ -156,6 +175,12 @@ function askProblem(result: ApiResult<AskResult>): string {
 
 // ---- The screen -------------------------------------------------------------------
 
+// How fast an example question is typed into the empty box, per character.
+// 0 shows each example whole, with no typing (tests, reduced motion).
+export const TYPING_MS = 45;
+const HOLD_MS = 2600;
+const PAUSE_MS = 700;
+
 export function Ask(props: {
   api: AskApi;
   ask: AskController;
@@ -164,6 +189,7 @@ export function Ask(props: {
   today?: string;
   // How often the elapsed time is redrawn. Tests make it short.
   tickMs?: number;
+  typingMs?: number;
 }) {
   const { api, ask } = props;
   const [courses, setCourses] = useState<Load<Course[]>>({ state: "loading" });
@@ -184,7 +210,7 @@ export function Ask(props: {
     };
   }, [api, attempt]);
 
-  const list = courses.state === "ready" ? courses.value : [];
+  const list = useMemo(() => (courses.state === "ready" ? courses.value : []), [courses]);
   const named = askCourseFromHash(props.hash);
   const courseId = named ?? ask.state.current ?? list[0]?.id ?? null;
   const course = list.find((entry) => entry.id === courseId) ?? null;
@@ -205,23 +231,13 @@ export function Ask(props: {
     );
   }
 
-  const name = course ? courseShortName(course.title) : null;
-
   return (
     <Page testId="ask-screen-region">
-      <header className="head head-tight">
-        <div className="head-title">
-          {course ? (
-            <span
-              className="course-mark"
-              style={{ "--c": colours.get(course.id) } as CSSProperties}
-              aria-hidden="true"
-            />
-          ) : null}
-          <h1 ref={heading} className="page-title" tabIndex={-1} data-testid="ask-title-text">
-            {name ? `Ask ${name}` : "Ask"}
-          </h1>
-        </div>
+      <header className="ask-head">
+        <h1 ref={heading} className="page-title" tabIndex={-1} data-testid="ask-title-text">
+          Ask
+        </h1>
+        <p className="ask-sub">Ask one question about a course's saved files.</p>
       </header>
 
       {courses.state === "error" ? (
@@ -238,141 +254,265 @@ export function Ask(props: {
             Import files
           </a>
         </div>
+      ) : course ? (
+        <CourseAskView
+          key={course.id}
+          api={api}
+          ask={ask}
+          course={course}
+          courses={list}
+          colours={colours}
+          today={props.today ?? todayDay()}
+          tickMs={props.tickMs ?? 1000}
+          typingMs={props.typingMs ?? TYPING_MS}
+        />
       ) : (
-        <>
-          <CoursePicker courses={list} courseId={course?.id ?? null} state={ask.state} />
-          {course ? (
-            <CourseAskView
-              key={course.id}
-              api={api}
-              ask={ask}
-              course={course}
-              name={name ?? course.title}
-              today={props.today ?? todayDay()}
-              tickMs={props.tickMs ?? 1000}
-            />
-          ) : (
-            <p className="quiet" role="alert" data-testid="ask-missing-text">
-              This course is not in your library. Choose one of your courses above.
-            </p>
-          )}
-        </>
+        <div className="ask-missing">
+          <p role="alert" data-testid="ask-missing-text">
+            This course is not in your library. Choose one of your courses.
+          </p>
+          <CourseSelect courses={list} courseId={null} colours={colours} />
+        </div>
       )}
     </Page>
   );
 }
 
-// The course is chosen with one dropdown. Other courses with a question
-// waiting or a result are named below it, as text (rule 2, rule 16).
-function CoursePicker(props: { courses: readonly Course[]; courseId: string | null; state: AskState<AskResult> }) {
+// The course is chosen in the question box, with its colour mark (rule 16).
+function CourseSelect(props: {
+  courses: readonly Course[];
+  courseId: string | null;
+  colours: ReadonlyMap<string, string>;
+}) {
+  return (
+    <span className="ask-course">
+      <span
+        className="dot"
+        style={{ "--c": props.courseId ? props.colours.get(props.courseId) : "transparent" } as CSSProperties}
+        aria-hidden="true"
+      />
+      <label htmlFor="ask-course" className="visually-hidden">
+        Course
+      </label>
+      <select
+        id="ask-course"
+        value={props.courseId ?? ""}
+        onChange={(event) => {
+          window.location.hash = askHref(event.target.value);
+        }}
+        data-testid="ask-course-select"
+      >
+        {props.courseId === null ? <option value="">Choose a course</option> : null}
+        {props.courses.map((course) => (
+          <option key={course.id} value={course.id}>
+            {courseShortName(course.title)}
+          </option>
+        ))}
+      </select>
+      <ChevronDownIcon />
+    </span>
+  );
+}
+
+// Other courses with a question waiting or a result, as text (rule 2).
+function OtherCourses(props: {
+  courses: readonly Course[];
+  courseId: string;
+  state: AskState<AskResult>;
+  colours: ReadonlyMap<string, string>;
+}) {
   const others = props.courses.flatMap((course) => {
     if (course.id === props.courseId) return [];
     const entry = courseAsk(props.state, course.id);
-    const status = entry.pending ? "waiting" : entry.asked !== null ? "answered" : null;
+    const status = entry.pending ? "Waiting" : entry.asked !== null ? "Answered" : null;
     return status ? [{ course, status }] : [];
   });
+  if (others.length === 0) return null;
   return (
-    <div className="ask-course">
-      <label htmlFor="ask-course" className="ask-label">
-        Course
-      </label>
-      <div className="select-wrap">
-        <select
-          id="ask-course"
-          className="select"
-          value={props.courseId ?? ""}
-          onChange={(event) => {
-            window.location.hash = askHref(event.target.value);
-          }}
-          data-testid="ask-course-select"
-        >
-          {props.courseId === null ? <option value="">Choose a course</option> : null}
-          {props.courses.map((course) => (
-            <option key={course.id} value={course.id}>
-              {course.title}
-            </option>
-          ))}
-        </select>
-      </div>
-      {others.length > 0 ? (
-        <p className="ask-others" data-testid="ask-others-text">
-          <span>Also asked:</span>
-          {others.map(({ course, status }) => (
-            <a key={course.id} href={askHref(course.id)} data-testid="ask-other-link">
-              {courseShortName(course.title)}, {status === "waiting" ? "Waiting" : "Answered"}
-            </a>
-          ))}
-        </p>
-      ) : null}
-    </div>
+    <p className="ask-others" data-testid="ask-others-text">
+      <span>Also asked:</span>
+      {others.map(({ course, status }) => (
+        <a key={course.id} href={askHref(course.id)} data-testid="ask-other-link">
+          <span className="dot" style={{ "--c": props.colours.get(course.id) } as CSSProperties} aria-hidden="true" />
+          {courseShortName(course.title)}, {status}
+        </a>
+      ))}
+    </p>
   );
+}
+
+// The course's assignments and exams, read once per course: they give the
+// example questions and the "dates differ" line.
+function useCourseItems(api: AskApi, courseId: string): CourseItem[] {
+  const [items, setItems] = useState<CourseItem[]>([]);
+  useEffect(() => {
+    let live = true;
+    void api.readConflicts(courseId).then((result) => {
+      if (live && result.kind === "ok") setItems(courseItems(result.value.results));
+    });
+    return () => {
+      live = false;
+    };
+  }, [api, courseId]);
+  return items;
+}
+
+function reducedMotion(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+// The example shown in the empty box. It is typed a character at a time, held,
+// then cleared, with a pause before the next one. Not typed (shown whole) when
+// `typingMs` is 0, under reduced motion, or while the box has text.
+function useTypedExample(examples: readonly string[], active: boolean, typingMs: number) {
+  const [index, setIndex] = useState(0);
+  const [shown, setShown] = useState(0);
+  const example = examples.length > 0 ? examples[index % examples.length] : "";
+  const animate = active && typingMs > 0 && example !== "" && !reducedMotion();
+  useEffect(() => {
+    if (!animate) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const length = [...example].length;
+    if (shown < length) {
+      timer = setTimeout(() => setShown((count) => count + 1), typingMs);
+    } else {
+      timer = setTimeout(() => {
+        setShown(0);
+        timer = setTimeout(() => setIndex((at) => at + 1), PAUSE_MS);
+      }, HOLD_MS);
+    }
+    return () => clearTimeout(timer);
+  }, [animate, example, shown, typingMs]);
+  // A new example starts typing from nothing.
+  useEffect(() => setShown(0), [example]);
+  const text = animate ? [...example].slice(0, shown).join("") : example;
+  return { example, text };
 }
 
 function CourseAskView(props: {
   api: AskApi;
   ask: AskController;
   course: Course;
-  name: string;
+  courses: readonly Course[];
+  colours: ReadonlyMap<string, string>;
   today: string;
   tickMs: number;
+  typingMs: number;
 }) {
-  const { ask, course, name } = props;
+  const { ask, course, today } = props;
+  const name = courseShortName(course.title);
   const entry = courseAsk(ask.state, course.id);
-  const input = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const items = useCourseItems(props.api, course.id);
+  const examples = useMemo(() => askExamples(items, today), [items, today]);
+  const empty = entry.draft === "";
+  const typed = useTypedExample(examples, empty, props.typingMs);
 
   function submit(event: FormEvent) {
     event.preventDefault();
     ask.send(course.id);
   }
 
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    // Enter asks; Shift+Enter is a new line. Enter that ends an input-method
+    // composition (Chinese, Japanese) only picks the characters.
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
+      event.preventDefault();
+      ask.send(course.id);
+      return;
+    }
+    // Tab takes the example only while the box is empty; otherwise Tab moves
+    // focus as usual.
+    if (event.key === "Tab" && !event.shiftKey && empty && typed.example !== "") {
+      event.preventDefault();
+      ask.type(course.id, typed.example);
+    }
+  }
+
   return (
     <>
-      <form className="ask-form" onSubmit={submit} data-testid="ask-question-form">
-        <label htmlFor="ask-question" className="ask-label">
-          Your question
+      <form className="ask-box" onSubmit={submit} data-testid="ask-question-form">
+        <label htmlFor="ask-question" className="visually-hidden">
+          Your question about {name}
         </label>
-        <div className="ask-box">
-          <input
-            ref={input}
+        <div className="ask-field">
+          <textarea
+            ref={box}
             id="ask-question"
-            className="input"
-            type="text"
-            autoComplete="off"
+            rows={2}
             value={entry.draft}
-            placeholder={`Ask about ${name}'s saved files`}
             onChange={(event) => ask.type(course.id, event.target.value)}
+            onKeyDown={onKeyDown}
+            aria-describedby={typed.example ? "ask-example" : undefined}
             data-testid="ask-question-input"
           />
+          {empty ? (
+            <span className="ask-ghost" aria-hidden="true" data-testid="ask-example-text">
+              {typed.text || (typed.example === "" ? `Ask about ${name}'s saved files` : "")}
+            </span>
+          ) : null}
+        </div>
+        <div className="ask-bar">
+          <CourseSelect courses={props.courses} courseId={course.id} colours={props.colours} />
+          {empty && typed.example ? (
+            <span className="ask-tab" id="ask-example">
+              <span className="visually-hidden">Example: {typed.example}. </span>
+              <kbd>Tab</kbd> to use the example
+            </span>
+          ) : null}
+          <span className="ask-spacer" />
           <button
             type="submit"
-            className="button button-primary"
+            className="button button-primary ask-send"
             disabled={entry.draft.trim() === ""}
             data-testid="ask-submit-button"
           >
+            <SendIcon />
             Ask
           </button>
         </div>
-        {entry.pending ? (
-          <p className="ask-hint" data-testid="ask-replace-text">
-            Asking again replaces the question below.
-          </p>
-        ) : null}
       </form>
+      {entry.pending ? (
+        <p className="ask-hint" data-testid="ask-replace-text">
+          Asking again replaces the question below.
+        </p>
+      ) : null}
+      <OtherCourses courses={props.courses} courseId={course.id} state={ask.state} colours={props.colours} />
 
       {entry.pending ? (
         <Waiting ask={ask} entry={entry} name={name} tickMs={props.tickMs} />
       ) : entry.asked !== null ? (
-        <Result api={props.api} course={course} name={name} entry={entry} today={props.today} />
+        <Result api={props.api} course={course} name={name} entry={entry} items={items} today={today} box={box} />
       ) : null}
 
       <p className="ask-note" data-testid="ask-note-text">
-        Answers come only from files saved in {name}. Ask isn't saved; reloading the page clears it.
+        <LockIcon />
+        <span>Answers come only from files saved in {name}. Ask isn't saved; reloading the page clears it.</span>
       </p>
     </>
   );
 }
 
-// ---- Waiting ---------------------------------------------------------------------
+// ---- One card: the question asked, then what came back ------------------------------
+
+function Card(props: { question: string; testId: string; children: ReactNode }) {
+  return (
+    <section className="ask-card" aria-labelledby="ask-asked" data-testid={props.testId}>
+      <div className="ask-card-head">
+        <AskIcon />
+        <div>
+          <p className="ask-label" id="ask-asked">
+            You asked
+          </p>
+          <p className="ask-question" data-testid="ask-question-text">
+            {props.question}
+          </p>
+        </div>
+      </div>
+      <div className="ask-card-body">{props.children}</div>
+    </section>
+  );
+}
 
 function Waiting(props: { ask: AskController; entry: CourseAsk<AskResult>; name: string; tickMs: number }) {
   const pending = props.entry.pending;
@@ -384,156 +524,158 @@ function Waiting(props: { ask: AskController; entry: CourseAsk<AskResult>; name:
   if (!pending) return null;
   const since = props.ask.startedAt(pending.requestId) ?? now;
   return (
-    <section className="ask-result" aria-labelledby="ask-asked" data-testid="ask-waiting-region">
-      <Asked question={pending.question} />
-      <div className="ask-status">
-        <StatusIcon tone="waiting" />
-        <div className="ask-status-text">
-          {/* Announced once; the elapsed time below is not, so a screen reader
-              is not interrupted every second. */}
-          <p role="status">
-            Looking through {props.name}'s files and writing an answer. On this laptop this can take a minute.
-          </p>
-          <p className="ask-elapsed" data-testid="ask-elapsed-text">
-            Waiting {elapsedLabel(now - since)}
-          </p>
+    <div className="ask-groups">
+      <Card question={pending.question} testId="ask-waiting-region">
+        <div className="ask-state">
+          <ClockIcon />
+          <div className="ask-state-text">
+            {/* Announced once; the elapsed time is not, so a screen reader is
+                not interrupted every second. */}
+            <p className="ask-title" role="status">
+              Looking through {props.name}'s files and writing an answer
+              <span className="ask-dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            </p>
+            <p className="ask-muted">
+              On this laptop this can take a minute. You can switch pages or courses; the answer will be here when you
+              come back.
+            </p>
+            <p className="ask-elapsed" data-testid="ask-elapsed-text">
+              Waiting {elapsedLabel(now - since)}
+            </p>
+          </div>
         </div>
-      </div>
-      <p className="ask-body">You can switch pages or courses. The answer will be here when you come back.</p>
-    </section>
-  );
-}
-
-function Asked(props: { question: string }) {
-  return (
-    <div className="ask-asked">
-      <p className="ask-label" id="ask-asked">
-        You asked
-      </p>
-      <p className="ask-question" data-testid="ask-question-text">
-        {props.question}
-      </p>
+      </Card>
     </div>
   );
 }
-
-// ---- Results -----------------------------------------------------------------------
 
 function Result(props: {
   api: AskApi;
   course: Course;
   name: string;
   entry: CourseAsk<AskResult>;
+  items: readonly CourseItem[];
   today: string;
+  box: RefObject<HTMLTextAreaElement | null>;
 }) {
   const { api, course, name, entry } = props;
   const result = entry.answer;
   const asked = entry.asked ?? "";
+  const showsEvidence = entry.error === null && (result?.status === "answer" || result?.status === "retrieval-only");
+
+  let body: ReactNode = null;
+  let sources: ReactNode = null;
+  if (entry.error !== null) {
+    body = (
+      <>
+        <StateHead tone="problem" title="Ask couldn't finish" />
+        <p className="ask-muted" data-testid="ask-reason-text">
+          {entry.error}
+        </p>
+        <p className="ask-muted">Your question is back in the box above. Press Ask to try again.</p>
+      </>
+    );
+  } else if (result?.status === "answer") {
+    body = (
+      <>
+        <h2 className="visually-hidden" data-testid="ask-status-text">
+          Answer
+        </h2>
+        <p className="ask-answer" data-testid="ask-answer-text">
+          {result.text}
+        </p>
+        <p className="ask-model" data-testid="ask-model-text">
+          <LaptopIcon />
+          <span>Written by {result.model} on this laptop.</span>
+        </p>
+      </>
+    );
+    sources = <CitedSources key={result.questionId} api={api} course={course} refs={result.citations} />;
+  } else if (result?.status === "retrieval-only") {
+    body = (
+      <>
+        <StateHead tone="info" title="No written answer: the local model isn't available" />
+        <p className="ask-muted">
+          Here are the passages in {name}'s files that match your question. Read them to find the answer.
+        </p>
+      </>
+    );
+    sources = (
+      <FileList key={result.questionId} api={api} course={course} title="Passages that match" passages={result.passages} missing={0} />
+    );
+  } else if (result?.status === "no-evidence") {
+    body = (
+      <>
+        <StateHead tone="search" title={`Nothing in ${name}'s saved files matches this question`} />
+        <p className="ask-muted">Ask doesn't guess. Try words that appear in the files, or look through the course's files.</p>
+        <div className="ask-actions">
+          <a className="button button-secondary" href={filesHref(course.id)} data-testid="ask-files-link">
+            <CoursesIcon />
+            Show all files
+          </a>
+          <a className="button button-secondary" href="#/import" data-testid="ask-import-link">
+            <ImportIcon />
+            Import files
+          </a>
+        </div>
+      </>
+    );
+  } else if (result?.status === "search-unavailable") {
+    body = (
+      <>
+        <StateHead tone="problem" title="Search can't be read right now" />
+        <p className="ask-muted">
+          Ask finds passages with the course's word search, and it can't be read right now. You can still open the
+          course's files.
+        </p>
+        <div className="ask-actions">
+          <a className="button button-secondary" href={filesHref(course.id)} data-testid="ask-files-link">
+            <CoursesIcon />
+            Show all files
+          </a>
+        </div>
+      </>
+    );
+  }
 
   return (
-    <section className="ask-result" aria-labelledby="ask-asked" data-testid="ask-result-region">
-      <Asked question={asked} />
-      {result && (result.status === "answer" || result.status === "retrieval-only") ? (
-        <DatesDiffer api={api} course={course} name={name} today={props.today} />
-      ) : null}
-      {entry.error !== null ? (
-        <>
-          <ResultHead tone="problem" title="Ask couldn't finish" />
-          <p className="ask-body" data-testid="ask-reason-text">
-            {entry.error}
-          </p>
-          <p className="ask-body">Your question is back in the box above. Press Ask to try again.</p>
-        </>
-      ) : result?.status === "answer" ? (
-        <>
-          <h2 className="ask-title" data-testid="ask-status-text">
-            Answer
-          </h2>
-          <p className="ask-answer" data-testid="ask-answer-text">
-            {result.text}
-          </p>
-          <p className="ask-model" data-testid="ask-model-text">
-            Written by {result.model} on this laptop.
-          </p>
-          <CitedSources key={result.questionId} api={api} course={course} name={name} refs={result.citations} />
-        </>
-      ) : result?.status === "retrieval-only" ? (
-        <>
-          <ResultHead tone="info" title="No written answer: the local model isn't available" />
-          <p className="ask-body">
-            Here are the passages in {name}'s files that match your question. Read them to find the answer.
-          </p>
-          <FileGroups
-            key={result.questionId}
-            api={api}
-            course={course}
-            title={`Passages that match (${result.passages.length})`}
-            passages={result.passages}
-            missing={0}
-          />
-        </>
-      ) : result?.status === "no-evidence" ? (
-        <>
-          <ResultHead tone="info" title={`Nothing in ${name}'s saved files matches this question`} />
-          <p className="ask-body">
-            Ask doesn't guess. Try words that appear in the files, or look through the course's files.
-          </p>
-          <div className="actions">
-            <a href={filesHref(course.id)} data-testid="ask-files-link">
-              Show all files
-            </a>
-            <a href="#/import" data-testid="ask-import-link">
-              Import files
-            </a>
-          </div>
-        </>
-      ) : result?.status === "search-unavailable" ? (
-        <>
-          <ResultHead tone="problem" title="Search can't be read right now" />
-          <p className="ask-body">
-            Ask finds passages with the course's word search, and it can't be read right now. You can still open
-            the course's files.
-          </p>
-          <div className="actions">
-            <a href={filesHref(course.id)} data-testid="ask-files-link">
-              Show all files
-            </a>
-          </div>
-        </>
-      ) : null}
-    </section>
+    <div className="ask-groups" data-testid="ask-result-region">
+      <div className="ask-lead">
+        {showsEvidence ? <DatesDiffer course={course} name={name} items={props.items} today={props.today} /> : null}
+        <Card question={asked} testId="ask-card-region">
+          {body}
+        </Card>
+      </div>
+      {sources}
+      <div>
+        <button type="button" className="link-button ask-again" onClick={() => props.box.current?.focus()}>
+          <AskIcon />
+          Ask another question
+        </button>
+      </div>
+    </div>
   );
 }
 
-function ResultHead(props: { tone: "info" | "problem"; title: string }) {
+function StateHead(props: { tone: "info" | "problem" | "search"; title: string }) {
   return (
     <h2 className="ask-title with-icon" data-testid="ask-status-text">
-      {props.tone === "info" ? <InfoIcon /> : <StatusIcon tone="problem" />}
+      {props.tone === "info" ? <InfoIcon /> : props.tone === "search" ? <SearchIcon /> : <StatusIcon tone="problem" />}
       <span>{props.title}</span>
     </h2>
   );
 }
 
 // Screen rule 18 from Ask: when the course's files give different dates for
-// an item still ahead, one line above the result links to where they are
+// an item still ahead, one line just above the result links to where they are
 // compared. It does not say the answer is affected; the route cannot tell.
-function DatesDiffer(props: { api: AskApi; course: Course; name: string; today: string }) {
-  const { api, course, today } = props;
-  const [items, setItems] = useState<Array<{ key: string; dates: string[] }>>([]);
-  useEffect(() => {
-    let live = true;
-    void api.readConflicts(course.id).then((result) => {
-      if (!live || result.kind !== "ok") return;
-      setItems(
-        courseItems(result.value.results)
-          .filter((item) => differs(item) && nextDate(item, today) !== null)
-          .map((item) => ({ key: item.key, dates: item.dates.map((group) => group.value) })),
-      );
-    });
-    return () => {
-      live = false;
-    };
-  }, [api, course.id, today]);
+function DatesDiffer(props: { course: Course; name: string; items: readonly CourseItem[]; today: string }) {
+  const { course, today } = props;
+  const items = props.items.filter((item) => differs(item) && nextDate(item, today) !== null);
   if (items.length === 0) return null;
   const shown = items.slice(0, 3);
   const rest = items.length - shown.length;
@@ -548,7 +690,7 @@ function DatesDiffer(props: { api: AskApi; course: Course; name: string; today: 
         <strong>Some dates in {props.name}'s files differ</strong>
         <span>
           {shown
-            .map((item) => `${itemName(item.key)}: ${item.dates.map((date) => shortDay(date, today)).join(" or ")}`)
+            .map((item) => `${itemName(item.key)}: ${item.dates.map((group) => shortDay(group.value, today)).join(" or ")}`)
             .join("; ")}
           {rest > 0 ? `; and ${plural(rest, "more item", "more items")}` : ""}
         </span>
@@ -559,7 +701,7 @@ function DatesDiffer(props: { api: AskApi; course: Course; name: string; today: 
 }
 
 // An answer's citations are ids; the quoted words come from `/passages`.
-function CitedSources(props: { api: AskApi; course: Course; name: string; refs: EvidenceRef[] }) {
+function CitedSources(props: { api: AskApi; course: Course; refs: EvidenceRef[] }) {
   const { api, course, refs } = props;
   const [load, setLoad] = useState<Load<{ items: FetchedPassage[]; missing: number }>>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -580,35 +722,42 @@ function CitedSources(props: { api: AskApi; course: Course; name: string; refs: 
       live = false;
     };
   }, [api, course.id, refs, attempt]);
-  const title = `Sources this answer cites (${refs.length})`;
-  if (load.state === "loading") {
-    return (
-      <section className="sources" aria-label={title} data-testid="ask-sources-region">
-        <h3 className="sources-title">{title}</h3>
-        <Loading />
-      </section>
-    );
-  }
+  const title = "Sources this answer cites";
   if (load.state !== "ready") {
     return (
-      <section className="sources" aria-label={title} data-testid="ask-sources-region">
-        <h3 className="sources-title">{title}</h3>
-        <LoadProblem
-          message={load.state === "error" ? load.message : "The quoted words could not be read."}
-          onRetry={() => setAttempt((count) => count + 1)}
-          testId="ask-sources-problem-region"
-        />
+      <section className="ask-sources" aria-label={title} data-testid="ask-sources-region">
+        <SourcesHead title={title} count={refs.length} files={null} />
+        {load.state === "loading" ? (
+          <Loading />
+        ) : (
+          <LoadProblem
+            message={load.state === "error" ? load.message : "The quoted words could not be read."}
+            onRetry={() => setAttempt((count) => count + 1)}
+            testId="ask-sources-problem-region"
+          />
+        )}
       </section>
     );
   }
+  return <FileList api={api} course={course} title={title} passages={load.value.items} missing={load.value.missing} />;
+}
+
+function SourcesHead(props: { title: string; count: number; files: number | null }) {
   return (
-    <FileGroups api={api} course={course} title={title} passages={load.value.items} missing={load.value.missing} />
+    <div className="ask-sources-head">
+      <h3>
+        <FileIcon />
+        {props.title} ({props.count})
+      </h3>
+      {props.files !== null ? <span>{plural(props.files, "file", "files")}</span> : null}
+    </div>
   );
 }
 
-// Passages grouped by file. File names and saved dates come from the course's
-// file list. Nothing is merged: two files that give two dates stay two groups.
-function FileGroups(props: {
+// One list of sources, a row per file. File names and saved dates come from
+// the course's file list. Nothing is merged: two files that give two dates
+// stay two rows.
+function FileList(props: {
   api: AskApi;
   course: Course;
   title: string;
@@ -629,8 +778,8 @@ function FileGroups(props: {
   }, [api, course.id]);
   const groups = passagesByFile(props.passages);
   return (
-    <section className="sources" aria-label={props.title} data-testid="ask-sources-region">
-      <h3 className="sources-title">{props.title}</h3>
+    <section className="ask-sources" aria-label={props.title} data-testid="ask-sources-region">
+      <SourcesHead title={props.title} count={props.passages.length} files={groups.length} />
       {props.missing > 0 ? (
         <p className="ask-hint" data-testid="ask-missing-sources-text">
           {plural(props.missing, "cited passage is", "cited passages are")} no longer in {course.title}'s files.
@@ -639,26 +788,27 @@ function FileGroups(props: {
       {files === null ? (
         <Loading />
       ) : (
-        <ul className="source-list">
+        <ul className="ask-files">
           {groups.map((group) => {
             const doc = files.get(group.documentId);
             const saved = doc ? savedDates(doc)[0] : null;
+            const web = doc?.places?.[0]?.kind === "web";
             return (
-              <li key={group.documentId} className="source" data-testid="ask-file-region">
-                <p className="source-name">{doc ? documentName(doc) : "A file in this course"}</p>
-                {saved ? (
-                  <p className="source-meta">{`${saved.label} ${saved.value}`}</p>
-                ) : null}
+              <li key={group.documentId} className="ask-file" data-testid="ask-file-region">
+                {web ? <GlobeIcon /> : <FileIcon />}
+                <div className="ask-file-text">
+                  <p className="source-name">{doc ? documentName(doc) : "A file in this course"}</p>
+                  {saved ? <p className="source-meta">{`${saved.label} ${saved.value}`}</p> : null}
+                </div>
                 <ol className="passages">
                   {group.passages.map((passage) => (
                     <Passage key={passage.ref.passageId} passage={passage} />
                   ))}
                 </ol>
-                <div className="actions">
-                  <a href={documentHref(course.id, group.documentId)} data-testid="ask-open-link">
-                    Open your saved copy
-                  </a>
-                </div>
+                <a className="ask-open" href={documentHref(course.id, group.documentId)} data-testid="ask-open-link">
+                  Open your saved copy
+                  <ArrowRightIcon />
+                </a>
               </li>
             );
           })}
@@ -674,11 +824,13 @@ function Passage(props: { passage: FetchedPassage }) {
   const start = quoteStart(passage.quote);
   return (
     <li className="passage">
-      <p className="passage-where">
-        {passageWhere(passage.location)}
-        {passage.complete ? "" : " · part of a longer passage"}
-      </p>
-      <blockquote data-testid="ask-quote-text">{open || !start.cut ? passage.quote.trim() : start.text}</blockquote>
+      <blockquote>
+        <span className="passage-where">
+          {passageWhere(passage.location)}
+          {passage.complete ? "" : " · part of a longer passage"}
+        </span>
+        <span data-testid="ask-quote-text">{open || !start.cut ? passage.quote.trim() : start.text}</span>
+      </blockquote>
       {start.cut ? (
         <button
           type="button"
