@@ -106,12 +106,23 @@ export function createAsk(store: LibraryStore, gateway: ModelGateway) {
         return { found: false };
       }
       const token = reserved ?? this.begin(courseId).token;
-      const result = await compose(store, gateway, courseId, questionId, text);
-      open.get(courseId)?.delete(token);
-      done.set(token, result);
-      courseOf.set(token, courseId);
-      publish(courseId);
-      return result;
+      try {
+        const result = await compose(
+          store,
+          gateway,
+          courseId,
+          questionId,
+          text,
+        );
+        done.set(token, result);
+        courseOf.set(token, courseId);
+        return result;
+      } finally {
+        // A store failure must drop this reservation. An older finished
+        // question can then be shown again.
+        open.get(courseId)?.delete(token);
+        publish(courseId);
+      }
     },
   };
 }

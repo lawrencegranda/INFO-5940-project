@@ -4127,3 +4127,15 @@ go ahead, review the current plan, and update"
 **Context**: Construction / Code Generation, Steps 7 and 8. Review comment https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7603324968 was the first review. This follows the re-review. X and Y stay unmeasured.
 
 ---
+
+
+## Ask Route — Failed Reservation Cleanup
+**Timestamp**: 2026-12-11T16:10:00Z
+**User Input**: "1. fix the nit/issue he brought up
+2. merge PR 25 
+3. go to the branch and tell me what should be reconciled in the audit (follow AI-DLC) and check current activity and stuff
+4. then post update to let Iris know"
+**AI Response**: "A question that throws now drops its reservation and shows an older finished answer again. The full suite is 416 passed and 2 todo, and the type check passed. The uncited-passage limitation stays accepted."
+**Context**: Construction / Code Generation, Steps 7 and 8. Follows Xiaolong's re-review of 7ba2aab on pull request 25. X and Y stay unmeasured.
+
+---

@@ -411,6 +411,43 @@ describe("Ask", () => {
     }
   });
 
+  it("shows an older answer again when a newer question crashes", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      addDocument(store, "The draft is due Monday.");
+      let searches = 0;
+      const flaky = {
+        ...store,
+        matchWordIndex: (
+          ...args: Parameters<LibraryStore["matchWordIndex"]>
+        ) => {
+          searches += 1;
+          if (searches > 1) {
+            throw new Error("The store failed.");
+          }
+          return store.matchWordIndex(...args);
+        },
+      };
+      const ask = createAsk(
+        flaky,
+        fakeGateway.ok((req: GatewayRequest) => ({
+          text: "Monday.",
+          passageIds: [req.passages[0]?.passageId ?? ""],
+        })),
+      );
+      const older = ask.begin(info.id);
+      const newer = ask.begin(info.id);
+      await ask.ask(info.id, "q-older", "draft Monday", older.token);
+      expect(ask.latest(info.id)).toBeNull();
+      await expect(
+        ask.ask(info.id, "q-newer", "draft Monday", newer.token),
+      ).rejects.toThrow("The store failed.");
+      expect(ask.latest(info.id)).toMatchObject({ questionId: "q-older" });
+    } finally {
+      cleanup();
+    }
+  });
+
   it("keeps a finished question when a newer request is then rejected", async () => {
     const { store, cleanup } = tempStore();
     try {
