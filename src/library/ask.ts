@@ -39,6 +39,7 @@ const ANSWER_SCHEMA = {
 export function createAsk(store: LibraryStore, gateway: ModelGateway) {
   const visible = new Map<string, AskResult>();
   const current = new Map<string, number>();
+  const live = new Map<string, Set<number>>();
   let ticket = 0;
 
   return {
@@ -47,24 +48,30 @@ export function createAsk(store: LibraryStore, gateway: ModelGateway) {
     },
     // Taken when the request arrives, before its body is read, so a slow
     // older request cannot replace a question that arrived later.
-    begin(courseId: string): { token: number; previous: number | undefined } {
-      const previous = current.get(courseId);
+    begin(courseId: string): { token: number } {
       const token = ++ticket;
+      const open = live.get(courseId) ?? new Set<number>();
+      open.add(token);
+      live.set(courseId, open);
       current.set(courseId, token);
-      return { token, previous };
+      return { token };
     },
-    release(
-      courseId: string,
-      token: number,
-      previous: number | undefined,
-    ): void {
+    release(courseId: string, token: number): void {
+      const open = live.get(courseId);
+      open?.delete(token);
       if (current.get(courseId) !== token) {
         return;
       }
-      if (previous === undefined) {
+      let newest: number | undefined;
+      for (const pending of open ?? []) {
+        if (newest === undefined || pending > newest) {
+          newest = pending;
+        }
+      }
+      if (newest === undefined) {
         current.delete(courseId);
       } else {
-        current.set(courseId, previous);
+        current.set(courseId, newest);
       }
     },
     async ask(
@@ -130,11 +137,15 @@ async function compose(
     };
   }
 
+  const currentPassages = refetch(store, courseId, fetched.items);
   if (generated.status === "unavailable") {
+    if (currentPassages.length === 0) {
+      return { status: "no-evidence", questionId };
+    }
     return {
       status: "retrieval-only",
       questionId,
-      passages: fetched.items,
+      passages: currentPassages,
       reason: NO_ANSWER,
     };
   }
@@ -148,8 +159,17 @@ async function compose(
           : "The answer did not match the requested shape.",
     };
   }
+  if (generated.data.passageIds.length === 0) {
+    return {
+      status: "error",
+      questionId,
+      reason: "The answer did not cite a retrieved passage.",
+    };
+  }
 
-  const byId = new Map(fetched.items.map((item) => [item.ref.passageId, item]));
+  const byId = new Map(
+    currentPassages.map((item) => [item.ref.passageId, item]),
+  );
   const citations: EvidenceRef[] = [];
   for (const id of generated.data.passageIds) {
     const item = byId.get(id);
@@ -171,6 +191,22 @@ async function compose(
     citations,
     model: generated.model,
   };
+}
+
+function refetch(
+  store: LibraryStore,
+  courseId: string,
+  items: FetchedPassage[],
+): FetchedPassage[] {
+  const again = fetchPassages(store, {
+    courseId,
+    refs: items.map((item) => item.ref),
+  });
+  const kept = new Map(again.items.map((item) => [item.ref.passageId, item]));
+  return items.flatMap((item) => {
+    const fresh = kept.get(item.ref.passageId);
+    return fresh ? [fresh] : [];
+  });
 }
 
 function prompt(question: string): string {

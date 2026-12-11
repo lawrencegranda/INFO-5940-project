@@ -11,11 +11,16 @@ import { tempStore } from "./helpers.ts";
 
 const info: Course = { id: "info-5940", title: "INFO 5940" };
 const cs: Course = { id: "cs-4780", title: "CS 4780" };
+let files = 0;
 
 function addDocument(store: LibraryStore, text: string, course: Course = info) {
+  files += 1;
   const saved = store.save({
-    place: { kind: "web", address: `https://canvas.example.edu/${course.id}` },
-    bytes: Buffer.from(text),
+    place: {
+      kind: "web",
+      address: `https://canvas.example.edu/${course.id}/${files}`,
+    },
+    bytes: Buffer.from(`${files}:${text}`),
     course,
     failureReason: null,
     day: "2026-12-10",
@@ -321,6 +326,109 @@ describe("Ask", () => {
       }
       expect(result.passages[0]?.complete).toBe(false);
       expect(result.passages[0]?.quote).toBe(sent);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("does not return an answer after the source leaves the course", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const { saved, passageId } = addDocument(
+        store,
+        "The draft is due Monday.",
+      );
+      const ask = createAsk(
+        store,
+        fakeGateway.from(async () => {
+          const document = store.getDocument(saved.documentId);
+          if (!document) {
+            throw new Error("Expected the document.");
+          }
+          store.updateMetadata(saved.documentId, {
+            title: document.documentTitle,
+            folder: "",
+            tags: [],
+            authorityNote: "",
+            course: null,
+            expectedRevision: document.revision,
+          });
+          return {
+            status: "ok",
+            data: { text: "Monday.", passageIds: [passageId] },
+            model: "fake-model",
+          };
+        }),
+      );
+      expect(await ask.ask(info.id, "q-moved", "draft Monday")).toEqual({
+        status: "error",
+        questionId: "q-moved",
+        reason: "The answer cited a passage that was not retrieved.",
+      });
+      const again = addDocument(store, "The draft is due Monday.");
+      const reading = createAsk(
+        store,
+        fakeGateway.from(async () => {
+          const document = store.getDocument(again.saved.documentId);
+          if (!document) {
+            throw new Error("Expected the document.");
+          }
+          store.updateMetadata(again.saved.documentId, {
+            title: document.documentTitle,
+            folder: "",
+            tags: [],
+            authorityNote: "",
+            course: null,
+            expectedRevision: document.revision,
+          });
+          return { status: "unavailable", reason: "off" };
+        }),
+      );
+      expect(await reading.ask(info.id, "q-gone", "draft Monday")).toEqual({
+        status: "no-evidence",
+        questionId: "q-gone",
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("rejects an answer that cites nothing", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      addDocument(store, "The draft is due Monday.");
+      const ask = createAsk(
+        store,
+        fakeGateway.ok({ text: "Monday.", passageIds: [] }),
+      );
+      expect(await ask.ask(info.id, "q-none", "draft Monday")).toEqual({
+        status: "error",
+        questionId: "q-none",
+        reason: "The answer did not cite a retrieved passage.",
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("keeps an older valid question when later invalid requests are released", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      addDocument(store, "The draft is due Monday.");
+      const ask = createAsk(
+        store,
+        fakeGateway.ok((req: GatewayRequest) => ({
+          text: "Monday.",
+          passageIds: [req.passages[0]?.passageId ?? ""],
+        })),
+      );
+      const older = ask.begin(info.id);
+      const invalidB = ask.begin(info.id);
+      const invalidC = ask.begin(info.id);
+      ask.release(info.id, invalidB.token);
+      ask.release(info.id, invalidC.token);
+      await ask.ask(info.id, "q-older", "draft Monday", older.token);
+      expect(ask.latest(info.id)).toMatchObject({ questionId: "q-older" });
     } finally {
       cleanup();
     }

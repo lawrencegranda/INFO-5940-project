@@ -4109,3 +4109,12 @@ go ahead, review the current plan, and update"
 **AI Response**: "Opened pull request 25 and added POST /courses/:courseId/ask. Ask searches the course, fetches those passages, and rejects a citation that was not fetched. A review fixed the arrival order so an older request cannot replace a newer question. The suite finished at 411 passed and 2 todo, and the type check passed."
 
 ---
+
+## Ask Route — Review Fixes
+
+**Timestamp**: 2026-12-11T01:44:12Z
+**User Input**: "read feedback on the PR. then investigate it, fix it, review it, and add audit. then tell me where we are"
+**AI Response**: "Xiaolong's review of pull request 25 found three gaps. Ask now fetches the passages again after the model returns, and drops a passage that left the course. An answer with no citation is an error. Releasing a later invalid request no longer blocks an older valid one. The plan now requires at least one citation. A second review confirmed the three fixes. The suite is 414 passed and 2 todo. The changes are local and not pushed."
+**Context**: Construction / Code Generation, Steps 7 and 8. Review comment https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7603324968. X and Y stay unmeasured.
+
+---

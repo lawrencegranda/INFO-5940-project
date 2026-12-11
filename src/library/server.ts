@@ -339,7 +339,7 @@ async function postAsk(
   try {
     body = JSON.parse(await readBody(request));
   } catch {
-    ask.release(courseId, reserved.token, reserved.previous);
+    ask.release(courseId, reserved.token);
     sendJson(response, 400, {
       error: "The question needs a questionId and text.",
     });
@@ -351,7 +351,7 @@ async function postAsk(
     body.questionId === "" ||
     typeof body.text !== "string"
   ) {
-    ask.release(courseId, reserved.token, reserved.previous);
+    ask.release(courseId, reserved.token);
     sendJson(response, 400, {
       error: "The question needs a questionId and text.",
     });
@@ -364,7 +364,7 @@ async function postAsk(
     reserved.token,
   );
   if ("found" in result) {
-    ask.release(courseId, reserved.token, reserved.previous);
+    ask.release(courseId, reserved.token);
     sendJson(response, 404, { found: false });
     return;
   }

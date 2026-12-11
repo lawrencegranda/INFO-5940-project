@@ -112,7 +112,7 @@ The route reads only that course. A course the library does not have is 404 `{ "
 
 An `ok` search with no hits is the disclosed empty result, and the model is not called. `index_unavailable` is a disclosed search failure, and the model is not called. A question with no words is the same empty result, because `searchCourse` returns `ok` with no hits.
 
-The model gateway is `generate` on Xiaolong's `ModelGateway`, with course scope and the fetched quotes. The requested JSON is `{ "text": string, "passageIds": string[] }`. Every `passageId` must be one of the fetched passages. A citation outside that set is an error, and the answer is not shown. `invalid_output` is the same error. When the gateway is `unavailable` and passages were fetched, the response is retrieval-only and says no generated answer is available.
+The model gateway is `generate` on Xiaolong's `ModelGateway`, with course scope and the fetched quotes. The requested JSON is `{ "text": string, "passageIds": string[] }`. After the gateway returns, Ask fetches those refs again for the same course. A passage that moved or was unfiled is no longer retrieved. Every `passageId` must be one of the passages still in the course, and there must be at least one. A missing citation, or a citation outside that set, is an error, and the answer is not shown. `invalid_output` is the same error. When the gateway is `unavailable`, the response is retrieval-only only for passages still in the course, and it says no generated answer is available. If none remain, the result is `no-evidence`.
 
 The response is one of:
 
