@@ -5474,3 +5474,11 @@ Ask 页面调研笔记（英文，每条结论都附来源）
 **Context**: Construction / Code Generation, M-02 Library UI, PR 27 conflict resolved; Step 10 starts.
 
 ---
+
+## Step 10 Ask Screen Done and Review Prompt
+**Timestamp**: 2026-12-11T18:16:43Z
+**User Input**: "(none; this entry records the end of the work asked for in the Step 10 Thread Start entry above, and the approval prompt that follows it)"
+**AI Response**: Built Step 10. `src/ui/screens/Ask.tsx` (one question and one result, not a chat) replaces the placeholder; `App.tsx` holds the `ask-state.ts` reducer (`useAsk`); `api.ts` gains `ask` and `readPassages`; `view.ts` gains the Ask wording helpers; `Document.tsx` exports `InfoIcon`; `styles.css` gains the Ask styles and drops the unused placeholder style. Sources are listed under the answer, grouped by file, with no inline markers; a dates-differ line links to the check page; "Open your saved copy" opens the saved file page only; waiting shows the question, that it can take a minute, and the elapsed time. Example tests run the page against the real library with the Ask route and the fake gateway, started in a Node child process (`tests/ui/ask-library.ts`) because happy-dom cannot load `node:sqlite`. `npm test`: 610 passed, 2 todo; typecheck clean. No change to `store.ts` or `server.ts`. Demo in the scratchpad on port 4310 (`OLLAMA_MODEL=not-installed-demo`, then `qwen3.5:2b` and `qwen3:8b` because `gemma3:4b` is not installed) measured at 1440 px light and 375 px dark in the retrieval-only, no-evidence, waiting, error and answer states: sizes 14/16/18/24, weights 400/600, one 10px radius, no control under 44px, no sideways scroll, no text under 4.5:1. Plan Step 10 ticked with a note, the code summary's Library UI section and the README line updated. Found for the team: Ask's word search needs every word of the question in a file, so "When is Assignment 2 due?" finds nothing while "Assignment 2 due" works; `qwen3.5:2b` output was rejected by the gateway. Asked Iris whether to push Step 10 to `iris/library-screens` (PR 27) and update the PR 27 description for Lawrence's review. Nothing was pushed or posted.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 complete; waiting for Iris's approval to push.
+
+---

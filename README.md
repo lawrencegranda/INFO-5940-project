@@ -55,7 +55,7 @@ npm start
 
 The library listens on `http://127.0.0.1:4310`. Saved courses are in `data/`. Deleting `data/` resets the library. If port 4310 is already taken, the library does not start.
 
-After `npm start`, open `http://127.0.0.1:4310/` in a browser for the library page: Import, Inbox and Courses.
+After `npm start`, open `http://127.0.0.1:4310/` in a browser for the library page: Import, Inbox, Courses and Ask.
 
 ## Local model gateway (Gate 2)
 
