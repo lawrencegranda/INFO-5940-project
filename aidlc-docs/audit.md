@@ -5556,3 +5556,11 @@ if there's no better way than grouped just do it this way"
 **Context**: Construction / Code Generation, M-02 Library UI, Step 10 revision built.
 
 ---
+
+## Ask Examples Should Be Questions
+**Timestamp**: 2026-12-11T19:51:01Z
+**User Input**: "the example prompts should at least look like questions in Ask and should be changing. a lil bit? at least for demo database?"
+**AI Response**: Checking first whether question-shaped text can find anything with the course's word search, which needs every word in a file, before changing the examples; then making the examples questions that rotate, and adding files to the scratch demo library so there are several items to rotate through.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 revision.
+
+---
