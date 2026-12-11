@@ -3404,3 +3404,11 @@ for this do u think we should?
 **Context**: Construction, INFO5940-07 submission checklist review.
 
 ---
+
+## Ask Screen Reference Research Prompt
+**Timestamp**: 2026-12-11T05:28:00Z
+**User Input**: "这样吧，我们先去给 ask 这个页面找一些就是类似的产品，然后我们去做参考吧。你给我一个 prompt，我开一个新的 thread 去做这个事情。我觉得这个 thread 有点满了。"
+**AI Response**: Wrote a self-contained prompt for a new thread to research products similar to the Ask screen (Step 10) before building it: what to read in the repo, the five Ask results and the per-course state to design for, the design tokens, which products to look at, what to compare, and the constraints (research only, no code, no GitHub posts, no commits). The research notes go to a file Iris can review.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 preparation.
+
+---
