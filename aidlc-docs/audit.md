@@ -5506,3 +5506,11 @@ Ask 页面调研笔记（英文，每条结论都附来源）
 **Context**: Construction / Code Generation, M-02 Library UI, PR 27 ready for Lawrence's review; Ask demo.
 
 ---
+
+## Ask Screen Design Review
+**Timestamp**: 2026-12-11T18:33:12Z
+**User Input**: "[screenshot of the Ask screen for HIST 2000] 我我觉得这个 ask 不好看呐。Is there a better way to improve it, like an AI chat box kind of situation, or is that not what we wanted? And also, the boxes are of different lengths. Like, for example, your question, the input box and ask together does not have the same size of the course drop down bar. 而且这好难看好ai我觉得你要不然考虑加点 icon 啥的。说实在的，这整一个页面的颜色我觉得都很 AI，就是这个深蓝色我其实是不太喜欢。But I guess like it is what it is。用了skill吗 你这个好糟糕"
+**AI Response**: Agreed the Ask screen needs a design pass: the course dropdown (32rem) and the question row (44rem) have different widths, the screen has no icons, and Step 10 reused the frame's existing styles instead of being designed with the ui-ux-pro-max and frontend-design skills, which were loaded but not really used. Explained that a chat layout was ruled out because Ask keeps no conversation (one question, one result; Iris's own Step 10 instruction and the research notes), but a chat-style composer box is possible without implying memory. The navy and blue colours are the frame's tokens approved in , so changing them changes every screen. Started clickable mockups of the Ask screen (layouts and palettes chosen separately) for Iris to pick from before any code changes; nothing in  is changed yet.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 design review after Iris saw the demo.
+
+---
