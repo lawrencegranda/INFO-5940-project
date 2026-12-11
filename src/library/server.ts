@@ -3,6 +3,7 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
+import { createAsk } from "./ask.ts";
 import type { CourseGate } from "./course-gate.ts";
 import type { Course, DocumentMetadata, SourcePlace } from "./domain.ts";
 import type { ModelGateway } from "./gateways/contracts.ts";
@@ -35,8 +36,9 @@ export function startLibraryServer(
   port: number,
   host = LIBRARY_HOST,
 ): Promise<{ port: number; close(): Promise<void> }> {
+  const ask = createAsk(app.store, app.gateway ?? modelNotConnected);
   const server = createServer((request, response) => {
-    void handle(app, request, response);
+    void handle(app, ask, request, response);
   });
   return new Promise((resolve, reject) => {
     server.once("error", (error: NodeJS.ErrnoException) => {
@@ -63,6 +65,7 @@ export function startLibraryServer(
 
 async function handle(
   app: LibraryApp,
+  ask: ReturnType<typeof createAsk>,
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
@@ -117,6 +120,11 @@ async function handle(
       }
       response.writeHead(200, { "content-type": "application/octet-stream" });
       response.end(Buffer.from(result.value));
+      return;
+    }
+    const asked = path.match(/^\/courses\/([^/]+)\/ask$/);
+    if (request.method === "POST" && asked) {
+      await postAsk(ask, decode(asked[1]), request, response);
       return;
     }
     const filing = path.match(/^\/documents\/([^/]+)\/filing-suggestion$/);
@@ -357,6 +365,49 @@ async function save(
   if (result.stored && result.jobId) {
     void app.jobs.schedule(result.jobId);
   }
+}
+
+async function postAsk(
+  ask: ReturnType<typeof createAsk>,
+  courseId: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const reserved = ask.begin(courseId);
+  let body: unknown;
+  try {
+    body = JSON.parse(await readBody(request));
+  } catch {
+    ask.release(courseId, reserved.token);
+    sendJson(response, 400, {
+      error: "The question needs a questionId and text.",
+    });
+    return;
+  }
+  if (
+    !isRecord(body) ||
+    typeof body.questionId !== "string" ||
+    body.questionId === "" ||
+    typeof body.text !== "string"
+  ) {
+    ask.release(courseId, reserved.token);
+    sendJson(response, 400, {
+      error: "The question needs a questionId and text.",
+    });
+    return;
+  }
+  const result = await ask.ask(
+    courseId,
+    body.questionId,
+    body.text,
+    reserved.token,
+  );
+  if ("found" in result) {
+    ask.release(courseId, reserved.token);
+    sendJson(response, 404, { found: false });
+    return;
+  }
+  sendJson(response, 200, result);
 }
 
 function sendRead(
