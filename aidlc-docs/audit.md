@@ -2308,6 +2308,158 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 
 ---
 
+## Model and Search - PR #21 Shared Merge Verified
+**Timestamp**: 2026-12-09T03:13:06Z
+**User Input**: Xiaolong approved the PR merge and asked how Lawrence's required approval had been recorded.
+**AI Response**: Rechecked the latest Gmail instructions, clean PR head ba0ea066e5454ed5c8bca26c29e378d74b40515c and shared baseline 3e3f3b7. Marked PR #21 ready and merged it into construction/01-functional-design through xiaolonglin1124-bit at dbcfacb8c3bf659c1c4830cdc33fc0d2d15b04c7, following Xiaolong's explicit merge instruction. Verified merge parents and exact tree equality with the tested head: b19d04f8e5924347b7be3076751cd6f4e395e87c. The existing 323 passing tests, 2 threshold todos, typecheck and both synthetic model smoke results cover the identical delivered files. Independent verification confirmed the merger identity and unchanged main at 642bd9e. Fast-forwarded the personal local branch to the merge and recorded the shared delivery in the personal plan and summary. Clarified that Lawrence's favorable comment and pre-merge instructions were treated as conditional written assent, rather than a formal GitHub Approve review; no such formal review was recorded.
+**Context**: Step 5 shared delivery is complete; the full unit and later stages are not complete. This follow-up changes documentation only and preserves the entire merged audit prefix. No new issue/PR comment or WhatsApp message was posted. The scorer remains unwired, X/Y remain unmeasured, and Step 6 and later implementation remain paused.
+
+---
+
+## Model and Search - Step 6 Stable-ID Projection Implemented
+**Timestamp**: 2026-12-09T04:54:55Z
+**User Input**: Xiaolong asked to start Step 6.
+**AI Response**: Added two read-only methods to `src/library/store.ts`. `selectedRead(documentId)` returns the current version's latest successful read, ordered by `created_on` then `rowid`, with its document, version and text-read IDs and each passage's stable UUID, position, quote and location. `findPassage(ref)` returns one passage of a successful read only when the full document/version/read/passage chain matches. Existing methods, the schema and save/version/filing rules are unchanged. Added `tests/library/selected-read.example.test.ts` with five examples; reverting the tie-break to `id` makes two of them fail. `npm test` reported 328 passed and 2 threshold todos; typecheck passed on Node 22.23.3 and npm 10.9.9.
+**Context**: Construction / Code Generation Part 2, Step 6. The `store.ts` diff needs Lawrence's review before it merges, and a group notice precedes publication. Step 6 stays unchecked until that review. FTS indexing, search and fetch are Steps 7-9.
+
+---
+
+## Model and Search - Step 6 Publication Requested
+**Timestamp**: 2026-12-09T04:55:55Z
+**User Input**: Xiaolong confirmed that the group notice was sent and asked to publish Step 6 and open a pull request.
+**AI Response**: Committed the Step 6 projection, tests, plan and audit updates, pushed `xiaolong/model-search` and opened a pull request into `construction/01-functional-design` for Lawrence's review of the `store.ts` diff.
+**Context**: Construction / Code Generation Part 2, Step 6 publication. Step 6 stays unchecked until Lawrence's review. No merge is performed in this step.
+
+---
+
+## Model and Search - Step 7 Word Index Implemented Locally
+**Timestamp**: 2026-12-09T05:10:40Z
+**User Input**: Xiaolong asked to start Step 7.
+**AI Response**: Added `src/library/index/word-index.ts`, which creates the `word_index` FTS5 table in `library.sqlite` and a writer for it. Each document has at most one row: its selected successful read joined with a newline separator, plus its document, version and text-read IDs; no course is stored. Added two store methods, `refreshWordIndex(documentId)` and `rebuildWordIndex()`, which run each write in one transaction; if FTS5 cannot be created the library still opens and the writer reports `unavailable`. Added `tests/library/word-index.example.test.ts` with six examples; removing the delete-before-insert or the separator makes tests fail. `npm test` reported 334 passed and 2 threshold todos; typecheck passed on Node 22.23.3 and npm 10.9.9.
+**Context**: Construction / Code Generation Part 2, Step 7, committed locally only. PR #23 (Step 6) is awaiting Lawrence's review; this commit is not pushed until that review and a group notice for the new `store.ts` and `src/library/index/` changes. Job wiring is Step 8.
+
+---
+
+## Model and Search - Step 9 Search and Fetch Implemented Locally
+**Timestamp**: 2026-12-09T05:14:41Z
+**User Input**: Xiaolong asked to start Step 9.
+**AI Response**: Added `src/library/query/contracts.ts` with the Section 4.2 types and limits, and `src/library/query/word-search.ts`, which exports `searchCourse(store, request)` and `fetchPassages(store, request)`. Search turns query text into folded literal words, checks course membership at query time, skips stale index entries, ranks by FTS5 rank then document ID, and returns at most 50 hits (default 10) with a 320-code-point preview and an exact evidence reference. Fetch returns at most 50 passages in request order, caps each quote at 8,000 code points with `complete: false`, keeps older successful reads fetchable, and lists every other reference as missing. Added one read-only store method, `matchWordIndex(courseId, words)`, whose reader quotes each word. Added `tests/library/search.example.test.ts` with thirteen examples; removing the stale-entry check, the 50-reference cap or the word quoting makes a test fail. `npm test` reported 347 passed and 2 threshold todos; typecheck passed on Node 22.23.3 and npm 10.9.9. The mode stays `keyword`; this is not hybrid retrieval.
+**Context**: Construction / Code Generation Part 2, Step 9, committed locally only. PR #23 (Step 6) awaits Lawrence's review; Steps 7 and 9 are pushed after that review and a group notice. `server.ts` is unchanged; Iris adds `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` after merge. Step 8 job wiring is still open.
+
+---
+
+## Model and Search - Step 8 Index Wiring Implemented Locally
+**Timestamp**: 2026-12-09T05:19:48Z
+**User Input**: Xiaolong asked to start Step 8.
+**AI Response**: Connected the word index to the store's write paths instead of the job runner: `save`, `recordExtraction` and `mergeInto` now refresh the affected document's index entry, so background reads, both automatic attempts and manual retries keep it current without changes to `jobs.ts`, `main.ts` or `server.ts`. A failed refresh is logged and never fails the underlying write. The index is filled once when its table is first created, so existing libraries become searchable; queries never rebuild it. `CourseGate.search` keeps its current `/search` response. Added `tests/library/word-index-wiring.example.test.ts` with five examples and split the Step 9 stale-entry example into an automatic-refresh case and a stale-index case. Removing the read refresh or the one-time fill makes a test fail. `npm test` reported 353 passed and 2 threshold todos; typecheck passed.
+**Context**: Construction / Code Generation Part 2, Step 8, committed locally only. Only `store.ts` and `index/word-index.ts` changed among shared files; Lawrence reviews the `store.ts` diff with Steps 6, 7 and 9 before push.
+
+---
+
+## Model and Search - Step 10 Properties Implemented Locally
+**Timestamp**: 2026-12-09T05:40:43Z
+**User Input**: Xiaolong asked to start Step 10.
+**AI Response**: Added `tests/library/model-search.property.test.ts` with five fast-check properties (seed 20261209, shrinking on): query-word normalization; course search and fetch over generated libraries with membership moves, repeated reads, stale and unknown index rows, restart and an unchanged read-only snapshot; read history with same-day and non-successful reads and exact-reference checks; agreement between query parsing and the index on multi-script text; and quote truncation at 8,000 code points. The properties found that FTS5 keeps the accent on Cyrillic `й` while query parsing removed it, so such words were not found. Query words are now only lower-cased and the index tokenizer folds each quoted word; JavaScript folding is used only to choose the representative passage. The minimized case is kept in `tests/library/search.example.test.ts`. Mutations to fetch membership, representative choice, same-day read order and query folding each make a test fail. `npm test` reported 359 passed and 2 threshold todos; typecheck passed; seeds 1, 42, 777 and 20261210 also passed.
+**Context**: Construction / Code Generation Part 2, Step 10, committed locally only. No shared `src/library/` file outside `query/` changed in this step.
+
+---
+
+## Model and Search - Step 12 Review Preparation
+**Timestamp**: 2026-12-09T05:45:32Z
+**User Input**: Xiaolong asked to prepare Step 12.
+**AI Response**: Ran the regression on Node 22.23.3 and npm 10.9.9: `npm test` reported 359 passed and 2 threshold todos (38 files passed, 1 skipped), typecheck and whitespace checks passed, and the targeted model/search files passed 39 tests. A `git merge-tree` check found no conflict with shared `dbcfacb`. Appended a Steps 6-10 section to `aidlc-docs/construction/u-01/code/model-search-summary.md` with delivered behavior, validation, observed limits and the review handoff. Added a "Course keyword search" section to README with usage and limits. Probes confirmed that search has no stemming and does not split Chinese or Japanese text into words; both are documented.
+**Context**: Construction / Code Generation Part 2, Step 12, committed locally only. Integration into `construction/01-functional-design` waits for Lawrence's review of PR #23 and the `store.ts` diff, and for the group notice. Step 11 waits for Chloe's Gate 1 read. Steps 6-12 remain unchecked.
+
+---
+
+## Model and Search - Review Scope Question Posted
+**Timestamp**: 2026-12-09T17:32:42Z
+**User Input**: Xiaolong approved posting the revised scope question and asked to hold all pushes pending Lawrence's response.
+**AI Response**: Posted the approved English draft on Issue #14 as xiaolonglin1124-bit at https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7560056779, explicitly naming README.md among the updated shared documentation. Asked whether PR #23 should expand from Step 6 to include locally implemented Steps 7-10 and Step 12 review preparation, or remain Step 6 only with a follow-up PR. Kept Step 11 pending and reported the recorded 359 passing tests, 2 threshold todos, clean typecheck/whitespace checks and the textual-only dry merge against Iris's c9bd3f9. Verified the visible post and unchanged remote personal head c0e9174. The five unpublished commits through 44838ef remain local; no source, PR metadata or branch publication was changed.
+**Context**: Await Lawrence's explicit scope choice before any push. If he chooses expansion, Xiaolong will publish the five commits to xiaolong/model-search before the assistant updates PR #23's title and description. If he chooses a separate PR, Xiaolong will publish them on a new branch before the assistant opens the follow-up PR; its review waits until PR #23 merges. This audit entry is local and uncommitted. No WhatsApp message was sent.
+
+---
+
+## Model and Search - Commits Published on a Separate Branch
+**Timestamp**: 2026-12-09T23:33:34Z
+**User Input**: Xiaolong asked to publish the five local commits on a new branch so PR #23 stays unchanged while Lawrence decides the review scope.
+**AI Response**: Confirmed on Issue #14 that the scope question was posted and that Lawrence's later comment (approving Safi's plan) did not yet answer it. Pushed 44838ef to the new remote branch xiaolong/model-search-fts. Verified that xiaolong/model-search and PR #23 remain at c0e9174 and that construction/01-functional-design remains at dbcfacb. No pull request was opened and no PR metadata was changed.
+**Context**: If Lawrence chooses expansion, xiaolong/model-search will be fast-forwarded to 44838ef and the extra branch removed. If he chooses a follow-up PR, it will be opened from xiaolong/model-search-fts after PR #23 merges. Steps 6-12 remain unchecked.
+
+---
+
+## Model and Search - Step 6 Approved and PR #23 Scope Expanded
+**Timestamp**: 2026-12-09T23:36:13Z
+**User Input**: Xiaolong shared Lawrence's PR #23 review, which approves Step 6 and allows Steps 7-10 and the Step 12 preparation on the same pull request, and asked to proceed.
+**AI Response**: Recorded Lawrence's approval of Step 6 and its `store.ts` change at c0e9174 (https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7569422348) and checked Step 6 in the plan. Fetched `construction/01-functional-design`; it is still dbcfacb and already contained in the branch, so no update merge was needed. Iris's branch is not merged; `server.ts`, `jobs.ts`, `main.ts` and `package.json` are unchanged; X/Y stay unwired and Step 11 stays pending. Steps 7-10 and 12 remain unchecked until Lawrence reviews them on PR #23.
+**Context**: Construction / Code Generation Part 2. Next: rerun the regression, then publish the commits to `xiaolong/model-search` so PR #23 carries Steps 6-10 and the Step 12 preparation. Xiaolong updates the PR title and description on GitHub.
+
+---
+
+## Model and Search - Expanded PR #23 Metadata Updated
+**Timestamp**: 2026-12-09T23:41:41Z
+**User Input**: Xiaolong provided the English title and description for the expanded PR #23.
+**AI Response**: Verified Lawrence's explicit approval of Step 6 at c0e9174 and permission to include Steps 7-10 and Step 12 preparation on PR #23 in comment 7569422348. Confirmed that the remote personal branch had already advanced to 8058875. Through the verified xiaolonglin1124-bit browser account, saved the supplied title, Add keyword search over course readings (Steps 6-10, Step 12 prep), and the supplied English description. The description requests Lawrence's review of the broader store.ts diff, reports the recorded 359 passing tests and 2 threshold todos, preserves the stated keyword-search limits, and keeps Step 11 and combined runtime validation with Iris pending. Verified the saved title and rendered description through the UI and GitHub metadata.
+**Context**: Only PR title and description were changed remotely in this action. No code push, PR merge, branch merge or additional team message was performed. Steps 7-10 still require Lawrence's review; Step 11 remains pending and X/Y stay unmeasured and unwired. This audit append is local and uncommitted; prior audit bytes and application files are preserved.
+
+---
+
+## Model and Search - Local Review Corrections Verified
+**Timestamp**: 2026-12-10T00:28:18Z
+**User Input**: Xiaolong requested local fixes for the search and indexing issues identified in the review, with regression coverage and updated delivery documentation.
+**AI Response**: Aligned NFC query/index text and delegated representative passage selection to SQLite FTS highlights, mapping offsets to unchanged source passages. Highlighting uses the full string document/version/read identity chain after a shrunk property exposed incorrect numeric-rowid filtering on the pinned SQLite runtime. Added derived revision/completion/dirty metadata, contained read/write failures, bounded updates and startup repairs at two attempts, persisted failure visibility through existing document notices, and reconciled source/index IDs at startup without rewriting healthy indexes or repairing during queries. Converted older successful body-only reads into durable full-body range passages at startup while retaining original text, bytes and document/version/read IDs. Removed a redundant post-migration rebuild so legacy startup retries remain bounded. Updated the existing English plan, README and code summary. Final npm test: 391 passed and 2 existing threshold todos, 40 files passed and 1 skipped, on Node 22.23.3/npm 10.9.9; the model/search subset has 71 passing tests. Typecheck and whitespace checks pass.
+**Context**: Construction / Code Generation Part 2, local corrections within the existing approved model/search plan. Step 6 approval and the wider PR #23 review remain distinct; Steps 7-10 still need Lawrence's review, Step 11 stays pending, and the semantic scorer and X/Y remain unwired and unmeasured. Protected jobs/main/server/course-gate/package/lock/state files are byte-identical to the pre-correction state. Prior audit bytes, including the existing uncommitted metadata record, are preserved. Partial PBT remains enabled; optional Security/Resiliency extensions remain disabled. No commit, push, branch merge, PR mutation or team/WhatsApp message was performed.
+
+---
+
+## Model and Search - Review Corrections Narrowed
+**Timestamp**: 2026-12-10T00:37:52Z
+**User Input**: Xiaolong asked to apply the recommended changes after the review of the local corrections: remove the passage backfill and document notices, limit index failures to the affected document or course, restore the README introduction, then merge the shared branch and publish to PR #23.
+**AI Response**: Removed the startup passage backfill, so the index never writes stored passages; reads saved before passages existed stay unsearchable until read again. Removed the `word-index-unavailable` document notice, so `getDocument`, `listInbox` and `updateMetadata` keep their existing shape. A failed search read now answers only that query, an inconsistent entry marks only its document's course unavailable, and a failed dirty marker no longer marks the whole index incomplete. Saves and merges never refill the whole index; a refill runs at startup, from the background text-read job or from an explicit refresh/rebuild. Restored the README introduction sentence. Updated the tests, README, code summary and plan. These changes supersede the notice and backfill parts of the previous entry. `npm test`: 392 passed, 2 threshold todos; typecheck and whitespace checks pass; a mutation that lets a save refill the index is caught.
+**Context**: Construction / Code Generation Part 2, review corrections within the approved model/search plan. `jobs.ts`, `main.ts`, `server.ts`, `course-gate.ts`, `package.json` and the lockfile remain unchanged. Steps 7-10 and 12 stay unchecked pending Lawrence's review; Step 11 stays pending.
+
+---
+
+## Model and Search - PR Description Updated and Pushed Corrections Reviewed
+**Timestamp**: 2026-12-10T00:50:19Z
+**User Input**: Xiaolong provided a revised English PR description and requested an update to PR #23 and a review of the pushed changes.
+**AI Response**: Verified that local and remote xiaolong/model-search are at e69b761, including correction commit 68fb956 and shared c9fcff7. Confirmed the PR remains open and unmerged. Re-ran npm test: 392 passed, 2 threshold todos, 40 files passed and 1 skipped; typecheck and whitespace checks pass. The five model/search properties also pass separately with seeds 1, 42, 777 and 20261210. Reviewed store/index/query behavior and confirmed one-document save/merge work, unchanged stored passages and existing document-read payloads, stable-reference highlighting, and read-only query behavior. Reproduced a remaining P2 failure-isolation case: a transient schema query error during a document refresh clears the shared schemaReady flag, leaving healthy-course search unavailable until another writer initialization succeeds. Updated the PR description through the verified xiaolonglin1124-bit browser account with the supplied scope and verified tests, qualified global versus document-specific failures, added the body-only legacy-read limitation and explicitly recorded the remaining review finding. Verified the saved rendered description and GitHub metadata.
+**Context**: Construction / Code Generation Part 2, review and PR metadata only. No application code change, commit, push, merge, new issue/PR comment or WhatsApp message was performed. The original audit bytes are preserved and this record is appended locally without committing. Step 6 approval does not approve Steps 7-10; broader review, the remaining P2 fix, Step 11 and combined Iris runtime validation remain open. X/Y stay unmeasured and unwired.
+
+---
+
+## Model and Search - Read-Only Re-Review
+**Timestamp**: 2026-12-10T00:57:23Z
+**User Input**: Xiaolong requested another review of the current model/search changes.
+**AI Response**: Confirmed local and remote PR #23 still use e69b761. Reproduced the previously reported P2 schemaReady latch: after temporary schema lookup failures during one document refresh, healthy-course searches remain unavailable until writer initialization succeeds. Additional focused checks found no new search/reference defect. Noted stale current-plan statements about automatic legacy passage creation and the 391-test count; the actual narrowed scope leaves legacy passages untouched and the same-tree validated count is 392 passed with 2 threshold todos. README/summary failure-isolation claims also need the existing global-failure qualification. No full-suite rerun was needed on the unchanged application tree.
+**Context**: Read-only review; application source, PR metadata and remote branches are unchanged. Only this neutral English audit record is appended locally. The existing P2 fix, documentation alignment, Lawrence's broader review, Step 11 and Iris runtime integration remain pending.
+
+---
+
+## Model and Search - Initialization Failure Isolation Corrected Locally
+**Timestamp**: 2026-12-10T01:03:42Z
+**User Input**: Xiaolong approved fixes for initialization-failure isolation and the current documentation inconsistencies identified in re-review.
+**AI Response**: Preserved previously verified schema readiness after inconclusive initialization lookup failures, while invalidating it immediately when a required FTS/state/dirty table or state singleton is positively missing. Added eight focused initialization regressions; the two temporary-lookup cases failed on the old source and all eight pass after the fix. The related initialization/failure/store-recovery group passes 31 tests. Final npm test reports 400 passed and 2 existing threshold todos (41 files passed, 1 skipped) on Node 22.23.3/npm 10.9.9. Typecheck and whitespace checks pass; the model/search subset now contains 80 passing tests across nine files. Independent code/test review found no remaining issue in this local change. Updated the English plan, README and summary, removed the obsolete body-only passage migration claim, and distinguished the pushed 392-test baseline from the verified local result.
+**Context**: Construction / Code Generation Part 2, local follow-up to e69b761. Only the index readiness implementation, the new regression file and documentation/audit are changed. Stored passages, document reads, store/query source, protected owner files, dependency manifests, state and threshold tests remain byte-identical to the pre-fix state. Prior audit bytes are preserved. No commit, push, PR metadata change, merge or team/WhatsApp message was performed. Publication, Lawrence's broader review, Step 11 and combined Iris runtime validation remain pending; X/Y stay unmeasured and unwired.
+
+---
+
+## Model and Search - Local Commit Authorized
+**Timestamp**: 2026-12-10T01:05:58Z
+**User Input**: Xiaolong requested a local commit of the verified initialization-isolation fix.
+**AI Response**: Verified the six-file scope and existing xiaolonglin1124-bit commit identity, retained all prior audit bytes, and prepared the local commit named "fix: preserve index readiness after transient initialization errors". The application source and eight regression cases match the tree validated with 400 passing tests and 2 threshold todos, typecheck and whitespace checks. Updated current documentation to distinguish this local commit from the pushed e69b761 baseline and corrected the remaining stale Step 12 verification sentence. No additional application change or test rerun was needed.
+**Context**: Commit-only authorization on xiaolong/model-search. This audit entry records the request and pre-commit verification; Git history records the resulting commit. No push, PR update, merge or team/WhatsApp message is included. Publication, Lawrence's broader review, Step 11 and Iris runtime integration remain pending; X/Y stay unmeasured and unwired.
+
+---
+
+## Model and Search - Initialization Fix Published to PR #23
+**Timestamp**: 2026-12-10T01:16:33Z
+**User Input**: Xiaolong authorized publishing the initialization-isolation fix to the existing PR #23.
+**AI Response**: Fetched both team branches and confirmed shared c9fcff7 is already an ancestor of the personal branch. Verified SSH authentication as xiaolonglin1124-bit and pushed 52a86d6 to xiaolong/model-search without force. GitHub confirmed PR #23 includes that commit. Through the verified browser account, updated the existing English description to mark the initialization issue fixed, identify the eight new regressions, and report 400 passing tests with 2 threshold todos and 80 model/search tests. Verified the rendered description and GitHub metadata. Updated README, the existing plan and summary to reflect publication and removed stale unverified/unpushed wording. The application and test files are unchanged from the validated 52a86d6 tree; this follow-up only records publication.
+**Context**: Existing PR #23 only; no new pull request, shared/main merge, force push, issue/PR comment or team/WhatsApp message was performed. Prior audit bytes are preserved. Step 6 approval remains distinct from the pending broader Steps 7-10 review. Step 11, combined Iris runtime validation and shared integration remain pending; X/Y stay unmeasured and unwired.
+
+---
+
 ## Capture and MCP Code Generation — Session Start (Safi)
 **Timestamp**: 2026-12-07T18:05:00Z
 **User Input**: "ok can you login in my git and try to do all of them"
