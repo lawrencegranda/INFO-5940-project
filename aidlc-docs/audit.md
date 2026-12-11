@@ -5482,3 +5482,11 @@ Ask 页面调研笔记（英文，每条结论都附来源）
 **Context**: Construction / Code Generation, M-02 Library UI, Step 10 complete; waiting for Iris's approval to push.
 
 ---
+
+## Question on Fixing the Conflict Before Pushing
+**Timestamp**: 2026-12-11T18:24:47Z
+**User Input**: "你觉得是不是最好先 fix like merge conflict，然后再推进呢？"
+**AI Response**: Explained that the conflict is already fixed locally: `00d6fc2` merged `origin/construction/01-functional-design` at `6ff3d22`, and a fresh fetch shows the shared branch has not moved since, so `iris/library-screens` already contains all of it. GitHub still shows PR 27 as conflicting only because that merge is not pushed. The local branch is strictly ahead of `origin/iris/library-screens` (`4109fdf`) with nothing missing, so pushing is a plain fast-forward with no force, and it clears the conflict and adds Step 10 in one push. Recommended pushing now, then updating the PR 27 description. Asked again before pushing.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 27 conflict and push order.
+
+---
