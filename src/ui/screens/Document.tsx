@@ -30,6 +30,7 @@ import {
   type JobTone,
   type OriginalView,
 } from "../view.ts";
+import { DocumentDetails } from "./Metadata.tsx";
 
 export type RetryJob = (jobId: string) => Promise<ApiResult<LibraryJob>>;
 
@@ -295,11 +296,19 @@ function InfoIcon() {
 
 export type DocumentApi = Pick<
   LibraryApi,
-  "listCourses" | "readDocument" | "readHistory" | "readOriginal" | "readConflicts" | "retryJob"
+  | "listCourses"
+  | "readDocument"
+  | "readHistory"
+  | "readOriginal"
+  | "readConflicts"
+  | "retryJob"
+  | "editMetadata"
 >;
 
 type DocumentPage = {
   course: Course | null;
+  // Every course, for the details form. Empty when the list could not be read.
+  courses: Course[];
   document: StoredDocument;
   versions: StoredVersion[];
   // The dates this file gives, one per item and date. Empty when the
@@ -373,6 +382,7 @@ export function CourseDocument(props: {
           courses.kind === "ok"
             ? (courses.value.find((course) => course.id === courseId) ?? null)
             : null,
+        courses: courses.kind === "ok" ? courses.value : [],
         document: document.value,
         versions: history.value,
         dates,
@@ -485,6 +495,16 @@ export function CourseDocument(props: {
 
   const rail = (
     <>
+      <DocumentDetails
+        api={api}
+        document={document}
+        courses={load.value.courses}
+        onSaved={reload}
+        onMoved={(course) => {
+          window.location.hash = course ? documentHref(course.id, documentId) : "#/inbox";
+        }}
+      />
+
       {dates.length > 0 ? (
         <section className="rail-part" aria-labelledby="document-dates-title">
           <h2 className="rail-title" id="document-dates-title">

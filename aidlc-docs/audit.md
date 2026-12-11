@@ -3222,3 +3222,21 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, after Step 7a; next step to be chosen.
 
 ---
+
+## Library Screens — Step 8 Started
+
+**Timestamp**: 2026-12-11T01:36:00Z
+**User Input**: "Yes, start Step 8"
+**AI Response**: Starting Step 8 (filing and metadata): `Metadata.tsx` for editing a document's title, folder, tags, authority note and course; reusing `newCourseId` for a new course; tests for filing an inbox file, a stale edit (409) showing the newer values, and moving a document back to the inbox clearing its folder.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 8 started.
+
+---
+
+## Library Screens — Step 8 Filing and Metadata Built
+
+**Timestamp**: 2026-12-11T02:05:00Z
+**User Input**: (none; continuing "Yes, start Step 8")
+**AI Response**: Built Step 8. `src/ui/screens/Metadata.tsx` adds a "Details" section at the top of the saved file page's side panel listing the course, folder, tags and the student's note, with an "Edit" / "Cancel" control that opens and closes the form in place (rule 20). The form has visible labels for Title (empty uses the file's name, shown as the placeholder), Course (the student's courses, "New course…", "Inbox (no course)"), Folder, Tags (comma separated, through the existing `parseTags`/`formatTags`) and Your note (business rule 31: a student label). Saving sends every field with the loaded revision (rule 4). A 409 reloads the page, remounts the form with the newer details, and says "These details changed since you opened them, so your changes weren't saved. The form now shows the newer details." with focus on that line. Choosing the inbox disables and clears the folder. A new course without a name shows an error under the field; its id comes from `newCourseId`. A move opens the file's new place. Tests: `tests/ui/metadata.example.test.tsx` (Edit/Cancel, filing an inbox file with every field and the revision, moving to the inbox clears the folder, new course name, a failed save keeps the typed values) and three saved file page tests in `course.example.test.tsx` (409, a same-course save, a move). `npm test`: 572 passed; typecheck clean. Demo at 1440 px light and 375 px dark: one 10px radius, sizes 14/16, weights 400/600, no control under 44px, no sideways scroll, lowest text contrast 5.28:1 (light) and 7.18:1 (dark). A real save, a move to the inbox, and a stale revision (409) checked against the demo library; the demo file was put back afterwards. Committed locally; not pushed, because pushing would add Step 8 to PR #26 while Lawrence reviews it.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 8 built.
+
+---

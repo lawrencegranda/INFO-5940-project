@@ -1171,6 +1171,70 @@ h3 {
   margin-top: var(--space-6);
 }
 
+/* A side panel heading with its one control (Details: Edit / Cancel). */
+.rail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* ---- Saved file details (Step 8) ------------------------------------------ */
+
+.details-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.details-list dt {
+  color: var(--muted);
+}
+
+.details-list dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.details-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.details-form .button {
+  width: 100%;
+}
+
+.input:disabled {
+  background: var(--panel);
+  cursor: not-allowed;
+}
+
+/* Errors are said in words next to the field, never by colour alone. */
+.field-error,
+.details-changed {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  color: var(--text);
+}
+
+.details-changed {
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.details-changed:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--text);
+}
+
 .rail-title {
   margin-bottom: var(--space-2);
   font-size: var(--text-md);

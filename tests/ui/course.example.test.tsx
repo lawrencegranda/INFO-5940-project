@@ -150,6 +150,7 @@ function stubApi(overrides: Partial<CoursesApi> = {}): CoursesApi {
           : notFound<CourseConflicts>(),
     ),
     searchText: vi.fn(() => ok(textHits())),
+    editMetadata: vi.fn(() => Promise.resolve<ApiResult<never>>({ kind: "error", message: "Not stubbed." })),
     readDocument: vi.fn(() => ok(doc())),
     readHistory: vi.fn(() => ok([version("v1", "2026-09-01", true)])),
     readOriginal: vi.fn(() => ok(bytes("Office hours move to Thursday."))),
@@ -706,6 +707,72 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
     );
     expect((await screen.findByTestId("document-heading")).textContent).toBe("Syllabus");
     expect(screen.queryByTestId("document-date-link")).toBeNull();
+  });
+});
+
+describe("saved file details (Step 8, rule 4)", () => {
+  it("a stale edit gets 409: nothing is overwritten and the form shows the newer details", async () => {
+    const newer = doc({ revision: 2, documentTitle: "Syllabus (spring)", tags: ["exam"] });
+    const readDocument = vi.fn().mockReturnValueOnce(ok(doc())).mockReturnValue(ok(newer));
+    const editMetadata = vi.fn(() => Promise.resolve<ApiResult<never>>({ kind: "conflict", revision: 2 }));
+    openDocument(stubApi({ readDocument, editMetadata }));
+    fireEvent.click(await screen.findByTestId("details-edit-button"));
+    fireEvent.change(screen.getByTestId("details-title-input"), { target: { value: "My syllabus" } });
+    fireEvent.click(screen.getByTestId("details-save-button"));
+
+    const changed = await screen.findByTestId("details-changed-text");
+    expect(changed.textContent).toBe(
+      "These details changed since you opened them, so your changes weren't saved. The form now shows the newer details.",
+    );
+    await waitFor(() => expect(document.activeElement).toBe(changed));
+    expect(editMetadata).toHaveBeenCalledWith("doc-1", {
+      title: "My syllabus",
+      folder: "",
+      tags: [],
+      authorityNote: "",
+      course: INFO,
+      expectedRevision: 1,
+    });
+    expect((screen.getByTestId("details-title-input") as HTMLInputElement).value).toBe("Syllabus (spring)");
+    expect((screen.getByTestId("details-tags-input") as HTMLInputElement).value).toBe("exam");
+    expect(screen.getByTestId("document-heading").textContent).toBe("Syllabus (spring)");
+  });
+
+  it("saves in the same course, closes the form, and shows the saved details", async () => {
+    const after = doc({ revision: 2, folder: "Week 1", authorityNote: "From the instructor" });
+    const readDocument = vi.fn().mockReturnValueOnce(ok(doc())).mockReturnValue(ok(after));
+    const editMetadata = vi.fn(() =>
+      ok({
+        documentId: "doc-1",
+        revision: 2,
+        courseId: INFO.id,
+        title: "Syllabus",
+        folder: "Week 1",
+        tags: [],
+        authorityNote: "From the instructor",
+      }),
+    );
+    openDocument(stubApi({ readDocument, editMetadata }));
+    fireEvent.click(await screen.findByTestId("details-edit-button"));
+    fireEvent.change(screen.getByTestId("details-folder-input"), { target: { value: "Week 1" } });
+    fireEvent.change(screen.getByTestId("details-note-input"), { target: { value: "From the instructor" } });
+    fireEvent.click(screen.getByTestId("details-save-button"));
+    expect((await screen.findByTestId("details-saved-text")).textContent).toBe("Details saved.");
+    expect(screen.queryByTestId("details-form")).toBeNull();
+    await waitFor(() => expect(screen.getByTestId("details-folder-text").textContent).toBe("Week 1"));
+    expect(screen.getByTestId("details-note-text").textContent).toBe("From the instructor");
+  });
+
+  it("opens the file's new place after it moves", async () => {
+    const editMetadata = vi.fn(() =>
+      ok({ documentId: "doc-1", revision: 2, courseId: HIST.id, title: "", folder: "", tags: [], authorityNote: "" }),
+    );
+    openDocument(stubApi({ editMetadata }));
+    fireEvent.click(await screen.findByTestId("details-edit-button"));
+    fireEvent.change(screen.getByTestId("details-course-select"), { target: { value: HIST.id } });
+    fireEvent.click(screen.getByTestId("details-save-button"));
+    await waitFor(() => expect(window.location.hash).toBe("#/courses/hist-2000/documents/doc-1"));
+    window.location.hash = "";
   });
 });
 

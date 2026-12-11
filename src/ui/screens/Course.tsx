@@ -71,6 +71,7 @@ export type CoursesApi = Pick<
   | "listCourseDocuments"
   | "readConflicts"
   | "searchText"
+  | "editMetadata"
   | "readDocument"
   | "readHistory"
   | "readOriginal"
