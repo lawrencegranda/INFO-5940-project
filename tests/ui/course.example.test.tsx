@@ -1,0 +1,721 @@
+// @vitest-environment happy-dom
+// Step 7: the course pages built around assignments and exams (mockup 5.1).
+// The Courses home, one course, the check page, the files page, and the saved
+// file page. Screen rules 5, 8, 9, and 14 to 22, with a stubbed library.
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { precedenceView } from "../../src/library/knowledge/precedence.ts";
+import type {
+  ApiResult,
+  Course,
+  CourseConflicts,
+  DocumentJob,
+  LibraryJob,
+  SearchResult,
+  StoredDocument,
+  StoredFact,
+  StoredVersion,
+} from "../../src/ui/api.ts";
+import {
+  courseRoute,
+  Courses,
+  forgetCourseViews,
+  type CourseRoute,
+  type CoursesApi,
+} from "../../src/ui/screens/Course.tsx";
+
+afterEach(() => {
+  cleanup();
+  forgetCourseViews();
+  // Course colours are kept in local storage; each test starts without them.
+  localStorage.clear();
+});
+
+// Thursday.
+const TODAY = "2026-12-10";
+
+const INFO: Course = { id: "info-5940", title: "INFO 5940 Applied Generative AI" };
+const HIST: Course = { id: "hist-2000", title: "HIST 2000 Modern Europe" };
+
+const bytes = (text: string) => new TextEncoder().encode(text);
+
+function job(overrides: Partial<DocumentJob> = {}): DocumentJob {
+  return { id: "job-1", kind: "text-read", status: "succeeded", message: null, attempts: 1, ...overrides };
+}
+
+function doc(overrides: Partial<StoredDocument> = {}): StoredDocument {
+  return {
+    id: "doc-1",
+    courseId: INFO.id,
+    title: INFO.title,
+    documentTitle: "Syllabus",
+    folder: "",
+    tags: [],
+    authorityNote: "",
+    revision: 1,
+    currentVersionId: "v1",
+    firstSaved: "2026-09-01",
+    lastConfirmed: null,
+    notices: [],
+    places: [{ kind: "web", label: "https://canvas.cornell.edu/courses/1/files/syllabus.pdf" }],
+    jobs: [job()],
+    ...overrides,
+  };
+}
+
+function version(id: string, firstSaved: string, current: boolean): StoredVersion {
+  return { id, firstSaved, lastConfirmed: firstSaved, current };
+}
+
+let factId = 0;
+function fact(subject: string, value: string, documentId: string, quote: string, courseId = INFO.id): StoredFact {
+  factId += 1;
+  return {
+    id: `fact-${String(factId).padStart(3, "0")}`,
+    courseId,
+    subject,
+    value,
+    role: "unknown",
+    source: { documentId, versionId: "v1", passage: 0 },
+    capturedAt: "2026-12-03",
+    quote,
+    origin: "rule",
+  };
+}
+
+// The library's own precedence rules, so the stub answers like the route.
+function conflicts(courseId: string, facts: StoredFact[], notBuilt: string[] = []): CourseConflicts {
+  return {
+    courseId,
+    results: precedenceView(courseId, facts),
+    notBuilt: notBuilt.map((documentId) => ({ documentId, versionId: "v1" })),
+  };
+}
+
+const SYLLABUS = doc();
+const ED_POST = doc({
+  id: "ed-a4",
+  documentTitle: "Assignment 4 extension",
+  firstSaved: "2026-12-08",
+  places: [{ kind: "web", label: "https://edstem.org/us/courses/6/discussion/4417" }],
+});
+const ASSIGNMENTS = doc({
+  id: "assignments",
+  documentTitle: "Assignments",
+  firstSaved: "2026-12-09",
+  places: [{ kind: "web", label: "https://canvas.cornell.edu/courses/1/assignments" }],
+});
+const SLIDES = doc({
+  id: "w14",
+  documentTitle: "",
+  firstSaved: "2026-12-07",
+  places: [{ kind: "local", label: "Week 14 slides.pdf" }],
+});
+
+const INFO_DOCS = [SYLLABUS, ED_POST, ASSIGNMENTS, SLIDES];
+const A4_SYLLABUS = "Assignment 4: Agents. Due Wednesday, December 16 at 11:59 pm.";
+const INFO_FACTS = [
+  fact("assignment-4:deadline", "2026-12-16", "doc-1", A4_SYLLABUS),
+  fact("assignment-4:deadline", "2026-12-16", "assignments", "Assignment 4: due December 16."),
+  fact("assignment-4:deadline", "2026-12-18", "ed-a4", "Assignment 4 is now due Friday, December 18."),
+  fact("final-project:deadline", "2026-12-18", "doc-1", "Final project due Friday, December 18."),
+  fact("final-project:deadline", "2026-12-18", "assignments", "Final project: due December 18."),
+  fact("project-check-in:deadline", "2026-12-10", "assignments", "Project check-in: due December 10."),
+  fact("quiz-5:exam-date", "2026-12-11", "w14", "Quiz 5 moved to Friday, December 11."),
+  fact("final-exam:exam-date", "2026-12-17", "doc-1", "Final exam: December 17, Barton Hall 200."),
+  fact("final-exam:exam-place", "Barton Hall 200", "doc-1", "Final exam: December 17, Barton Hall 200."),
+  fact("assignment-2:deadline", "2026-11-22", "assignments", "Assignment 2: due November 22."),
+];
+
+const HIST_DOCS = [doc({ id: "h1", courseId: HIST.id, documentTitle: "Essay prompt", places: [{ kind: "local", label: "Essay prompt.pdf" }] })];
+const HIST_FACTS = [fact("final-essay:deadline", "2027-01-08", "h1", "Final essay due January 8.", HIST.id)];
+
+function ok<T>(value: T): Promise<ApiResult<T>> {
+  return Promise.resolve({ kind: "ok", value });
+}
+
+const notFound = <T,>(): Promise<ApiResult<T>> => Promise.resolve({ kind: "not-found" });
+
+function stubApi(overrides: Partial<CoursesApi> = {}): CoursesApi {
+  return {
+    listCourses: vi.fn(() => ok([INFO, HIST])),
+    listCourseDocuments: vi.fn((courseId: string) =>
+      courseId === INFO.id ? ok(INFO_DOCS) : courseId === HIST.id ? ok(HIST_DOCS) : notFound<StoredDocument[]>(),
+    ),
+    readConflicts: vi.fn((courseId: string) =>
+      courseId === INFO.id
+        ? ok(conflicts(INFO.id, INFO_FACTS))
+        : courseId === HIST.id
+          ? ok(conflicts(HIST.id, HIST_FACTS))
+          : notFound<CourseConflicts>(),
+    ),
+    searchText: vi.fn(() => ok(textHits())),
+    readDocument: vi.fn(() => ok(doc())),
+    readHistory: vi.fn(() => ok([version("v1", "2026-09-01", true)])),
+    readOriginal: vi.fn(() => ok(bytes("Office hours move to Thursday."))),
+    retryJob: vi.fn(() => ok({} as LibraryJob)),
+    ...overrides,
+  };
+}
+
+// A `/hits` answer: each pair is a document id and its passage preview.
+function textHits(...hits: Array<[string, string]>): SearchResult {
+  return {
+    status: "ok",
+    mode: "keyword",
+    items: hits.map(([documentId, preview], index) => ({
+      ref: { courseId: INFO.id, documentId, versionId: "v1", textReadId: "r1", passageId: `p${index}` },
+      title: "",
+      preview,
+      location: { kind: "page", page: 1 },
+      firstSaved: "2026-09-01",
+      lastConfirmed: "2026-09-01",
+    })),
+  };
+}
+
+function open(api: CoursesApi, route: CourseRoute) {
+  return render(<Courses api={api} route={route} focusHeading={false} pollMs={0} today={TODAY} />);
+}
+
+const openDocument = (api: CoursesApi, courseId = INFO.id, documentId = "doc-1", item: string | null = null) =>
+  open(api, { kind: "document", courseId, documentId, item });
+
+describe("course routes", () => {
+  it("reads every course page and its ids from the hash", () => {
+    expect(courseRoute("#/courses")).toEqual({ kind: "home" });
+    expect(courseRoute("#/courses/info-5940")).toEqual({ kind: "course", courseId: "info-5940" });
+    expect(courseRoute("#/courses/info-5940/items/assignment-4")).toEqual({
+      kind: "item",
+      courseId: "info-5940",
+      item: "assignment-4",
+    });
+    expect(courseRoute("#/courses/info-5940/files")).toEqual({ kind: "files", courseId: "info-5940" });
+    expect(courseRoute("#/courses/INFO%205940%2Ffall/documents/d%201?item=assignment-4")).toEqual({
+      kind: "document",
+      courseId: "INFO 5940/fall",
+      documentId: "d 1",
+      item: "assignment-4",
+    });
+    expect(courseRoute("#/courses/%E0%A4%A")).toEqual({ kind: "course", courseId: "%E0%A4%A" });
+  });
+});
+
+describe("Courses home (rule 17)", () => {
+  it("shows this week across every course, by day, naming each item's course", async () => {
+    open(stubApi(), { kind: "home" });
+    const rows = await screen.findAllByTestId("agenda-row-link");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Project check-inINFO 5940DueIn Canvas",
+      "Quiz 5INFO 5940ExamIn an imported file",
+    ]);
+    const today = screen.getByRole("region", { name: "Thursday, December 10" });
+    expect(within(today).getByRole("heading", { name: "Today" })).toBeTruthy();
+    expect(rows[0].getAttribute("href")).toBe("#/courses/info-5940/items/project-check-in");
+    expect(screen.getByTestId("week-this-button").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("lists items whose files differ first, and marks their rows (rule 18)", async () => {
+    open(stubApi(), { kind: "home" });
+    const differing = await screen.findAllByTestId("differing-link");
+    expect(differing.map((link) => link.textContent)).toEqual([
+      "INFO 5940, Assignment 4: your files give 2 datesWed, Dec 16 or Fri, Dec 18Compare files",
+    ]);
+    fireEvent.click(screen.getByTestId("week-next-button"));
+    const rows = screen.getAllByTestId("agenda-row-link").map((row) => row.textContent);
+    expect(rows).toContain("Assignment 4INFO 5940Due, but your files differIn Canvas");
+    expect(rows).toContain("Assignment 4INFO 5940Due, but your files differIn Ed");
+    expect(rows).toContain("Final examINFO 5940ExamBarton Hall 200In Canvas");
+  });
+
+  it("puts dates after next week under Later, with the year when it is not this year", async () => {
+    open(stubApi(), { kind: "home" });
+    fireEvent.click(await screen.findByTestId("week-later-button"));
+    const rows = screen.getAllByTestId("agenda-row-link");
+    expect(rows.map((row) => row.textContent)).toEqual(["Final essayHIST 2000DueIn an imported file"]);
+    expect(screen.getByText("Fri, Jan 8, 2027")).toBeTruthy();
+  });
+
+  it("lists the courses in the side panel, each with its colour and file count (rule 16)", async () => {
+    open(stubApi(), { kind: "home" });
+    const links = await screen.findAllByTestId("course-link");
+    expect(links.map((link) => link.textContent)).toEqual([
+      "INFO 5940 Applied Generative AI4 files",
+      "HIST 2000 Modern Europe1 file",
+    ]);
+    expect(links[0].getAttribute("style")).toContain("--course-1");
+    expect(links[1].getAttribute("style")).toContain("--course-2");
+  });
+
+  it("links the next item when a week has nothing due", async () => {
+    const api = stubApi({
+      listCourses: vi.fn(() => ok([HIST])),
+    });
+    open(api, { kind: "home" });
+    const empty = await screen.findByTestId("coming-up-empty-tab");
+    expect(empty.textContent).toBe(
+      "Nothing due this week in any courseNext is Final essay in HIST 2000 on Friday, January 8, 2027.",
+    );
+    expect(screen.getByTestId("coming-up-next-link").getAttribute("href")).toBe(
+      "#/courses/hist-2000/items/final-essay",
+    );
+  });
+
+  it("says no course has files yet, with a way to import", async () => {
+    open(stubApi({ listCourses: vi.fn(() => ok([])) }), { kind: "home" });
+    expect((await screen.findByTestId("courses-empty")).textContent).toContain("No courses yet");
+    expect(screen.getByRole("link", { name: "Import files" }).getAttribute("href")).toBe("#/import");
+  });
+
+  it("says which course's dates could not be read, and keeps the others", async () => {
+    const api = stubApi({
+      readConflicts: vi.fn((courseId: string) =>
+        courseId === HIST.id
+          ? Promise.resolve<ApiResult<CourseConflicts>>({ kind: "error", message: "The library is not answering." })
+          : ok(conflicts(INFO.id, INFO_FACTS)),
+      ),
+    });
+    open(api, { kind: "home" });
+    expect((await screen.findByTestId("courses-course-problem")).textContent).toContain(
+      "Couldn't read the dates for HIST 2000. The library is not answering.",
+    );
+    expect(screen.getAllByTestId("agenda-row-link").length).toBe(2);
+  });
+
+  it("says files are still being checked for dates", async () => {
+    const api = stubApi({
+      listCourses: vi.fn(() => ok([HIST])),
+      readConflicts: vi.fn(() => ok(conflicts(HIST.id, [], ["h1"]))),
+    });
+    open(api, { kind: "home" });
+    expect((await screen.findByTestId("coming-up-empty")).textContent).toBe(
+      "Checking 1 file for deadlines and exam dates.",
+    );
+    expect(screen.getByTestId("checking-note").textContent).toContain("Still checking 1 file for dates.");
+  });
+});
+
+describe("one course", () => {
+  it("shows only Not in this course for a course the library does not have (rule 5)", async () => {
+    open(stubApi(), { kind: "course", courseId: "nope" });
+    expect((await screen.findByTestId("course-heading")).textContent).toBe("Not in this course");
+    expect(screen.queryByTestId("page-rail")).toBeNull();
+  });
+
+  it("shows Coming up for this course only, without naming the course on each row", async () => {
+    open(stubApi(), { kind: "course", courseId: INFO.id });
+    expect((await screen.findByTestId("course-heading")).textContent).toBe(INFO.title);
+    expect(screen.getAllByTestId("agenda-row-link").map((row) => row.textContent)).toEqual([
+      "Project check-inDueIn Canvas",
+      "Quiz 5ExamIn an imported file",
+    ]);
+    expect(screen.getAllByTestId("differing-link")[0].textContent).toBe(
+      "Assignment 4: your files give 2 datesWed, Dec 16 or Fri, Dec 18Compare files",
+    );
+  });
+
+  it("shows the four newest files and a link to all files in the side panel (rule 22)", async () => {
+    open(stubApi(), { kind: "course", courseId: INFO.id });
+    const recent = await screen.findAllByTestId("course-recent-link");
+    expect(recent.map((link) => link.textContent)).toEqual([
+      "AssignmentsCanvas, Dec 9, 2026",
+      "Assignment 4 extensionEd, Dec 8, 2026",
+      "Week 14 slides.pdfImported, Dec 7, 2026",
+      "SyllabusCanvas, Sep 1, 2026",
+    ]);
+    expect(screen.getByTestId("course-all-files-link").textContent).toBe("All 4 files");
+  });
+
+  it("shows an empty course with a way to add files", async () => {
+    open(stubApi({ listCourseDocuments: vi.fn(() => ok([])) }), { kind: "course", courseId: INFO.id });
+    expect((await screen.findByTestId("course-empty")).textContent).toContain("No files in this course yet");
+  });
+
+  it("opens and closes past dates with the same button (rule 20)", async () => {
+    open(stubApi(), { kind: "course", courseId: INFO.id });
+    const button = await screen.findByTestId("coming-up-past-button");
+    expect(button.textContent).toBe("Show 1 past date");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(button);
+    expect(button.textContent).toBe("Hide past dates");
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getAllByTestId("agenda-row-link").map((row) => row.textContent)).toContain(
+      "Assignment 2DueIn Canvas",
+    );
+    fireEvent.click(button);
+    expect(button.textContent).toBe("Show 1 past date");
+    expect(screen.queryByText("Assignment 2")).toBeNull();
+  });
+
+  it("shows three differing items, then all of them, then three again (rules 18, 20)", async () => {
+    const many = ["a", "b", "c", "d"].flatMap((letter, index) => [
+      fact(`lab-${index + 1}:deadline`, `2026-12-1${index + 1}`, "doc-1", `Lab ${letter}`),
+      fact(`lab-${index + 1}:deadline`, `2026-12-2${index + 1}`, "assignments", `Lab ${letter} moved`),
+    ]);
+    open(stubApi({ readConflicts: vi.fn(() => ok(conflicts(INFO.id, many))) }), {
+      kind: "course",
+      courseId: INFO.id,
+    });
+    expect((await screen.findAllByTestId("differing-link")).length).toBe(3);
+    const button = screen.getByTestId("differing-all-button");
+    expect(button.textContent).toBe("Show all 4 items with different dates");
+    fireEvent.click(button);
+    expect(screen.getAllByTestId("differing-link").length).toBe(4);
+    expect(button.textContent).toBe("Show fewer");
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(button);
+    expect(screen.getAllByTestId("differing-link").length).toBe(3);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("keeps the chosen week when the student comes back", async () => {
+    const first = open(stubApi(), { kind: "course", courseId: INFO.id });
+    fireEvent.click(await screen.findByTestId("week-next-button"));
+    first.unmount();
+    open(stubApi(), { kind: "course", courseId: INFO.id });
+    expect((await screen.findByTestId("week-next-button")).getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("check page (rule 18)", () => {
+  it("shows every date with its files and quotes, and picks none", async () => {
+    open(stubApi(), { kind: "item", courseId: INFO.id, item: "assignment-4" });
+    expect((await screen.findByTestId("check-heading")).textContent).toBe("Assignment 4");
+    expect(screen.getByTestId("check-verdict-text").textContent).toBe("Your files give 2 different dates");
+    expect(screen.getByText("The library doesn't pick one. Ask your instructor which date applies.")).toBeTruthy();
+    const columns = screen.getAllByTestId("check-date-column");
+    expect(columns.map((column) => within(column).getByRole("heading").textContent)).toEqual([
+      "Wednesday, December 16",
+      "Friday, December 18",
+    ]);
+    expect(within(columns[0]).getByText("2 files say this")).toBeTruthy();
+    expect(within(columns[0]).getByText(A4_SYLLABUS)).toBeTruthy();
+    expect(within(columns[1]).getByText("1 file says this")).toBeTruthy();
+    const edEntry = within(columns[1]).getByTestId("check-file-entry");
+    expect(edEntry.textContent).toContain("Assignment 4 extension");
+    expect(edEntry.textContent).toContain("Ed, saved Dec 3, 2026");
+    expect(within(edEntry).getByTestId("check-open-copy-link").getAttribute("href")).toBe(
+      "#/courses/info-5940/documents/ed-a4?item=assignment-4",
+    );
+    const site = within(edEntry).getByTestId("check-open-site-link");
+    expect(site.textContent).toBe("Open on Ed");
+    expect(site.getAttribute("href")).toBe("https://edstem.org/us/courses/6/discussion/4417");
+    expect(site.getAttribute("rel")).toContain("noreferrer");
+    // Nothing says one date is the right one.
+    expect(screen.queryByText(/^Due /)).toBeNull();
+  });
+
+  it("shows the date and how many files give it when they agree", async () => {
+    open(stubApi(), { kind: "item", courseId: INFO.id, item: "final-project" });
+    expect((await screen.findByTestId("check-verdict-text")).textContent).toBe("Due Friday, December 18");
+    expect(screen.getByText("2 saved files give this date, and none gives another.")).toBeTruthy();
+    expect(screen.getAllByTestId("check-date-column").length).toBe(1);
+  });
+
+  it("names an exam's place, and offers no site link for an imported file", async () => {
+    open(stubApi(), { kind: "item", courseId: INFO.id, item: "final-exam" });
+    expect((await screen.findByTestId("check-verdict-text")).textContent).toBe(
+      "Thursday, December 17, Barton Hall 200",
+    );
+    expect(screen.getByText("One saved file gives this date. No other saved file mentions it.")).toBeTruthy();
+    cleanup();
+    open(stubApi(), { kind: "item", courseId: INFO.id, item: "quiz-5" });
+    const entry = await screen.findByTestId("check-file-entry");
+    expect(entry.textContent).toContain("Week 14 slides.pdf");
+    expect(within(entry).queryByTestId("check-open-site-link")).toBeNull();
+  });
+
+  it("shows only Not in this course for an item the course does not have (rule 5)", async () => {
+    open(stubApi(), { kind: "item", courseId: INFO.id, item: "final-essay" });
+    expect((await screen.findByTestId("check-heading")).textContent).toBe("Not in this course");
+    expect(screen.queryByTestId("check-dates-region")).toBeNull();
+  });
+});
+
+describe("files page (rule 22)", () => {
+  it("lists every file newest first", async () => {
+    open(stubApi(), { kind: "files", courseId: INFO.id });
+    const rows = await screen.findAllByTestId("files-row-link");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "AssignmentsCanvasSaved Dec 9, 2026",
+      "Assignment 4 extensionEdSaved Dec 8, 2026",
+      "Week 14 slides.pdfImportedSaved Dec 7, 2026",
+      "SyllabusCanvasSaved Sep 1, 2026",
+    ]);
+  });
+
+  it("searches names and read text, with a snippet for text matches", async () => {
+    // Two passages of the same file match; the file shows once, with the
+    // best-ranked passage.
+    const searchText = vi.fn(() =>
+      ok(
+        textHits(
+          ["doc-1", "Office hours are on Thursday in Gates."],
+          ["doc-1", "No section on Thursday of week 15."],
+        ),
+      ),
+    );
+    open(stubApi({ searchText }), { kind: "files", courseId: INFO.id });
+    fireEvent.change(await screen.findByTestId("files-search-input"), { target: { value: "Thursday" } });
+    await waitFor(() => expect(searchText).toHaveBeenCalledWith(INFO.id, "thursday"));
+    const rows = await screen.findAllByTestId("files-row-link");
+    expect(rows.length).toBe(1);
+    expect(within(rows[0]).getByTestId("files-snippet-text").textContent).toContain("Office hours");
+  });
+
+  it("says when text search is not available and searches names only (rule 11)", async () => {
+    const searchText = vi.fn(() => ok<SearchResult>({ status: "index_unavailable", mode: "keyword", items: [] }));
+    open(stubApi({ searchText }), { kind: "files", courseId: INFO.id });
+    fireEvent.change(await screen.findByTestId("files-search-input"), { target: { value: "syllabus" } });
+    expect((await screen.findByTestId("files-search-unavailable-text")).textContent).toContain(
+      "Text search isn't available right now, so only file names were searched.",
+    );
+    // Not "Nothing matches": the name match still shows.
+    expect(screen.queryByTestId("files-nothing-text")).toBeNull();
+    expect(screen.getAllByTestId("files-row-link").map((row) => row.textContent)).toEqual([
+      expect.stringContaining("Syllabus"),
+    ]);
+    fireEvent.click(screen.getByTestId("files-show-all-button"));
+    expect(screen.getAllByTestId("files-row-link").length).toBe(4);
+  });
+
+  it("says when nothing matches, and clears the search", async () => {
+    open(stubApi(), { kind: "files", courseId: INFO.id });
+    fireEvent.change(await screen.findByTestId("files-search-input"), { target: { value: "zebra" } });
+    expect((await screen.findByTestId("files-nothing-text")).textContent).toContain("Nothing matches “zebra”.");
+    fireEvent.click(screen.getByTestId("files-clear-search-button"));
+    expect(screen.getAllByTestId("files-row-link").length).toBe(4);
+  });
+
+  it("shows more files and fewer again with the same place (rule 20)", async () => {
+    const many = Array.from({ length: 60 }, (_, index) =>
+      doc({ id: `f${index}`, documentTitle: `Reading ${index + 1}`, firstSaved: "2026-10-01" }),
+    );
+    open(stubApi({ listCourseDocuments: vi.fn(() => ok(many)) }), { kind: "files", courseId: INFO.id });
+    expect((await screen.findAllByTestId("files-row-link")).length).toBe(50);
+    fireEvent.click(screen.getByTestId("files-show-more-button"));
+    expect(screen.getAllByTestId("files-row-link").length).toBe(60);
+    fireEvent.click(screen.getByTestId("files-show-fewer-button"));
+    expect(screen.getAllByTestId("files-row-link").length).toBe(50);
+  });
+});
+
+describe("saved file page (rules 5, 8, 9, 22)", () => {
+  it("shows only Not in this course for another course's document (rule 5)", async () => {
+    const api = stubApi({
+      readDocument: vi.fn(() => notFound<StoredDocument>()),
+      readHistory: vi.fn(() => notFound<StoredVersion[]>()),
+    });
+    openDocument(api, HIST.id);
+    expect(await screen.findByTestId("document-heading")).toHaveProperty("textContent", "Not in this course");
+    expect(screen.queryByText("Syllabus")).toBeNull();
+    expect(screen.queryByTestId("document-dates-text")).toBeNull();
+    expect(screen.queryByTestId("page-rail")).toBeNull();
+    expect(screen.queryByTitle(/Original of/)).toBeNull();
+    expect(api.readOriginal).not.toHaveBeenCalled();
+  });
+
+  it("shows a PDF original in a frame", async () => {
+    openDocument(stubApi({ readOriginal: vi.fn(() => ok(bytes("%PDF-1.7\n1 0 obj"))) }));
+    const frame = await screen.findByTestId("document-original-pdf");
+    expect(frame.getAttribute("src")).toMatch(/^blob:/);
+    expect(frame.getAttribute("title")).toBe("Original of Syllabus");
+  });
+
+  it("shows an HTML original in a sandbox with scripts off (rule 8)", async () => {
+    const page = "<!doctype html><h1>Assignments</h1><script>parent.hacked = true</script>";
+    openDocument(stubApi({ readOriginal: vi.fn(() => ok(bytes(page))) }));
+    const frame = await screen.findByTestId("document-original-html");
+    expect(frame.getAttribute("sandbox")).toBe("");
+    expect(frame.getAttribute("srcdoc")).toContain("<h1>Assignments</h1>");
+    expect(frame.getAttribute("srcdoc")).toContain("Content-Security-Policy");
+    expect((window as unknown as { hacked?: boolean }).hacked).toBeUndefined();
+  });
+
+  it("shows a text original as text", async () => {
+    openDocument(stubApi());
+    expect((await screen.findByTestId("document-original-text")).textContent).toBe(
+      "Office hours move to Thursday.",
+    );
+  });
+
+  it("offers a download for a file the page cannot show", async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    openDocument(stubApi({ readOriginal: vi.fn(() => ok(png)) }));
+    expect((await screen.findByTestId("document-original-download")).textContent).toContain(
+      "This is a PNG image. Download it to open it.",
+    );
+    const link = await screen.findByTestId("document-download-link");
+    await waitFor(() => expect(link.getAttribute("href")).toMatch(/^blob:/));
+    expect(link.getAttribute("download")).toBe("Syllabus");
+  });
+
+  it("names where it came from, opens it on the site, and lists the dates found in it", async () => {
+    openDocument(stubApi());
+    expect((await screen.findByTestId("document-dates-text")).textContent).toBe("CanvasSaved Sep 1, 2026");
+    const site = screen.getByTestId("document-open-site-link");
+    expect(site.textContent).toBe("Open on Canvas");
+    expect(site.getAttribute("href")).toBe("https://canvas.cornell.edu/courses/1/files/syllabus.pdf");
+    const dates = await screen.findAllByTestId("document-date-link");
+    expect(dates.map((link) => link.textContent)).toEqual([
+      "Assignment 4Wed, Dec 16",
+      "Final examThu, Dec 17",
+      "Final projectFri, Dec 18",
+    ]);
+    expect(dates[0].getAttribute("href")).toBe("#/courses/info-5940/items/assignment-4");
+  });
+
+  it("opened from a check page, leads back to it and sets the quote in bold", async () => {
+    const text = `INFO 5940 Syllabus\n\n${A4_SYLLABUS}\nFinal exam: December 17.`;
+    openDocument(stubApi({ readOriginal: vi.fn(() => ok(bytes(text))) }), INFO.id, "doc-1", "assignment-4");
+    expect((await screen.findByTestId("document-quote-text")).textContent).toBe(A4_SYLLABUS);
+    const crumbs = screen.getAllByTestId("course-crumb-link");
+    expect(crumbs.map((crumb) => crumb.textContent)).toEqual(["Courses", INFO.title, "Assignment 4"]);
+    expect(crumbs[2].getAttribute("href")).toBe("#/courses/info-5940/items/assignment-4");
+  });
+
+  it("shows a same-document notice with a disabled Split button (rule 9)", async () => {
+    const message =
+      "This file matches an older saved file. The newer copy is current, and the older copy is still here.";
+    openDocument(
+      stubApi({ readDocument: vi.fn(() => ok(doc({ notices: [{ kind: "same-document", message }] }))) }),
+    );
+    const notice = await screen.findByTestId("document-notice-same-document");
+    expect(notice.textContent).toContain(message);
+    const split = within(notice).getByRole("button", { name: "Split" }) as HTMLButtonElement;
+    expect(split.disabled).toBe(true);
+    const hint = document.getElementById(split.getAttribute("aria-describedby") ?? "");
+    expect(hint?.textContent).toBe("Not available yet");
+  });
+
+  it("shows a not-combined notice without Split", async () => {
+    const message =
+      "These files share many words, and there is no usable similarity score. They were not combined.";
+    openDocument(
+      stubApi({
+        readDocument: vi.fn(() => ok(doc({ notices: [{ kind: "same-document-flag", message }] }))),
+      }),
+    );
+    const notice = await screen.findByTestId("document-notice-same-document-flag");
+    expect(notice.textContent).toContain(message);
+    expect(within(notice).queryByRole("button")).toBeNull();
+  });
+
+  it("lists saved copies newest first, marks the one on screen, and opens an older one", async () => {
+    const readOriginal = vi.fn((_course: string, _document: string, versionId: string) =>
+      ok(bytes(`copy ${versionId}`)),
+    );
+    const api = stubApi({
+      readDocument: vi.fn(() =>
+        ok(doc({ firstSaved: "2026-09-01", lastConfirmed: "2026-10-03", currentVersionId: "v2" })),
+      ),
+      readHistory: vi.fn(() => ok([version("v1", "2026-08-20", false), version("v2", "2026-09-01", true)])),
+      readOriginal,
+    });
+    openDocument(api);
+    expect((await screen.findByTestId("document-original-text")).textContent).toBe("copy v2");
+    expect(screen.getByTestId("document-dates-text").textContent).toBe(
+      "CanvasSaved Sep 1, 2026Saved again Oct 3, 2026",
+    );
+    const rows = screen.getAllByTestId("document-version-button");
+    expect(rows.map((row) => row.textContent)).toEqual(["Sep 1, 2026Current", "Aug 20, 2026Older copy"]);
+    expect(rows[0].getAttribute("aria-current")).toBe("true");
+    fireEvent.click(rows[1]);
+    await waitFor(() => expect(screen.getByTestId("document-original-text").textContent).toBe("copy v1"));
+    expect(screen.getByRole("heading", { name: "Saved copy from Aug 20, 2026" })).toBeTruthy();
+    expect(screen.getByTestId("document-dates-text").textContent).toBe("CanvasSaved Aug 20, 2026Older copy");
+    expect(screen.getAllByTestId("document-version-button")[1].getAttribute("aria-current")).toBe("true");
+    expect(readOriginal).toHaveBeenLastCalledWith(INFO.id, "doc-1", "v1");
+  });
+
+  it("shows all saved copies and fewer again with the same button (rule 20)", async () => {
+    const history = Array.from({ length: 7 }, (_, index) =>
+      version(`v${index + 1}`, `2026-09-0${index + 1}`, index === 6),
+    );
+    openDocument(stubApi({ readHistory: vi.fn(() => ok(history)) }));
+    expect((await screen.findAllByTestId("document-version-button")).length).toBe(5);
+    const button = screen.getByTestId("document-all-versions-button");
+    expect(button.textContent).toBe("Show all 7");
+    fireEvent.click(button);
+    expect(screen.getAllByTestId("document-version-button").length).toBe(7);
+    expect(button.textContent).toBe("Show fewer");
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(button);
+    expect(screen.getAllByTestId("document-version-button").length).toBe(5);
+  });
+
+  it("shows the job label and its reason, and names the file from its place", async () => {
+    openDocument(
+      stubApi({
+        readDocument: vi.fn(() =>
+          ok(
+            doc({
+              documentTitle: "",
+              places: [{ kind: "local", label: "Week 3 notes.pdf" }],
+              jobs: [job({ status: "failed", message: "The PDF has no pages." })],
+            }),
+          ),
+        ),
+      }),
+    );
+    expect((await screen.findByTestId("document-heading")).textContent).toBe("Week 3 notes.pdf");
+    expect(screen.getByTestId("document-dates-text").textContent).toBe("ImportedSaved Sep 1, 2026");
+    expect(screen.queryByTestId("document-open-site-link")).toBeNull();
+    expect(screen.getByTestId("document-job-text-read-status-text").textContent).toBe("Couldn't read");
+    expect(screen.getByTestId("document-job-text-read-reason-text").textContent).toBe("The PDF has no pages.");
+  });
+
+  it("lists every place a merged file came from", async () => {
+    openDocument(
+      stubApi({
+        readDocument: vi.fn(() =>
+          ok(
+            doc({
+              places: [
+                { kind: "web", label: "https://canvas.cornell.edu/courses/1/files/syllabus.pdf" },
+                { kind: "local", label: "syllabus-v2.pdf" },
+              ],
+            }),
+          ),
+        ),
+      }),
+    );
+    const places = await screen.findAllByTestId("document-place-text");
+    expect(places.map((place) => place.textContent)).toEqual(["syllabus.pdf", "syllabus-v2.pdf"]);
+  });
+
+  it("says when the library is not answering, and tries again", async () => {
+    const readDocument = vi
+      .fn<CoursesApi["readDocument"]>()
+      .mockResolvedValueOnce({ kind: "error", message: "The library is not answering." })
+      .mockResolvedValue({ kind: "ok", value: doc() });
+    openDocument(stubApi({ readDocument }));
+    const problem = await screen.findByTestId("document-load-problem");
+    expect(problem.textContent).toContain("The library is not answering.");
+    fireEvent.click(within(problem).getByRole("button", { name: "Try again" }));
+    expect((await screen.findByTestId("document-heading")).textContent).toBe("Syllabus");
+  });
+
+  it("still opens the file when its dates cannot be read", async () => {
+    openDocument(
+      stubApi({
+        readConflicts: vi.fn(() =>
+          Promise.resolve<ApiResult<CourseConflicts>>({ kind: "error", message: "No answer." }),
+        ),
+      }),
+    );
+    expect((await screen.findByTestId("document-heading")).textContent).toBe("Syllabus");
+    expect(screen.queryByTestId("document-date-link")).toBeNull();
+  });
+});
+
+describe("loading", () => {
+  it("shows nothing for a fast read and Loading… only for a slow one (rule 21)", async () => {
+    const never = () => new Promise<ApiResult<Course[]>>(() => {});
+    open(stubApi({ listCourses: vi.fn(never) }), { kind: "home" });
+    expect(screen.getByTestId("page-loading").textContent).toBe("");
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(screen.getByTestId("page-loading").textContent).toBe("");
+    expect(await screen.findByText("Loading…", {}, { timeout: 1000 })).toBeTruthy();
+  });
+});
