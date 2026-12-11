@@ -68,3 +68,54 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 - Every source's role is `unknown` until a real instructor signal exists (Decision 7), so an update from two sources shows as a conflict.
 - Assignment instructions are not drafted as facts (Step 9 design note).
 - Step 13: typed relations between claims (US-14) and topic and course summaries (US-11).
+
+# Library UI (M-02)
+
+**Stage:** Construction / Code Generation
+**Owner:** Iris Li, on `iris/library-screens`
+**Plan:** `aidlc-docs/construction/plans/u-01-library-screens-code-generation-plan.md` (Steps 0–11, 7a)
+**Status:** Steps 0–9, 7a and 11 are built. Steps 1–7a are in PR 26 into `construction/01-functional-design`, waiting for Lawrence's review; Steps 8, 9 and 11 follow it. Step 10 (the Ask screen) waits for Lawrence's Ask route. Screen rules 1–22 are in `functional-design/frontend-components.md`; the course page design and its reasons are in `functional-design/course-page-journey.md`.
+
+After `npm start`, the page is at `http://127.0.0.1:4310/`. `npm start` builds it into `dist/ui/` first.
+
+## Page (C-02)
+
+| File | Rules it carries |
+| ---- | ---------------- |
+| `scripts/build-ui.ts` | Bundles `src/ui/main.tsx` with esbuild into `dist/ui/` and copies `index.html` and `styles.css`. |
+| `src/ui/serve.ts` | Serves only `/`, `/ui/main.js` and `/ui/styles.css` from a fixed list. No request path is joined onto a folder, so `/ui/../store.ts` and its encoded forms return 404. |
+| `src/ui/api.ts` | One function per library route. Ids are percent-encoded, so a slash or space stays one path segment. Results are `ok`, `not-found`, `conflict` (a stale metadata edit) or `error` with the library's message. Types come from the library with `import type`. |
+| `src/ui/view.ts` | Pure wording and rules: job labels (rule 2), saved dates (rule 3), new course ids (never empty, `.`, `..`, taken, or holding a control character), originals (rule 8), tags, item names (rule 19), week tabs and days (rule 17), "written in", quote excerpts, and course colours (rule 16). |
+| `src/ui/App.tsx` | The shared frame (rule 14): navigation panel with Import, Inbox, Courses and Ask, the student's courses with their colours, and the theme switch. On a phone it is a top bar of one height. |
+| `src/ui/theme.ts`, `src/ui/index.html` | Auto / Light / Dark, kept in local storage and applied by an inline script before the page draws (rule 15). |
+| `src/ui/course-colours.ts`, `src/ui/storage.ts` | Each course keeps its colour in local storage; a new course gets the least-used one (rule 16). |
+| `src/ui/import-memory.ts`, `src/ui/import-queue.ts` | Import: a picked file is remembered by its handle in IndexedDB, so picking it again adds a version (business rule 8). The queue sends files a few at a time, keeps going between screens, can stop, and tries again only what was not saved. |
+| `src/ui/screens/Import.tsx` | Add to a course, a new course or the inbox; drop files or folders; results with filters, groups and paging for large imports (rules 1, 13, 20). |
+| `src/ui/screens/Inbox.tsx` | Three groups, one details panel, Up and Down, and the course chooser with the model's filing suggestion; nothing is filed without "Add to <course>" (rules 10, 12). |
+| `src/ui/screens/Course.tsx` | Courses home, one course, the check page for each item, and the files page. Coming up by week from the conflicts route; files whose dates differ are listed first and no date is picked (rules 17, 18). Files search runs over names and, through `/hits`, read text; an unreadable index is said in words (rules 11, 22). |
+| `src/ui/screens/Document.tsx` | The saved file page: the original (HTML in a sandboxed frame with scripts off), "Open on <site>", Download, notices with a disabled Split button, and a side panel with details, dates in the file, saved copies and text status (rules 5, 8, 9, 22). |
+| `src/ui/screens/Metadata.tsx` | Step 8: a file's title, course, folder, tags and the student's note. Every save sends every field with the loaded revision; a 409 reloads the newer details into the form and says so; moving to the inbox clears the folder (rule 4). |
+| `src/ui/ask-state.ts` | Step 9: per-course Ask draft, waiting question, answer and error. An answer lands only on its course's waiting question with the same request id (rule 6). Not used by a screen until Step 10. |
+
+## Library changes (reviewed by Lawrence)
+
+| File | Change |
+| ---- | ------ |
+| `src/library/store.ts` | `kind` on `jobs` (with `ALTER TABLE` for older databases); inbox and document reads carry the latest job of each kind and the document's places. |
+| `src/library/course-gate.ts` | `listCourseDocuments` through the course gate. |
+| `src/library/server.ts` | One `serveUi` call; `GET /courses/:courseId/documents`; Step 7a's `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages`, returning `SearchResult` and `FetchResult` unchanged. `/search` is unchanged. |
+| `package.json`, `tsconfig.json` | React, esbuild, happy-dom and Testing Library; the JSX line. |
+
+## Tests and checks
+
+- `tests/ui/`: example tests with happy-dom and a stubbed API, the API client against a real library on a free port, and fast-check property tests (`view.property.test.ts`, `ask-state.property.test.ts`; seed from `FAST_CHECK_SEED`, default `20261205`, logged on each run). `tests/library/` adds `job-kinds`, `course-documents` and `search-routes` example tests.
+- Full suite on `iris/library-screens` after Step 9: 580 tests pass, 2 threshold todos; `tsc --noEmit` passes.
+- A demo library run from a scratch folder on port 4310 (never the team's `data/`) was measured at 1440 px light and 375 px dark: one 10px radius, type sizes 14/16/18/24, weights 400 and 600, no control under 44px, no sideways scroll, lowest text contrast 5.28:1 in light and 6.85:1 in dark.
+
+## Not built, or not connected
+
+- Step 10: the Ask screen. The Ask link shows "This screen is not built yet." until Lawrence's Ask route is on the shared branch.
+- The Split button on a same-document notice stays disabled until a split route exists (rule 9).
+- The files page matches names by English letters and numbers only; text search through `/hits` takes any letters.
+- Course colours and the theme are kept per browser, not in the library.
+- Exam places appear only when facts come from the model; the rule path does not find them.

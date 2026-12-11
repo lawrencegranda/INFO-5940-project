@@ -3276,3 +3276,21 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, Step 9 built.
 
 ---
+
+## Library Screens — Step 11 Started
+
+**Timestamp**: 2026-12-11T02:22:00Z
+**User Input**: "Yes, do Step 11"
+**AI Response**: Starting Step 11: a Library UI section in `aidlc-docs/construction/u-01/code/code-summary.md` and one line in the library section of `README.md` saying to open `http://127.0.0.1:4310/` after `npm start`, leaving Lawrence's text in place.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 11 started.
+
+---
+
+## Library Screens — Step 11 Code Summary and Run Note
+
+**Timestamp**: 2026-12-11T02:35:00Z
+**User Input**: (none; continuing "Yes, do Step 11")
+**AI Response**: Appended a "Library UI (M-02)" section to `aidlc-docs/construction/u-01/code/code-summary.md`: status (Steps 1–7a in PR 26; Steps 8, 9, 11 after it; Step 10 waits for the Ask route), a table of every `src/ui/` file and `scripts/build-ui.ts` with the screen rules each carries, the library changes Lawrence reviews, tests and checks (580 tests, the demo measurements), and what is not built. Added one line under "Library slice" in `README.md`: after `npm start`, open `http://127.0.0.1:4310/` for Import, Inbox and Courses (Ask is left out until Step 10). Lawrence's and Chloe's sections were not changed. Step 11 checked off. Committed locally; not pushed while PR #26 is under review.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 11 done. Only Step 10 is left, waiting for Lawrence's Ask route.
+
+---
