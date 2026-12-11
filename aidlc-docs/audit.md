@@ -3312,3 +3312,12 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, PR 26 waiting for Lawrence's merge approval.
 
 ---
+
+## Library Screens — Waiting on PR 26, Options Listed
+
+**Timestamp**: 2026-12-11T02:17:30Z
+**User Input**: "等会吧那再 还有什么别的我们能做的吗"
+**AI Response**: Left PR 26 as it is for now. Listed what can be done without Lawrence: let the files page match file names in any script, not only English letters and numbers (a Chinese file name can't be found by name today); send Safi the plan's "After Step 7" hand-off, the saved file page link the extension can open after a save; a Safari and VoiceOver pass only Iris can do; and a backup push of Steps 8, 9 and 11 to a separate branch. Recommended the files page fix first.
+**Context**: Construction / Code Generation, M-02 Library UI, waiting for Lawrence's merge approval of PR 26.
+
+---
