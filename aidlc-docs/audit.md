@@ -5498,3 +5498,11 @@ Ask 页面调研笔记（英文，每条结论都附来源）
 **Context**: Construction / Code Generation, M-02 Library UI, PR 27 updated for Lawrence's review.
 
 ---
+
+## PR 27 Description Approved and Ask Demo
+**Timestamp**: 2026-12-11T18:30:56Z
+**User Input**: "把ask跑起来让我看看 可以这样更新"
+**AI Response**: Updated PR 27's title to "Add file details, the Ask screen and per-course Ask state, and Chinese name search (library screens Steps 8–11)" and replaced its description with the draft Iris approved (Steps 8 to 11, the shared-branch merge, four Ask questions for Lawrence with an @-mention, the Known limit for Xiaolong, and the updated test plan). Started the demo library from the scratchpad on port 4310 with `qwen3:8b` (`gemma3:4b` is not installed) and opened the Ask screen in the browser pane for Iris.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 27 ready for Lawrence's review; Ask demo.
+
+---
