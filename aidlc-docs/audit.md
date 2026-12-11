@@ -3195,3 +3195,12 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, Step 7a done; waiting for Lawrence's review.
 
 ---
+
+## Library Screens — Reply to Safi Checked
+
+**Timestamp**: 2026-12-11T01:27:09Z
+**User Input**: "我可以回他了嘛" (with a screenshot of Safi's team-chat message: "Hey guys, what's up! I finished most of my part 🙌 The capture extension is done and tested. The rest of my MCP part is waiting on Iris's package changes and the /hits and /passages routes, lol. @Iris Li just let me know when those are on the shared branch and I'll finish it up!", and Iris's draft reply "yeees it:s ready now! was waiting for reset")
+**AI Response**: Checked origin: `construction/01-functional-design` is still at `b56240c`, and `iris/library-screens` has no pull request, so the routes and the package changes are not on the shared branch yet. Advised Iris not to say they are ready on the shared branch; suggested either replying that they are on `iris/library-screens` (and that Safi can merge that branch to start), or opening the PR into the shared branch first.
+**Context**: Construction / Code Generation, M-02 Library UI, after Step 7a; team coordination.
+
+---
