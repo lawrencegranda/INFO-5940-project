@@ -4893,3 +4893,295 @@ go ahead, review the current plan, and update"
 **Context**: Construction / Code Generation, Steps 7 and 8. Follows Xiaolong's re-review of 7ba2aab on pull request 25. X and Y stay unmeasured.
 
 ---
+
+## GitHub Issue Comment
+
+**Timestamp**: 2026-12-06T00:14:23Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @chloeshixuanwang-bit
+**Body**:
+My code plan is on chloe/extraction: aidlc-docs/construction/plans/u-01-extraction-code-generation-plan.md. Please review. @lawrencegranda : open questions 1 (storing passages with page numbers) and 2 (a PDF with some pages that have no text shouldn't become unsearchable) affect your store and job status. Should I log my plan in audit.md, or will you? @xiaolonglin1124-bit : does the gateway shape in open question 4 match your plan?
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7448201287
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+
+**Timestamp**: 2026-12-10T20:49:08Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@xiaolonglin1124-bit Could you review the Ask route? https://github.com/lawrencegranda/INFO-5940-project/pull/25
+
+It calls your `searchCourse` and `fetchPassages`, then your model gateway, and it only cites passages that fetch returned. A missing model stays retrieval-only.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7600006315
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+
+**Timestamp**: 2026-12-10T22:09:10Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+Step 7 (course pages) is on `iris/library-screens` at `b3c4430`.
+
+**What's in it**
+- A shared frame: a navigation panel with Import, Inbox, Courses and Ask, the student's courses, and an Auto / Light / Dark theme switch. On phones it becomes a top bar. Import and Inbox sit in the frame unchanged.
+- Course pages built around assignments and exams: the Courses home, one course with This week / Next week / Later, a check page for each item showing every date its files give (none is picked), a files page with search, and the saved file page with its original.
+- No library or backend change. It reads `GET /courses/:courseId/conflicts` as it is.
+- `npm test`: 483 passed. `npm run typecheck` is clean. Checked at 1440px (light) and 375px (dark) on a demo library.
+
+**Merging:** this branch merges with `construction/01-functional-design` (`b56240c`) and with `lawrence/ask`. The only conflict is in `aidlc-docs/audit.md`, which is append-only.
+
+**Things I noticed in the library**
+- @chloeshixuanwang-bit A stored fact's `quote` is its whole passage, which can be a big part of a page. The check page now shows only the quote's sentences that name the item and give a date. Storing just the sentence would make that simpler.
+- @chloeshixuanwang-bit The rule path takes the last date in a sentence. "Assignment 5 is due January 10, 2027, not January 8" was read as January 8, with the year the file was saved.
+- @safi902 A web page saved without a title is named by its address (for example `canvas.cornell.edu/courses/…/assignments`). If a capture can send the tab's title, the pages could show a real name.
+
+@xiaolonglin1124-bit I haven't added `/hits` and `/passages` yet. They need the shared branch merged into this one first.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7602114991
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Pull Request Comment
+
+**Timestamp**: 2026-12-10T22:56:37Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+@lawrencegranda I reviewed PR #25 at `56cd946`. The suite passes (411 tests, 2 threshold todos) and typecheck is clean.
+
+Confirmed: Ask calls `searchCourse`, then `fetchPassages`, then the gateway; a citation outside the fetched set is an error; a missing model returns retrieval-only. The five cases in the test plan are covered.
+
+I reproduced three issues in seven focused cases:
+
+1. **Course membership after generation:** if a source document moves to another course or becomes unfiled while the model is running, Ask still returns the answer or passages fetched before generation to the original course and keeps the result as that course's latest result. Re-fetching the affected refs for the original course returns them as missing. Please revalidate the fetched refs after generation before returning or retaining either the generated answer or retrieval-only passages.
+2. **Missing citations:** `passageIds: []` is accepted and produces an `answer` with no citations. FR-16 requires answers to cite retrieved evidence. Please require at least one valid citation, or return an error or insufficient-evidence result.
+3. **Invalid request reservations:** a newer request that later fails body validation can prevent an older valid result from being retained. With overlapping invalid requests B and C, releasing B first and C second restores B's already-invalid token. No HTTP route currently reads `latest()`, so this affects the in-process latest-result state rather than the current HTTP response.
+
+Could you address these and add regression coverage? I'll re-review the updated commit.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7603324968
+**Context**: Construction audit reconciliation. pull request #25.
+
+---
+## GitHub Issue Comment
+
+**Timestamp**: 2026-12-11T00:18:49Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @safi902
+**Body**:
+Manual check found a same-site 404 shown as "blocked embed". Same-site files the site refuses now show "not found (HTTP 404)" or "site error (HTTP n)"; "blocked embed" stays for files on another site. OK to add these to rule 2?
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7605135493
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+
+**Timestamp**: 2026-12-11T01:25:46Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+Step 7a (search routes) is on `iris/library-screens` at `19380d5`. I merged the shared branch (`b56240c`) into it first.
+
+@lawrencegranda Could you review the `server.ts` change? It's in [`b913224`](https://github.com/lawrencegranda/INFO-5940-project/commit/b913224) (+32 lines, nothing else in `server.ts` changed):
+- `GET /courses/:courseId/hits?q=&limit=` returns `searchCourse(store, { courseId, query, limit })` as is.
+- `POST /courses/:courseId/passages` with `{ refs }` returns `fetchPassages(store, { courseId, refs })` as is. A body without a `refs` list gets 400.
+- `GET /courses/:courseId/search` is unchanged.
+- Tests in `tests/library/search-routes.example.test.ts`: a match, no match (`ok` with empty `items`), `index_unavailable`, and another course's passages coming back in `missing`.
+
+@xiaolonglin1124-bit The routes call your functions directly, with no extra fields. The files page now searches text through `/hits`. When the index can't be read, it says only file names were searched.
+
+@safi902 The routes are on `iris/library-screens` only for now. I'll tell you here once they're on `construction/01-functional-design`.
+
+`npm test`: 564 passed. Typecheck is clean.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7606460208
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Issue Comment
+
+**Timestamp**: 2026-12-11T01:39:16Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+Thanks @safi902, I’d update Rule 2 to distinguish these. If the site returns 404, show “File not found.” For 401 or a confirmed sign-in page, ask the student to sign in. For 403, show “Access denied.” For other HTTP errors, show “Couldn’t download the file” with the status code.
+
+Keep “Blocked embed” for embeds our capture policy explicitly skips. If the fetch fails and the browser gives us no usable response, show “Couldn’t download the file.” Keep the page save independent of the file’s result.
+
+Please make this in Step 4 of the extension, use the existing `failureReason` field, and cover a 404, a 403, and a failed fetch with no response. Update Rule 2 and log the decision in the audit.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7606729837
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## GitHub Pull Request Comment
+
+**Timestamp**: 2026-12-11T01:51:23Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@xiaolonglin1124-bit The three items from your review are in `6cc7b75`. Could you look again?
+
+Ask fetches the passages again after the model returns, and drops one that left the course. An answer with no citation is an error. Releasing a later invalid request no longer blocks an older valid question.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7606963538
+**Context**: Construction audit reconciliation. pull request #25.
+
+---
+## GitHub Pull Request Comment
+
+**Timestamp**: 2026-12-11T01:54:36Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@irisli0926 The library files are good.
+
+`server.ts` has the one `serveUi` call. A path that is not `/`, `/ui/main.js`, or `/ui/styles.css` still falls through to the library. `GET /courses/:courseId/documents` is 404 `{ found: false }` for an unknown course and an empty list when the course has no files. `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` return `SearchResult` and `FetchResult` with no extra wrapper. `/search` is unchanged.
+
+`store.ts` matches what we already decided. The save job is `text-read`. An older database gets that kind from the new column. Each document includes the latest job of each kind that exists. A web file is labeled with the cleaned address. A local file is labeled with `displayName`. A local file with no display name is left out.
+
+`package.json` keeps ajv, pdfjs-dist, linkedom, and the smoke scripts. `tsconfig.json` only adds the JSX line.
+
+This pull request and pull request 25 both edit `server.ts`. Whichever merges second should keep both the Ask route and these routes.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/26#issuecomment-7607029510
+**Context**: Construction audit reconciliation. pull request #26.
+
+---
+## GitHub Pull Request Comment
+
+**Timestamp**: 2026-12-11T03:06:31Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+@lawrencegranda Re-reviewed `6cc7b75`: 414 tests pass with 2 threshold todos, and typecheck is clean. Of the seven focused review cases, six now pass and one still fails.
+
+Items 1 and 2 are fixed. Ask re-fetches after the model returns: citations to sources that left the course are rejected, retrieval-only results exclude those passages, and an answer with no citations is an error.
+
+Item 3 is only partly fixed. Overlapping invalid requests no longer restore an already released reservation. The first case still reproduces: an older valid question that finishes while a newer request is still reading its body is not kept, and after that request fails with 400, `latest()` is still null. The new test releases both invalid requests before the valid question runs, so it does not cover this order. One option is to retain the completed result as a candidate and publish it if the later requests are released as invalid, provided no newer valid question supersedes it. Also, a finished HTTP question's token stays in `live`, so that set keeps growing for the life of the process.
+
+Potential limitation, not blocking: the model saw every fetched passage, so if an uncited passage leaves the course during generation, the answer text may still draw on it.
+
+At this commit, no HTTP route reads `latest()`, so the remaining state issue does not change the valid question's HTTP response. Could you fix it, or explicitly record the decision to defer it and the known limitation, before merging?
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7608356608
+**Context**: Construction audit reconciliation. pull request #25.
+
+---
+## GitHub Pull Request Comment
+
+**Timestamp**: 2026-12-11T03:25:36Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@xiaolonglin1124-bit The remaining reservation case is fixed in `7ba2aab`. Could you look again?
+
+A question that finishes while a newer request is still being read is kept once that request is rejected. A newer valid question still wins. Finished requests are removed from the open set.
+
+The uncited-passage case is recorded in the plan as accepted: if a passage the model saw but did not cite leaves the course during generation, the answer text may still reflect it.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7608701537
+**Context**: Construction audit reconciliation. pull request #25.
+
+---
+## GitHub Pull Request Comment
+
+**Timestamp**: 2026-12-11T04:22:54Z
+**User Input**: "(none; this entry records a GitHub pr comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @xiaolonglin1124-bit
+**Body**:
+@lawrencegranda Re-reviewed `7ba2aab`: 415 tests pass with 2 threshold todos; typecheck and whitespace checks pass. The previous issues are fixed, and the accepted limitation is documented.
+
+One non-blocking follow-up: an unexpected store exception can leave a reservation open and hide an older finished result until a newer question finishes. Please clean up failed reservations while keeping successful candidates. No HTTP route currently reads `latest()`.
+
+Approved from my side for `7ba2aab`.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7609753712
+**Context**: Construction audit reconciliation. pull request #25.
+
+---
+## Pull Request Merge
+
+**Timestamp**: 2026-12-11T05:19:07Z
+**User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
+**AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
+**Author**: @irisli0926
+**Body**:
+Pull request #26 was merged by @irisli0926.
+merged_at: 2026-12-11T05:19:07Z
+merge commit: 451881b14805d1d467ad617b572f811ed9180856
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/26
+**Context**: Construction audit reconciliation. Merge record for pull request #26.
+
+---
+## GitHub Issue Comment
+
+**Timestamp**: 2026-12-11T05:22:03Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @irisli0926
+**Body**:
+@safi902 `/hits` and `/passages` are now on `construction/01-functional-design`. PR #26 merged as `451881b`.
+
+- `GET /courses/:courseId/hits?q=&limit=` returns Xiaolong's `SearchResult` as is: `{ status: "ok" | "index_unavailable", mode: "keyword", items: SearchHit[] }`.
+- `POST /courses/:courseId/passages` with `{ refs }` returns `FetchResult` as is: `{ items, missing }`. A passage from another course comes back in `missing`. A body without a `refs` list gets 400.
+- `GET /courses/:courseId/search` is unchanged.
+
+@lawrencegranda #25 merges second now, so it should keep both the Ask route and these two routes in `server.ts`. Steps 8, 9 and 11 of the library screens are in #27 for your review. That PR changes no library files.
+
+@xiaolonglin1124-bit One thing I found: the `/hits` index reads a run of Chinese characters with no spaces as one word. So "期中" doesn't find "期中复习在周四" in a file's text. File name search on the files page does find it now. The details are in #27.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7610887222
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## Pull Request Merge
+
+**Timestamp**: 2026-12-11T16:11:23Z
+**User Input**: "(none; this entry records a GitHub merge, not a prompt in this session)"
+**AI Response**: "Recorded the merge from GitHub: pull request number, who merged it, merged_at, and the full merge commit SHA."
+**Author**: @lawrencegranda
+**Body**:
+Pull request #25 was merged by @lawrencegranda.
+merged_at: 2026-12-11T16:11:23Z
+merge commit: 006854eab4bd2001bfd273fa323cb27fea0ea2c7
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/pull/25
+**Context**: Construction audit reconciliation. Merge record for pull request #25.
+
+---
+## GitHub Issue Comment
+
+**Timestamp**: 2026-12-11T16:11:59Z
+**User Input**: "(none; this entry records a GitHub issue comment, not a prompt in this session)"
+**AI Response**: "Appended the GitHub record below verbatim. No application change."
+**Author**: @lawrencegranda
+**Body**:
+@irisli0926 The Ask route is on `construction/01-functional-design`. Pull request 25 merged as `006854eab4bd2001bfd273fa323cb27fea0ea2c7`.
+
+`POST /courses/:courseId/ask` with `{ questionId, text }` returns one of `answer`, `retrieval-only`, `no-evidence`, `search-unavailable`, or `error`. A missing course is 404 `{ found: false }`. You can connect the Ask screen to that result.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7626762617
+**Context**: Construction audit reconciliation. issue #14.
+
+---
+## Construction Audit Reconciliation
+
+**Timestamp**: 2026-12-11T16:14:00Z
+**User Input**: "anything to reconcile on the AI-DLC?"
+**AI Response**: "Yes. The shared audit was missing its own entries for the later issue 14 comments, the pull request 25 review thread, the pull request 26 library-file review, and the pull request 25 and 26 merges. aidlc-state.md still said Ask was planned."
+**Context**: Construction audit reconciliation. No files changed in that reply.
+
+---
+## Construction Audit Reconciliation
+
+**Timestamp**: 2026-12-11T16:17:00Z
+**User Input**: "are we able to update now? maybe capturing the comments and feedback and stuff"
+**AI Response**: "Appended the missing GitHub comments verbatim, including Xiaolong's first pull request 25 review and Chloe's December 6 plan comment, plus the pull request 25 and 26 merge records. Updated aidlc-state.md so the shared branch records Ask Steps 7 and 8 as merged. No application change."
+**Context**: Construction audit reconciliation on construction/01-functional-design.
+
+---
