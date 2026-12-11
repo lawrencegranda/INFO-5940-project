@@ -3294,3 +3294,12 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, Step 11 done. Only Step 10 is left, waiting for Lawrence's Ask route.
 
 ---
+
+## Library Screens — Lawrence's Review of PR 26
+
+**Timestamp**: 2026-12-11T02:14:38Z
+**User Input**: "check一下 Lawrence review 了没"
+**AI Response**: Lawrence commented on PR 26 at 2026-12-11T01:54:36Z: the library files are good (`server.ts` with one `serveUi` call and the course documents, `/hits` and `/passages` routes; `store.ts` as decided; `package.json` and `tsconfig.json`), and whichever of PR 26 and PR 25 merges second should keep both the Ask route and these routes. It is a comment, not a GitHub approval; the PR is open and GitHub reports it mergeable with a clean state. `git merge-tree` shows PR 26 and PR 25 (`lawrence/ask`) merge with no conflict, `server.ts` included, so both sets of routes stay. PR 25 is still open. Asked Iris whether to merge PR 26 now, as earlier pull requests were merged by their authors after review.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 26 reviewed.
+
+---
