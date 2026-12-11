@@ -3204,3 +3204,12 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, after Step 7a; team coordination.
 
 ---
+
+## Library Screens — Pull Request into the Shared Branch
+
+**Timestamp**: 2026-12-11T01:28:37Z
+**User Input**: "开pr给Lawrence review 然后我去法消息？"
+**AI Response**: Pushed `iris/library-screens` and opened a pull request into `construction/01-functional-design` with Lawrence as reviewer. It carries Steps 1 to 7a: the page, its build and serving, the package changes, the library changes Lawrence reviews (`store.ts` job kinds and places, `course-gate.ts` course documents, `server.ts` UI serving, course documents, `/hits` and `/passages`), and the tests. Drafted a message for Iris to send Safi saying the routes and package changes are in the pull request and not yet on the shared branch.
+**Context**: Construction / Code Generation, M-02 Library UI, pull request opened for review.
+
+---
