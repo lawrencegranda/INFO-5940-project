@@ -4118,3 +4118,12 @@ go ahead, review the current plan, and update"
 **Context**: Construction / Code Generation, Steps 7 and 8. Review comment https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7603324968. X and Y stay unmeasured.
 
 ---
+
+## Ask Route — Reservation Follow-up
+
+**Timestamp**: 2026-12-11T03:17:00Z
+**User Input**: "review Xiaolong's comment and address the broken item 3."
+**AI Response**: "Fixed the remaining reservation case. A question that finishes while a newer request is still being read is kept once that request is rejected, and a newer valid question still wins. Finished requests are dropped from the open set. The plan records the accepted limitation: an uncited passage can still affect the answer text if it leaves the course during generation. The suite is 415 passed and 2 todo. The changes are local and not pushed."
+**Context**: Construction / Code Generation, Steps 7 and 8. Review comment https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7603324968 was the first review. This follows the re-review. X and Y stay unmeasured.
+
+---

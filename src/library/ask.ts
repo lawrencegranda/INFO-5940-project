@@ -38,9 +38,40 @@ const ANSWER_SCHEMA = {
 
 export function createAsk(store: LibraryStore, gateway: ModelGateway) {
   const visible = new Map<string, AskResult>();
-  const current = new Map<string, number>();
-  const live = new Map<string, Set<number>>();
+  const open = new Map<string, Set<number>>();
+  const done = new Map<number, AskResult>();
+  const courseOf = new Map<number, string>();
   let ticket = 0;
+
+  function publish(courseId: string): void {
+    const pending = open.get(courseId) ?? new Set<number>();
+    let best: number | undefined;
+    for (const [token] of done) {
+      if (courseOf.get(token) !== courseId) {
+        continue;
+      }
+      const blocked = [...pending].some((newer) => newer > token);
+      if (blocked) {
+        continue;
+      }
+      if (best === undefined || token > best) {
+        best = token;
+      }
+    }
+    if (best === undefined) {
+      return;
+    }
+    const result = done.get(best);
+    if (result) {
+      visible.set(courseId, result);
+    }
+    for (const token of [...done.keys()]) {
+      if (courseOf.get(token) === courseId && token < best) {
+        done.delete(token);
+        courseOf.delete(token);
+      }
+    }
+  }
 
   return {
     latest(courseId: string): AskResult | null {
@@ -50,29 +81,17 @@ export function createAsk(store: LibraryStore, gateway: ModelGateway) {
     // older request cannot replace a question that arrived later.
     begin(courseId: string): { token: number } {
       const token = ++ticket;
-      const open = live.get(courseId) ?? new Set<number>();
-      open.add(token);
-      live.set(courseId, open);
-      current.set(courseId, token);
+      courseOf.set(token, courseId);
+      const pending = open.get(courseId) ?? new Set<number>();
+      pending.add(token);
+      open.set(courseId, pending);
       return { token };
     },
     release(courseId: string, token: number): void {
-      const open = live.get(courseId);
-      open?.delete(token);
-      if (current.get(courseId) !== token) {
-        return;
-      }
-      let newest: number | undefined;
-      for (const pending of open ?? []) {
-        if (newest === undefined || pending > newest) {
-          newest = pending;
-        }
-      }
-      if (newest === undefined) {
-        current.delete(courseId);
-      } else {
-        current.set(courseId, newest);
-      }
+      open.get(courseId)?.delete(token);
+      done.delete(token);
+      courseOf.delete(token);
+      publish(courseId);
     },
     async ask(
       courseId: string,
@@ -81,16 +100,17 @@ export function createAsk(store: LibraryStore, gateway: ModelGateway) {
       reserved?: number,
     ): Promise<{ found: false } | AskResult> {
       if (!store.listCourses().some((course) => course.id === courseId)) {
+        if (reserved !== undefined) {
+          this.release(courseId, reserved);
+        }
         return { found: false };
       }
-      const token = reserved ?? ++ticket;
-      if (reserved === undefined) {
-        current.set(courseId, token);
-      }
+      const token = reserved ?? this.begin(courseId).token;
       const result = await compose(store, gateway, courseId, questionId, text);
-      if (current.get(courseId) === token) {
-        visible.set(courseId, result);
-      }
+      open.get(courseId)?.delete(token);
+      done.set(token, result);
+      courseOf.set(token, courseId);
+      publish(courseId);
       return result;
     },
   };

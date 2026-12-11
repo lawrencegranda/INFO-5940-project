@@ -411,6 +411,41 @@ describe("Ask", () => {
     }
   });
 
+  it("keeps a finished question when a newer request is then rejected", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      addDocument(store, "The draft is due Monday.");
+      let release: () => void = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const ask = createAsk(
+        store,
+        fakeGateway.from(async (req: GatewayRequest) => {
+          await gate;
+          return {
+            status: "ok",
+            data: {
+              text: "Monday.",
+              passageIds: [req.passages[0]?.passageId ?? ""],
+            },
+            model: "fake-model",
+          };
+        }),
+      );
+      const older = ask.begin(info.id);
+      const running = ask.ask(info.id, "q-older", "draft Monday", older.token);
+      const newer = ask.begin(info.id);
+      release();
+      await running;
+      expect(ask.latest(info.id)).toBeNull();
+      ask.release(info.id, newer.token);
+      expect(ask.latest(info.id)).toMatchObject({ questionId: "q-older" });
+    } finally {
+      cleanup();
+    }
+  });
+
   it("keeps an older valid question when later invalid requests are released", async () => {
     const { store, cleanup } = tempStore();
     try {
