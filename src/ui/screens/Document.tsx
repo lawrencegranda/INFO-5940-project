@@ -274,7 +274,7 @@ export function LoadProblem(props: { message: string; onRetry: () => void; testI
 
 // Decorative, like StatusIcon. Notices are information, not problems, so the
 // icon is muted.
-function InfoIcon() {
+export function InfoIcon() {
   return (
     <svg
       className="status-icon"

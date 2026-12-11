@@ -311,11 +311,6 @@ h3 {
   margin-bottom: var(--space-1);
 }
 
-.shell-empty {
-  margin-top: var(--space-2);
-  color: var(--muted);
-}
-
 .lede {
   margin: var(--space-1) 0 var(--space-5);
   color: var(--muted);
@@ -2083,5 +2078,225 @@ h3 {
   }
   .tabs.filters {
     border-bottom: 0;
+  }
+}
+
+/* ---- Ask (plan Step 10): one question, one result ------------------------- */
+
+.ask-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  color: var(--muted);
+}
+
+.ask-course {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 32rem;
+  margin-bottom: var(--space-5);
+}
+
+.ask-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.ask-others a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  color: var(--accent);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.ask-form {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 44rem;
+}
+
+.ask-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+}
+
+.ask-box .button {
+  min-width: 6rem;
+}
+
+.ask-hint {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.ask-result {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 44rem;
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.ask-asked {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ask-question {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.ask-status {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.ask-status .status-icon {
+  margin-top: 4px;
+}
+
+.ask-status-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ask-elapsed {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ask-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  line-height: 1.4;
+}
+
+.ask-title.with-icon {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.ask-title.with-icon .status-icon {
+  margin-top: 5px;
+}
+
+.ask-body {
+  color: var(--muted);
+  max-width: 40rem;
+}
+
+.ask-answer {
+  max-width: 40rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ask-model {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.ask-differ {
+  margin: 0;
+}
+
+.ask-note {
+  max-width: 44rem;
+  margin-top: var(--space-6);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.sources {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.sources-title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+}
+
+.source-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A clear border, not only a tint, so a source reads in both themes. */
+.source {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5) var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.source-name {
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.source-meta,
+.passage-where {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.passages {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.passage {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.passage blockquote {
+  justify-self: stretch;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 46rem) {
+  .ask-box {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ask-box .button {
+    width: 100%;
+  }
+  .source {
+    padding: var(--space-3) var(--space-4) var(--space-1);
   }
 }

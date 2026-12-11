@@ -682,3 +682,47 @@ function namesItem(sentence: string, item: string): boolean {
     .replace(/(^|-)midterm-exam(?=-|$)/g, "$1midterm");
   return `-${key}-`.includes(`-${item}-`);
 }
+
+// ---- Ask (plan Step 10) ---------------------------------------------------------
+
+// How long a question has been waiting, as text that changes once a second:
+// "5 seconds", "1 minute 20 seconds". Changing text is not motion (rule 21).
+export function elapsedLabel(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  const secondText = plural(seconds, "second", "seconds");
+  if (minutes === 0) return secondText;
+  const minuteText = plural(minutes, "minute", "minutes");
+  return seconds === 0 ? minuteText : `${minuteText} ${secondText}`;
+}
+
+// Where a passage is in its file. A PDF passage names its page; a text range
+// has no page to name.
+export function passageWhere(location: { kind: "page"; page: number } | { kind: "range" }): string {
+  return location.kind === "page" ? `Page ${location.page}` : "Passage";
+}
+
+// Passages grouped by the file they come from, files in the order they are
+// first cited and passages in the order given. Nothing is merged or dropped.
+export function passagesByFile<P extends { ref: { documentId: string } }>(
+  passages: readonly P[],
+): Array<{ documentId: string; passages: P[] }> {
+  const byFile = new Map<string, P[]>();
+  for (const passage of passages) {
+    const id = passage.ref.documentId;
+    byFile.set(id, [...(byFile.get(id) ?? []), passage]);
+  }
+  return [...byFile].map(([documentId, grouped]) => ({ documentId, passages: grouped }));
+}
+
+// The first part of a long quote, cut at a word and marked with "…", for the
+// collapsed view (rule 20). A short quote is returned whole and `cut` is false.
+export function quoteStart(quote: string, max = 280): { text: string; cut: boolean } {
+  const trimmed = quote.trim();
+  const points = [...trimmed];
+  if (points.length <= max) return { text: trimmed, cut: false };
+  const head = points.slice(0, max).join("");
+  const space = head.search(/\s\S*$/);
+  return { text: `${(space > max / 2 ? head.slice(0, space) : head).trimEnd()} …`, cut: true };
+}

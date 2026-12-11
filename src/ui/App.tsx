@@ -2,11 +2,14 @@
 // navigation panel with the four screens, the student's courses, and the
 // theme switch; a light main area; and, on some pages, a tinted side panel.
 // Import and Inbox sit in the frame unchanged. Courses has pages of its own
-// under `#/courses/...`, and each page renders its own heading.
+// under `#/courses/...`, and each page renders its own heading. Ask is under
+// `#/ask/<courseId>`; its per-course state is held here, above every screen,
+// so a waiting question keeps going while the student is elsewhere (rule 6).
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Course, LibraryApi } from "./api.ts";
 import { AskIcon, CoursesIcon, ImportIcon, InboxIcon, ThemeIcon } from "./icons.tsx";
 import type { ImportQueue } from "./import-queue.ts";
+import { Ask, useAsk } from "./screens/Ask.tsx";
 import { courseRoute, Courses } from "./screens/Course.tsx";
 import { courseHref, Page } from "./screens/Document.tsx";
 import { Import, type PickFiles } from "./screens/Import.tsx";
@@ -48,6 +51,7 @@ export function App(props: {
   // from then on but not on first load.
   const [moved, setMoved] = useState(false);
   const [courses, setCourses] = useState<Course[]>([]);
+  const ask = useAsk(api);
 
   useEffect(() => {
     const onHash = () => {
@@ -86,7 +90,9 @@ export function App(props: {
   const courseId = route && route.kind !== "home" ? route.courseId : null;
 
   let content: ReactNode;
-  if (screen === "courses" && route) {
+  if (screen === "ask") {
+    content = <Ask api={api} ask={ask} hash={hash} focusHeading={moved} today={props.today} />;
+  } else if (screen === "courses" && route) {
     content = (
       <Courses
         api={api}
@@ -104,10 +110,8 @@ export function App(props: {
         </h1>
         {screen === "inbox" ? (
           <Inbox api={api} pollMs={props.pollMs} />
-        ) : screen === "import" ? (
-          <Import api={api} queue={props.queue} pickFiles={props.pickFiles} />
         ) : (
-          <p className="shell-empty">This screen is not built yet.</p>
+          <Import api={api} queue={props.queue} pickFiles={props.pickFiles} />
         )}
       </Page>
     );

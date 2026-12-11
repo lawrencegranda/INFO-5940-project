@@ -1,0 +1,249 @@
+// @vitest-environment happy-dom
+// Step 10: the Ask screen (US-26; screen rules 5, 6, 7, 11, 20, 21). Each test
+// starts a real library with Lawrence's Ask route and Xiaolong's fake gateway
+// in its own Node process (tests/ui/ask-library.ts), because happy-dom cannot
+// load `node:sqlite`, and drives the page through the frame.
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { request as httpRequest } from "node:http";
+import { createInterface } from "node:readline";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createLibraryApi } from "../../src/ui/api.ts";
+import { App } from "../../src/ui/App.tsx";
+import { createImportMemory, memoryStore } from "../../src/ui/import-memory.ts";
+import { createImportQueue } from "../../src/ui/import-queue.ts";
+import { forgetCourseViews } from "../../src/ui/screens/Course.tsx";
+import type { Scenario, Started } from "./ask-library.ts";
+
+const INFO = "info-5940";
+const HIST = "hist-2000";
+const TODAY = "2026-12-10";
+
+// The page's fetch, sent with Node's http client: happy-dom's own fetch
+// treats the test port as another origin.
+const nodeFetch = ((input: string | URL | Request, init?: RequestInit) =>
+  new Promise<Response>((resolve, reject) => {
+    const req = httpRequest(
+      new URL(String(input)),
+      { method: init?.method ?? "GET", headers: init?.headers as Record<string, string> | undefined },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        res.on("end", () =>
+          resolve(
+            new Response(Buffer.concat(chunks), {
+              status: res.statusCode ?? 500,
+              statusText: res.statusMessage ?? "",
+              headers: { "content-type": String(res.headers["content-type"] ?? "") },
+            }),
+          ),
+        );
+      },
+    );
+    req.on("error", reject);
+    if (typeof init?.body === "string") req.write(init.body);
+    req.end();
+  })) as typeof fetch;
+
+type Library = Started & { child: ChildProcessWithoutNullStreams; api: ReturnType<typeof createLibraryApi> };
+
+const running: ChildProcessWithoutNullStreams[] = [];
+
+function startLibrary(scenario: Scenario): Promise<Library> {
+  const child = spawn(
+    process.execPath,
+    ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", "tests/ui/ask-library.ts", scenario],
+    { cwd: process.cwd() },
+  );
+  running.push(child);
+  let errors = "";
+  child.stderr.on("data", (chunk: Buffer) => {
+    errors += chunk.toString();
+  });
+  return new Promise((resolve, reject) => {
+    const lines = createInterface({ input: child.stdout });
+    lines.once("line", (line) => {
+      const started = JSON.parse(line) as Started;
+      resolve({ ...started, child, api: createLibraryApi(`http://127.0.0.1:${started.port}`, nodeFetch) });
+    });
+    child.once("exit", (code) => reject(new Error(`The test library stopped (${code}): ${errors}`)));
+  });
+}
+
+function renderAsk(library: Library, hash = `#/ask/${INFO}`) {
+  window.location.hash = hash;
+  const queue = createImportQueue(library.api, createImportMemory(memoryStore()));
+  render(<App api={library.api} queue={queue} pickFiles={null} pollMs={0} today={TODAY} />);
+}
+
+async function ask(question: string) {
+  const input = await screen.findByTestId("ask-question-input");
+  fireEvent.change(input, { target: { value: question } });
+  fireEvent.click(screen.getByTestId("ask-submit-button"));
+}
+
+// Moves to another page the way a link click does.
+function go(hash: string) {
+  window.location.hash = hash;
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+afterEach(() => {
+  cleanup();
+  forgetCourseViews();
+  window.location.hash = "";
+  for (const child of running.splice(0)) child.stdin.end();
+});
+
+describe("Ask screen (Step 10)", () => {
+  it("shows an answer, then its sources grouped by file, with the quoted words and no inline markers", async () => {
+    const library = await startLibrary("cited");
+    renderAsk(library);
+
+    expect((await screen.findByTestId("ask-title-text")).textContent).toBe("Ask INFO 5940");
+    await ask("  Assignment 2 due  ");
+
+    const result = await screen.findByTestId("ask-result-region");
+    expect(within(result).getByTestId("ask-question-text").textContent).toBe("Assignment 2 due");
+    expect(within(result).getByTestId("ask-status-text").textContent).toBe("Answer");
+    expect(within(result).getByTestId("ask-answer-text").textContent).toContain("November 22");
+    expect(within(result).getByTestId("ask-model-text").textContent).toBe("Written by fake-model on this laptop.");
+    // The box is empty again; the question is shown above the answer.
+    expect((screen.getByTestId("ask-question-input") as HTMLInputElement).value).toBe("");
+
+    const sources = await within(result).findAllByTestId("ask-file-region");
+    expect(within(result).getByRole("heading", { name: "Sources this answer cites (2)" })).toBeTruthy();
+    // Grouped by file, in the order cited; the words come from /passages.
+    expect(sources.map((file) => file.querySelector(".source-name")?.textContent)).toEqual([
+      "Ed post A2 update.html",
+      "Syllabus.pdf",
+    ]);
+    expect(within(sources[0]).getByText("Passage")).toBeTruthy();
+    expect(within(sources[0]).getByTestId("ask-quote-text").textContent).toBe("Assignment 2 is now due November 22.");
+    expect(within(sources[1]).getByText("Page 3")).toBeTruthy();
+    expect(sources[1].querySelector(".source-meta")?.textContent).toMatch(/^Saved Dec 2\b/);
+    // "Open your saved copy" opens the saved file page, not a spot in it.
+    expect(within(sources[1]).getByTestId("ask-open-link").getAttribute("href")).toBe(
+      `#/courses/${INFO}/documents/${encodeURIComponent(library.files.syllabus.documentId)}`,
+    );
+    // No [1] markers, and nothing to save, edit, retry or file (rule 7).
+    expect(result.textContent).not.toMatch(/\[\d\]/);
+    expect(within(result).queryAllByRole("button")).toEqual([]);
+    // No dates differ in this course, so there is no check-page link.
+    expect(within(result).queryByTestId("ask-differ-link")).toBeNull();
+    expect(screen.getByTestId("ask-note-text").textContent).toBe(
+      "Answers come only from files saved in INFO 5940. Ask isn't saved; reloading the page clears it.",
+    );
+  });
+
+  it("links above the answer to the check page when the course's files give different dates (rule 18)", async () => {
+    const library = await startLibrary("differ");
+    renderAsk(library);
+    await ask("Assignment 2 due");
+    const link = await screen.findByTestId("ask-differ-link");
+    expect(link.textContent).toContain("Some dates in INFO 5940's files differ");
+    expect(link.textContent).toContain("Assignment 2: Wed, Dec 16 or Fri, Dec 18");
+    expect(link.getAttribute("href")).toBe(`#/courses/${INFO}/items/assignment-2`);
+    const result = screen.getByTestId("ask-result-region");
+    const order = [...result.querySelectorAll("[data-testid]")].map((node) => node.getAttribute("data-testid"));
+    expect(order.indexOf("ask-differ-link")).toBeLessThan(order.indexOf("ask-answer-text"));
+    expect(order.indexOf("ask-differ-link")).toBeGreaterThan(order.indexOf("ask-question-text"));
+  });
+
+  it("labels retrieval-only as no written answer and lists the matching passages", async () => {
+    const library = await startLibrary("retrieval-only");
+    renderAsk(library);
+    await ask("final exam");
+    const result = await screen.findByTestId("ask-result-region");
+    expect(within(result).getByTestId("ask-status-text").textContent).toBe(
+      "No written answer: the local model isn't available",
+    );
+    expect(within(result).queryByTestId("ask-answer-text")).toBeNull();
+    expect(within(result).queryByTestId("ask-model-text")).toBeNull();
+    expect(await within(result).findByRole("heading", { name: "Passages that match (1)" })).toBeTruthy();
+    const file = await within(result).findByTestId("ask-file-region");
+    expect(within(file).getByText("Syllabus.pdf")).toBeTruthy();
+    expect(within(file).getByText("Page 2")).toBeTruthy();
+    expect(within(file).getByTestId("ask-quote-text").textContent).toBe("The final exam is in Barton Hall.");
+  });
+
+  it("says nothing matches, offers the files and Import, and does not guess", async () => {
+    const library = await startLibrary("no-evidence");
+    renderAsk(library);
+    await ask("Where is the exam?");
+    const result = await screen.findByTestId("ask-result-region");
+    expect(within(result).getByTestId("ask-status-text").textContent).toBe(
+      "Nothing in INFO 5940's saved files matches this question",
+    );
+    expect(within(result).getByTestId("ask-files-link").getAttribute("href")).toBe(`#/courses/${INFO}/files`);
+    expect(within(result).getByTestId("ask-import-link").getAttribute("href")).toBe("#/import");
+    expect(result.textContent).not.toContain("Invented answer");
+  });
+
+  it("says search can't be read when the index is unavailable, and offers the course's files (rule 11)", async () => {
+    const library = await startLibrary("search-unavailable");
+    renderAsk(library);
+    await ask("draft Monday");
+    const result = await screen.findByTestId("ask-result-region");
+    expect(within(result).getByTestId("ask-status-text").textContent).toBe("Search can't be read right now");
+    expect(within(result).getByTestId("ask-files-link").textContent).toBe("Show all files");
+  });
+
+  it("shows the route's error and puts the question back in the box, with no Retry button (rule 7)", async () => {
+    const library = await startLibrary("error");
+    renderAsk(library);
+    await ask("draft Monday");
+    const result = await screen.findByTestId("ask-result-region");
+    expect(within(result).getByTestId("ask-status-text").textContent).toBe("Ask couldn't finish");
+    expect(within(result).getByTestId("ask-reason-text").textContent).toBe("fake: the model wrote no JSON");
+    expect((screen.getByTestId("ask-question-input") as HTMLInputElement).value).toBe("draft Monday");
+    expect(within(result).queryAllByRole("button")).toEqual([]);
+  });
+
+  it("keeps a waiting question in its course while the student switches course and page (rule 6)", async () => {
+    const library = await startLibrary("held");
+    renderAsk(library);
+    await ask("final exam");
+
+    // Waiting: the question, that it can take a minute, and how long it has been.
+    const waiting = await screen.findByTestId("ask-waiting-region");
+    expect(within(waiting).getByTestId("ask-question-text").textContent).toBe("final exam");
+    expect(within(waiting).getByRole("status").textContent).toContain("On this laptop this can take a minute.");
+    expect(within(waiting).getByTestId("ask-elapsed-text").textContent).toMatch(/^Waiting \d+ seconds?$/);
+    expect(screen.getByTestId("ask-replace-text").textContent).toBe("Asking again replaces the question below.");
+    // No spinner and no made-up steps.
+    expect(waiting.querySelector("[aria-busy]")).toBeNull();
+    expect(waiting.textContent).not.toMatch(/Searching|Reading/);
+
+    // HIST has its own empty box, and names INFO as waiting.
+    fireEvent.change(screen.getByTestId("ask-course-select"), { target: { value: HIST } });
+    go(`#/ask/${HIST}`);
+    await waitFor(() => expect(screen.getByTestId("ask-title-text").textContent).toBe("Ask HIST 2000"));
+    expect(screen.queryByTestId("ask-waiting-region")).toBeNull();
+    expect((screen.getByTestId("ask-question-input") as HTMLInputElement).value).toBe("");
+    expect(screen.getByTestId("ask-other-link").textContent).toBe("INFO 5940, Waiting");
+    fireEvent.change(screen.getByTestId("ask-question-input"), { target: { value: "essay length" } });
+
+    // Leave the Ask screen; the answer arrives while it is not shown.
+    go("#/inbox");
+    await screen.findByTestId("inbox-screen-region");
+    library.child.stdin.write("release\n");
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    // HIST is unchanged: its draft is kept and no answer landed there.
+    go(`#/ask/${HIST}`);
+    expect(((await screen.findByTestId("ask-question-input")) as HTMLInputElement).value).toBe("essay length");
+    expect(screen.queryByTestId("ask-result-region")).toBeNull();
+    await waitFor(() => expect(screen.getByTestId("ask-other-link").textContent).toBe("INFO 5940, Answered"));
+
+    // INFO shows its answer.
+    go(`#/ask/${INFO}`);
+    const result = await screen.findByTestId("ask-result-region");
+    expect(within(result).getByTestId("ask-question-text").textContent).toBe("final exam");
+    expect(within(result).getByTestId("ask-answer-text").textContent).toBe("Barton Hall 200.");
+  });
+});

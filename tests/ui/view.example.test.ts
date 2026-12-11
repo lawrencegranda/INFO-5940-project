@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { askCourseFromHash, askHref } from "../../src/ui/screens/Ask.tsx";
 import {
+  elapsedLabel,
+  passagesByFile,
+  passageWhere,
+  quoteStart,
   dayLabel,
   documentName,
   formatTags,
@@ -403,5 +408,50 @@ describe("quote excerpts (rule 18)", () => {
     expect(quoteExcerpt("Syllabus\nAssignment 4: Agents. Due Wednesday, December 16.\nOffice hours.", "assignment-4")).toBe(
       "Assignment 4: Agents. Due Wednesday, December 16.",
     );
+  });
+});
+
+describe("Ask display rules (Step 10)", () => {
+  it("says how long a question has waited, in words", () => {
+    expect(elapsedLabel(0)).toBe("0 seconds");
+    expect(elapsedLabel(1_400)).toBe("1 second");
+    expect(elapsedLabel(59_999)).toBe("59 seconds");
+    expect(elapsedLabel(60_000)).toBe("1 minute");
+    expect(elapsedLabel(125_000)).toBe("2 minutes 5 seconds");
+    expect(elapsedLabel(-5)).toBe("0 seconds");
+  });
+
+  it("names a passage's page, and never invents one for a text range", () => {
+    expect(passageWhere({ kind: "page", page: 3 })).toBe("Page 3");
+    expect(passageWhere({ kind: "range" })).toBe("Passage");
+  });
+
+  it("groups passages by file in the order cited, keeping every passage", () => {
+    const p = (documentId: string, passageId: string) => ({ ref: { documentId, passageId } });
+    expect(passagesByFile([p("ed", "1"), p("syl", "2"), p("ed", "3")])).toEqual([
+      { documentId: "ed", passages: [p("ed", "1"), p("ed", "3")] },
+      { documentId: "syl", passages: [p("syl", "2")] },
+    ]);
+    expect(passagesByFile([])).toEqual([]);
+  });
+
+  it("shortens only a long quote, at a word, and says so", () => {
+    expect(quoteStart("  Due Monday.  ")).toEqual({ text: "Due Monday.", cut: false });
+    const long = `${"word ".repeat(80)}end`;
+    const start = quoteStart(long, 40);
+    expect(start.cut).toBe(true);
+    expect(start.text.endsWith(" …")).toBe(true);
+    expect(long.startsWith(start.text.slice(0, -2))).toBe(true);
+    expect([...start.text].length).toBeLessThanOrEqual(42);
+  });
+
+  it("reads and writes the Ask course in the address", () => {
+    expect(askCourseFromHash("#/ask")).toBeNull();
+    expect(askCourseFromHash("#/ask/")).toBeNull();
+    expect(askCourseFromHash("#/inbox")).toBeNull();
+    for (const id of ["info-5940", "a/b c", "期中"]) {
+      expect(askCourseFromHash(askHref(id))).toBe(id);
+    }
+    expect(askHref(null)).toBe("#/ask");
   });
 });
