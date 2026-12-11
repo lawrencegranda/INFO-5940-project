@@ -5564,3 +5564,11 @@ if there's no better way than grouped just do it this way"
 **Context**: Construction / Code Generation, M-02 Library UI, Step 10 revision.
 
 ---
+
+## Ask Example Rotation Fixed
+**Timestamp**: 2026-12-11T19:55:24Z
+**User Input**: "(none; this entry records the work on the Ask Examples Should Be Questions entry above)"
+**AI Response**: Found and fixed a bug: the example questions never changed, because clearing the box after the hold cancelled the timer for the next example. The example now goes through typing, holding and pausing phases, and under reduced motion each example is shown whole and they still change. Added a test that two examples rotate (`ask-library.ts` gets a second dated item); 616 tests pass, typecheck clean. Added three files to the scratch demo library (a Canvas assignments page and two Ed posts) so INFO 5940 has five dated items and HIST 2000 one; checked on the live page that the examples change. Checked that question-shaped examples would not work yet: on the demo, `/hits` finds 2 passages for "Assignment 2 due" and 0 for "When is Assignment 2 due?", because the word search needs every word of the question in a file. Asked Iris how to handle that before wording the examples as questions.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 revision.
+
+---

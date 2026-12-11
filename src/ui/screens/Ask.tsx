@@ -176,10 +176,11 @@ function askProblem(result: ApiResult<AskResult>): string {
 // ---- The screen -------------------------------------------------------------------
 
 // How fast an example question is typed into the empty box, per character.
-// 0 shows each example whole, with no typing (tests, reduced motion).
+// The hold and the pause scale with it. 0 shows the first example whole and
+// still (tests).
 export const TYPING_MS = 45;
-const HOLD_MS = 2600;
-const PAUSE_MS = 700;
+const HOLD_STEPS = 58; // about 2.6 s at 45 ms
+const PAUSE_STEPS = 16; // about 0.7 s
 
 export function Ask(props: {
   api: AskApi;
@@ -361,31 +362,39 @@ function reducedMotion(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-// The example shown in the empty box. It is typed a character at a time, held,
-// then cleared, with a pause before the next one. Not typed (shown whole) when
-// `typingMs` is 0, under reduced motion, or while the box has text.
+// The example shown in the empty box. Each one is typed a character at a
+// time, held, cleared, and followed by a pause before the next. Under reduced
+// motion each is shown whole and they change at the same pace. Nothing moves
+// while the box has text, or when `typingMs` is 0.
+type Phase = "typing" | "holding" | "pausing";
+
 function useTypedExample(examples: readonly string[], active: boolean, typingMs: number) {
-  const [index, setIndex] = useState(0);
-  const [shown, setShown] = useState(0);
-  const example = examples.length > 0 ? examples[index % examples.length] : "";
-  const animate = active && typingMs > 0 && example !== "" && !reducedMotion();
+  const [state, setState] = useState<{ index: number; shown: number; phase: Phase }>({
+    index: 0,
+    shown: 0,
+    phase: "typing",
+  });
+  const example = examples.length > 0 ? examples[state.index % examples.length] : "";
+  const length = [...example].length;
+  const running = active && typingMs > 0 && example !== "";
+  const whole = !running || reducedMotion();
   useEffect(() => {
-    if (!animate) return;
+    if (!running) return;
+    const next = (change: Partial<typeof state>, wait: number) =>
+      setTimeout(() => setState((current) => ({ ...current, ...change })), wait);
     let timer: ReturnType<typeof setTimeout>;
-    const length = [...example].length;
-    if (shown < length) {
-      timer = setTimeout(() => setShown((count) => count + 1), typingMs);
+    if (state.phase === "typing" && !whole && state.shown < length) {
+      timer = next({ shown: state.shown + 1 }, typingMs);
+    } else if (state.phase === "typing") {
+      timer = next({ phase: "holding", shown: length }, whole ? typingMs * (HOLD_STEPS + PAUSE_STEPS) : 0);
+    } else if (state.phase === "holding") {
+      timer = next({ phase: "pausing", shown: 0 }, whole ? 0 : typingMs * HOLD_STEPS);
     } else {
-      timer = setTimeout(() => {
-        setShown(0);
-        timer = setTimeout(() => setIndex((at) => at + 1), PAUSE_MS);
-      }, HOLD_MS);
+      timer = next({ phase: "typing", shown: 0, index: state.index + 1 }, whole ? 0 : typingMs * PAUSE_STEPS);
     }
     return () => clearTimeout(timer);
-  }, [animate, example, shown, typingMs]);
-  // A new example starts typing from nothing.
-  useEffect(() => setShown(0), [example]);
-  const text = animate ? [...example].slice(0, shown).join("") : example;
+  }, [running, whole, state, length, typingMs]);
+  const text = whole ? example : state.phase === "pausing" ? "" : [...example].slice(0, state.shown).join("");
   return { example, text };
 }
 

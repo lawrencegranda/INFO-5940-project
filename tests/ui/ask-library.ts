@@ -70,13 +70,13 @@ function addFile(
   return { documentId: saved.documentId, passageId: read.passages[0]?.passageId ?? "" };
 }
 
-function deadline(store: LibraryStore, file: Saved, value: string): void {
+function deadline(store: LibraryStore, file: Saved, value: string, subject = "assignment-2:deadline"): void {
   const read = store.selectedRead(file.documentId);
   if (!read) throw new Error("Expected a selected read.");
   store.saveFacts(
     file.documentId,
     read.versionId,
-    [{ subject: "assignment-2:deadline", value, role: "unknown", passage: 0, capturedAt: "2026-12-02", origin: "rule" }],
+    [{ subject, value, role: "unknown", passage: 0, capturedAt: "2026-12-02", origin: "rule" }],
     "2026-12-02",
   );
 }
@@ -106,6 +106,9 @@ async function main(scenario: Scenario): Promise<void> {
       files.ed = addFile(store, INFO, "Ed post.html", "Assignment 2 is now due 2026-12-18.");
       deadline(store, files.syllabus, "2026-12-16");
       deadline(store, files.ed, "2026-12-18");
+      // A second item, later, so the example questions have two to rotate.
+      files.quiz = addFile(store, INFO, "Quiz 5 moved.html", "Quiz 5 moved to 2026-12-20.");
+      deadline(store, files.quiz, "2026-12-20", "quiz-5:exam-date");
       gateway = fakeGateway.ok({ text: "December 16.", passageIds: [files.syllabus.passageId] });
       break;
     case "retrieval-only":

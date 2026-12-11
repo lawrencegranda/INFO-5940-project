@@ -305,6 +305,22 @@ describe("Ask screen (Step 10)", () => {
     expect([...seen].some((text) => text.length < "Assignment 2 due".length)).toBe(true);
   });
 
+  it("changes the example: types one, holds it, clears it, then types the next", async () => {
+    const library = await startLibrary("differ");
+    renderAsk(library, `#/ask/${INFO}`, 5);
+    const seen = new Set<string>();
+    await waitFor(
+      () => {
+        seen.add(screen.getByTestId("ask-example-text").textContent ?? "");
+        expect(seen.has("Assignment 2 due") && seen.has("Quiz 5")).toBe(true);
+      },
+      { timeout: 4000, interval: 10 },
+    );
+    // Typing stops while the box has text.
+    fireEvent.change(box(), { target: { value: "x" } });
+    expect(screen.queryByTestId("ask-example-text")).toBeNull();
+  });
+
   it("asks on Enter, starts a new line on Shift+Enter, and ignores Enter that ends an input-method composition", async () => {
     const library = await startLibrary("no-evidence");
     renderAsk(library);
