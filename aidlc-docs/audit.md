@@ -3249,3 +3249,12 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, waiting for Lawrence's review of PR #26.
 
 ---
+
+## Library Screens — Advice on Pushing Step 8
+
+**Timestamp**: 2026-12-11T01:44:30Z
+**User Input**: "你觉得怎么样最好"
+**AI Response**: Recommended holding Step 8 until PR #26 merges, then opening a small second pull request for it. Reasons: PR #26 is the one Safi waits on and Lawrence hasn't started it, so its diff should not change under review; Step 8 touches only `src/ui/` and tests, so it reviews on its own in minutes; and a merged #26 makes the second pull request's diff only Step 8. Offered to build Step 9 (Ask state) locally in the meantime, since it also depends on no one.
+**Context**: Construction / Code Generation, M-02 Library UI, waiting for Lawrence's review of PR #26.
+
+---
