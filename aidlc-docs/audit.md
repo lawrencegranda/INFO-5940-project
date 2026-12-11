@@ -5548,3 +5548,11 @@ if there's no better way than grouped just do it this way"
 **Context**: Construction / Code Generation, M-02 Library UI, Step 10 revision after Iris's design review.
 
 ---
+
+## Grouped Ask Layout Built
+**Timestamp**: 2026-12-11T19:50:00Z
+**User Input**: "(none; this entry records the end of the work asked for in the Ask Grouped Layout Approved entry above)"
+**AI Response**: Built the grouped Ask layout (`ffd04c6`): screen rule 23 added and rule 21 given two Ask motion exceptions in `frontend-components.md`; `Ask.tsx` rewritten to one question box (course dropdown, question, Ask), example questions from the course's own items typed into the empty box with Tab to fill one in, Enter / Shift+Enter / input-method handling, grouped results, "Ask another question", and fading dots while waiting; new line icons; `askExamples` in `view.ts`. `npm test`: 615 passed, 2 todo; typecheck clean. Demo with `qwen3:8b` checked at 1440 px light and 375 px dark in the waiting and answer states: sizes 14/16/18/24, weights 400/600, one 10px radius, no control under 44px (the course dropdown was 42px and was fixed), no sideways scroll, lowest contrast 5.98:1 light and 6.85:1 dark. Plan note and code summary updated. Not pushed; asked Iris before pushing and about the palette.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 revision built.
+
+---
