@@ -3412,3 +3412,48 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, Step 10 preparation.
 
 ---
+
+## Construction — Question on stretch goals
+**Timestamp**: 2026-12-11T00:00:00Z
+**User Input**: "also, should we do the stretches or not? s啥意思"
+**AI Response**: "Explained that a stretch goal is optional work done only if time allows. Listed the project's stretch items: Chloe's Step 13 (typed relations between claims, US-14; topic and course summaries, US-11) and direct ChatGPT support (Question 32 = B). Recommended skipping them: the project is due 2026-12-16, and must-have work is still open (Ask route and Ask screen, Safi's capture MCP, summaries and filing suggestions not yet shown on a screen, README trial and video). Record them as not built in Build and Test."
+**Context**: Construction, team scope question; no plan changed.
+
+---
+
+## Ask Screen Research Done and Hand-off Prompt
+**Timestamp**: 2026-12-11T18:03:00Z
+**User Input**: "我那个新的 thread 已经做完了，你看看我现在是不是都可以做了？他说我没有任何东西在 block 我了。然后我那个 research finding 也都做完了，但是我想开新的 thread 去做剩下的东西都做完。
+
+[pasted report from the research thread]
+Still reading the project files: plan and screen rules are done; next are ask-state.ts and Lawrence's ask.ts, then the product research.
+Search snippets are pre-digested, so I'll have fetch agents read the official pages directly, one group of products each, in parallel.
+Consensus needs an account, so I won't go further there. Trying Perplexity's public search to see its real answer UI.
+Looking at Perplexity's live answer page (citation hover card, collapsed steps, Links tab). Next I'll check its phone layout, then write the notes.
+Ask 页面调研笔记（英文，每条结论都附来源）
+调研笔记写好了，路径：`/private/tmp/claude-501/s/092707988128/scratchpad/ask-screen-research.md`
+一共看了 10 个产品：NotebookLM、Claude Projects、ChatGPT Projects、Perplexity、Elicit、Consensus、scite、Khanmigo、Coursera Coach、Google Classroom 里的 Gemini。每条结论都附了来源链接，最后一节是对我们 Ask 页面的建议，分别对应五种结果和每门课状态，还附了三张 ASCII 线框图。
+最值得借鉴的 5 点
+
+1. 引用先给原文，再能跳回原处。 认真对待依据的产品（NotebookLM、Consensus、Elicit）都直接显示原句。做得好的还能打开原文件，定位到那一段。我们的每条引用也应该写清：文件名、第几页或哪一段、引用的原话、保存日期，再加一个“Open your saved copy”。
+2. 按“提问＋报告”来做，不做成聊天。 Perplexity 的回答排得像一篇文档，不是聊天气泡，这一点可以学。它的“Related”追问和底部固定的追问框不要学。我们的 Ask 只有一轮，也不保存，做成聊天的样子会让学生以为它记得上下文。
+3. 冲突要让学生看到原文，不能只给一个结论。 Consensus 自己的指南也说，结果有分歧时总结替你做不了判断，得去看原文。scite 把支持和反对的证据分开放。所以不要学 Consensus Meter 那种“投票条”。我们按文件分组显示引用。如果这门课有日期不一致的条目，就加一行链接，指到已经做好的 check 页面（规则 18）。
+4. 只能给原文时，要说清楚这不是回答。 Perplexity 有一个只列来源的“Links”标签页。我们的 retrieval-only 也只列匹配到的段落，但标题要写明“本地模型不可用，没有生成回答”，样式不能像回答。no-evidence 学 NotebookLM 直接说找不到，同时给出下一步：去看课程文件，或者导入资料。
+5. 等待状态只写真实的情况。 路由只返回一次结果，中间没有进度，所以不要编“正在搜索…正在阅读…”这样的步骤。显示问题本身、“这台电脑上可能要一分钟”和已用时间就够了，再告诉学生可以切走，回来时结果还在。这样也符合规则 21：不加 spinner，不加动画。
+
+读 Lawrence 代码时发现的三点限制，会影响设计：
+
+* `answer` 的 citations 是整条回答共用一个列表，模型的回答文字里没有标号。所以页面做不出 NotebookLM 那样逐句的行内编号，最多在回答下面列“这条回答引用的来源”。想要逐句标号，需要改 Lawrence 的接口。
+* 五种 `AskResult` 里没有“证据冲突”这个状态。页面没法诚实地说“这些文件说法一致”。
+* 引用里只有 id。要显示原话，页面得另外调 `/passages`；文件名还得从课程的文件列表里拿。
+
+这几点我在笔记最后整理成了 4 个要和组员讨论的问题。
+说明
+
+* 只有 Perplexity 是我在内置浏览器里实际打开看的（没登录，看了桌面和手机两种尺寸）。这会在它那边留下一个匿名 session，按它的帮助页，没登录的 session 14 天后就看不到了。其他产品都要账号，我没有注册，所以只根据官方文档写，文档没写的地方都标了“not documented”。
+* Consensus、scite、Khan Academy 的帮助中心打不开，Coursera 的帮助中心是跳转、我没跟进去。这几个只用了官方博客，内容比较薄。
+* 仓库没有任何改动（`git status` 只有本来就有的 `prototype/`）。CLAUDE.md 要求把每次输入记到 `audit.md`，但你说了不改仓库文件，所以这次没有记。"
+**AI Response**: Checked the blockers. PR 25 (Ask route, `POST /courses/:courseId/ask`) merged into `construction/01-functional-design` at 2026-12-11T16:11:23Z, so Step 10 is unblocked. PR 27 now has a merge conflict in `aidlc-docs/audit.md` only (Lawrence's `6ff3d22` audit entry), with no review yet. The research thread logged nothing in the repo; its notes (10 products, recommendations, wireframes, four team questions) were copied to the session notes folder so they survive a reboot. The uncommitted "stretch goals" entry above came from another of Iris's threads and is committed with this one unchanged. Stopped this session's demo library on port 4310 so a new thread can start its own. Wrote a prompt for a new thread to resolve the PR 27 conflict and build Step 10.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 unblocked; hand-off to a new thread.
+
+---
