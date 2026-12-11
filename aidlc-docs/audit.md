@@ -5538,3 +5538,13 @@ Ask 页面调研笔记（英文，每条结论都附来源）
 **Context**: Construction / Code Generation, M-02 Library UI, Step 10 design review.
 
 ---
+
+## Ask Grouped Layout Approved and Example Questions
+**Timestamp**: 2026-12-11T19:44:22Z
+**User Input**: "also when i tab it should input the prompted question also it could also shift the prompted question (in typing animation) (and leave some time between prompting new questions and stuff? maybe coudl be better best practies im just saying whatever's on my mind)
+
+if there's no better way than grouped just do it this way"
+**AI Response**: Took "just do it this way" as approval to build layout A (one question box holding the course, the question and Ask) with the Grouped result (one answer card holding the question asked, one sources list) on the real Ask screen, keeping the current colours; the palette stays a separate decision. Added Iris's idea with these limits: the example questions come only from the course's own assignments and exams (the conflicts route), worded so the every-word search can find them; the placeholder types an example, holds it, and pauses before the next; typing stops once the student types or focuses away and under reduced motion; Tab fills the example only while the box is empty, so Tab still moves focus otherwise. Screen rule 21 gets two exceptions (the waiting dots and the example typing), and a new Ask rule records the layout. Will ask before pushing.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 revision after Iris's design review.
+
+---
