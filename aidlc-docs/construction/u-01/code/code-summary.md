@@ -109,5 +109,5 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 ## Not built, or not checked
 
 - `src/mcp/main.ts` (stdio server, zod schemas) and the `build:extension` script need `@modelcontextprotocol/sdk` and `zod` added to `package.json` and the lockfile. Iris's merge is in, so nothing else blocks it.
-- The new rule 2 wording has unit tests (404, 403, a fetch with no response) but has not been re-checked by hand in Chrome.
+- The new rule 2 wording has unit tests (404, 403, a fetch with no response) and was re-checked by hand in Chrome on 2026-12-11 for the 404 and other-site cases; 401, 403 and a failed fetch were not reproduced in Chrome.
 - Steps 3–4 manual check in Chrome (2026-12-10, synthetic site and test library): page saves, a same-site PDF save, a blocked other-site file, and disabled video all behaved as designed; a same-site 404 was shown as "blocked embed"; it was fixed and the re-check in Chrome passed. Step 8 real LMS saves and Step 9 Codex CLI session have not been run.
