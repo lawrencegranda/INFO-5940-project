@@ -2347,3 +2347,19 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Status recheck; open items found for Chloe.
 
 ---
+
+## Step 9c — Plan Update
+**Timestamp**: 2026-12-11T16:19:46Z
+**User Input**: "Yes, update the plan"
+**AI Response**: "Added Step 9c (rule-path date fix) to u-01-extraction-code-generation-plan.md after Step 9b, from Iris's issue 14 comment of 2026-12-10: a date without a year takes the year of the nearest dated date in the sentence; a date after 'not', 'instead of', 'rather than' or 'no longer' is ruled out; change sentences keep today's rule; other sentences give a rule fact only with exactly one remaining date. claims.ts and its tests only. Added Question 5 (Iris's suggestion to store the sentence instead of the passage as a fact's quote; store.ts is Lawrence's) as an open team question for the Step 9c reply. No code changed. Showed the diff and asked before committing."
+**Context**: Construction / Code Generation Part 1 update, Step 9c.
+
+---
+
+## Step 9c — Plan Commit
+**Timestamp**: 2026-12-11T16:21:03Z
+**User Input**: "Yes, commit and push"
+**AI Response**: "Committed and pushed the Step 9c plan update and Question 5 on chloe/extraction. Step 9c code waits for Chloe's go-ahead."
+**Context**: Construction / Code Generation Part 1 update, Step 9c.
+
+---
