@@ -3177,3 +3177,21 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, Step 7a partly done.
 
 ---
+
+## Library Screens — Step 7a Continued
+
+**Timestamp**: 2026-12-11T01:23:59Z
+**User Input**: "continue Step 7a"
+**AI Response**: Continuing Step 7a from `b913224`: switch the files page search to `/hits` with screen rule 11, update the tests, check it in the demo, mark the step, push, ask Lawrence to review the `server.ts` diff, and tell Xiaolong and Safi on issue 14.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7a continued.
+
+---
+
+## Library Screens — Step 7a Done
+
+**Timestamp**: 2026-12-11T01:40:00Z
+**User Input**: (none; continuing "continue Step 7a")
+**AI Response**: The files page now searches text through `GET /courses/:courseId/hits` (limit 50) instead of `/search`; each file shows its best-ranked passage, and `index_unavailable` shows "Text search isn't available right now, so only file names were searched." with "Show all files" (screen rule 11). The page client's `search` became `searchText`, returning `SearchResult`. Tests: rule 11 case, one row per file when two passages match, the live-server client test, and the path round-trip property on `/hits`. `npm test`: 564 passed; typecheck clean. Restarted the demo with the new server and checked a text search in the browser. Step 7a checked off in the plan. Pushed `iris/library-screens`; asked Lawrence on issue 14 to review the `server.ts` diff and told Xiaolong and Safi the routes are on this branch, not yet on the shared branch.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 7a done; waiting for Lawrence's review.
+
+---

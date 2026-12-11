@@ -35,7 +35,7 @@ const SERVER = {
   original: /^\/courses\/([^/]+)\/documents\/([^/]+)\/original$/,
   metadata: /^\/documents\/([^/]+)\/metadata$/,
   filing: /^\/documents\/([^/]+)\/filing-suggestion$/,
-  search: /^\/courses\/([^/]+)\/search$/,
+  hits: /^\/courses\/([^/]+)\/hits$/,
   job: /^\/jobs\/([^/]+)$/,
   retry: /^\/jobs\/([^/]+)\/retry$/,
 };
@@ -82,9 +82,10 @@ describe("route paths round-trip (PBT-02)", () => {
         ]);
         expect(serverSees(paths.job(job), SERVER.job).ids).toEqual([job]);
         expect(serverSees(paths.retry(job), SERVER.retry).ids).toEqual([job]);
-        const search = serverSees(paths.search(document, query), SERVER.search);
+        const search = serverSees(paths.hits(document, query, 50), SERVER.hits);
         expect(search.ids).toEqual([document]);
         expect(search.query.get("q") ?? "").toBe(query);
+        expect(search.query.get("limit")).toBe("50");
       }),
       { seed, numRuns: 200 },
     );

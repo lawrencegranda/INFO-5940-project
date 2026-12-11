@@ -12,6 +12,7 @@ import type {
 } from "../library/domain.ts";
 import type { CourseConflicts } from "../library/knowledge/conflicts.ts";
 import type { FilingResult } from "../library/knowledge/filing.ts";
+import type { SearchHit, SearchResult } from "../library/query/contracts.ts";
 import type {
   DocumentJob,
   DocumentPlace,
@@ -29,6 +30,8 @@ export type {
   FilingResult,
   LibraryJob,
   SaveResult,
+  SearchHit,
+  SearchResult,
   StoredDocument,
   StoredFact,
   StoredVersion,
@@ -60,7 +63,8 @@ export type MetadataSaved = {
   authorityNote: string;
 };
 
-export type SearchMatch = { documentId: string; text: string };
+// The most hits the library returns for one search (its SEARCH_MAX_LIMIT).
+export const SEARCH_LIMIT = 50;
 
 export const LIBRARY_UNREACHABLE =
   "The library is not answering at 127.0.0.1:4310. Start it with `npm start`, then try again.";
@@ -82,8 +86,8 @@ export const paths = {
   original: (courseId: string, documentId: string, versionId: string) =>
     `${paths.document(courseId, documentId)}/original?version=${encodeURIComponent(versionId)}`,
   conflicts: (courseId: string) => `/courses/${seg(courseId)}/conflicts`,
-  search: (courseId: string, query: string) =>
-    `/courses/${seg(courseId)}/search?q=${encodeURIComponent(query)}`,
+  hits: (courseId: string, query: string, limit: number) =>
+    `/courses/${seg(courseId)}/hits?q=${encodeURIComponent(query)}&limit=${limit}`,
   job: (jobId: string) => `/jobs/${seg(jobId)}`,
   retry: (jobId: string) => `/jobs/${seg(jobId)}/retry`,
 };
@@ -205,8 +209,10 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
     readConflicts(courseId: string) {
       return call<CourseConflicts>(paths.conflicts(courseId), undefined, found);
     },
-    search(courseId: string, query: string) {
-      return call<SearchMatch[]>(paths.search(courseId, query), undefined, json);
+    // Step 7a. Keyword search over the course's read text. `index_unavailable`
+    // means the search cannot be read right now, not that nothing matched.
+    searchText(courseId: string, query: string, limit = SEARCH_LIMIT) {
+      return call<SearchResult>(paths.hits(courseId, query, limit), undefined, json);
     },
     getJob(jobId: string) {
       return call<LibraryJob>(paths.job(jobId), undefined, json);

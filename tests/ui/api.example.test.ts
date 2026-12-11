@@ -102,8 +102,9 @@ describe("route client against the running library", () => {
       "Midterm is on October 9 in Gates G01.",
     );
 
-    const matches = ok(await api.search(course.id, "midterm"));
-    expect(matches.map((match) => match.documentId)).toContain(saved.documentId);
+    const found = ok(await api.searchText(course.id, "midterm"));
+    expect(found.status).toBe("ok");
+    expect(found.items.map((hit) => hit.ref.documentId)).toContain(saved.documentId);
 
     const job = ok(await api.getJob(saved.jobId ?? ""));
     expect(job.status).toBe("succeeded");

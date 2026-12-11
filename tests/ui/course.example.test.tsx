@@ -11,6 +11,7 @@ import type {
   CourseConflicts,
   DocumentJob,
   LibraryJob,
+  SearchResult,
   StoredDocument,
   StoredFact,
   StoredVersion,
@@ -148,12 +149,28 @@ function stubApi(overrides: Partial<CoursesApi> = {}): CoursesApi {
           ? ok(conflicts(HIST.id, HIST_FACTS))
           : notFound<CourseConflicts>(),
     ),
-    search: vi.fn(() => ok([])),
+    searchText: vi.fn(() => ok(textHits())),
     readDocument: vi.fn(() => ok(doc())),
     readHistory: vi.fn(() => ok([version("v1", "2026-09-01", true)])),
     readOriginal: vi.fn(() => ok(bytes("Office hours move to Thursday."))),
     retryJob: vi.fn(() => ok({} as LibraryJob)),
     ...overrides,
+  };
+}
+
+// A `/hits` answer: each pair is a document id and its passage preview.
+function textHits(...hits: Array<[string, string]>): SearchResult {
+  return {
+    status: "ok",
+    mode: "keyword",
+    items: hits.map(([documentId, preview], index) => ({
+      ref: { courseId: INFO.id, documentId, versionId: "v1", textReadId: "r1", passageId: `p${index}` },
+      title: "",
+      preview,
+      location: { kind: "page", page: 1 },
+      firstSaved: "2026-09-01",
+      lastConfirmed: "2026-09-01",
+    })),
   };
 }
 
@@ -428,13 +445,38 @@ describe("files page (rule 22)", () => {
   });
 
   it("searches names and read text, with a snippet for text matches", async () => {
-    const search = vi.fn(() => ok([{ documentId: "doc-1", text: "Office hours are on Thursday in Gates." }]));
-    open(stubApi({ search }), { kind: "files", courseId: INFO.id });
+    // Two passages of the same file match; the file shows once, with the
+    // best-ranked passage.
+    const searchText = vi.fn(() =>
+      ok(
+        textHits(
+          ["doc-1", "Office hours are on Thursday in Gates."],
+          ["doc-1", "No section on Thursday of week 15."],
+        ),
+      ),
+    );
+    open(stubApi({ searchText }), { kind: "files", courseId: INFO.id });
     fireEvent.change(await screen.findByTestId("files-search-input"), { target: { value: "Thursday" } });
-    await waitFor(() => expect(search).toHaveBeenCalledWith(INFO.id, "thursday"));
+    await waitFor(() => expect(searchText).toHaveBeenCalledWith(INFO.id, "thursday"));
     const rows = await screen.findAllByTestId("files-row-link");
     expect(rows.length).toBe(1);
-    expect(within(rows[0]).getByTestId("files-snippet-text").textContent).toContain("Thursday");
+    expect(within(rows[0]).getByTestId("files-snippet-text").textContent).toContain("Office hours");
+  });
+
+  it("says when text search is not available and searches names only (rule 11)", async () => {
+    const searchText = vi.fn(() => ok<SearchResult>({ status: "index_unavailable", mode: "keyword", items: [] }));
+    open(stubApi({ searchText }), { kind: "files", courseId: INFO.id });
+    fireEvent.change(await screen.findByTestId("files-search-input"), { target: { value: "syllabus" } });
+    expect((await screen.findByTestId("files-search-unavailable-text")).textContent).toContain(
+      "Text search isn't available right now, so only file names were searched.",
+    );
+    // Not "Nothing matches": the name match still shows.
+    expect(screen.queryByTestId("files-nothing-text")).toBeNull();
+    expect(screen.getAllByTestId("files-row-link").map((row) => row.textContent)).toEqual([
+      expect.stringContaining("Syllabus"),
+    ]);
+    fireEvent.click(screen.getByTestId("files-show-all-button"));
+    expect(screen.getAllByTestId("files-row-link").length).toBe(4);
   });
 
   it("says when nothing matches, and clears the search", async () => {

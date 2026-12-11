@@ -16,7 +16,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import type { Course, LibraryApi, SearchMatch, StoredDocument, StoredFact } from "../api.ts";
+import type { Course, LibraryApi, SearchHit, StoredDocument, StoredFact } from "../api.ts";
 import { courseColours } from "../course-colours.ts";
 import { ChevronRight, DeadlineIcon, ExamIcon, SearchIcon } from "../icons.tsx";
 import {
@@ -70,7 +70,7 @@ export type CoursesApi = Pick<
   | "listCourses"
   | "listCourseDocuments"
   | "readConflicts"
-  | "search"
+  | "searchText"
   | "readDocument"
   | "readHistory"
   | "readOriginal"
@@ -1188,6 +1188,9 @@ type TextSearch =
   | { state: "idle" }
   | { state: "searching"; words: string }
   | { state: "done"; words: string; matches: Map<string, string> }
+  // Screen rule 11: the text search cannot be read right now. Names are
+  // still searched, and the full list is one click away.
+  | { state: "unavailable"; words: string }
   | { state: "error"; words: string; message: string };
 
 // How long typing pauses before the text search is sent.
@@ -1218,10 +1221,12 @@ function FilesPage(props: PageProps & { courseId: string }) {
     let live = true;
     setTextSearch({ state: "searching", words: wordKey });
     const timer = setTimeout(() => {
-      void api.search(courseId, wordKey).then((result) => {
+      void api.searchText(courseId, wordKey).then((result) => {
         if (!live) return;
-        if (result.kind === "ok") {
-          setTextSearch({ state: "done", words: wordKey, matches: matchMap(result.value) });
+        if (result.kind === "ok" && result.value.status === "index_unavailable") {
+          setTextSearch({ state: "unavailable", words: wordKey });
+        } else if (result.kind === "ok") {
+          setTextSearch({ state: "done", words: wordKey, matches: matchMap(result.value.items) });
         } else {
           setTextSearch({
             state: "error",
@@ -1282,6 +1287,23 @@ function FilesPage(props: PageProps & { courseId: string }) {
         Search finds English letters and numbers. Try other words.
       </p>
     );
+  } else if (typed && textSearch.state === "unavailable") {
+    status = (
+      <p className="quiet" role="status" data-testid="files-search-unavailable-text">
+        Text search isn't available right now, so only file names were searched.{" "}
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => {
+            setQuery("");
+            input.current?.focus();
+          }}
+          data-testid="files-show-all-button"
+        >
+          Show all files
+        </button>
+      </p>
+    );
   } else if (typed && textSearch.state === "error") {
     status = (
       <LoadProblem
@@ -1292,7 +1314,8 @@ function FilesPage(props: PageProps & { courseId: string }) {
     );
   }
 
-  const searchDone = textSearch.state === "done" || textSearch.state === "error";
+  const searchDone =
+    textSearch.state === "done" || textSearch.state === "unavailable" || textSearch.state === "error";
 
   return (
     <Page>
@@ -1399,8 +1422,13 @@ function FilesPage(props: PageProps & { courseId: string }) {
   );
 }
 
-function matchMap(matches: readonly SearchMatch[]): Map<string, string> {
-  return new Map(matches.map((match) => [match.documentId, match.text]));
+// The best-ranked passage of each matching file. Hits come best first.
+function matchMap(hits: readonly SearchHit[]): Map<string, string> {
+  const matches = new Map<string, string>();
+  for (const hit of hits) {
+    if (!matches.has(hit.ref.documentId)) matches.set(hit.ref.documentId, hit.preview);
+  }
+  return matches;
 }
 
 function FileRow(props: {
