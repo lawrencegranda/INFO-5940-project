@@ -5429,3 +5429,48 @@ Ask 页面调研笔记（英文，每条结论都附来源）
 **Context**: Construction / Code Generation, M-02 Library UI, Step 10 unblocked; hand-off to a new thread.
 
 ---
+
+## Step 10 Thread Start and PR 27 Conflict
+**Timestamp**: 2026-12-11T18:03:28Z
+**User Input**: "我在做 INFO 5940 的课程项目 Course Copilot（仓库：/Users/irisli0926/Desktop/INFO-5940-project，分支 iris/library-screens）。按 CLAUDE.md 的 AI-DLC 流程，把我负责的 library screens 剩下的部分做完。现在没有东西卡着：Lawrence 的 Ask 路由（PR #25）已经合并进 construction/01-functional-design。
+
+## 先读
+- aidlc-docs/construction/plans/u-01-library-screens-code-generation-plan.md（Step 10 和 Hand-offs 表）
+- aidlc-docs/construction/u-01/functional-design/frontend-components.md（页面规则，尤其是 2、6、7、11、14、16、18、20、21、22）
+- aidlc-docs/construction/u-01/code/code-summary.md 的 "Library UI (M-02)" 一节
+- src/ui/ask-state.ts 和它的测试（Step 9 写好的每门课提问状态）
+- src/library/ask.ts、src/library/server.ts 里的 postAsk、src/library/gateways/fake.ts、tests/library/ask.example.test.ts（合并后才有，在共享分支上）
+- 调研笔记：/Users/irisli0926/Library/Application Support/Claude/side-session-notes/local_241a1e1a-f694-4f3c-99ea-77fe61c1aa08/ask-screen-research.md。照 "Recommendations for our Ask screen" 一节做，包括五种结果的标题和文字、等待状态、每门课状态和线框图
+- aidlc-docs/audit.md 最后几条，了解目前进度
+
+## 要做的事，按顺序
+1. 解决 PR #27 的冲突：把 origin/construction/01-functional-design 合并进 iris/library-screens。只有 aidlc-docs/audit.md 冲突，两边的记录都保留：共享分支的在前，我们的在后。合并前后数一下 "## " 标题的数量，确认一条都没丢。然后跑 npm test 和 npm run typecheck。
+2. 做 Step 10：Ask 页面。在 ask-state.ts 上写 src/ui/screens/Ask.tsx，换掉现在 App.tsx 里 "This screen is not built yet." 那个占位。
+   - 调用 POST /courses/:courseId/ask。answer 的 citations 只有 id：原文用 POST /courses/:courseId/passages 拿，文件名从课程的文件列表拿。
+   - 做成「一个问题，一份结果」，不做成聊天。
+   - 引用列在回答下面，叫 "Sources this answer cites"，按文件分组，不加行内 [1] 标号。
+   - 如果这门课有日期冲突（GET /courses/:courseId/conflicts），在回答上面加一行链接，指到 check 页面。
+   - "Open your saved copy" 只打开文件页，不滚动到具体段落（那样要改规则 22，先不做）。
+   - 等待时只显示真实情况：你问的问题、"可能要一分钟"、已经过了多久。不加 spinner，不编造步骤。
+   - 示例测试用真实路由加 fakeGateway：有引用的回答、retrieval-only、no-evidence、search-unavailable、error，还有提问还在等的时候切换课程。
+3. 收尾：
+   - 在计划里把 Step 10 打勾并写上备注
+   - 更新 code-summary.md 的 Library UI 一节
+   - README 里 library 那一行加上 Ask
+3. 实测：起一个 demo library（在 scratchpad 里跑，设 OLLAMA_MODEL=not-installed-demo，端口 4310），在 1440px 亮色和 375px 暗色下检查。要求：只有一个 10px 圆角，字号只有 14/16/18/24，字重只有 400/600，控件不小于 44px，没有横向滚动，对比度至少 4.5:1。如果本机装了 gemma3:4b，再用真模型问一次。
+5. 每完成一步就 commit 一次，提交信息最后加上 "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"。
+
+## 规则
+- aidlc-docs/audit.md 只能追加，不能覆盖。我的每条消息都要记一条，原文照抄，带 ISO 时间。
+- 改 store.ts 或 server.ts 要先得到 Lawrence 同意。Ask 页面应该用不着改它们。如果真的需要（比如调研笔记最后列的 4 个问题），先问我。
+- push、在 GitHub 上发评论、合并 PR 之前都先问我。Step 10 做完后，建议把它推进 #27，跟 Step 8、9、11 一起给 Lawrence 审，同时更新 #27 的描述。#27 只有在 Lawrence 在评论里明确批准后才能合并。
+- 不切分支，不 stash，不 reset。prototype/ 不是我的，别动。也别动我的 data/ 文件夹。
+- 设计规定：字号只用 14/16/18/24，字重只用 400/600，只用一个 10px 圆角，控件 44px。做页面时先加载 ui-ux-pro-max 和 frontend-design 两个 skill。
+- 做完用中文告诉我：改了什么、测试结果、实测结果，还有哪些问题要找 Lawrence 讨论（行内引用标号、AskResult 加冲突状态、路由直接返回原文和文件名）。
+
+## 不在这个 thread 的范围
+整个产品的 Build and Test、aidlc-state.md、README 概述、README 实测和视频都是全组的事，这次不做。如果你发现有东西会挡住它们，列出来告诉我就行。"
+**AI Response**: Merged `origin/construction/01-functional-design` (with PR 25, the Ask route) into `iris/library-screens` as `00d6fc2`. The only conflict was `aidlc-docs/audit.md`; the shared branch's entries are kept first and this branch's after them. Headings counted with `^## `: 325 at the merge base, 350 on this branch, 422 on the shared branch, 447 after the merge (325 + 25 + 97), so none was lost. Every line of both sides is in the merged file, except two lines the shared branch itself reformatted (whitespace only), where its version is kept. `npm test`: 598 passed, 2 todo; typecheck clean. Next: Step 10, the Ask screen.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 27 conflict resolved; Step 10 starts.
+
+---
