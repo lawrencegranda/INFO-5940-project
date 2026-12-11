@@ -68,3 +68,46 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 - Every source's role is `unknown` until a real instructor signal exists (Decision 7), so an update from two sources shows as a conflict.
 - Assignment instructions are not drafted as facts (Step 9 design note).
 - Step 13: typed relations between claims (US-14) and topic and course summaries (US-11).
+
+# Capture and Read-only MCP (M-01, M-09)
+
+**Stage:** Construction / Code Generation
+**Owner:** Safi, on `safi/capture`
+**Plan:** `aidlc-docs/construction/plans/u-01-capture-mcp-code-generation-plan.md`
+**Status:** Steps 0–2 are in PR #24. Steps 3, 4 and 7 are done and Step 5's handlers are written, all locally and not yet reviewed. The MCP SDK registration waits for the shared `package.json` merge, Step 6 waits for the search and passages routes, and Steps 8 and 9 are manual checks still to run.
+
+## Extension (C-01)
+
+| File | Rules it carries |
+| ---- | ---------------- |
+| `src/extension/manifest.json` | Manifest V3. `activeTab` and `scripting` only; host permission `http://127.0.0.1:4310/*` only; no `cookies` permission and no always-on content script. |
+| `src/extension/clean-url.ts` | Rule 1. Removes the fragment, login details and credential parameters (including `jwt`). Kept parameters are copied from the original text, never re-encoded. |
+| `src/extension/transfer.ts` | Rule 5. One `POST /saves`, two tries, each with a timeout over the request and the body. Ordinary 4xx is not retried; 408, 429, 5xx, network errors and timeouts are. `credentials: 'omit'`. |
+| `src/extension/discover.ts` | US-03. Lists linked and embedded files once each. A file on another site is `blocked`; audio and video are `media` (not supported in this build). |
+| `src/extension/embed-fetch.ts` | Runs in the page. Fetches a selected same-site file with the page's own session and returns its bytes, or a reason: the rule 2 reasons (blocked embed, login wall, empty file, cancelled capture), plus what the site answered for a same-site file it refused (`not found (HTTP 404)`, `site error (HTTP 500)`, `network error`). Only a file on another site is a blocked embed. Never contacts the library. |
+| `src/extension/capture.ts` | The content-script bundle, injected only after the student opens the popup (`activeTab`). Exposes `collect` and `fetchEmbed` to the extension. |
+| `src/extension/save-flow.ts` | Runs in the worker. Saves the wrapper page, then one row per embed (rule 2): selected files with bytes are saved; a selected file without bytes is sent with its reason so the library logs it and stores nothing (rule 3); unselected files are `not selected` and are not read. |
+| `src/extension/background.ts`, `messages.ts`, `page.ts` | The service worker accepts only a well-formed Save message from the popup, reads the page through the content script, and is the only place saves are sent from. |
+| `src/extension/library.ts`, `popup.ts`, `popup.html`, `popup.css` | The popup lists courses from `GET /courses` plus "Leave unfiled", lists files unselected, and shows the result rows. It says plainly when the library is not running. |
+| `src/extension/chrome-api.d.ts` | Types for the few Chrome APIs used, because `@types/chrome` is not a dependency. |
+| `scripts/build-extension.mjs` | Bundles `popup.ts`, `background.ts` and `capture.ts` into `dist/extension/` with esbuild. |
+
+## MCP (C-12)
+
+| File | Rules it carries |
+| ---- | ---------------- |
+| `src/mcp/library-client.ts` | Reads the library over HTTP on `127.0.0.1` only (rule 9). GET only; it never opens SQLite. A closed port is `library_not_running`; this process never starts the library. |
+| `src/mcp/tools.ts` | The six read-only tools. `list_courses` is the only one without a `courseId` (rule 7). A document in another course gets the same `not_found` as a missing one (rule 22). `get_conflicts` reads `GET /courses/:courseId/conflicts` (Step 7) and tells an unknown course (`not_found`) apart from a library without that route (`not_available_yet`), so a missing route is never "no conflicts". `search_course` and `fetch_passages` answer `not_available_yet` until Step 6. |
+
+## Tests and checks
+
+- `tests/extension/` (45 tests) and `tests/mcp/` (11 tests). Synthetic pages, files and courses only. The save-flow and MCP tests start a real library on a free port with a temporary data folder.
+- Full suite (`npm test`, after `npm ci`, on the shared base this branch was last merged with): 379 passed, 2 todo.
+- `npm run typecheck`: clean.
+- `node scripts/build-extension.mjs` builds `dist/extension/` using the esbuild copy vitest already installs; `npm run build:extension` is added after Iris's dependency merge.
+
+## Not built, or not checked
+
+- `src/mcp/main.ts` (stdio server, zod schemas) waits for `@modelcontextprotocol/sdk` and `zod`, added together after Iris's `package.json` changes merge.
+- Step 6: `search_course` and `fetch_passages` need `searchCourse` and `fetchPassages` and the `/hits` and `/passages` routes on the shared branch.
+- Steps 3–4 manual check in Chrome (2026-12-10, synthetic site and test library): page saves, a same-site PDF save, a blocked other-site file, and disabled video all behaved as designed; a same-site 404 was shown as "blocked embed"; it was fixed and the re-check in Chrome passed. Step 8 real LMS saves and Step 9 Codex CLI session have not been run.
