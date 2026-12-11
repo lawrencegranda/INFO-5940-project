@@ -25,13 +25,13 @@ it('never fetches a file on another site', async () => {
 
 it.each([
   ['a 401', () => new Response('no', { status: 401 }), 'login wall'],
-  ['a 403', () => new Response('no', { status: 403 }), 'login wall'],
+  ['a 403', () => new Response('no', { status: 403 }), 'access denied'],
   ['a redirect to a sign-in page', () => ok('<html>Sign in</html>', { redirected: true, type: 'text/html', url: origin + '/login' }), 'login wall'],
   ['a redirect to another site', () => ok('x', { redirected: true, url: 'https://sso.example.edu/start' }), 'login wall'],
   ['an empty file', () => ok(new Uint8Array()), 'empty file'],
-  ['a same-site 404', () => new Response('gone', { status: 404 }), 'not found (HTTP 404)'],
-  ['a same-site 410', () => new Response('gone', { status: 410 }), 'not found (HTTP 410)'],
-  ['a same-site 500', () => new Response('oops', { status: 500 }), 'site error (HTTP 500)'],
+  ['a same-site 404', () => new Response('gone', { status: 404 }), 'file not found'],
+  ['a same-site 410', () => new Response('gone', { status: 410 }), "couldn't download the file (HTTP 410)"],
+  ['a same-site 500', () => new Response('oops', { status: 500 }), "couldn't download the file (HTTP 500)"],
 ])('reports %s with the matching reason', async (_name, make, reason) => {
   expect(await readEmbed(file, origin, vi.fn().mockResolvedValue(make()))).toEqual({ failureReason: reason });
 });
@@ -40,11 +40,11 @@ it('only a file on another site is a blocked embed; a same-site 404 is not', asy
   const send = vi.fn().mockResolvedValue(new Response('gone', { status: 404 }));
   expect(await readEmbed('https://cdn.other.example/missing.pdf', origin, send)).toEqual({ failureReason: 'blocked embed' });
   expect(send).not.toHaveBeenCalled();
-  expect(await readEmbed(origin + '/files/missing-handout.pdf', origin, send)).toEqual({ failureReason: 'not found (HTTP 404)' });
+  expect(await readEmbed(origin + '/files/missing-handout.pdf', origin, send)).toEqual({ failureReason: 'file not found' });
 });
 
-it('reports a same-site network failure as a network error and an abort as cancelled', async () => {
-  expect(await readEmbed(file, origin, vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))).toEqual({ failureReason: 'network error' });
+it('a failed fetch with no response is "couldn\'t download the file", and an abort is cancelled', async () => {
+  expect(await readEmbed(file, origin, vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))).toEqual({ failureReason: "couldn't download the file" });
   expect(await readEmbed(file, origin, vi.fn().mockRejectedValue(new DOMException('stop', 'AbortError')))).toEqual({ failureReason: 'cancelled capture' });
 });
 

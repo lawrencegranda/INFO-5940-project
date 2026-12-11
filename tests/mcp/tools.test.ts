@@ -106,23 +106,95 @@ it('get_conflicts keeps an unknown course, a missing route and "no conflicts" ap
   expect(await t.get_conflicts({ courseId: mine.id })).toMatchObject({ ok: false, error: 'not_available_yet' });
 });
 
-it('search_course and fetch_passages say not available instead of returning an empty result', async () => {
+function indexed(course: typeof mine, address: string, text: string): string {
+  const saved = fixture.store.save({ place: { kind: 'web', address }, bytes: new TextEncoder().encode(address), course, failureReason: null, day: '2026-12-11' });
+  if (!saved.stored) throw new Error('fixture save failed');
+  fixture.store.recordExtraction(saved.versionId, { status: 'success', text, passages: [{ text, location: { kind: 'page', page: 1 } }], reason: null }, '2026-12-11');
+  fixture.store.refreshWordIndex(saved.documentId);
+  return saved.documentId;
+}
+
+type Hit = { ref: { courseId: string; documentId: string; passageId: string }; preview: string };
+
+it('search_course returns hits whose ref fetches the same passage (Step 6)', async () => {
+  const docId = indexed(mine, 'https://lms.example.edu/c/1/exam', 'The synthetic final exam is in Room 101.');
   const t = tools();
-  expect(await t.search_course({ courseId: mine.id, query: 'syllabus' })).toMatchObject({ ok: false, error: 'not_available_yet' });
-  expect(await t.fetch_passages({ courseId: mine.id, refs: [] })).toMatchObject({ ok: false, error: 'not_available_yet' });
+  const found = await t.search_course({ courseId: mine.id, query: 'exam', limit: 5 });
+  expect(found).toMatchObject({ ok: true, value: { status: 'ok', mode: 'keyword' } });
+  const hits = (found as { value: { items: Hit[] } }).value.items;
+  expect(hits).toHaveLength(1);
+  expect(hits[0].ref).toMatchObject({ courseId: mine.id, documentId: docId });
+  const fetched = await t.fetch_passages({ courseId: mine.id, refs: [hits[0].ref] });
+  expect(fetched).toEqual({ ok: true, value: { items: [expect.objectContaining({ ref: hits[0].ref, quote: 'The synthetic final exam is in Room 101.', complete: true })], missing: [] } });
 });
 
-it('only ever sends GET requests and leaves the library unchanged', async () => {
+it('search_course: no match is ok with no items, and an unknown course is not_found', async () => {
+  indexed(mine, 'https://lms.example.edu/c/1/exam', 'The synthetic final exam is in Room 101.');
   const t = tools();
-  const before = JSON.stringify([fixture.store.listCourses(), fixture.store.listVersions(documentId), fixture.store.getDocument(documentId)]);
+  expect(await t.search_course({ courseId: mine.id, query: 'zebra' })).toEqual({ ok: true, value: { status: 'ok', mode: 'keyword', items: [] } });
+  expect(await t.search_course({ courseId: 'no-such-course', query: 'exam' })).toMatchObject({ ok: false, error: 'not_found' });
+  // Another course's text is not found from this course.
+  indexed(other, 'https://lms.example.edu/c/2/quiz', 'Synthetic quiz on Friday.');
+  expect(await t.search_course({ courseId: mine.id, query: 'quiz' })).toEqual({ ok: true, value: { status: 'ok', mode: 'keyword', items: [] } });
+});
+
+it('search_course reports index_unavailable as such, not as no match', async () => {
+  const broken = ((url: string, init: RequestInit) => url.includes('/hits')
+    ? Promise.resolve(Response.json({ status: 'index_unavailable', mode: 'keyword', items: [] }))
+    : fetch(url, init)) as typeof fetch;
+  const t = createTools(createLibraryClient({ baseUrl: `http://127.0.0.1:${library.port}`, send: broken }));
+  expect(await t.search_course({ courseId: mine.id, query: 'exam' })).toEqual({ ok: true, value: { status: 'index_unavailable', mode: 'keyword', items: [] } });
+});
+
+it('search_course and fetch_passages check their input', async () => {
+  const t = tools();
+  for (const run of [
+    () => t.search_course({ courseId: mine.id, query: '' }),
+    () => t.search_course({ courseId: mine.id, query: 'exam', limit: 0 }),
+    () => t.search_course({ courseId: mine.id, query: 'exam', limit: 51 }),
+    () => t.search_course({ courseId: mine.id, query: 'exam', limit: 2.5 }),
+    () => t.fetch_passages({ courseId: mine.id, refs: [] }),
+    () => t.fetch_passages({ courseId: mine.id, refs: 'ref' }),
+    () => t.fetch_passages({ courseId: mine.id, refs: [null] }),
+  ]) expect(await run()).toMatchObject({ ok: false, error: 'invalid_input' });
+  expect(calls).toEqual([]);
+});
+
+it('fetch_passages keeps a shortened quote complete: false and another course in missing', async () => {
+  const long = 'Synthetic reading. ' + 'word '.repeat(2000);
+  indexed(mine, 'https://lms.example.edu/c/1/long', long);
+  indexed(other, 'https://lms.example.edu/c/2/quiz', 'Synthetic quiz on Friday.');
+  const t = tools();
+  const longHit = ((await t.search_course({ courseId: mine.id, query: 'reading' })) as { value: { items: Hit[] } }).value.items[0];
+  const foreignHit = ((await t.search_course({ courseId: other.id, query: 'quiz' })) as { value: { items: Hit[] } }).value.items[0];
+  const fetched = await t.fetch_passages({ courseId: mine.id, refs: [longHit.ref, foreignHit.ref] });
+  expect(fetched.ok).toBe(true);
+  const value = (fetched as { value: { items: Array<{ complete: boolean; quote: string; totalCharacters: number }>; missing: unknown[] } }).value;
+  expect(value.items).toHaveLength(1);
+  expect(value.items[0].complete).toBe(false);
+  expect(Array.from(value.items[0].quote).length).toBeLessThan(value.items[0].totalCharacters);
+  expect(value.missing).toEqual([foreignHit.ref]);
+  expect(await t.fetch_passages({ courseId: 'no-such-course', refs: [longHit.ref] })).toMatchObject({ ok: false, error: 'not_found' });
+});
+
+it('only sends GET and the passages read, and leaves the library unchanged', async () => {
+  const docId = indexed(mine, 'https://lms.example.edu/c/1/exam', 'The synthetic final exam is in Room 101.');
+  const t = tools();
+  const snapshot = () => JSON.stringify([fixture.store.listCourses(), fixture.store.listVersions(documentId), fixture.store.getDocument(documentId), fixture.store.listVersions(docId), fixture.store.getDocument(docId)]);
+  const before = snapshot();
   await t.list_courses({});
   await t.fetch_document({ courseId: mine.id, documentId });
   await t.get_document_history({ courseId: mine.id, documentId });
   await t.get_conflicts({ courseId: mine.id });
   await t.get_conflicts({ courseId: 'no-such-course' });
+  const hits = await t.search_course({ courseId: mine.id, query: 'exam' });
+  await t.fetch_passages({ courseId: mine.id, refs: [(hits as { value: { items: Hit[] } }).value.items[0].ref] });
   expect(calls.length).toBeGreaterThan(0);
-  expect(new Set(calls.map((c) => c.method))).toEqual(new Set(['GET']));
-  expect(JSON.stringify([fixture.store.listCourses(), fixture.store.listVersions(documentId), fixture.store.getDocument(documentId)])).toBe(before);
+  for (const call of calls) {
+    expect(call.method === 'GET' || (call.method === 'POST' && new URL(call.url).pathname === `/courses/${mine.id}/passages`), `${call.method} ${call.url}`).toBe(true);
+  }
+  expect(calls.some((c) => c.method === 'POST')).toBe(true);
+  expect(snapshot()).toBe(before);
 });
 
 it('reports a stopped library plainly and does not start it', async () => {
@@ -140,7 +212,11 @@ it('talks only to 127.0.0.1 and never opens the database', () => {
   for (const file of ['library-client.ts', 'tools.ts']) {
     const code = readFileSync(new URL('../../src/mcp/' + file, import.meta.url), 'utf8')
       .split('\n').filter((line) => !line.trim().startsWith('//')).join('\n');
-    expect(code, file).not.toMatch(/sqlite|node:fs|library\/store|openStore|method: 'POST'|method: "POST"/i);
+    expect(code, file).not.toMatch(/sqlite|node:fs|library\/|openStore/i);
   }
+  // Only the client sends a POST, and only to the passages read.
+  const tools = readFileSync(new URL('../../src/mcp/tools.ts', import.meta.url), 'utf8');
+  expect(tools).not.toMatch(/POST|readPassages\(.*\/(?!passages)/);
+  expect(readFileSync(new URL('../../src/mcp/library-client.ts', import.meta.url), 'utf8')).toMatch(/Only the passages read may be posted/);
   vi.restoreAllMocks();
 });

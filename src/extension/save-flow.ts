@@ -86,6 +86,25 @@ export async function saveSelection(
   return rows;
 }
 
+// What the student reads for each reason (rule 2, Lawrence's wording on issue
+// #14). The library log keeps the short reason itself.
+const SHOWN: Record<string, string> = {
+  'file not found': 'File not found.',
+  'login wall': 'Sign in to the site, then save again.',
+  'access denied': 'Access denied.',
+  "couldn't download the file": "Couldn't download the file.",
+  'blocked embed': 'Blocked embed (a file on another site is not downloaded).',
+  'empty file': 'The file is empty.',
+  'cancelled capture': 'The capture was cancelled.',
+  'not selected': 'Not selected.',
+};
+
+export function showReason(detail: string): string {
+  const status = /^couldn't download the file \(HTTP (\d+)\)$/.exec(detail);
+  if (status) return `Couldn't download the file (HTTP ${status[1]}).`;
+  return SHOWN[detail] ?? detail;
+}
+
 export function describeRow(row: SaveRow): string {
-  return row.detail ? `${row.outcome}: ${row.detail}` : row.outcome;
+  return row.detail ? `${row.outcome}: ${showReason(row.detail)}` : row.outcome;
 }

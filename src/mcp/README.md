@@ -4,7 +4,7 @@ A local process that lets Codex CLI list courses and read saved evidence from th
 
 ## Status
 
-The tool handlers (`tools.ts`) and the library client (`library-client.ts`) are written and tested. The stdio server (`main.ts`) is added together with `@modelcontextprotocol/sdk` and `zod` after the shared `package.json` merge, so the Codex setup below cannot be run yet.
+All six tool handlers (`tools.ts`) and the library client (`library-client.ts`) are written and tested against a real library. The stdio server (`main.ts`) still needs `@modelcontextprotocol/sdk` and `zod` added to `package.json`, so the Codex setup below cannot be run yet.
 
 | Tool | Needs `courseId` | Library route | Status |
 | ---- | ---------------- | ------------- | ------ |
@@ -12,8 +12,8 @@ The tool handlers (`tools.ts`) and the library client (`library-client.ts`) are 
 | `fetch_document` | Yes | `GET /courses/:courseId/documents/:documentId` | Ready |
 | `get_document_history` | Yes | `GET /courses/:courseId/documents/:documentId/history` | Ready |
 | `get_conflicts` | Yes | `GET /courses/:courseId/conflicts` | Ready; a library without the route gives `not_available_yet`, never an empty list |
-| `search_course` | Yes | `GET /courses/:courseId/hits` | `not_available_yet` until the route is on the shared branch |
-| `fetch_passages` | Yes | `POST /courses/:courseId/passages` | `not_available_yet` until the route is on the shared branch |
+| `search_course` | Yes | `GET /courses/:courseId/hits` | Ready. Returns Xiaolong's `SearchResult` unchanged: `ok` with no items is no match; `index_unavailable` is not "no match"; an unknown course is `not_found` |
+| `fetch_passages` | Yes | `POST /courses/:courseId/passages` | Ready. Returns `FetchResult` unchanged: another course's ref is in `missing`, a shortened quote keeps `complete: false`. This read-only POST is the only POST the client can send |
 
 Errors are `library_not_running`, `not_found` (also for a document in another course), `not_available_yet`, `invalid_input` and `library_error`.
 

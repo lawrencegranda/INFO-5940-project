@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createCourseGate } from '../../src/library/course-gate.ts';
 import { createJobRunner, type TextExtractor } from '../../src/library/jobs.ts';
 import { startLibraryServer } from '../../src/library/server.ts';
-import { saveSelection, type PageCapture } from '../../src/extension/save-flow.ts';
+import { describeRow, saveSelection, type PageCapture } from '../../src/extension/save-flow.ts';
 import { tempStore } from '../library/helpers.ts';
 
 const course = { id: 'info-0000', title: 'Synthetic Course' };
@@ -20,7 +20,7 @@ const page: PageCapture = {
 const selected = [page.embeds[0].address, page.embeds[2].address, page.embeds[3].address, page.embeds[4].address];
 const readEmbed = vi.fn(async (address: string) => address.endsWith('/1/download')
   ? { bytesBase64: Buffer.from('%PDF-1.7 syllabus').toString('base64') }
-  : { failureReason: 'not found (HTTP 404)' as const });
+  : { failureReason: 'file not found' as const });
 
 let library: { port: number; close(): Promise<void> };
 let cleanup: () => void;
@@ -45,7 +45,7 @@ it('saves the page and each selected file as separate rows, into the chosen cour
     ['This page', 'Saved', null],
     ['Syllabus', 'Saved', null],
     ['Old quiz', 'Not saved', 'not selected'],
-    ['Locked file', 'Not saved', 'not found (HTTP 404)'],
+    ['Locked file', 'Not saved', 'file not found'],
     ['Handout', 'Not saved', 'blocked embed'],
     ['Lecture video', 'Not supported', 'Audio and video are not supported in this build.'],
   ]);
@@ -94,4 +94,15 @@ it('never puts cookies or credential headers on a save', async () => {
     expect(Object.keys(init.headers as Record<string, string>).map((h) => h.toLowerCase())).toEqual(['content-type']);
     expect(String(init.body)).not.toMatch(/cookie|session_id|token=/i);
   }
+});
+
+it('shows Lawrence\'s wording for each reason, and the library log keeps the short reason', () => {
+  const row = (detail: string) => describeRow({ label: 'f', address: 'https://lms.example.edu/f.pdf', outcome: 'Not saved', detail });
+  expect(row('file not found')).toBe('Not saved: File not found.');
+  expect(row('access denied')).toBe('Not saved: Access denied.');
+  expect(row('login wall')).toBe('Not saved: Sign in to the site, then save again.');
+  expect(row("couldn't download the file (HTTP 500)")).toBe("Not saved: Couldn't download the file (HTTP 500).");
+  expect(row("couldn't download the file")).toBe("Not saved: Couldn't download the file.");
+  expect(row('blocked embed')).toMatch(/^Not saved: Blocked embed/);
+  expect(describeRow({ label: 'p', address: 'https://lms.example.edu/p', outcome: 'Saved', detail: null })).toBe('Saved');
 });

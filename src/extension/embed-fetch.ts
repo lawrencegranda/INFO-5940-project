@@ -6,8 +6,10 @@
 export type MissingReason = 'blocked embed' | 'login wall' | 'empty file' | 'cancelled capture' | 'not selected';
 
 // A same-site file the site itself refused is not a blocked embed: the
-// student sees what the site answered. These extend the rule 2 list.
-export type SiteReason = `not found (HTTP ${number})` | `site error (HTTP ${number})` | 'network error';
+// student sees what the site answered. Lawrence's 2026-12-11 decision on
+// issue #14 adds these to rule 2. "blocked embed" stays for embeds the capture
+// policy skips (a file on another site).
+export type SiteReason = 'file not found' | 'access denied' | `couldn't download the file (HTTP ${number})` | "couldn't download the file";
 
 export type FailureReason = MissingReason | SiteReason;
 
@@ -34,12 +36,14 @@ export async function readEmbed(address: string, pageOrigin: string, send: typeo
   try {
     response = await send(url.href, { credentials: 'same-origin', redirect: 'follow' });
   } catch (error) {
-    // Same-origin, so this is not a CORS block: the request did not complete.
-    return { failureReason: (error as Error)?.name === 'AbortError' ? 'cancelled capture' : 'network error' };
+    // Same-origin, so this is not a CORS block: the browser gave no usable
+    // response.
+    return { failureReason: (error as Error)?.name === 'AbortError' ? 'cancelled capture' : "couldn't download the file" };
   }
-  if (response.status === 401 || response.status === 403) return { failureReason: 'login wall' };
-  if (response.status === 404 || response.status === 410) return { failureReason: `not found (HTTP ${response.status})` };
-  if (!response.ok) return { failureReason: `site error (HTTP ${response.status})` };
+  if (response.status === 401) return { failureReason: 'login wall' };
+  if (response.status === 403) return { failureReason: 'access denied' };
+  if (response.status === 404) return { failureReason: 'file not found' };
+  if (!response.ok) return { failureReason: `couldn't download the file (HTTP ${response.status})` };
   // A file link that lands on another site, or on an HTML page when the link
   // was not to a page, is a sign-in redirect rather than the file.
   const landed = response.url ? new URL(response.url) : url;
