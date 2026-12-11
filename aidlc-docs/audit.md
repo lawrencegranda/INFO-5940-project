@@ -5522,3 +5522,11 @@ Ask 页面调研笔记（英文，每条结论都附来源）
 **Context**: Construction / Code Generation, M-02 Library UI, Step 10 design review.
 
 ---
+
+## Ask Box, Boxes and Thinking Motion
+**Timestamp**: 2026-12-11T19:37:09Z
+**User Input**: "should the ask box be sticky on top? also this has a lot of ui issues but for now im not gonna list all also a lot of boxes, i also think we should show that system is thinking when no answer is giving or have some cute icons moving like claude? is that too much"
+**AI Response**: Recommended not making the question box sticky: there is one question and one result, and on a 375 px phone a sticky box would cover about a fifth of the screen while the student reads sources; an "Ask another question" link at the end of the result can move focus back to the box instead. Agreed there are too many boxes and proposed keeping only the question box, with the answer, the states and the sources as plain text separated by lines. On motion: a small looping indicator while waiting is honest if it claims no steps, and helps because a local answer can take 30 seconds or more; it needs screen rule 21 changed (only the tab underline and pressed controls move today), stops under reduced motion, and should be our own icon, not a copy of Claude's. Added "Boxes: Cards / Fewer" and "Thinking: Still / Moving" switches to the mockups so Iris can compare. No code changed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 design review.
+
+---
