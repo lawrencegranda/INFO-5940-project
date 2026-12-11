@@ -3321,3 +3321,12 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, waiting for Lawrence's merge approval of PR 26.
 
 ---
+
+## Library Screens — Was the English-Only Name Search Planned?
+
+**Timestamp**: 2026-12-11T02:18:10Z
+**User Input**: "chinese file names是我们之前就计划了吗"
+**AI Response**: Checked the plan, the screen rules, the course page journey and the requirements: none limits search to English or mentions other scripts. Rule 22 and the journey say only "word search over names and read text". The English-only matching (`searchWords`, `[a-z0-9]+`, and the "Search finds English letters and numbers" line) came in with the first course reading build, `90f7a98` on 2026-12-09, as a build choice that no document records. Step 4's generators already draw non-ASCII ids, so the plan expected other scripts elsewhere. Told Iris it was not planned and is a gap in the page, not a team decision.
+**Context**: Construction / Code Generation, M-02 Library UI, waiting for Lawrence's merge approval of PR 26.
+
+---
