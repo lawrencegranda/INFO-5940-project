@@ -3356,3 +3356,19 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, waiting for an explicit approval on PR 26.
 
 ---
+
+## PR 26 Approval Reading
+**Timestamp**: 2026-12-11T05:18:19Z
+**User Input**: "但是我感觉他那个意思不就是说，只要我满足了他的说法，我就可以合并了吗？就是我说的是二十六。"
+**AI Response**: Agreed the reading is reasonable: Lawrence checked every file in PR 26 and found it good; his one condition is on whichever of PR 25 and PR 26 merges second. PR 25 is not merged, so if PR 26 merges now, that condition falls on PR 25. PR 26 is clean and mergeable into `construction/01-functional-design`. The difference from earlier approvals ("This can merge.", "I approve") was noted. Asked Iris for a clear go-ahead before merging.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 26 merge decision.
+
+---
+
+## PR 26 Merge
+**Timestamp**: 2026-12-11T05:19:07Z
+**User Input**: "Yes, merge #26"
+**AI Response**: Merged PR 26 (head `32b198f`) into `construction/01-functional-design` with a merge commit, as PRs 20, 22 and 23 were merged; the merge commit is `451881b`. The branch `iris/library-screens` was kept, since Steps 8, 9 and 11, the name-search fix and the audit entries (12 local commits) still go on it; they merge cleanly onto the shared branch. No comment was posted on the PR. PR 25 is still open and, as the second to merge, should keep both the Ask route and the library routes.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 26 merged.
+
+---
