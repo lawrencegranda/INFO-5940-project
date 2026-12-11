@@ -7,6 +7,9 @@ export type CourseRead<T> = { found: true; value: T } | { found: false };
 export type CourseGate = {
   listCourses(): Course[];
   listInbox(): StoredDocument[];
+  // A course the library does not have is not found. A course with no files
+  // is an empty list.
+  listCourseDocuments(courseId: string): CourseRead<StoredDocument[]>;
   readDocument(
     courseId: string,
     documentId: string,
@@ -33,6 +36,17 @@ export function createCourseGate(store: LibraryStore): CourseGate {
     },
     listInbox() {
       return store.listInbox();
+    },
+    listCourseDocuments(courseId) {
+      if (!store.listCourses().some((course) => course.id === courseId)) {
+        return { found: false };
+      }
+      return {
+        found: true,
+        value: store
+          .listCourseDocuments(courseId)
+          .filter((document) => visibleInCourse(document.courseId, courseId)),
+      };
     },
     readDocument(courseId, documentId) {
       return scoped(store, courseId, documentId, (document) => document);
