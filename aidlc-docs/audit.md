@@ -3240,3 +3240,12 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, Step 8 built.
 
 ---
+
+## Library Screens — Checked Lawrence's Reply
+
+**Timestamp**: 2026-12-11T01:42:53Z
+**User Input**: "check一下 Lawrence好像恢复了"
+**AI Response**: Checked PR #26 and issue 14. PR #26 has no review, comment or approval yet and is still open. Lawrence's new comment on issue 14 (2026-12-11T01:39:16Z) answers Safi about the capture extension's Rule 2: separate failure messages for 404, 401 or a sign-in page, 403, other HTTP errors, and a fetch with no response, kept in the existing `failureReason` field in the extension's Step 4. Nothing in it asks Iris for a change; the library page already shows the library's reason as sent. Step 8 stays local until Iris decides.
+**Context**: Construction / Code Generation, M-02 Library UI, waiting for Lawrence's review of PR #26.
+
+---
