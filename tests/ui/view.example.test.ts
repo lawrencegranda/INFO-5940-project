@@ -11,6 +11,7 @@ import {
   parseTags,
   placeName,
   savedDates,
+  searchableName,
   searchWords,
   snippet,
   assignCourseColours,
@@ -217,9 +218,21 @@ describe("file names (issue 14)", () => {
 });
 
 describe("word search", () => {
-  it("keeps only the words the library matches", () => {
+  it("finds words in any script, split by spaces and punctuation", () => {
     expect(searchWords("Midterm, week-3!")).toEqual(["midterm", "week", "3"]);
-    expect(searchWords("期中考试")).toEqual([]);
+    expect(searchWords("期中考试")).toEqual(["期中考试"]);
+    expect(searchWords("期中 复习，第三周")).toEqual(["期中", "复习", "第三周"]);
+    expect(searchWords("Résumé ÉCOLE")).toEqual(["résumé", "école"]);
+    // A decomposed accent matches the composed one.
+    expect(searchWords("Cafe\u0301")).toEqual(["café"]);
+    expect(searchableName("Cafe\u0301 Notes.PDF")).toBe("café notes.pdf");
+    expect(searchWords("?!… ——")).toEqual([]);
+  });
+
+  it("marks a Chinese word in a snippet", () => {
+    const parts = snippet("第十四周：期中复习在周四。", ["期中"]) ?? [];
+    expect(parts.filter((part) => part.match).map((part) => part.text)).toEqual(["期中"]);
+    expect(parts.map((part) => part.text).join("")).toBe("第十四周：期中复习在周四。");
   });
 
   it("cuts a snippet at spaces around the first match and marks every word", () => {

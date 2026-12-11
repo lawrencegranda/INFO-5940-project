@@ -85,7 +85,7 @@ After `npm start`, the page is at `http://127.0.0.1:4310/`. `npm start` builds i
 | `scripts/build-ui.ts` | Bundles `src/ui/main.tsx` with esbuild into `dist/ui/` and copies `index.html` and `styles.css`. |
 | `src/ui/serve.ts` | Serves only `/`, `/ui/main.js` and `/ui/styles.css` from a fixed list. No request path is joined onto a folder, so `/ui/../store.ts` and its encoded forms return 404. |
 | `src/ui/api.ts` | One function per library route. Ids are percent-encoded, so a slash or space stays one path segment. Results are `ok`, `not-found`, `conflict` (a stale metadata edit) or `error` with the library's message. Types come from the library with `import type`. |
-| `src/ui/view.ts` | Pure wording and rules: job labels (rule 2), saved dates (rule 3), new course ids (never empty, `.`, `..`, taken, or holding a control character), originals (rule 8), tags, item names (rule 19), week tabs and days (rule 17), "written in", quote excerpts, and course colours (rule 16). |
+| `src/ui/view.ts` | Pure wording and rules: job labels (rule 2), saved dates (rule 3), new course ids (never empty, `.`, `..`, taken, or holding a control character), originals (rule 8), tags, search words in any script, item names (rule 19), week tabs and days (rule 17), "written in", quote excerpts, and course colours (rule 16). |
 | `src/ui/App.tsx` | The shared frame (rule 14): navigation panel with Import, Inbox, Courses and Ask, the student's courses with their colours, and the theme switch. On a phone it is a top bar of one height. |
 | `src/ui/theme.ts`, `src/ui/index.html` | Auto / Light / Dark, kept in local storage and applied by an inline script before the page draws (rule 15). |
 | `src/ui/course-colours.ts`, `src/ui/storage.ts` | Each course keeps its colour in local storage; a new course gets the least-used one (rule 16). |
@@ -109,13 +109,13 @@ After `npm start`, the page is at `http://127.0.0.1:4310/`. `npm start` builds i
 ## Tests and checks
 
 - `tests/ui/`: example tests with happy-dom and a stubbed API, the API client against a real library on a free port, and fast-check property tests (`view.property.test.ts`, `ask-state.property.test.ts`; seed from `FAST_CHECK_SEED`, default `20261205`, logged on each run). `tests/library/` adds `job-kinds`, `course-documents` and `search-routes` example tests.
-- Full suite on `iris/library-screens` after Step 9: 580 tests pass, 2 threshold todos; `tsc --noEmit` passes.
+- Full suite on `iris/library-screens` after Step 11: 582 tests pass, 2 threshold todos; `tsc --noEmit` passes.
 - A demo library run from a scratch folder on port 4310 (never the team's `data/`) was measured at 1440 px light and 375 px dark: one 10px radius, type sizes 14/16/18/24, weights 400 and 600, no control under 44px, no sideways scroll, lowest text contrast 5.28:1 in light and 6.85:1 in dark.
 
 ## Not built, or not connected
 
 - Step 10: the Ask screen. The Ask link shows "This screen is not built yet." until Lawrence's Ask route is on the shared branch.
 - The Split button on a same-document notice stays disabled until a split route exists (rule 9).
-- The files page matches names by English letters and numbers only; text search through `/hits` takes any letters.
+- Name search on the files page matches part of a word in any script ("期中" finds "期中复习.txt"). Text search through `/hits` is the library's word index, which reads a run of Chinese or Japanese characters with no spaces as one word, so "期中" does not find "期中复习在周四" in a file's text. That is for the index (Xiaolong's), not the page.
 - Course colours and the theme are kept per browser, not in the library.
 - Exam places appear only when facts come from the model; the rule path does not find them.

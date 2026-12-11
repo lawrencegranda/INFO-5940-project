@@ -36,6 +36,7 @@ import {
   nextDate,
   plural,
   quoteExcerpt,
+  searchableName,
   searchWords,
   shortDay,
   siteName,
@@ -1271,7 +1272,7 @@ function FilesPage(props: PageProps & { courseId: string }) {
   // Every searched word in the name, or the library found them all in the text.
   const hits = typed
     ? all.filter((document) => {
-        const name = documentName(document).toLowerCase();
+        const name = searchableName(documentName(document));
         return (
           words.length > 0 &&
           (words.every((word) => name.includes(word)) || (hasReadText(document) && textMatches.has(document.id)))
@@ -1285,7 +1286,7 @@ function FilesPage(props: PageProps & { courseId: string }) {
   if (typed && words.length === 0) {
     status = (
       <p className="quiet" role="status" data-testid="files-search-words-text">
-        Search finds English letters and numbers. Try other words.
+        Type a word with letters or numbers to search.
       </p>
     );
   } else if (typed && textSearch.state === "unavailable") {

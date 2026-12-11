@@ -186,10 +186,16 @@ export function documentName(document: {
 
 // ---- Word search (Step 7) ---------------------------------------------------
 
-// The words the library's search matches: English letters and digits, lower
-// case. Matches `searchStoredText` in the store.
+// The searched words: runs of letters, numbers and combining marks in any
+// script, NFC-normalized and lower case, like the library's `/hits` search.
+// "期中" and "midterm" are both words; punctuation and spaces split them.
 export function searchWords(query: string): string[] {
-  return query.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  return query.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}\p{M}]+/gu) ?? [];
+}
+
+// A file name as the name search reads it.
+export function searchableName(name: string): string {
+  return name.normalize("NFC").toLowerCase();
 }
 
 export type SnippetPart = { text: string; match: boolean };
@@ -197,11 +203,13 @@ export type SnippetPart = { text: string; match: boolean };
 // A short piece of `text` around the first searched word, cut at spaces, with
 // every searched word marked. Null when no word is in the text.
 export function snippet(
-  text: string,
+  original: string,
   words: readonly string[],
   before = 60,
   after = 160,
 ): SnippetPart[] | null {
+  // Positions are found in, and cut from, the same NFC text.
+  const text = original.normalize("NFC");
   const lower = text.toLowerCase();
   const positions = words
     .map((word) => lower.indexOf(word))
@@ -223,7 +231,7 @@ export function snippet(
   piece = piece.trim();
   const pattern = new RegExp(
     `(${[...words].sort((a, b) => b.length - a.length).join("|")})`,
-    "gi",
+    "giu",
   );
   const parts: SnippetPart[] = [];
   if (start > 0) parts.push({ text: "…", match: false });

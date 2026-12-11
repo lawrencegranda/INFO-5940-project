@@ -3330,3 +3330,21 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, waiting for Lawrence's merge approval of PR 26.
 
 ---
+
+## Library Screens — Name Search in Any Script Started
+
+**Timestamp**: 2026-12-11T02:19:30Z
+**User Input**: "Yes, fix it"
+**AI Response**: Starting the fix: the files page's name search matches letters and numbers in any script (for example "期中" finds "期中复习.pdf"), the "English letters and numbers" line goes, and tests cover it. Text search through `/hits` is the library's and is not changed.
+**Context**: Construction / Code Generation, M-02 Library UI, files page fix.
+
+---
+
+## Library Screens — Name Search in Any Script Done
+
+**Timestamp**: 2026-12-11T02:40:00Z
+**User Input**: (none; continuing "Yes, fix it")
+**AI Response**: The English-only rule had copied the old `/search` route, which matched `a-z0-9` only; since Step 7a the page searches text through `/hits`, so that reason was gone. `searchWords` now takes runs of letters, numbers and combining marks in any script, NFC-normalized and lower case; file names are compared the same way (`searchableName`); snippets are cut from NFC text and mark Chinese words. A query of only punctuation now says "Type a word with letters or numbers to search." Tests: Chinese, accented and decomposed words, punctuation only, a Chinese word marked in a snippet, and a files page test where "期中" finds "期中复习.pdf". `npm test`: 582 passed; typecheck clean. In the demo, a saved "期中复习.txt" is found by "期中". Found for Xiaolong: the `/hits` word index reads a run of Chinese characters with no spaces as one word, so "期中" does not find "期中复习在周四" in text; written in the code summary's "Not built" list. Committed locally with Steps 8, 9 and 11.
+**Context**: Construction / Code Generation, M-02 Library UI, files page fix done.
+
+---

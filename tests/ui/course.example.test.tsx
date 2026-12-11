@@ -480,6 +480,26 @@ describe("files page (rule 22)", () => {
     expect(screen.getAllByTestId("files-row-link").length).toBe(4);
   });
 
+  it("finds a file by a Chinese word in its name", async () => {
+    const files = [
+      doc({ id: "zh", documentTitle: "期中复习.pdf" }),
+      doc({ id: "en", documentTitle: "Week 14 slides" }),
+    ];
+    open(stubApi({ listCourseDocuments: vi.fn(() => ok(files)) }), { kind: "files", courseId: INFO.id });
+    fireEvent.change(await screen.findByTestId("files-search-input"), { target: { value: "期中" } });
+    await waitFor(() =>
+      expect(screen.getAllByTestId("files-row-link").map((row) => row.getAttribute("title"))).toEqual([
+        "期中复习.pdf",
+      ]),
+    );
+    expect(screen.queryByTestId("files-search-words-text")).toBeNull();
+    // Only punctuation is not a word.
+    fireEvent.change(screen.getByTestId("files-search-input"), { target: { value: "？！——" } });
+    expect(screen.getByTestId("files-search-words-text").textContent).toBe(
+      "Type a word with letters or numbers to search.",
+    );
+  });
+
   it("says when nothing matches, and clears the search", async () => {
     open(stubApi(), { kind: "files", courseId: INFO.id });
     fireEvent.change(await screen.findByTestId("files-search-input"), { target: { value: "zebra" } });
