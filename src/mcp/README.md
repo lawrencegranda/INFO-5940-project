@@ -4,7 +4,7 @@ A local process that lets Codex CLI list courses and read saved evidence from th
 
 ## Status
 
-All six tool handlers (`tools.ts`) and the library client (`library-client.ts`) are written and tested against a real library. The stdio server (`main.ts`) still needs `@modelcontextprotocol/sdk` and `zod` added to `package.json`, so the Codex setup below cannot be run yet.
+All six tools are ready. `tools.ts` holds the handlers, `library-client.ts` the HTTP client, `server.ts` registers the tools with `@modelcontextprotocol/sdk` (zod input schemas, read-only annotations), and `main.ts` runs it over stdio. Tests use a real library on a free port and a real MCP client. A tool error comes back with `isError: true`, never as an empty answer.
 
 | Tool | Needs `courseId` | Library route | Status |
 | ---- | ---------------- | ------------- | ------ |
@@ -17,9 +17,15 @@ All six tool handlers (`tools.ts`) and the library client (`library-client.ts`) 
 
 Errors are `library_not_running`, `not_found` (also for a document in another course), `not_available_yet`, `invalid_input` and `library_error`.
 
-## Codex CLI setup (after `main.ts` exists)
+## Codex CLI setup
+
+Run these from the repository root.
 
 ```sh
-npm start   # in one terminal: the library
-codex mcp add course-copilot -- node --experimental-strip-types src/mcp/main.ts
+npm start   # in one terminal: the library on 127.0.0.1:4310
+codex mcp add course-copilot -- node --experimental-strip-types --disable-warning=ExperimentalWarning "$PWD/src/mcp/main.ts"
 ```
+
+`npm run mcp` starts the same process by hand. It does not start the library; with the library stopped, every tool answers `library_not_running`.
+
+A sample session: ask Codex to list the courses, search one course for a word, then fetch the passages for the hits it found.

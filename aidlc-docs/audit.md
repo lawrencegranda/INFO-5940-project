@@ -5405,3 +5405,11 @@ Report what changed, what passed, what's blocked, and what I should review. Do n
 **User Input**: Screenshot of the re-check after reloading the extension (2026-12-11, 4:20 PM local), sent after "ok what should i do now".
 **AI Response**: Re-check passed on 127.0.0.1:8765/week-3.html with all files ticked and Synthetic 101 chosen: This page Saved; Synthetic syllabus (PDF) Saved; Missing handout (PDF) "Not saved: File not found."; Handout on another site "Not saved: Blocked embed (a file on another site is not downloaded)."; Lecture video "Not supported". Recorded in the plan (Step 4), code summary and state. The 401, 403 and failed-fetch cases are covered by unit tests only.
 **Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 3, 4, 6, 7 done; Step 5 waits for the two dependencies; Steps 8, 9 and the rest of 10 remain.
+
+---
+
+## Capture and MCP — MCP Packages and Stdio Server (Steps 1 and 5)
+**Timestamp**: 2026-12-11T21:23:51Z
+**User Input**: "ok what should i do now", then "ok just go do it"
+**AI Response**: Added `@modelcontextprotocol/sdk` (^1.32.2) and `zod` (^4.6.7) with npm. The lockfile only adds their packages; the one shown removal (`js-tokens`) is a move. Added the `build:extension` and `mcp` scripts. Wrote `src/mcp/server.ts` (registers the six tools with zod input schemas and read-only annotations; a tool error is `isError: true`) and `src/mcp/main.ts` (stdio; does not start the library). New `tests/mcp/server.test.ts`: the tool list through a real MCP client, search then fetch through the protocol, errors marked `isError`, and `main.ts` answering `tools/list` over stdio with only protocol lines on stdout. Updated the MCP and extension READMEs, the root README pointer, code summary, plan (Steps 1 and 5 ticked) and state. Checks (Node 24.24.0, npm 11.6.2): `npm ci` clean; `npm test` 640 passed, 2 todo, 5 failed (the same word-index tests that fail on the shared branch alone); `npm run typecheck` clean; `npm run build:extension` OK. Then pushed the branches and opened the pull request for Steps 1 and 3–7 (next entry).
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 0–7 done; Steps 8, 9 and the rest of 10 remain.

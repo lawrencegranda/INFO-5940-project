@@ -5,7 +5,7 @@ Saves the page you are viewing, and the files on it that you pick, to the local 
 ## Build and load
 
 1. Start the library: `npm start` (it listens on `http://127.0.0.1:4310`).
-2. Build the extension: `node scripts/build-extension.mjs` (becomes `npm run build:extension` after the shared dependency merge). The output is `dist/extension/`, which is gitignored.
+2. Build the extension: `npm run build:extension`. The output is `dist/extension/`, which is gitignored.
 3. In Chrome, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked**, and pick `dist/extension/`.
 
 ## Use

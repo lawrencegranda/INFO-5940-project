@@ -74,7 +74,7 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 **Stage:** Construction / Code Generation
 **Owner:** Safi, on `safi/capture`
 **Plan:** `aidlc-docs/construction/plans/u-01-capture-mcp-code-generation-plan.md`
-**Status:** Steps 0–2 are in PR #24. Steps 3, 4, 6 and 7 are done and Step 5's handlers are written, not yet reviewed. Step 4 follows Lawrence's 2026-12-11 rule 2 decision. The MCP SDK registration (`main.ts`) still needs `@modelcontextprotocol/sdk` and `zod` in `package.json`, and Steps 8 and 9 are manual checks still to run.
+**Status:** Steps 0–2 are in PR #24. Steps 1, 3, 4, 5, 6 and 7 are done, not yet reviewed. Step 4 follows Lawrence's 2026-12-11 rule 2 decision. Steps 8 and 9 are manual checks still to run.
 
 ## Extension (C-01)
 
@@ -97,17 +97,17 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 | File | Rules it carries |
 | ---- | ---------------- |
 | `src/mcp/library-client.ts` | Reads the library over HTTP on `127.0.0.1` only (rule 9). GET, plus one read-only POST that can only go to `/courses/:courseId/passages`; it never opens SQLite. A closed port is `library_not_running`; this process never starts the library. |
+| `src/mcp/server.ts`, `main.ts` | `server.ts` registers the six tools with `@modelcontextprotocol/sdk`, with zod input schemas and the read-only annotations; a tool error is `isError: true`. `main.ts` runs it over stdio (`npm run mcp`); stdout carries protocol messages only. |
 | `src/mcp/tools.ts` | The six read-only tools. `list_courses` is the only one without a `courseId` (rule 7). A document in another course gets the same `not_found` as a missing one (rule 22). `get_conflicts` reads `GET /courses/:courseId/conflicts` (Step 7) and tells an unknown course (`not_found`) apart from a library without that route (`not_available_yet`), so a missing route is never "no conflicts". `search_course` (`GET /courses/:courseId/hits`) and `fetch_passages` (`POST /courses/:courseId/passages`) return Xiaolong's `SearchResult` and `FetchResult` unchanged (Step 6); an empty result for a course the library does not have is `not_found`, not "no match". |
 
 ## Tests and checks
 
-- `tests/extension/` (46 tests) and `tests/mcp/` (15 tests). Synthetic pages, files and courses only. The save-flow and MCP tests start a real library on a free port with a temporary data folder.
-- Full suite (`npm test`, after `npm ci`, merged with the shared branch at `6ff3d22`, Node 24.24.0): 636 passed, 2 todo, 5 failed. The 5 are Xiaolong's word-index failure tests ("cannot create triggers on shadow tables" from this Node's SQLite) and fail the same way on the shared branch alone; not checked on the README's Node 22.23.3.
+- `tests/extension/` (46 tests) and `tests/mcp/` (19 tests, including a real MCP client and a stdio start of `main.ts`). Synthetic pages, files and courses only. The save-flow and MCP tests start a real library on a free port with a temporary data folder.
+- Full suite (`npm test`, after `npm ci`, merged with the shared branch at `6ff3d22`, Node 24.24.0): 640 passed, 2 todo, 5 failed. The 5 are Xiaolong's word-index failure tests ("cannot create triggers on shadow tables" from this Node's SQLite) and fail the same way on the shared branch alone; not checked on the README's Node 22.23.3.
 - `npm run typecheck`: clean.
-- `node scripts/build-extension.mjs` builds `dist/extension/` using the esbuild copy vitest already installs; Iris's merge added `esbuild` to `devDependencies`; the `npm run build:extension` script still has to be added to `package.json`.
+- `node scripts/build-extension.mjs` builds `dist/extension/` using the esbuild copy vitest already installs; `npm run build:extension` runs it with the `esbuild` Iris added to `devDependencies`.
 
 ## Not built, or not checked
 
-- `src/mcp/main.ts` (stdio server, zod schemas) and the `build:extension` script need `@modelcontextprotocol/sdk` and `zod` added to `package.json` and the lockfile. Iris's merge is in, so nothing else blocks it.
 - The new rule 2 wording has unit tests (404, 403, a fetch with no response) and was re-checked by hand in Chrome on 2026-12-11 for the 404 and other-site cases; 401, 403 and a failed fetch were not reproduced in Chrome.
 - Steps 3–4 manual check in Chrome (2026-12-10, synthetic site and test library): page saves, a same-site PDF save, a blocked other-site file, and disabled video all behaved as designed; a same-site 404 was shown as "blocked embed"; it was fixed and the re-check in Chrome passed. Step 8 real LMS saves and Step 9 Codex CLI session have not been run.
