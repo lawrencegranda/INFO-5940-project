@@ -5514,3 +5514,11 @@ Ask 页面调研笔记（英文，每条结论都附来源）
 **Context**: Construction / Code Generation, M-02 Library UI, Step 10 design review after Iris saw the demo.
 
 ---
+
+## Ask Mockup Recommendation
+**Timestamp**: 2026-12-11T19:33:48Z
+**User Input**: "what would u rec"
+**AI Response**: Recommended layout A (Composer) with the Paper + amber colours: A fixes the uneven widths by putting the course, the question and Ask in one box, looks like a chat input without promising a conversation, and keeps sources under the answer as Iris asked in Step 10; B's tabs crowd with many courses and its side panel splits the answer from its sources; C promises a chat Ask does not have. Paper + amber replaces the navy and blue Iris called AI-looking and fits a reading and notes tool, with the caveat that its brown accent and the red problem colour are close in hue, so problems keep their icon and border. Suggested building A on the Ask screen first and changing the colours for every screen as its own step after it, because the palette was approved for the whole page on 2026-12-10. Waiting for Iris to choose; no code changed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 design review.
+
+---
