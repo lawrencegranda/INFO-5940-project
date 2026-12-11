@@ -10,7 +10,9 @@ import type { JobRunner } from "./jobs.ts";
 import { modelNotConnected } from "./knowledge/build.ts";
 import { readConflicts } from "./knowledge/conflicts.ts";
 import { readFilingSuggestion } from "./knowledge/filing.ts";
+import { fetchPassages, searchCourse } from "./query/word-search.ts";
 import type { LibraryStore } from "./store.ts";
+import { serveUi } from "../ui/serve.ts";
 
 export const LIBRARY_HOST = "127.0.0.1";
 export const LIBRARY_PORT = 4310;
@@ -67,6 +69,7 @@ async function handle(
   try {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     const path = url.pathname;
+    if (request.method === "GET" && (await serveUi(path, response))) return;
     if (request.method === "POST" && path === "/saves") {
       await save(app, request, response);
       return;
@@ -82,6 +85,11 @@ async function handle(
     }
     if (request.method === "GET" && path === "/courses") {
       sendJson(response, 200, app.gate.listCourses());
+      return;
+    }
+    const courseDocuments = path.match(/^\/courses\/([^/]+)\/documents$/);
+    if (request.method === "GET" && courseDocuments) {
+      sendRead(response, app.gate.listCourseDocuments(decode(courseDocuments[1])));
       return;
     }
     const history = path.match(
@@ -134,6 +142,37 @@ async function handle(
         response,
         200,
         app.gate.search(decode(search[1]), url.searchParams.get("q") ?? ""),
+      );
+      return;
+    }
+    // Keyword search and exact passage fetch (plan Step 7a). Both return
+    // Xiaolong's `SearchResult` and `FetchResult` unchanged, with no wrapper:
+    // Safi's MCP tools and the page read them as they are.
+    const hits = path.match(/^\/courses\/([^/]+)\/hits$/);
+    if (request.method === "GET" && hits) {
+      const limit = url.searchParams.get("limit");
+      sendJson(
+        response,
+        200,
+        searchCourse(app.store, {
+          courseId: decode(hits[1]),
+          query: url.searchParams.get("q") ?? "",
+          limit: limit ? Number(limit) : undefined,
+        }),
+      );
+      return;
+    }
+    const passages = path.match(/^\/courses\/([^/]+)\/passages$/);
+    if (request.method === "POST" && passages) {
+      const body: unknown = JSON.parse(await readBody(request));
+      if (!isRecord(body) || !Array.isArray(body.refs)) {
+        sendJson(response, 400, { error: "The fetch needs a list of refs." });
+        return;
+      }
+      sendJson(
+        response,
+        200,
+        fetchPassages(app.store, { courseId: decode(passages[1]), refs: body.refs }),
       );
       return;
     }
