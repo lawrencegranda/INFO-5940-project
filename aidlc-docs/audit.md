@@ -3380,3 +3380,11 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, PR 27 waiting for review.
 
 ---
+
+## Issue 14 Routes Notice
+**Timestamp**: 2026-12-11T05:22:03Z
+**User Input**: "Yes, post it"
+**AI Response**: Posted on issue 14 (comment 7610887222). It tells Safi that `/hits` and `/passages` are on `construction/01-functional-design` (PR 26, `451881b`) and gives both response shapes, the 400 on a body without a `refs` list, and that `/search` is unchanged. It reminds Lawrence that PR 25 now merges second and should keep both route sets, and points him to PR 27. It tells Xiaolong that the `/hits` index reads a run of Chinese characters with no spaces as one word.
+**Context**: Construction / Code Generation, M-02 Library UI, routes hand-off to Safi.
+
+---
