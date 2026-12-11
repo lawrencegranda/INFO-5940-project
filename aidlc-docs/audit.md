@@ -5413,3 +5413,11 @@ Report what changed, what passed, what's blocked, and what I should review. Do n
 **User Input**: "ok what should i do now", then "ok just go do it"
 **AI Response**: Added `@modelcontextprotocol/sdk` (^1.32.2) and `zod` (^4.6.7) with npm. The lockfile only adds their packages; the one shown removal (`js-tokens`) is a move. Added the `build:extension` and `mcp` scripts. Wrote `src/mcp/server.ts` (registers the six tools with zod input schemas and read-only annotations; a tool error is `isError: true`) and `src/mcp/main.ts` (stdio; does not start the library). New `tests/mcp/server.test.ts`: the tool list through a real MCP client, search then fetch through the protocol, errors marked `isError`, and `main.ts` answering `tools/list` over stdio with only protocol lines on stdout. Updated the MCP and extension READMEs, the root README pointer, code summary, plan (Steps 1 and 5 ticked) and state. Checks (Node 24.24.0, npm 11.6.2): `npm ci` clean; `npm test` 640 passed, 2 todo, 5 failed (the same word-index tests that fail on the shared branch alone); `npm run typecheck` clean; `npm run build:extension` OK. Then pushed the branches and opened the pull request for Steps 1 and 3–7 (next entry).
 **Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 0–7 done; Steps 8, 9 and the rest of 10 remain.
+
+---
+
+## Capture and MCP — PR #24 Update and Steps 1, 3–7 Pull Request
+**Timestamp**: 2026-12-11T21:24:22Z
+**User Input**: "ok just go do it"
+**AI Response**: Merged the shared branch at `6ff3d22` into `safi/capture` (`3bd0d00`), keeping the shared `audit.md` and `aidlc-state.md` and appending Safi's entries, so PR #24 stays Steps 0–2 and merges cleanly. Merged `safi/capture` into `safi/capture-steps-3-7`; its files did not change. Pushed both branches and opened a pull request from `safi/capture-steps-3-7` into `safi/capture`, so it shows only Steps 1 and 3–7 and is reviewed after PR #24.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 0–7 done; Steps 8, 9 and the rest of 10 remain.
