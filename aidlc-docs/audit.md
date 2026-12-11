@@ -3258,3 +3258,21 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, waiting for Lawrence's review of PR #26.
 
 ---
+
+## Library Screens — Step 9 Started
+
+**Timestamp**: 2026-12-11T01:45:00Z
+**User Input**: "Yes, start Step 9"
+**AI Response**: Starting Step 9 (Ask state) locally: `src/ui/ask-state.ts` keeping each course's draft, pending request, answer and error (screen rule 6), with example tests and `tests/ui/ask-state.property.test.ts` over random sequences of ask, switch course, response, error and late response. PR #26 stays as it is; Step 8 and Step 9 go in a second pull request after it merges.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 9 started.
+
+---
+
+## Library Screens — Step 9 Ask State Built
+
+**Timestamp**: 2026-12-11T02:20:00Z
+**User Input**: (none; continuing "Yes, start Step 9")
+**AI Response**: Built `src/ui/ask-state.ts`: per-course draft, waiting question, answer and error (screen rule 6), generic over the answer type so nothing imports Lawrence's unmerged Ask route. An answer or error is applied only when the course's waiting question has that request id; anything else returns the same state. Events change only their own course; switching changes no entry. Asking empties the box; an error puts the question back unless the student typed again. Tests: `tests/ui/ask-state.example.test.ts` (7) and `tests/ui/ask-state.property.test.ts` (seed logged, 300 runs). The first property version passed even with the request id check removed: only 9 of 713 answers met a waiting question because asks needed a typed draft. Fixed by typing a question before an ask when the box is empty, weighting asks and late answers, and longer runs; then both a missing request id check and a switch that rebuilds every entry fail it. `npm test`: 580 passed; typecheck clean. Committed locally with Step 8; not pushed while PR #26 is under review.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 9 built.
+
+---
