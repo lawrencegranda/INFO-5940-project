@@ -2339,3 +2339,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Status check; Chloe's required work complete.
 
 ---
+
+## Status Check — Recheck (Correction)
+**Timestamp**: 2026-12-11T16:15:55Z
+**User Input**: "are you sure?"
+**AI Response**: "No. The previous check was wrong: it read only the first 500 characters of each issue 14 comment and missed two points Iris addressed to Chloe in https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7602114991 (2026-12-10T22:09:10Z), still unanswered. (1) A stored fact's quote is its whole passage; Iris suggests storing only the sentence. (2) Bug, reproduced on construction/01-functional-design (006854e): ruleFacts in src/library/knowledge/claims.ts takes the last date in a sentence, so 'Assignment 5 is due January 10, 2027, not January 8.' gives 2026-01-08 (wrong day and wrong year; a date without a year takes the save year, not the year of a nearby date). The 'moved from January 8 to January 10, 2027' case gives value 2027-01-10 but replaces 2026-01-08. Also rechecked: no inline review comments or reviews mentioning Chloe on PRs 24-27; shared branch at 006854e passes typecheck and 580 tests (2 todo). Proposed: add a fix step to the extraction plan before any code change, and reply to Iris."
+**Context**: Status recheck; open items found for Chloe.
+
+---
