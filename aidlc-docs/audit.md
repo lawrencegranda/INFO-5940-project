@@ -5530,3 +5530,11 @@ Ask 页面调研笔记（英文，每条结论都附来源）
 **Context**: Construction / Code Generation, M-02 Library UI, Step 10 design review.
 
 ---
+
+## Ask Layout Feels Jammed
+**Timestamp**: 2026-12-11T19:38:40Z
+**User Input**: "im not saying no boxes atall tho is thehre a better way to make it clearer i feel like evrything's so jammed"
+**AI Response**: Read the problem as spacing and grouping rather than boxes: every part of the result sits at the same small distance from the next, so nothing reads as a group. Proposed three clear groups (the question box; one answer card that holds the question asked, the answer and the model line; one sources box with a row per file inside), small gaps inside a group and large gaps between groups, and section headings that line up. Added this as a third "Boxes: Grouped" option in the mockups. No code changed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 design review.
+
+---
