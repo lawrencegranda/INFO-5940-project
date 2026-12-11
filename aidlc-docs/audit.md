@@ -5572,3 +5572,11 @@ if there's no better way than grouped just do it this way"
 **Context**: Construction / Code Generation, M-02 Library UI, Step 10 revision.
 
 ---
+
+## What Is Left for the Project
+**Timestamp**: 2026-12-11T19:57:42Z
+**User Input**: "hmmmm this is mor elike a stretch right? what else do we have to get done for the project"
+**AI Response**: Agreed the question-word search change is optional polish, not required: the examples rotate and work as keyword phrases, and the stretch items from the earlier "Question on stretch goals" entry stay skipped. Compared `course-materials/final-project.md` (due 2026-12-16 23:59) with the repository, the open pull requests and the shared branch's `aidlc-state.md`, and listed what is left for Iris and for the team.
+**Context**: Construction, INFO5940-07 submission checklist review.
+
+---
