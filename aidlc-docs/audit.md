@@ -3388,3 +3388,11 @@ for this do u think we should?
 **Context**: Construction / Code Generation, M-02 Library UI, routes hand-off to Safi.
 
 ---
+
+## Final Project Checklist Review
+**Timestamp**: 2026-12-11T05:24:30Z
+**User Input**: "anything else i need to do for the assignment?"
+**AI Response**: Compared `course-materials/final-project.md` (due 2026-12-16 23:59) with the shared branch. Done or in place: teammates with NetIDs and agents in the README, AI-DLC rule files for Claude Code, Codex, Cursor and Antigravity, a public repository, and no key patterns found. Still open for the team: PRs 24, 25 and 27 and the shared branch into `main` (PR 15); Build and Test for the whole product (the summary covers only the 2026-12-05 library slice, 23 tests); `aidlc-state.md`, which still says Ask is planned and Build and Test is pending; the README overview, which is still written as a plan, and one run section; a README trial on a fresh laptop; checking that the requirements, stories, vision and technical environment match what was built; and the two-part video. Iris's own items: Step 10 (Ask screen) after PR 25 merges, her part of the video, and the Canvas peer evaluation. Canvas remains the source of truth and was not read.
+**Context**: Construction, INFO5940-07 submission checklist review.
+
+---
