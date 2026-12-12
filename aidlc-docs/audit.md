@@ -6351,6 +6351,19 @@ are we ready to start the full e2e implementation of the Ask harness? are we unb
 
 ---
 
+## Ask Harness — Screen and Pull Request
+
+**Timestamp**: 2026-12-12T11:36:00Z
+**User Input**: "what is next?
+
+can we add the screen? we need to make sure it is clean, following the UI of Iris, if possible.
+
+and make sure we open a PR, explaining the motivation for this, including some of the brainstorming we did"
+**AI Response**: "Wired the Ask screen to POST /ask with a course control for all courses, one course, or a few, using Iris's question box, card, and sources layout. Hash routes are #/ask/every and #/ask/<id>/with/<other>. Uncited sentences appear under Not from a file. Fixed a remount bug by not keying CourseAskView on scope.key. Updated api askHarness, harness screen tests and ask-library scenarios, rule 36, the code plan step 4, and the brainstorm ready-to-build note. The suite is 697 passed and 2 todo, and the type check passed. Opened a pull request to construction/01-functional-design."
+**Context**: Construction. lawrence/ask-harness. Summaries stay unused. POST /courses/:courseId/ask unchanged.
+
+---
+
 ## Ask Harness — Screen and Pull Request Requested
 
 **Timestamp**: 2026-12-12T11:18:00Z
@@ -6377,16 +6390,12 @@ when did we stop updating?"
 
 ---
 
-## Ask Harness — Screen and Pull Request
+## Ask Harness — Screen Shipped and Pull Request Open
 
-**Timestamp**: 2026-12-12T11:36:00Z
-**User Input**: "what is next?
-
-can we add the screen? we need to make sure it is clean, following the UI of Iris, if possible.
-
-and make sure we open a PR, explaining the motivation for this, including some of the brainstorming we did"
-**AI Response**: "Wired the Ask screen to POST /ask with a course control for all courses, one course, or a few, using Iris's question box, card, and sources layout. Hash routes are #/ask/every and #/ask/<id>/with/<other>. Uncited sentences appear under Not from a file. Fixed a remount bug by not keying CourseAskView on scope.key. Updated api askHarness, harness screen tests and ask-library scenarios, rule 36, the code plan step 4, and the brainstorm ready-to-build note. The suite is 697 passed and 2 todo, and the type check passed. Opened a pull request to construction/01-functional-design."
-**Context**: Construction. lawrence/ask-harness. Summaries stay unused. POST /courses/:courseId/ask unchanged.
+**Timestamp**: 2026-12-12T11:40:00Z
+**User Input**: "[Subagent completion: screen wired, cf84378, 697 passed, PR #32 https://github.com/lawrencegranda/INFO-5940-project/pull/32]"
+**AI Response**: "The Ask Harness — Screen and Pull Request entry at 11:36:00Z records the shipped screen. The later 11:18:00Z and Audit Gap entries at 11:35:00Z were written while work was in progress and are stale on pull request state and tests. Commit cf84378 on lawrence/ask-harness removes debug logging and fixes the scope remount by not keying CourseAskView on scope.key. The branch is pushed. Pull request 32 is open against construction/01-functional-design. Its body carries the harness motivation and brainstorm summary. The branch still includes deadline and MCP work from pull request 30; merge 30 first if you want that split. Suite 697 passed and 2 todo. Typecheck clean."
+**Context**: Construction. lawrence/ask-harness. Reconciles audit order; no rewrite of earlier bytes.
 
 ---
 
