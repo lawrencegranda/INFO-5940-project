@@ -5936,6 +5936,22 @@ make sure pushed."
 
 ---
 
+## PR 27 Description Update Approved
+**Timestamp**: 2026-12-11T20:00:06Z
+**User Input**: "so basically nothing left to get fone for the team? yes update 27"
+**AI Response**: Updated PR 27's description: the Step 10 bullet now describes the grouped Ask layout (one question box, rotating example questions from the course's own items with Tab, grouped results, fading dots while waiting), a line records screen rule 23 and the two rule 21 exceptions, and the test plan says 616 tests and lists the new Ask tests; the four questions for Lawrence and the rest are unchanged, with no new @-mention. Answered that the team still has work left: Build and Test for the whole product, `aidlc-state.md`, the README overview and run section, a README trial on a fresh laptop, checking that the Inception documents match what was built, merging PRs 27, 24 and 15, the video, and the peer evaluations.
+**Context**: Construction, PR 27 ready for Lawrence's review; INFO5940-07 submission checklist.
+
+---
+
+## Message to Teammates About Trying the Page
+**Timestamp**: 2026-12-11T20:02:29Z
+**User Input**: "can i text them and say they can try the fronend and see if anything breaks or something no tclear or stuff"
+**AI Response**: Said yes, and drafted a group-chat message for Iris to send herself: how to run the page from `iris/library-screens` (PR 27 is not merged yet), what to try on each screen, the known limits (Ask needs keyword questions, Split is disabled, colours still open), and where to report problems. Nothing was sent or posted.
+**Context**: Construction, M-02 Library UI, asking the team to try the page.
+
+---
+
 ## Issue 29 — Functional Design and Code Plans
 
 **Timestamp**: 2026-12-12T10:09:00Z
@@ -5976,6 +5992,14 @@ also, I am thinking that `GET /courses/:courseId/deadlines` is too restrictied. 
 
 ---
 
+## Status Check After PR 27 Merged
+**Timestamp**: 2026-12-12T10:20:00Z
+**User Input**: "看看现在什么状况"
+**AI Response**: Reported that PR 27 was merged by Lawrence at 2026-12-12T10:05:35Z (`0d730db`), with PRs 24 and 28 also merged; that two audit-only commits (`7246adb`, `8a5e36e`) on `iris/library-screens` were not pushed and are not on the shared branch; that `prototype/` holds only untracked `node_modules` and `.test-output`; that issue 29 splits deadlines (Lawrence, PR 30), the file-list and deadlines MCP tools (Safi) and the keyword fallback (Xiaolong), and gives Iris no new screen work; and the team items left before the 2026-12-16 deadline. Asked whether to move the two audit commits to the shared branch in a small PR.
+**Context**: Construction, status review after PR 27.
+
+---
+
 ## Issue 29 — Deadline Route
 
 **Timestamp**: 2026-12-12T10:20:00Z
@@ -6006,12 +6030,28 @@ also, I am thinking that `GET /courses/:courseId/deadlines` is too restrictied. 
 
 ---
 
+## What the Small PR Is For and Iris's Part in Issue 29
+**Timestamp**: 2026-12-12T10:28:16Z
+**User Input**: "我没懂这个 PR 开的意义是什么，还有其他的，我目前的新开的 issue 我到底要做啥？"
+**AI Response**: Explained that the small PR would only carry audit-log entries to the shared branch and changes no code, so it is optional record keeping. Explained that issue 29 gives Iris no assigned work ("@irisli0926 has no new screen work"), and listed optional ways to help: reviewing PRs 30 and Xiaolong's search change, and trying a question-shaped Ask on the page after the fallback is merged.
+**Context**: Construction, issue 29 roles.
+
+---
+
 ## Issue 29 — get_deadlines Tool
 
 **Timestamp**: 2026-12-12T10:29:00Z
 **User Input**: "go ahead. follow AI-DLC"
 **AI Response**: "Added get_deadlines on lawrence/deadlines. It calls GET /deadlines and returns that JSON. No course list means every course. An unknown course is not_found. A library without the route is not_available_yet. The suite is 691 passed and 2 todo, and the type check passed. The file-list tool stays Safi's."
 **Context**: Construction. MCP tool on the deadline-read branch, pull request 30.
+
+---
+
+## Audit Catch-Up After PR 27
+**Timestamp**: 2026-12-12T10:29:53Z
+**User Input**: "根据 rubric 我们是不是要补啊？要补的补呗"
+**AI Response**: Confirmed that rule INFO5940-01 and the final checklist require every team answer and approval in `audit.md`. Two entries made after PR 27's last push (PR 27 Description Update Approved, Message to Teammates About Trying the Page) and today's entries were missing from the shared branch. Appended them, with this entry, on `iris/audit-catch-up` from `construction/01-functional-design` and opened a pull request into the shared branch. Only `audit.md` changes; `aidlc-state.md` is left alone, as issue 29 asks.
+**Context**: Construction, audit record for PR 27 and issue 29.
 
 ---
 
@@ -6161,5 +6201,29 @@ when did we stop updating?"
 **User Input**: "[Subagent completion: screen wired, cf84378, 697 passed, PR #32 https://github.com/lawrencegranda/INFO-5940-project/pull/32]"
 **AI Response**: "The Ask Harness — Screen and Pull Request entry at 11:36:00Z records the shipped screen. The later 11:18:00Z and Audit Gap entries at 11:35:00Z were written while work was in progress and are stale on pull request state and tests. Commit cf84378 on lawrence/ask-harness removes debug logging and fixes the scope remount by not keying CourseAskView on scope.key. The branch is pushed. Pull request 32 is open against construction/01-functional-design. Its body carries the harness motivation and brainstorm summary. The branch still includes deadline and MCP work from pull request 30; merge 30 first if you want that split. Suite 697 passed and 2 todo. Typecheck clean."
 **Context**: Construction. lawrence/ask-harness. Reconciles audit order; no rewrite of earlier bytes.
+
+---
+
+## Pull Requests 30 and 32 Brought Up to Date
+
+**Timestamp**: 2026-12-12T11:49:44Z
+**User Input**: "1. we updated the construction branch with AI-DLC stuff, we need to make sure our branches/PRs are up to date and clean. we can update both #30 and #32 if possible and no conflicts, so that reviews are clean
+2. for the times, decide on one, but make sure to follow audit/AI-DLC guidelines, and organized and clean.
+3. we can record this in the audit (make sure we ALWAYS keep audit updated)
+4. in #32 we can to tag iris and chloe and ask for their reivew. especially Iris on the UI stuff. make sure we record this in the audit."
+**AI Response**: "Updated both pull requests by merge. Did not merge the pull requests themselves into construction. Pull request 30: https://github.com/lawrencegranda/INFO-5940-project/pull/30. Pull request 32: https://github.com/lawrencegranda/INFO-5940-project/pull/32. Tie-break at 2026-12-12T10:20:00Z: Iris's Status Check After PR 27 Merged, already published on construction via pull request 31, comes before Lawrence's Issue 29 — Deadline Route. Requested review on pull request 32 from irisli0926 for the Ask screen UI and from chloeshixuanwang-bit."
+**Context**: Construction. Merge of origin/construction/01-functional-design into lawrence/deadlines. Audit only. The shared prefix through 2f08b77 stays byte for byte, including its 22 carriage returns.
+
+---
+
+## Ask Harness Updated From Deadlines and Review Requested
+
+**Timestamp**: 2026-12-12T11:51:22Z
+**User Input**: "1. we updated the construction branch with AI-DLC stuff, we need to make sure our branches/PRs are up to date and clean. we can update both #30 and #32 if possible and no conflicts, so that reviews are clean
+2. for the times, decide on one, but make sure to follow audit/AI-DLC guidelines, and organized and clean.
+3. we can record this in the audit (make sure we ALWAYS keep audit updated)
+4. in #32 we can to tag iris and chloe and ask for their reivew. especially Iris on the UI stuff. make sure we record this in the audit."
+**AI Response**: "Updated lawrence/ask-harness from lawrence/deadlines after that branch had merged origin/construction/01-functional-design. Both pull requests were updated by merge. The pull requests themselves were not merged into construction. Pull request 30: https://github.com/lawrencegranda/INFO-5940-project/pull/30. Pull request 32: https://github.com/lawrencegranda/INFO-5940-project/pull/32. Tie-break at 2026-12-12T10:20:00Z: Iris's Status Check After PR 27 Merged, already published on construction via pull request 31, comes before Lawrence's Issue 29 — Deadline Route. Asked irisli0926 to review pull request 32, especially the Ask screen UI, and asked chloeshixuanwang-bit to review it as well."
+**Context**: Construction. lawrence/ask-harness. Audit only. Review request on pull request 32.
 
 ---
