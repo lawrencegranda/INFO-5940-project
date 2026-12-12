@@ -6841,3 +6841,21 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **AI Response**: Ran strict TypeScript compilation of extracted scope helpers and exhaustive 255 non-empty subsets / 2,040 toggle cases, URL/key round trips and special/missing IDs. Used Chromium with an isolated source-based picker preview (not the React application), taking screenshots at 1440 × 900 dark collapsed/expanded, light expanded, and 375 × 812 dark mobile. Browser assertions passed for eight rows, mixed state, last-course protection, Escape/focus, outside dismissal, select-all, internal scroll, no horizontal overflow, same question-box height and same-row Ask, and no implicit submit. Full typecheck/Vitest/fast-check and live application/model remain unverified. Documented the follow-up in the plan, functional design, code summary and state. Code Generation review and integrated verification are pending; no merge or shared Build and Test advancement.
 
 ---
+
+## Shared Frame — Right Sidebar Height Correction
+
+**Timestamp**: 2026-12-12T22:13:38Z
+**User Input**: "now, new PR. look at this:\n\nfollow AI-DLC. we want to fix the UI. look the right sidebar. it looks cutoff. small fix. go for it" (attached WRIT 1380 screenshot shows a short right rail while the page continues below it).
+**Context**: U-01 Construction, corrective maintenance of already-approved library screen plan Step 7, rules 14 and 22. User authorized the bounded defect correction, not new design or scope. Shared branch verified at 32301a17267352c27e994c7435402a8cf517e177; open #32, #38 and #39 kept separate. Loaded current state, AGENTS, common/code-generation rules, approved plan and design, applicable course/partial-PBT rules and final checklist. Security and resiliency disabled. No new pure transformation, PBT N/A.
+**AI Response**: Corrected the shared CSS grid's desktop row alignment while preserving single-column and existing stacked mobile behavior. Isolated Chromium reproduced old rail height 336px vs 900px page; 48 corrected layout cases passed (six widths, both palettes, four content states). Local checkout unavailable because GitHub DNS did not resolve; full app UI, test suite and typecheck remain pending. Record correction in approved plan, state and audit. Open separate draft PR targeting construction/01-functional-design; do not merge or advance shared Build and Test without review.
+
+---
+
+## Consolidated UI — Popup Refinement Authorization and Plan
+
+**Timestamp**: 2026-12-12T22:35:00+00:00
+**User Input**: "go ahead. do it. follow AI-DLC. check edge cases, and make sure the UI design is clean.\n\non the PR, tag iris as a reviewer. tell her to take over it.\n\nthis will be with PR #38 and with PR#40. we want to merge all to be a signle branch/PR, and have correct audit. this will be a UI(mostly) PR that Iris can take over"
+**Context**: U-01 Construction, approved capture/MCP plan Steps 3–4; approved Ask picker follow-up; approved library Step 7 rail correction. User explicitly authorized the previously reviewed presentation design and consolidation. Existing requirements and backend contracts unchanged. Read current state, capture plan, frontend rules, story map, popup/manifest/build sources, PR heads and merge base. Shared Construction is ancestor of #38 and #40. Iris's GitHub identity verified from her merged library UI PRs. Keep #38 stacked on #32; preserve #40's actual commit as second parent and both audit histories. No new workflow stage.
+**AI Response**: Record the bounded four-step corrective plan in the existing capture/MCP code-generation plan. Integrate #40's CSS and exact audit delta, then implement popup presentation and regression tests, verify what is executable, and request Iris's review/ownership. Do not claim integrated tests or handoff acceptance without evidence.
+
+---

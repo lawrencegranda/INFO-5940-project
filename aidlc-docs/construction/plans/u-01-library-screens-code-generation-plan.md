@@ -180,3 +180,15 @@ This branch merges into `construction/01-functional-design` one branch at a time
 | PBT-08 Shrinking and seed | Compliant | fast-check shrinking left on. Seed logged from `FAST_CHECK_SEED`. |
 | PBT-09 Framework | Compliant | fast-check and Vitest, already in `package.json`. |
 | Other PBT rules | Advisory | Partial mode. Screen layout has no PBT property. |
+
+
+## Step 7 layout correction — full-height desktop side panel (2026-12-12)
+
+Lawrence reported the right sidebar ending partway down the WRIT 1380 course page and directed a small fix in a separate PR ("small fix. go for it"). This is a defect correction under the already-approved Step 7 shared frame, screen rules 14 and 22, not a new feature or design gate. No change to layout content, colors, breakpoints, navigation, backend, dependencies or API. US-08 course browsing and existing course/document screen behavior remain unchanged.
+
+- [x] Reproduce and inspect the shared `Page` grid in `src/ui/styles.css` and `src/ui/screens/Document.tsx`. Desktop `align-content: start` constrains the grid row to its content, so the existing rail's `min-height: 100%` fills only that row.
+- [x] Correct only `src/ui/styles.css`: stretch the wide page row; retain start alignment on single-column pages and at the existing 60rem breakpoint, so the stacked panel follows the content without a gap.
+- [x] Verify isolated layout in local Chromium with extracted shared frame declarations and equivalent Page markup. Old CSS reproduces a 336px rail in a 900px-high page. Corrected CSS passes 48 combinations: widths 1440, 1024, 961, 960, 800 and 375px; light/dark palette; short content, long main content, long rail content and single-page content. Check bottom alignment, stacked adjacency, single-column alignment and absence of horizontal overflow.
+- [ ] Verify the actual built library UI on desktop and phone, run the repository test suite/typecheck, and obtain code review before merging. Direct GitHub checkout was blocked by DNS in this environment; browser checks are isolated layout evidence, not integrated React test results.
+
+No new pure transformation or serialization contract; partial PBT is not applicable to this CSS-only correction. INFO5940 workflow record retained, no secrets, application code at root, no shared Build and Test advancement. Security and resiliency extensions are disabled per state.
