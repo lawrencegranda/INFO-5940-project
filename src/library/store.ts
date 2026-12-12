@@ -7,12 +7,19 @@ import type {
   DocumentMetadata,
   MemoryRow,
   PassageDraft,
+  PassageLocation,
   SaveInput,
   SaveResult,
   SourcePlace,
   TextReadStatus,
 } from "./domain.ts";
 import { placeKey } from "./domain.ts";
+import {
+  openWordIndex,
+  type WordIndexRebuild,
+  type WordIndexRefresh,
+  type WordIndexSearch,
+} from "./index/word-index.ts";
 import type { Claim, PublisherRole } from "./knowledge/precedence.ts";
 import { classifySave } from "./rules.ts";
 
@@ -29,7 +36,32 @@ export type StoredDocument = {
   firstSaved: string | null;
   lastConfirmed: string | null;
   notices: Array<{ kind: string; message: string }>;
+  // Where the file came from, oldest first, so the page can name it (issue 14,
+  // 2026-12-09). A web file shows its cleaned address. A local file shows its
+  // file name, never its remembered import id. A merged document can have
+  // more than one place.
+  places: DocumentPlace[];
+  // The latest job of each kind that exists for this document, in the order
+  // those jobs were made. A kind with no job yet is absent; no empty job is
+  // made for it (issue 14, Question 3).
+  jobs: DocumentJob[];
 };
+
+export type DocumentPlace = {
+  kind: "web" | "local";
+  label: string;
+};
+
+export type DocumentJob = {
+  id: string;
+  kind: string;
+  status: string;
+  message: string | null;
+  attempts: number;
+};
+
+// The job made when a version is saved.
+export const TEXT_READ_JOB = "text-read";
 
 export type MetadataUpdate =
   | { kind: "missing" }
@@ -46,6 +78,7 @@ export type StoredVersion = {
 
 export type LibraryJob = {
   id: string;
+  kind: string;
   documentId: string;
   versionId: string;
   attempts: number;
@@ -91,10 +124,36 @@ export type KnowledgeRebuild = {
   summary: boolean;
 };
 
+// Stable-ID read projection for the word index and exact passage fetch
+// (M-06/M-08 plan Step 6, Section 4.1). IDs are the stored UUIDs, never
+// positions or rowids. Course membership is not copied here: callers read
+// the document's current course at query time.
+export type ReadPassage = {
+  passageId: string;
+  position: number;
+  text: string;
+  location: PassageLocation;
+};
+
+export type SelectedRead = {
+  documentId: string;
+  versionId: string;
+  textReadId: string;
+  passages: ReadPassage[];
+};
+
+export type PassageRef = {
+  documentId: string;
+  versionId: string;
+  textReadId: string;
+  passageId: string;
+};
+
 export type LibraryStore = {
   save(input: SaveInput): SaveResult;
   listCourses(): Course[];
   listInbox(): StoredDocument[];
+  listCourseDocuments(courseId: string): StoredDocument[];
   getDocument(documentId: string): StoredDocument | null;
   updateMetadata(documentId: string, input: DocumentMetadata): MetadataUpdate;
   listVersions(documentId: string): StoredVersion[];
@@ -134,6 +193,16 @@ export type LibraryStore = {
   ): void;
   resetJob(jobId: string): void;
   listCitablePassages(versionId: string): PassageDraft[];
+  // The current version's latest successful read, with stable IDs, or null.
+  selectedRead(documentId: string): SelectedRead | null;
+  // One passage of a successful read, only when the whole
+  // document/version/read/passage chain matches; otherwise null.
+  findPassage(ref: PassageRef): ReadPassage | null;
+  // Word index writer (derived FTS5 data; see index/word-index.ts).
+  refreshWordIndex(documentId: string): WordIndexRefresh;
+  rebuildWordIndex(): WordIndexRebuild;
+  // Read-only: documents now in the course whose indexed read has every word.
+  matchWordIndex(courseId: string, words: string[]): WordIndexSearch;
   saveFacts(
     documentId: string,
     versionId: string,
@@ -218,7 +287,8 @@ export function openStore(dataDir: string): LibraryStore {
       version_id TEXT NOT NULL,
       attempts INTEGER NOT NULL,
       status TEXT NOT NULL,
-      message TEXT
+      message TEXT,
+      kind TEXT NOT NULL DEFAULT 'text-read'
     );
     CREATE TABLE IF NOT EXISTS notices (
       id TEXT PRIMARY KEY,
@@ -265,6 +335,8 @@ export function openStore(dataDir: string): LibraryStore {
     "ALTER TABLE documents ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'",
     "ALTER TABLE documents ADD COLUMN authority_note TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE documents ADD COLUMN revision INTEGER NOT NULL DEFAULT 1",
+    // Jobs saved before job kinds existed were all text reads.
+    "ALTER TABLE jobs ADD COLUMN kind TEXT NOT NULL DEFAULT 'text-read'",
   ]) {
     try {
       database.exec(statement);
@@ -275,10 +347,47 @@ export function openStore(dataDir: string): LibraryStore {
       }
     }
   }
+  const wordIndex = openWordIndex(database, (documentId) =>
+    selectedReadRow(database, documentId),
+  );
+  // Plan Step 8: the store keeps the derived word index in step with saves,
+  // reads and merges, whoever calls them. The index is derived data: a failed
+  // refresh never fails the save, read or merge. Index work gets two attempts.
+  // An exhausted failure makes search report index_unavailable for that
+  // document's course instead of a false empty result.
+  //
+  // A whole-index refill runs only from the background text-read job or an
+  // explicit refresh, never from a save or merge, so those stay one-document
+  // work.
+  function refreshIndex(documentId: string, rebuildIfNeeded = false): WordIndexRefresh {
+    if (rebuildIfNeeded && wordIndex.writer.needsRebuild()) {
+      rebuildIndex();
+    }
+    let result: WordIndexRefresh = {
+      status: "unavailable",
+      reason: "The word index could not be updated.",
+    };
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      result = wordIndex.writer.refresh(documentId);
+      if (result.status !== "unavailable") return result;
+    }
+    console.error("Refreshing the word index failed:", result.reason);
+    return result;
+  }
+
+  function rebuildIndex(): WordIndexRebuild {
+    const first = wordIndex.writer.rebuild();
+    return first.status === "unavailable" ? wordIndex.writer.rebuild() : first;
+  }
 
   return {
     save(input) {
-      return saveBytes(database, dataDir, input);
+      const result = saveBytes(database, dataDir, input);
+      if (result.stored) {
+        // A new current version drops the entry until its own read succeeds.
+        refreshIndex(result.documentId);
+      }
+      return result;
     },
     listCourses() {
       return database
@@ -287,6 +396,9 @@ export function openStore(dataDir: string): LibraryStore {
     },
     listInbox() {
       return documentsWhere(database, "documents.course_id IS NULL");
+    },
+    listCourseDocuments(courseId) {
+      return documentsWhere(database, "documents.course_id = ?", courseId);
     },
     getDocument(documentId) {
       return (
@@ -365,6 +477,13 @@ export function openStore(dataDir: string): LibraryStore {
           passage.location.kind === "page" ? passage.location.page : null,
         );
       });
+      const owner = database
+        .prepare("SELECT document_id AS documentId FROM versions WHERE id = ?")
+        .get(versionId) as { documentId: string } | undefined;
+      if (owner) {
+        // The background read job may also refill an incomplete index.
+        refreshIndex(owner.documentId, true);
+      }
     },
     listPassages(versionId) {
       const rows = database
@@ -441,6 +560,9 @@ export function openStore(dataDir: string): LibraryStore {
         database.exec("ROLLBACK");
         throw error;
       }
+      // The source entry goes away; the target now indexes the newer copy.
+      refreshIndex(sourceDocumentId);
+      refreshIndex(targetDocumentId);
     },
     flagPair(courseId, documentId, message) {
       database
@@ -452,7 +574,7 @@ export function openStore(dataDir: string): LibraryStore {
     getJob(jobId) {
       const row = database
         .prepare(
-          `SELECT id, document_id AS documentId, version_id AS versionId, attempts, status, message
+          `SELECT id, kind, document_id AS documentId, version_id AS versionId, attempts, status, message
            FROM jobs WHERE id = ?`,
         )
         .get(jobId) as LibraryJob | undefined;
@@ -474,6 +596,21 @@ export function openStore(dataDir: string): LibraryStore {
     },
     listCitablePassages(versionId) {
       return citablePassages(database, versionId);
+    },
+    selectedRead(documentId) {
+      return selectedReadRow(database, documentId);
+    },
+    findPassage(ref) {
+      return findPassageRow(database, ref);
+    },
+    refreshWordIndex(documentId) {
+      return refreshIndex(documentId, true);
+    },
+    rebuildWordIndex() {
+      return rebuildIndex();
+    },
+    matchWordIndex(courseId, words) {
+      return wordIndex.reader.match(courseId, words);
     },
     saveFacts(documentId, versionId, facts, day) {
       return saveFactRows(database, documentId, versionId, facts, day);
@@ -580,9 +717,9 @@ function saveBytes(
   const jobId = randomUUID();
   database
     .prepare(
-      "INSERT INTO jobs (id, document_id, version_id, attempts, status, message) VALUES (?, ?, ?, 0, 'pending', NULL)",
+      "INSERT INTO jobs (id, document_id, version_id, attempts, status, message, kind) VALUES (?, ?, ?, 0, 'pending', NULL, ?)",
     )
-    .run(jobId, documentId, versionId);
+    .run(jobId, documentId, versionId, TEXT_READ_JOB);
   return {
     stored: true,
     documentId,
@@ -718,7 +855,9 @@ function documentsWhere(
        ORDER BY documents.created_on, documents.id`,
     )
     .all(...params) as Array<
-    Omit<StoredDocument, "notices" | "tags"> & { tagsJson: string }
+    Omit<StoredDocument, "notices" | "tags" | "jobs" | "places"> & {
+      tagsJson: string;
+    }
   >;
   return rows.map((row) => ({
     id: row.id,
@@ -737,7 +876,48 @@ function documentsWhere(
         "SELECT kind, message FROM notices WHERE document_id = ? ORDER BY id",
       )
       .all(row.id) as Array<{ kind: string; message: string }>,
+    places: documentPlaces(database, row.id),
+    jobs: latestJobs(database, row.id),
   }));
+}
+
+// The places a document was saved from, oldest first. A local place without a
+// display name is left out: its identity is only the remembered import id.
+function documentPlaces(
+  database: DatabaseSync,
+  documentId: string,
+): DocumentPlace[] {
+  const rows = database
+    .prepare(
+      `SELECT kind, identity, display_name AS displayName FROM places
+       WHERE document_id = ? ORDER BY rowid`,
+    )
+    .all(documentId) as Array<{
+    kind: string;
+    identity: string;
+    displayName: string | null;
+  }>;
+  return rows.flatMap((row): DocumentPlace[] => {
+    if (row.kind === "web") return [{ kind: "web", label: row.identity }];
+    if (row.kind === "local" && row.displayName && row.displayName.trim() !== "") {
+      return [{ kind: "local", label: row.displayName }];
+    }
+    return [];
+  });
+}
+
+// The newest job of each kind for one document. Newest is the last inserted
+// row, the same tie-break as `latestSuccess()`.
+function latestJobs(database: DatabaseSync, documentId: string): DocumentJob[] {
+  return database
+    .prepare(
+      `SELECT id, kind, status, message, attempts FROM jobs
+       WHERE rowid IN (
+         SELECT MAX(rowid) FROM jobs WHERE document_id = ? GROUP BY kind
+       )
+       ORDER BY rowid`,
+    )
+    .all(documentId) as DocumentJob[];
 }
 
 function applyMetadata(
@@ -921,6 +1101,83 @@ function citablePassages(database: DatabaseSync, versionId: string): PassageDraf
     page: number | null;
   }>;
   return rows.map(rowToPassage);
+}
+
+// --- Stable-ID read projection (M-06/M-08 plan Step 6) ---
+
+type PassageRow = {
+  passageId: string;
+  position: number;
+  quote: string;
+  locationKind: string;
+  rangeStart: number | null;
+  rangeEnd: number | null;
+  page: number | null;
+};
+
+const PASSAGE_COLUMNS = `passages.id AS passageId, passages.position AS position,
+  passages.quote AS quote, passages.location_kind AS locationKind,
+  passages.range_start AS rangeStart, passages.range_end AS rangeEnd,
+  passages.page AS page`;
+
+function toReadPassage(row: PassageRow): ReadPassage {
+  const { text, location } = rowToPassage(row);
+  return { passageId: row.passageId, position: row.position, text, location };
+}
+
+// Same selection as latestSuccess(): the current version only, and its last
+// successful read by created_on, then rowid. No fallback to an older version.
+function selectedReadRow(
+  database: DatabaseSync,
+  documentId: string,
+): SelectedRead | null {
+  const current = database
+    .prepare("SELECT id FROM versions WHERE document_id = ? AND current = 1")
+    .get(documentId) as { id: string } | undefined;
+  if (!current) {
+    return null;
+  }
+  const read = database
+    .prepare(
+      `SELECT id FROM text_reads WHERE version_id = ? AND status = 'success'
+       ORDER BY created_on DESC, rowid DESC LIMIT 1`,
+    )
+    .get(current.id) as { id: string } | undefined;
+  if (!read) {
+    return null;
+  }
+  const rows = database
+    .prepare(
+      `SELECT ${PASSAGE_COLUMNS} FROM passages
+       WHERE passages.text_read_id = ? ORDER BY passages.position`,
+    )
+    .all(read.id) as PassageRow[];
+  return {
+    documentId,
+    versionId: current.id,
+    textReadId: read.id,
+    passages: rows.map(toReadPassage),
+  };
+}
+
+// A retained successful read stays fetchable by its original reference, even
+// after a newer read or version. Any broken link in the chain returns null.
+function findPassageRow(
+  database: DatabaseSync,
+  ref: PassageRef,
+): ReadPassage | null {
+  const row = database
+    .prepare(
+      `SELECT ${PASSAGE_COLUMNS} FROM passages
+       JOIN text_reads ON text_reads.id = passages.text_read_id
+       JOIN versions ON versions.id = text_reads.version_id
+       WHERE passages.id = ? AND text_reads.id = ? AND text_reads.status = 'success'
+         AND versions.id = ? AND versions.document_id = ?`,
+    )
+    .get(ref.passageId, ref.textReadId, ref.versionId, ref.documentId) as
+    | PassageRow
+    | undefined;
+  return row ? toReadPassage(row) : null;
 }
 
 // The document's current course and current version, or why knowledge

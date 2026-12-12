@@ -1,0 +1,12 @@
+body { font: 13px/1.4 system-ui, sans-serif; width: 340px; margin: 12px; color: #1f2328; }
+h1 { font-size: 15px; margin: 0 0 10px; }
+h2 { font-size: 13px; margin: 12px 0 4px; }
+select, button { width: 100%; font: inherit; padding: 6px; margin-top: 4px; }
+button { margin-top: 12px; cursor: pointer; }
+.embed { display: block; margin: 4px 0; }
+.embed small { display: block; margin-left: 22px; color: #656d76; }
+#status.error { color: #cf222e; }
+#results { list-style: none; padding: 0; }
+.row { display: flex; flex-direction: column; padding: 4px 0; border-top: 1px solid #d0d7de; }
+.row-failed span, .row-not-saved span { color: #cf222e; }
+.row-saved span { color: #1a7f37; }
