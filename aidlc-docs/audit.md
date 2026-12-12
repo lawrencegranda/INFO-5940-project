@@ -6471,6 +6471,70 @@ we might want to be consistent in signature. maybe allow no courses (and does al
 
 ---
 
+## Is Chloe Waiting for Review
+**Timestamp**: 2026-12-12T18:55:56Z
+**User Input**: "Is Chloe waiting for review"
+**AI Response**: Checked open pull requests and Chloe's comments. Chloe's PR 33 (Step 9c, the rule-path date fix for the bug Iris reported on issue 14) is open with no reviewer requested and no review yet. On issue 14 Chloe asked Iris and Lawrence whether a fact's quote can stay the whole passage for this build; neither has answered. Chloe already approved Lawrence's PR 30 and reviewed PR 32. Lawrence's PR 32 (Ask harness, which changes Iris's Ask screen to post to `POST /ask` with a course control) requests Iris's review.
+**Context**: Construction, review status for PRs 30, 32 and 33 and issue 14 Question 5.
+
+---
+
+## Review PRs 32 and 33
+**Timestamp**: 2026-12-12T18:57:25Z
+**User Input**: "Go both"
+**AI Response**: Took this as reviewing Chloe's PR 33 (Step 9c date fix) and Lawrence's PR 32 (Ask harness and scoped Ask screen). Reviewing both locally (diff, typecheck, tests, and the Ask screen in a browser) and drafting review comments. Nothing will be posted to GitHub until Iris approves the text.
+**Context**: Construction, code review of PRs 32 and 33.
+
+---
+
+## PR 32 and 33 Review Findings Drafted
+**Timestamp**: 2026-12-12T19:00:35Z
+**User Input**: "(none; this entry records the work on the Review PRs 32 and 33 entry above)"
+**AI Response**: Checked out both branches with a clean `npm ci` on Node 22.22.3. PR 33 (`5be8985`): typecheck clean, 688 passed, 2 todo. Probes found that "Homework 3 is no longer due Oct 5." and "Assignment 5 is not due January 8." still store the ruled-out date, because the ruled-out check needs the negation directly before the date. PR 32 (`e7cb906`): typecheck clean, 697 passed, 2 todo. Found that deadline results carry a passage index rather than a retrieved passage id, so a deadline answer cannot be cited without another read; that an answer with text and no citations is shown like a grounded answer with no "Not from a file" label; that the `passages` read returns every passage of a file with no cap; and that all-course and multi-course questions do not appear under "Also asked". Both branches carry `ac18ed6` (openbotgit[bot]), which rewrites `aidlc-state.md` and says PR 31 is merged while it is still open. The browser check of the Ask screen did not run: the review server stayed at "starting" while a macOS pop-up waited for Iris. Drafted both reviews for Iris; nothing was posted.
+**Context**: Construction, code review of PRs 32 and 33.
+
+---
+
+## Reviews Posted on PRs 32 and 33
+**Timestamp**: 2026-12-12T19:15:38Z
+**User Input**: "Yes if I can reply then" (with a screenshot of the team chat: Lawrence is boarding a plane and asked someone else to review and merge; Chloe said her PR needs another person's review before merging; Iris answered that she can)
+**AI Response**: Posted both drafted reviews unchanged as comment reviews from Iris's account: PR 33 at 2026-12-12T19:15:27Z and PR 32 at 2026-12-12T19:15:31Z. Neither is an approval, so PR 33 still has no approving review. Asked Iris whether to approve and merge PR 33.
+**Context**: Construction, code review of PRs 32 and 33.
+
+---
+
+## Can Iris Merge PR 33
+**Timestamp**: 2026-12-12T19:16:54Z
+**User Input**: "Is it ready to merge can I merge?"
+**AI Response**: Checked PR 33: head still `5be8985` (the commit reviewed and tested), mergeable with no conflicts, no branch protection on `construction/01-functional-design`, and Iris has push access, so GitHub allows her to merge. The only review is Iris's comment; there is no approval yet. Recommended approving first, so the record shows the second-person review the team rule asks for, then merging with a merge commit as earlier PRs did. Noted that the bot's `aidlc-state.md` commit on that branch says PR 31 is merged, which is not yet true. Asked whether to approve and merge.
+**Context**: Construction, merging PR 33 for Chloe while Lawrence is travelling.
+
+---
+
+## PR 33 Approved and Merged
+**Timestamp**: 2026-12-12T19:17:27Z
+**User Input**: "yes approve and merge it"
+**AI Response**: Confirmed PR 33's head was still `5be8985`, the tested commit. Approved it from Iris's account (typecheck clean, 688 passed, 2 todo; the "no longer due" note left as a follow-up), then merged it with a merge commit at 2026-12-12T19:17:18Z (`e4ea0e8`, merged by irisli0926). The merge brings in the bot's `aidlc-state.md` commit `ac18ed6`, which says PR 31 is merged; PR 31 is still open.
+**Context**: Construction, PR 33 (Chloe, Step 9c) merged into `construction/01-functional-design`.
+
+---
+
+## Lawrence Asks Whether the Merge Worked
+**Timestamp**: 2026-12-12T19:18:39Z
+**User Input**: "(screenshot of the team chat, no text: Lawrence wrote that he had just landed and asked whether it worked)"
+**AI Response**: Checked the shared branch at `e4ea0e8` (the PR 33 merge): typecheck clean, 688 passed, 2 todo. Drafted a chat reply for Iris to send herself: PR 33 reviewed, approved and merged, the shared branch passes, four comments are waiting on PR 32, and PR 31 needs a second reviewer. Nothing was sent.
+**Context**: Construction, team update after merging PR 33.
+
+---
+
+## PR 31 Description Updated
+**Timestamp**: 2026-12-12T19:18:56Z
+**User Input**: "update PR 31's description too"
+**AI Response**: Rewrote PR 31's description: the shared branch already has the first five catch-up entries (they arrived with PR 33), so PR 31 now adds only the entries from the review of PRs 32 and 33, the PR 33 approval and merge, the post-merge check, and this one. Only `audit.md` changes.
+**Context**: Construction, PR 31 audit catch-up.
+
+---
+
 ## Model and Search (Xiaolong) - Shared Branch Merged Into PRs 34, 35 and 36
 **Timestamp**: 2026-12-12T19:21:31Z
 **User Input**: Xiaolong asked to resolve the audit conflicts in the three open pull requests and push the updated branches.
@@ -6544,5 +6608,29 @@ the idea is to review, then, if clean, merge them and reconcile the audit, then 
 the idea is to review, then, if clean, merge them and reconcile the audit, then work on #32 / fix"
 **AI Response**: "Pull request 36 matches rule 35 and Step 13. searchCourse keeps the all-words search first and returns those hits in the original order. A ranked partial match runs only when that search succeeds and finds nothing, and only when the query has at least two distinct words. Common English function words and contraction fragments are dropped only on that retry. The SearchResult shape is unchanged, so /hits, Ask and search_course follow it, and server.ts is not edited. matchWordIndex still requires every word unless the retry asks for any. A property test locks the all-words hits and order. This is not semantic search. The focused search tests passed: 68 tests. Step 13 is checked. The audit conflict was aidlc-docs/audit.md only. Merging pull request 36. Pull request 32 is next. https://github.com/lawrencegranda/INFO-5940-project/pull/36"
 **Context**: Construction. xiaolong/keyword-fallback. Step 13 accepted.
+
+---
+
+## Iris's Later Audit Entries Brought to the Shared Branch
+
+**Timestamp**: 2026-12-12T21:12:42Z
+**User Input**: "read this:
+
+```
+Deleted all 11 approved branches and verified they’re gone from GitHub. iris/audit-catch-up is still there. Remaining branches
+
+Iris did open a PR. PR #31 merged five audit entries about PR #27. Iris later added eight entries to the same branch and updated the title of the already-merged PR to mention #32 and #33. The title change made it look like those entries had landed. I checked the actual merge and found no follow-up PR for them.
+
+The eight entries cover Iris’s review request, findings, and posted feedback on #32 and #33, her approval and merge of #33, and the follow-up checks. The code from #33 is already merged. What’s left here is the audit record in aidlc-docs/audit.md. A fresh audit-only PR can append those eight entries to the shared file, then the branch can be deleted. Compare Iris’s branch with construction
+```
+
+
+1. Can you review these things and create a new branch to merge?
+2. then you review this branch and merge it
+3. then rebase #32 on top and update
+4. make sure clean
+5. then review outstading iris branch and other branches?"
+**AI Response**: "Compared origin/iris/audit-catch-up with construction. Pull request 31 had already merged. Eight later entries were only on that branch: Is Chloe Waiting for Review, Review PRs 32 and 33, PR 32 and 33 Review Findings Drafted, Reviews Posted on PRs 32 and 33, Can Iris Merge PR 33, PR 33 Approved and Merged, Lawrence Asks Whether the Merge Worked, and PR 31 Description Updated. No code differs. Placed those eight entries by their original timestamps. The prefix through 2f08b77 is unchanged, including its 22 carriage returns. At 2026-12-12T10:20:00Z, Iris's Status Check After PR 27 Merged stays before Lawrence's Issue 29 — Deadline Route. Opening an audit-only pull request from lawrence/iris-audit-follow-up into construction. iris/audit-catch-up stays until this lands."
+**Context**: Construction. Audit catch-up for Iris's reviews of pull requests 32 and 33. No application code.
 
 ---
