@@ -103,12 +103,12 @@ The smoke records model identity/digest, identical/paraphrased/unrelated/reverse
 
 ## Course keyword search (Steps 6-10)
 
-PR [#23](https://github.com/lawrencegranda/INFO-5940-project/pull/23) contains Steps 6-10 and Step 12 review preparation. Lawrence approved Step 6 at `c0e9174` and permitted the expanded scope; Steps 7-10 still await his review. Step 11, including real extracted PDF/HTML search, remains pending. The pushed baseline `e69b761` includes the review corrections validated by 392 passing tests, 2 threshold todos, typecheck and whitespace checks. The schema-isolation follow-up in `52a86d6` is included in PR #23 and passes 400 tests with 2 threshold todos, typecheck and whitespace checks. This work is not merged into the shared branch.
+Steps 6-10 are merged through PR [#23](https://github.com/lawrencegranda/INFO-5940-project/pull/23). Step 11 searches real extracted PDF and HTML text: the automated checks are in `tests/library/real-text-search.example.test.ts`, and three files from a live Canvas course were checked locally. Saving from Canvas with the Chrome extension is a separate check. Results, search times and known gaps are in the [model and search summary](aidlc-docs/construction/u-01/code/model-search-summary.md).
 
 Search needs no model. Run its tests with:
 
 ```bash
-npx vitest run tests/library/search.example.test.ts tests/library/model-search.property.test.ts tests/library/word-index*.test.ts tests/library/selected-read.example.test.ts tests/library/latest-success.example.test.ts
+npx vitest run tests/library/real-text-search.example.test.ts tests/library/search.example.test.ts tests/library/model-search.property.test.ts tests/library/word-index*.test.ts tests/library/selected-read.example.test.ts tests/library/latest-success.example.test.ts
 ```
 
 `FAST_CHECK_SEED` replays a property run; the default seed is 20261209.
@@ -130,7 +130,7 @@ The library keeps one local SQLite FTS5 row for each document's current successf
 
 **Fetch.** Up to 50 references come back in request order. A quote longer than 8,000 characters is cut, marked `complete: false`, and reports `returnedRange` and `totalCharacters`. A reference from another course, an unfiled or moved document, or one that does not resolve is listed in `missing`, with no reason given. Older successful reads stay fetchable by their exact reference.
 
-**Limits.** This is keyword search, not hybrid search: there is no vector index. There is no stemming, so `exam` does not find `Exams`. Chinese and Japanese text is not split into words, so a search must match a whole run of characters: `考试` does not find `期末考试在周五`. A preview shows one passage, even when the query words are spread across several. Fetch has no request for text beyond the first 8,000 characters. Search over real extracted PDF and HTML text has not been checked yet. The HTTP routes for search and fetch are not part of this delivery.
+**Limits.** This is keyword search, not hybrid search: there is no vector index. There is no stemming, so `exam` does not find `Exams`. Chinese and Japanese text is not split into words, so a search must match a whole run of characters: `考试` does not find `期末考试在周五`. A preview shows one passage, even when the query words are spread across several. Fetch has no request for text beyond the first 8,000 characters. A saved Canvas page also includes its menu text, so a search for a menu word such as `Modules` can find every saved page. Words hyphenated at a PDF line break may not be found. The HTTP routes for search and fetch are not part of this delivery.
 
 The existing `CourseGate.search` and `/search` payload remain `{ documentId, text }[]`; richer bounded results are exported through `searchCourse` and `fetchPassages`. This PR leaves `course-gate.ts`, `jobs.ts`, `main.ts`, `server.ts`, `package.json` and the lockfile unchanged, does not merge Iris's branch, and keeps the semantic scorer unwired with X/Y unmeasured. Iris owns the future `/hits` and `/passages` routes.
 

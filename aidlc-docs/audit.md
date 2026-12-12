@@ -6428,6 +6428,49 @@ we might want to be consistent in signature. maybe allow no courses (and does al
 
 ---
 
+## Model and Search (Xiaolong) - Step 11 Real Text Search Check
+**Timestamp**: 2026-12-12T18:52:17Z
+**User Input**: Xiaolong asked to start Step 11, the search check over real extracted PDF and HTML text.
+**AI Response**: Created `xiaolong/step-11-real-text-search` from shared `ac18ed6` in a separate worktree. Added 12 automated cases that run saved PDF and HTML bytes through the real extractor, job runner, `/hits`, `/passages` and Ask without a model, a synthetic browser-printed PDF fixture, and a local check script. Rendered the two `course-materials/` documents as PDF and HTML and searched every distinct word. Recorded the times, the words lost in two PDF layouts, and three findings in the module summary: function words can outvote content words when the passage is chosen, hyphenated line ends split words, and a heading can be separated from its text. Updated the README and the Step 11 checklist. No application source changed.
+**Verification**: Node 22.23.3. 693 tests passed with two existing threshold todos, and typecheck passed. Deliberate errors in the page number, hidden-text rule and character range each made the new tests fail.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08. [Issue #29](https://github.com/lawrencegranda/INFO-5940-project/issues/29) keeps Step 11 with Xiaolong. Files from a live Canvas course are not checked yet, so Step 11 stays open. No personal file was opened. Local work only; nothing was committed, pushed or posted.
+
+---
+
+## Model and Search (Xiaolong) - Step 11 Branch Publication
+**Timestamp**: 2026-12-12T18:53:18Z
+**User Input**: Xiaolong approved committing the Step 11 work and pushing its branch.
+**AI Response**: Committed the Step 11 tests, fixture, check script and documentation, and pushed `xiaolong/step-11-real-text-search`. No pull request was opened and no comment was posted.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08. Step 11 stays open until files from a live Canvas course are checked.
+
+---
+
+## Model and Search (Xiaolong) - Shared Branch Merged Into PRs 34, 35 and 36
+**Timestamp**: 2026-12-12T19:21:31Z
+**User Input**: Xiaolong asked to resolve the audit conflicts in the three open pull requests and push the updated branches.
+**AI Response**: Merged shared `e4ea0e8` into the branches of [PR #34](https://github.com/lawrencegranda/INFO-5940-project/pull/34), [PR #35](https://github.com/lawrencegranda/INFO-5940-project/pull/35) and [PR #36](https://github.com/lawrencegranda/INFO-5940-project/pull/36). Only `audit.md` conflicted. The shared history was kept unchanged, followed by the entries from each branch.
+**Verification**: 700 tests passed on the PR #34 tree and 706 on the PR #36 tree, each with two existing threshold todos. Typecheck passed on both. PR #35 changes only `audit.md`.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08. All three pull requests still await review.
+
+---
+
+## Model and Search (Xiaolong) - Step 11 README Limit Corrected
+**Timestamp**: 2026-12-12T19:37:19Z
+**User Input**: Xiaolong asked to correct the outdated search limit in the README on the Step 11 branch and push the change.
+**AI Response**: The limits section still said that search over real extracted PDF and HTML text had not been checked. It now says that files saved from a live Canvas course have not been checked, and notes that words hyphenated at a PDF line break may not be found.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, [PR #34](https://github.com/lawrencegranda/INFO-5940-project/pull/34). Documentation only; tests were not rerun.
+
+---
+
+## Model and Search (Xiaolong) - Step 11 Live Canvas File Check
+**Timestamp**: 2026-12-12T19:52:51Z
+**User Input**: Xiaolong signed in to Canvas, approved downloading three class-wide course files and asked to run the Step 11 search check on them.
+**AI Response**: Downloaded two PDFs and one assignment page from a live course, checked them through the real extractor, job runner, index, search and fetch, and deleted them. All 31 PDF pages were read, and every word checked in them (779 and 851 distinct words) was found on a page that contains it. The page was read and searched correctly. Two new findings belong to the HTML reader and the read message: Canvas menu text is searchable, and the message can show a token from an embedded address. Updated the README, plan and module summary.
+**Verification**: PDF text and pages were compared with macOS PDFKit, and the page with `textutil`. Documentation only in this update; no file name or course content is recorded.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, [PR #34](https://github.com/lawrencegranda/INFO-5940-project/pull/34). All Step 11 checks are done. The step stays unchecked until review. Saving through the Chrome extension remains with Safi.
+
+---
+
 ## Pull Request 30 Reconciled and Merged
 
 **Timestamp**: 2026-12-12T20:29:49Z
@@ -6445,5 +6488,16 @@ we might want to be consistent in signature. maybe allow no courses (and does al
 the idea is to review, then, if clean, merge them and reconcile the audit, then work on #32 / fix"
 **AI Response**: "Reviewed pull requests 34, 35 and 36 against the model-search plan. All three match, and each conflicts with construction only in aidlc-docs/audit.md. Pull request 35 appends 14 model and search audit entries with their original timestamps and changes no code. Those entries are placed by timestamp. At 2026-12-12T10:20:00Z, Iris's Status Check After PR 27 Merged stays before Lawrence's Issue 29 — Deadline Route. The prefix through 2f08b77 is unchanged, including its 22 carriage returns. Merging 35 first, then 34 (Step 11) and 36 (Step 13, rule 35). Pull request 32 is not merged yet. https://github.com/lawrencegranda/INFO-5940-project/pull/35"
 **Context**: Construction. xiaolong/audit-catch-up. Audit only.
+
+---
+
+## Step 11 Real Text Search Accepted
+
+**Timestamp**: 2026-12-12T20:42:38Z
+**User Input**: "review xiaolong's PRs. make sure aligned to the idea/plan
+
+the idea is to review, then, if clean, merge them and reconcile the audit, then work on #32 / fix"
+**AI Response**: "Pull request 34 matches Step 11. It searches real extracted PDF and HTML text through the extractor, the job runner, /hits, /passages and Ask with no model, and it records omissions. No application source changes, and it does not call keyword search hybrid search. Live saves through the extension stay with Safi. Step 11 is checked. The audit conflict was aidlc-docs/audit.md only; entries are in timestamp order, and the 10:20 tie is unchanged. The prefix through 2f08b77 still has its 22 carriage returns. Merging pull request 34. https://github.com/lawrencegranda/INFO-5940-project/pull/34"
+**Context**: Construction. xiaolong/step-11-real-text-search. Step 11 accepted.
 
 ---
