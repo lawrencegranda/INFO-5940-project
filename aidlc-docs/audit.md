@@ -6127,3 +6127,11 @@ make sure pushed."
 **Context**: Construction / Code Generation, after Step 9c.
 
 ---
+
+## Status Check — Lawrence's Group Chat Requests
+**Timestamp**: 2026-12-12T17:09:48Z
+**User Input**: "did you do these for me" (with two screenshots of Lawrence's messages in the team group chat: asking Chloe to be the reviewer for issue 29 work; a task summary listing for Chloe '#14 follow-up, Step 9c: Fix the date-extraction bug Iris reported and bring the pending audit and state updates into construction. Step 13 is optional. #29: No assigned work.'; and 'could you open a quick PR for your audit updates and Step 9c plan? Also, can you fix the date bug? If timing's tight, the docs PR can go in first.')
+**AI Response**: "Checked against GitHub. Done: the date bug is fixed and the Step 9c plan, code, tests and audit updates are in PR 33 (open, waiting on review); state updates follow Lawrence's once-per-merge rule. Issue 29 review: PR 30 reviewed with a comment, but GitHub still lists Chloe as a requested reviewer because no formal review was submitted; PR 32 (also requests Chloe) is not reviewed yet. No other issue 29 PRs are open."
+**Context**: Status check against Lawrence's requests.
+
+---
