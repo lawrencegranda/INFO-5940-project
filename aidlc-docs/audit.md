@@ -6722,3 +6722,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Status check on a teammate question.
 
 ---
+
+## Question 6 — Deferred
+**Timestamp**: 2026-12-12T23:19:03Z
+**User Input**: "Not now"
+**AI Response**: "Did not plan the rebuild-when-Ollama-returns fix. Question 6 stays open for Lawrence; the demo workaround is starting Ollama before importing files."
+**Context**: Decision to defer Question 6.
+
+---
