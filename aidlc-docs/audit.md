@@ -6072,3 +6072,15 @@ let me know if you have any questions (now or thru the process, or after brainst
 **Context**: Construction planning. lawrence/ask-harness. No application code.
 
 ---
+
+## Ask Harness — Conflicts and Summaries
+
+**Timestamp**: 2026-12-12T10:57:00Z
+**User Input**: "Make sure to follow AI-DLC and audit guidelines.
+
+1. \"A diff tool, until the date conflict and the file read are solid.\" how do we have conflits right now? how are they resolved? would this be too complicated? or not useful?
+2. \"A summary tool, until summaries are actually saved.\" are summaries not saved? what do we use them for? why do we have them?"
+**AI Response**: "Recorded both in the brainstorm. Saved facts are role unknown, so disagreeing dates stay a conflict and both quotes are kept. Nothing in the running library picks a winner. A full-text diff is a later question and is not useful for the date. draftSummary and saveSummary exist, and tests can write a summary. The job runner does not call draftSummary, and no route reads getSummary, so a saved course has no summary. The file-passage read covers what the file says."
+**Context**: Construction planning. lawrence/ask-harness. No application code.
+
+---
