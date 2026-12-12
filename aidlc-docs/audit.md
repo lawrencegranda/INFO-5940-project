@@ -6183,3 +6183,11 @@ make sure pushed."
 **Context**: Teammate question about rule-path coverage and model recovery.
 
 ---
+
+## PR 33 — Merged by Iris
+**Timestamp**: 2026-12-12T23:09:46Z
+**User Input**: "(none; found while answering the teammate question)"
+**AI Response**: "PR 33 (Step 9c) was approved and merged by irisli0926 at 2026-12-12T19:17:18Z as e4ea0e8. Iris's review notes a follow-up: RULED_OUT only checks the words right before a date, so 'Homework 3 is no longer due Oct 5.' and 'Assignment 5 is not due January 8.' still store the ruled-out date; she suggests an optional 'due' after 'not' / 'no longer'. She also notes the state file on the branch came from the shared branch's ac18ed6 commit. Proposed folding Iris's follow-up and the 'Lab report 4' gap into one plan step (9d)."
+**Context**: PR 33 merged; follow-up found.
+
+---
