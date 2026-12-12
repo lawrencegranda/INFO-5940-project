@@ -6738,6 +6738,26 @@ the idea is to review, then, if clean, merge them and reconcile the audit, then 
 
 ---
 
+## Ask Harness Review Fixes
+
+**Timestamp**: 2026-12-12T20:49:36Z
+**User Input**: "review xiaolong's PRs. make sure aligned to the idea/plan
+
+the idea is to review, then, if clean, merge them and reconcile the audit, then work on #32 / fix"
+**AI Response**: "Fixed the review points on pull request 32. When the model is not connected on the first step, the harness searches the question over the selected courses and returns retrieval-only, or no-evidence when nothing matches. An answer with no retrieved passage is marked Not from a file, not shown as a grounded answer. A deadline item whose fact is on the file's selected read includes that passage id, and the harness can cite it. One file read sent to the model stops at 50 passages, the same cap as search. On a one-course page, Also asked names a question asked for all courses or for a few courses. The Ask harness tests and the Ask screen tests passed, 17 tests, and the type check passed. Pull request 32 is not merged. https://github.com/lawrencegranda/INFO-5940-project/pull/32"
+**Context**: Construction. lawrence/ask-harness. Review fixes. The shared prefix through 2f08b77 stays byte for byte, including its 22 carriage returns.
+
+---
+
+## Ask Harness Review Requested Again
+
+**Timestamp**: 2026-12-12T21:00:34Z
+**User Input**: "what is now? can we post comment to ask for review?"
+**AI Response**: "Pull request 32 is open, mergeable, and even with construction at 0e3b04f. Construction already has pull requests 30, 34, 35, and 36. Asked irisli0926 to review the Ask screen again and chloeshixuanwang-bit to review the harness again. Posted https://github.com/lawrencegranda/INFO-5940-project/pull/32#issuecomment-7659760105. Pull request 32 is not merged."
+**Context**: Construction. lawrence/ask-harness. Review request. The shared prefix through 2f08b77 stays byte for byte, including its 22 carriage returns.
+
+---
+
 ## Iris's Later Audit Entries Brought to the Shared Branch
 
 **Timestamp**: 2026-12-12T21:12:42Z
@@ -6759,25 +6779,5 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 5. then review outstading iris branch and other branches?"
 **AI Response**: "Compared origin/iris/audit-catch-up with construction. Pull request 31 had already merged. Eight later entries were only on that branch: Is Chloe Waiting for Review, Review PRs 32 and 33, PR 32 and 33 Review Findings Drafted, Reviews Posted on PRs 32 and 33, Can Iris Merge PR 33, PR 33 Approved and Merged, Lawrence Asks Whether the Merge Worked, and PR 31 Description Updated. No code differs. Placed those eight entries by their original timestamps. The prefix through 2f08b77 is unchanged, including its 22 carriage returns. At 2026-12-12T10:20:00Z, Iris's Status Check After PR 27 Merged stays before Lawrence's Issue 29 — Deadline Route. Opening an audit-only pull request from lawrence/iris-audit-follow-up into construction. iris/audit-catch-up stays until this lands."
 **Context**: Construction. Audit catch-up for Iris's reviews of pull requests 32 and 33. No application code.
-
----
-
-## Ask Harness Review Fixes
-
-**Timestamp**: 2026-12-12T20:49:36Z
-**User Input**: "review xiaolong's PRs. make sure aligned to the idea/plan
-
-the idea is to review, then, if clean, merge them and reconcile the audit, then work on #32 / fix"
-**AI Response**: "Fixed the review points on pull request 32. When the model is not connected on the first step, the harness searches the question over the selected courses and returns retrieval-only, or no-evidence when nothing matches. An answer with no retrieved passage is marked Not from a file, not shown as a grounded answer. A deadline item whose fact is on the file's selected read includes that passage id, and the harness can cite it. One file read sent to the model stops at 50 passages, the same cap as search. On a one-course page, Also asked names a question asked for all courses or for a few courses. The Ask harness tests and the Ask screen tests passed, 17 tests, and the type check passed. Pull request 32 is not merged. https://github.com/lawrencegranda/INFO-5940-project/pull/32"
-**Context**: Construction. lawrence/ask-harness. Review fixes. The shared prefix through 2f08b77 stays byte for byte, including its 22 carriage returns.
-
----
-
-## Ask Harness Review Requested Again
-
-**Timestamp**: 2026-12-12T21:00:34Z
-**User Input**: "what is now? can we post comment to ask for review?"
-**AI Response**: "Pull request 32 is open, mergeable, and even with construction at 0e3b04f. Construction already has pull requests 30, 34, 35, and 36. Asked irisli0926 to review the Ask screen again and chloeshixuanwang-bit to review the harness again. Posted https://github.com/lawrencegranda/INFO-5940-project/pull/32#issuecomment-7659760105. Pull request 32 is not merged."
-**Context**: Construction. lawrence/ask-harness. Review request. The shared prefix through 2f08b77 stays byte for byte, including its 22 carriage returns.
 
 ---
