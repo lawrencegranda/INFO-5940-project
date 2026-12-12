@@ -5991,3 +5991,11 @@ make sure pushed."
 **Context**: Construction, code review of PRs 32 and 33.
 
 ---
+
+## PR 32 and 33 Review Findings Drafted
+**Timestamp**: 2026-12-12T19:00:35Z
+**User Input**: "(none; this entry records the work on the Review PRs 32 and 33 entry above)"
+**AI Response**: Checked out both branches with a clean `npm ci` on Node 22.22.3. PR 33 (`5be8985`): typecheck clean, 688 passed, 2 todo. Probes found that "Homework 3 is no longer due Oct 5." and "Assignment 5 is not due January 8." still store the ruled-out date, because the ruled-out check needs the negation directly before the date. PR 32 (`e7cb906`): typecheck clean, 697 passed, 2 todo. Found that deadline results carry a passage index rather than a retrieved passage id, so a deadline answer cannot be cited without another read; that an answer with text and no citations is shown like a grounded answer with no "Not from a file" label; that the `passages` read returns every passage of a file with no cap; and that all-course and multi-course questions do not appear under "Also asked". Both branches carry `ac18ed6` (openbotgit[bot]), which rewrites `aidlc-state.md` and says PR 31 is merged while it is still open. The browser check of the Ask screen did not run: the review server stayed at "starting" while a macOS pop-up waited for Iris. Drafted both reviews for Iris; nothing was posted.
+**Context**: Construction, code review of PRs 32 and 33.
+
+---
