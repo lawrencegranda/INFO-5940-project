@@ -5,7 +5,7 @@ import type { Embed } from './discover.ts';
 import { fetchCourses } from './library.ts';
 import type { SaveMessage, SaveReply } from './messages.ts';
 import { collectPage } from './page.ts';
-import { describeRow } from './save-flow.ts';
+import { describeRow, type SaveRow } from './save-flow.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -17,7 +17,7 @@ function show(message: string, isError = false): void {
 
 function renderCourses(courses: Course[]): void {
   const picker = $<HTMLSelectElement>('course');
-  picker.replaceChildren(new Option('Leave unfiled (goes to the library inbox)', ''));
+  picker.replaceChildren(new Option('Library inbox (leave unfiled)', ''));
   for (const course of courses) picker.add(new Option(course.title, course.id));
 }
 
@@ -25,14 +25,17 @@ function renderEmbeds(embeds: Embed[]): void {
   const list = $('embeds');
   list.replaceChildren();
   $('embeds-empty').hidden = embeds.length > 0;
+  list.hidden = embeds.length === 0;
   for (const embed of embeds) {
     const item = document.createElement('label');
     item.className = 'embed';
     const box = document.createElement('input');
     box.type = 'checkbox';
+    box.dataset.testid = 'popup-file-checkbox';
     box.value = embed.address;
     box.checked = false;
     box.disabled = embed.kind === 'media';
+    if (box.disabled) box.dataset.unsupported = 'true';
     const name = document.createElement('span');
     name.textContent = embed.label;
     item.append(box, name);
@@ -45,66 +48,116 @@ function renderEmbeds(embeds: Embed[]): void {
   }
 }
 
+// Text remains the source of truth; these icons are only visual cues.
+function rowIcon(row: SaveRow): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 20 20');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.5');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('row-icon');
+  const circle = document.createElementNS(ns, 'circle');
+  circle.setAttribute('cx', '10');
+  circle.setAttribute('cy', '10');
+  circle.setAttribute('r', '7');
+  const path = document.createElementNS(ns, 'path');
+  const problem = row.outcome === 'Failed' || (row.outcome === 'Not saved' && row.detail !== 'not selected');
+  path.setAttribute('d', row.outcome === 'Saved' ? 'm6.5 10 2.5 2.5 4.5-5' :
+    problem ? 'M10 6v4.5m0 3h.01' : 'M7 10h6');
+  svg.append(circle, path);
+  return svg;
+}
+
+function clearResults(): void {
+  $('results').replaceChildren();
+  $('results-section').hidden = true;
+}
+
 function renderRows(reply: SaveReply): void {
-  const results = $('results');
-  results.replaceChildren();
+  clearResults();
   if (!reply.ok) {
     show(reply.error, true);
     return;
   }
+  const results = $('results');
+  let saved = 0;
+  let failed = 0;
   for (const row of reply.rows) {
     const item = document.createElement('li');
-    item.className = 'row row-' + row.outcome.toLowerCase().replace(/\s+/g, '-');
+    const skipped = row.outcome === 'Not saved' && row.detail === 'not selected';
+    item.className = 'row row-' + row.outcome.toLowerCase().replace(/\s+/g, '-') + (skipped ? ' row-skipped' : '');
+    if (row.outcome === 'Saved') saved += 1;
+    if (row.outcome === 'Failed' || (row.outcome === 'Not saved' && !skipped)) failed += 1;
+    const copy = document.createElement('div');
+    copy.className = 'row-copy';
     const name = document.createElement('strong');
     name.textContent = row.label;
     const result = document.createElement('span');
     result.textContent = describeRow(row);
-    item.append(name, result);
+    copy.append(name, result);
+    item.append(rowIcon(row), copy);
     results.append(item);
   }
-  show('Done. Text extraction continues in the library.');
+  $('results-section').hidden = reply.rows.length === 0;
+  if (reply.rows.length === 0) show('No save results were returned.', true);
+  else if (saved > 0 && failed > 0) show('Some items could not be saved. Text extraction continues for saved items in the library.');
+  else if (failed > 0) show('No new items were saved. See the results below.', true);
+  else if (saved > 0) show('Done. Text extraction continues in the library.');
+  else show('Nothing new was stored. See the results below.');
+}
+
+// Disable the entire set while its snapshot is being saved. Unsupported
+// media stays disabled when the save finishes.
+function setBusy(busy: boolean): void {
+  $('save-controls').setAttribute('aria-busy', String(busy));
+  $<HTMLSelectElement>('course').disabled = busy;
+  $<HTMLButtonElement>('save').disabled = busy;
+  for (const box of document.querySelectorAll<HTMLInputElement>('#embeds input')) {
+    box.disabled = busy || box.dataset.unsupported === 'true';
+  }
+  $('save-label').textContent = busy ? 'Saving…' : 'Save to library';
 }
 
 async function main(): Promise<void> {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const save = $<HTMLButtonElement>('save');
-  if (tab?.id === undefined) {
-    show('No page to save.', true);
-    return;
-  }
-  const tabId = tab.id;
   let courses: Course[];
+  let tabId: number;
   try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab?.id === undefined) throw new Error('No page to save.');
+    tabId = tab.id;
     courses = await fetchCourses();
-  } catch (error) {
-    show((error as Error).message, true);
-    return;
-  }
-  renderCourses(courses);
-  try {
+    renderCourses(courses);
     renderEmbeds((await collectPage(tabId)).embeds);
   } catch (error) {
-    show((error as Error).message, true);
+    $('save-controls').setAttribute('aria-busy', 'false');
+    show(error instanceof Error ? error.message : String(error), true);
     return;
   }
-  save.disabled = false;
+  setBusy(false);
   show('Choose a course and any files, then click Save.');
   save.addEventListener('click', async () => {
-    save.disabled = true;
-    show('Saving…');
+    if (save.disabled) return;
     const chosen = $<HTMLSelectElement>('course').value;
     const message: SaveMessage = {
       type: 'course-copilot/save',
       tabId,
       course: courses.find((course) => course.id === chosen) ?? null,
-      selected: [...document.querySelectorAll<HTMLInputElement>('#embeds input:checked')].map((box) => box.value),
+      selected: [...document.querySelectorAll<HTMLInputElement>('#embeds input:checked:not(:disabled)')].map((box) => box.value),
     };
+    setBusy(true);
+    clearResults();
+    show('Saving…');
     try {
       renderRows(await chrome.runtime.sendMessage<SaveReply>(message));
     } catch (error) {
-      show((error as Error).message, true);
+      show(error instanceof Error ? error.message : String(error), true);
     } finally {
-      save.disabled = false;
+      setBusy(false);
     }
   });
 }

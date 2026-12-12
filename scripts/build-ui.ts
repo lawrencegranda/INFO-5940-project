@@ -27,7 +27,13 @@ export async function buildUi(outDir: string = DEFAULT_UI_OUT): Promise<void> {
     logLevel: "warning",
   });
   copyFileSync(join(source, "index.html"), join(outDir, "index.html"));
-  copyFileSync(join(source, "styles.css"), join(outDir, "styles.css"));
+  // Bundle the shared token import into the already-allowlisted stylesheet.
+  await build({
+    entryPoints: [join(source, "styles.css")],
+    outfile: join(outDir, "styles.css"),
+    bundle: true,
+    logLevel: "warning",
+  });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
