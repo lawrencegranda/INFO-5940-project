@@ -2,7 +2,7 @@
 
 **Stage:** Construction / Code Generation, Part 2 — approved personal module plan in progress.
 **Owner:** Xiaolong; M-06 Model Gateways / C-07 and M-08 Index and Query / C-11.
-**Branch:** `xiaolong/model-search`, cut from `construction/01-functional-design` at `f52b8619c06c1b8cba828a6ef4b41d9ed387634e` on December 6, 2026.
+**Branch:** `xiaolong/step-12-closeout` for Step 12, cut from `construction/01-functional-design` at `32301a1` on December 12, 2026. Historical: work started on `xiaolong/model-search`, cut at `f52b8619c06c1b8cba828a6ef4b41d9ed387634e` on December 6.
 **Status:** The plan is approved by [Lawrence](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469867442) and [Chloe](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7469802659); [Safi accepted Section 4.2](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7492453293). Steps 1-11 and 13 are approved and merged into `construction/01-functional-design`: Steps 1-5 through PRs #18, #19 and #21, Steps 6-10 through PR #23, Step 11 through PR #34 and Step 13 through PR #36. The Step 12 checks ran on the merged branch at `32301a1`; Ask is checked again after PR #32. The scorer stays unwired and X/Y stay unmeasured. The team still has to run and approve Build and Test for the integrated product.
 
 ## Review boundary — December 9 (historical)
@@ -263,10 +263,10 @@ Reuse Node, SQLite and the existing test dependencies; no dependency addition is
   - [x] Automated PDF and HTML checks through the real extractor, job runner, `/hits`, `/passages` and Ask without a model: `tests/library/real-text-search.example.test.ts`.
   - [x] Local check on rendered copies of the two `course-materials/` documents, with search times and failures recorded in [model-search-summary.md](../u-01/code/model-search-summary.md).
   - [x] Check files from a real Canvas course with `scripts/smoke-text-search.ts`: two PDFs and one page, downloaded by hand. Live saves through the extension stay with Safi's Step 8.
-  - Reviewed with pull request 34. Live saves through the extension stay with Safi's Step 8.
+  - [x] Reviewed with pull request 34. Live saves through the extension stay with Safi's Step 8.
 - [ ] **Step 12. Run regression and prepare the shared review.** Run typecheck, targeted examples/properties and the existing library suite on Node 22.23.3/npm 10.9.9. Keep threshold todos until X/Y are measured. Record actual code summary/README limits and hand state facts to Lawrence. The historical preparation run on December 9 reported 359 passing tests, 2 threshold todos, passing typecheck/whitespace checks and 39 targeted model/search tests; a textual `git merge-tree` check found no conflict with shared `dbcfacb`. Those results describe the earlier published application tree, not the current local review corrections. Steps 6-10 and Step 12 preparation are published in PR #23 at `8058875`; its title/body request broader review. The correction baseline published at `e69b761`, after merging shared `c9fcff7`, passed 392 tests with 2 threshold todos (40 files passed, 1 skipped), 72 model/search tests, typecheck and whitespace checks. The schema-isolation follow-up in `52a86d6` is published on PR #23; it passes 400 tests with 2 threshold todos (41 files passed, 1 skipped), 80 model/search tests, typecheck and whitespace checks. Shared Build and Test follows integration; Operations is out of scope.
   - [x] Clean install, full tests, typecheck and whitespace check on the merged branch at `32301a1`.
-  - [x] Save, search, exact passages, Ask and the MCP search tool in the running app, with the model on and with it unreachable. Results and findings are in [model-search-summary.md](../u-01/code/model-search-summary.md#step-12---checks-on-the-merged-branch).
+  - [x] Save, search, exact passages, Ask and the MCP search tool in the running app. The table in the summary shows what was checked with the model on and with it unreachable. Results and findings are in [model-search-summary.md](../u-01/code/model-search-summary.md#step-12---checks-on-the-merged-branch).
   - [x] Update this plan, the summary and the README limits.
   - [ ] Check Ask again after PR #32 merges, because it replaces the Ask flow tested here.
   - [ ] Review by Lawrence, who owns `aidlc-state.md`.

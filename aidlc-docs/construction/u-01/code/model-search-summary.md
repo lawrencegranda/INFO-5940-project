@@ -9,7 +9,7 @@ December 12, on `construction/01-functional-design` at `32301a1`, which includes
 ### Tests
 
 - After a clean `npm ci`, `npm test` passed 729 tests with 2 threshold todos (68 files passed, 1 skipped). Typecheck and the whitespace check passed.
-- With PRs #32 (`5dd7530`) and #38 (`82679b0`) merged locally, 734 tests and typecheck passed.
+- With PR #32 (`5dd7530`) merged locally, 734 tests passed with 2 threshold todos, and typecheck passed. The five extra tests come from PR #32.
 - `npm run smoke:gateway` and `npm run smoke:semantic` passed with `gemma3:4b` and `nomic-embed-text:latest`.
 
 ### Running app
@@ -20,16 +20,16 @@ December 12, on `construction/01-functional-design` at `32301a1`, which includes
 | --- | --- | --- |
 | All-words search, and the partial match for "When is Assignment 2 due?" | Right passage | Same results |
 | PDF hit | Page 2, as expected | Same |
-| Same question in two courses | Each course returns its own file | Not repeated |
+| Same question in two courses | Each course returns its own file | Same |
 | File moved to another course | Found only in the new course | Found in the new course after restart |
-| Fetch a passage through another course | Listed in `missing` | Not repeated |
-| Damaged PDF | Two attempts, then a recorded reason | Not repeated |
+| Fetch a passage through another course | Listed in `missing` | Same |
+| Damaged PDF | Two attempts, then a recorded reason | Same |
 | Ask, with evidence | Correct answer that cites the saved passage | Matching passages, and the screen says the model is not available |
 | Ask, with no match | `no-evidence` | `no-evidence` |
 | New file saved | Read and searchable | Read and searchable |
-| `search_course` through the MCP server | Not repeated | Same hit as `/hits` |
+| `search_course` through the MCP server | Same references as `/hits` | Same |
 
-Search took 1-14 ms. The MCP server was called by a small test client, not by Codex CLI. The Chrome extension was not part of this check.
+The two-course, cross-course fetch, damaged PDF and MCP rows were run again in both columns after review, on a new empty library. Search took 1-14 ms. The MCP server was called by a small test client, not by Codex CLI. The Chrome extension was not part of this check.
 
 ### Found, not changed here
 

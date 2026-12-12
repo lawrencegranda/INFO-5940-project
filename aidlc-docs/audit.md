@@ -6635,12 +6635,86 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 
 ---
 
+## Pull Request 30 Merge Completed
+
+**Timestamp**: 2026-12-12T20:30:29Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: Lawrence (`lawrencegranda`) merged [PR #30](https://github.com/lawrencegranda/INFO-5940-project/pull/30) into `construction/01-functional-design` at 2026-12-12T20:30:29Z with merge commit `c8d10f3`. It adds Lawrence's deadline read and the two MCP tools. The entry "Pull Request 30 Reconciled and Merged" above records the request; this entry adds the merge commit and time.
+**Context**: Construction. Added on December 12 at Lawrence's request in his [PR #39 review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#pullrequestreview-6316075820), from the Git history and the GitHub record.
+
+---
+
+## Pull Request 35 Merge Completed
+
+**Timestamp**: 2026-12-12T20:42:06Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: Lawrence (`lawrencegranda`) merged [PR #35](https://github.com/lawrencegranda/INFO-5940-project/pull/35) into `construction/01-functional-design` at 2026-12-12T20:42:06Z with merge commit `1877796`. It adds 14 missing model and search audit entries.
+**Context**: Construction. Added on December 12 at Lawrence's request in his [PR #39 review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#pullrequestreview-6316075820), from the Git history and the GitHub record.
+
+---
+
+## Pull Request 34 Merge Completed
+
+**Timestamp**: 2026-12-12T20:43:06Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: Lawrence (`lawrencegranda`) merged [PR #34](https://github.com/lawrencegranda/INFO-5940-project/pull/34) into `construction/01-functional-design` at 2026-12-12T20:43:06Z with merge commit `eea42f2`. It adds the Step 11 search checks over real extracted text.
+**Context**: Construction. Added on December 12 at Lawrence's request in his [PR #39 review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#pullrequestreview-6316075820), from the Git history and the GitHub record.
+
+---
+
+## Pull Request 36 Merge Completed
+
+**Timestamp**: 2026-12-12T20:44:52Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: Lawrence (`lawrencegranda`) merged [PR #36](https://github.com/lawrencegranda/INFO-5940-project/pull/36) into `construction/01-functional-design` at 2026-12-12T20:44:52Z with merge commit `8d55920`. It adds the Step 13 keyword fallback.
+**Context**: Construction. Added on December 12 at Lawrence's request in his [PR #39 review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#pullrequestreview-6316075820), from the Git history and the GitHub record.
+
+---
+
+## Pull Request 37 Merge Completed
+
+**Timestamp**: 2026-12-12T21:13:31Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: Lawrence (`lawrencegranda`) merged [PR #37](https://github.com/lawrencegranda/INFO-5940-project/pull/37) into `construction/01-functional-design` at 2026-12-12T21:13:31Z with merge commit `32301a1`. It adds Iris's eight later audit entries.
+**Context**: Construction. Added on December 12 at Lawrence's request in his [PR #39 review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#pullrequestreview-6316075820), from the Git history and the GitHub record.
+
+---
+
 ## Model and Search (Xiaolong) - Step 12 Checks on the Merged Branch
 
-**Timestamp**: 2026-12-12T21:58:16Z
-**User Input**: Xiaolong asked to start Step 12, then approved publishing the results in a pull request.
+**Timestamp**: 2026-12-12T21:51:33Z
+**User Input**: Xiaolong asked to start Step 12.
 **AI Response**: Checked the merged branch at `32301a1` and updated the plan, the summary and the README. Steps 7-10 are now checked, because [Lawrence approved them](https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7593044449) before PR #23 merged. No application code was changed.
-**Verification**: 729 tests passed with 2 threshold todos, and typecheck passed. Save, search, exact passages and Ask worked in the running app with the model on and with it unreachable. Three findings are recorded in `model-search-summary.md`: Ask is slow while new files are processed, a deadline saved without the model can stay missing, and an answer can copy a long passage. All test data was synthetic or public and was deleted.
+**Verification**: 729 tests passed with 2 threshold todos, and typecheck passed. The running app was checked as listed in the Step 12 table of `model-search-summary.md`, which shows each check with the model on and with it unreachable. Three findings are recorded there: Ask is slow while new files are processed, a deadline saved without the model can stay missing, and an answer can copy a long passage. All test data was synthetic or public and was deleted.
 **Context**: Construction / U-01 / Code Generation Part 2, M-06 and M-08. Step 12 stays open until Lawrence's review and a repeat Ask check after [PR #32](https://github.com/lawrencegranda/INFO-5940-project/pull/32).
+
+---
+
+## Model and Search (Xiaolong) - Step 12 Pull Request Opened
+
+**Timestamp**: 2026-12-12T22:04:20Z
+**User Input**: Xiaolong approved opening the Step 12 pull request.
+**AI Response**: Committed the four changed documents as `f4d2e36`, pushed `xiaolong/step-12-closeout` and opened [PR #39](https://github.com/lawrencegranda/INFO-5940-project/pull/39) into `construction/01-functional-design`.
+**Context**: Construction / U-01 / Code Generation Part 2. Documentation only.
+
+---
+
+## Model and Search (Xiaolong) - Missing Deadline Question Posted
+
+**Timestamp**: 2026-12-12T22:12:59Z
+**User Input**: Xiaolong approved posting the question about missing deadlines to Chloe on GitHub.
+**AI Response**: Posted [a comment on Issue #29](https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7660928611) with the steps to reproduce it, and asked whether it should be addressed before the demo.
+**Verification**: With the model off, "Lab 4" is recognized and "Lab report 4" is missed. After the model returns, importing the same file again does not add the date, and `POST /jobs/:id/retry` does.
+**Context**: Construction / U-01, M-07 (Chloe). No code was changed.
+
+---
+
+## Model and Search (Xiaolong) - PR #39 Review Corrections
+
+**Timestamp**: 2026-12-12T23:06:28Z
+**User Input**: Xiaolong asked to make the corrections from Lawrence's review and push them.
+**AI Response**: Addressed the points in the [PR #39 review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#pullrequestreview-6316075820). Split the combined Step 12 audit entry into one entry for each request, added five merge records, replaced the combined test run with one on PR #32 only, completed the four checks that had run in one configuration, and corrected the plan's branch line and Step 11 checkbox. User input is recorded as an English description, as in Xiaolong's earlier entries.
+**Verification**: With PR #32 at `5dd7530` merged locally, 734 tests passed with 2 threshold todos, and typecheck passed. The four added checks gave the same results with the model on and with it unreachable.
+**Context**: Construction / U-01 / Code Generation Part 2. Documentation only. `aidlc-state.md` is not changed; its replacement line is in the PR description for Lawrence.
 
 ---
