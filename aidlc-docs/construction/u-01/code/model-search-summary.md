@@ -1,5 +1,42 @@
 # Model and Search - Delivery and Review Status
 
+Steps 1-11 and 13 are approved and merged. Step 12 is below. Older sections are dated records of earlier deliveries.
+
+## Step 12 - Checks on the merged branch
+
+December 12, on `construction/01-functional-design` at `32301a1`, which includes PRs #30, #34, #35, #36 and #37. Node 22.23.3, npm 10.9.9, Apple M2 Pro.
+
+### Tests
+
+- After a clean `npm ci`, `npm test` passed 729 tests with 2 threshold todos (68 files passed, 1 skipped). Typecheck and the whitespace check passed.
+- With PRs #32 (`5dd7530`) and #38 (`82679b0`) merged locally, 734 tests and typecheck passed.
+- `npm run smoke:gateway` and `npm run smoke:semantic` passed with `gemma3:4b` and `nomic-embed-text:latest`.
+
+### Running app
+
+`npm start` ran with an empty library. Two synthetic pages were imported through the Import screen. Other synthetic files and renderings of the two `course-materials/` documents were saved through `POST /saves`. For the second run, the app was restarted on the same library with its connection to Ollama blocked.
+
+| Check | Model on | Model unreachable |
+| --- | --- | --- |
+| All-words search, and the partial match for "When is Assignment 2 due?" | Right passage | Same results |
+| PDF hit | Page 2, as expected | Same |
+| Same question in two courses | Each course returns its own file | Not repeated |
+| File moved to another course | Found only in the new course | Found in the new course after restart |
+| Fetch a passage through another course | Listed in `missing` | Not repeated |
+| Damaged PDF | Two attempts, then a recorded reason | Not repeated |
+| Ask, with evidence | Correct answer that cites the saved passage | Matching passages, and the screen says the model is not available |
+| Ask, with no match | `no-evidence` | `no-evidence` |
+| New file saved | Read and searchable | Read and searchable |
+| `search_course` through the MCP server | Not repeated | Same hit as `/hits` |
+
+Search took 1-14 ms. The MCP server was called by a small test client, not by Codex CLI. The Chrome extension was not part of this check.
+
+### Found, not changed here
+
+1. **Ask is slow while new files are being processed.** Ask took 2-3 seconds for a short course and up to 12 seconds for a longer document. Right after files were saved it took 32 and 42 seconds, because the model was still drafting facts from them. The gateway stops waiting after 60 seconds, and Ask then returns only passages. For a demo, save the files a few minutes before asking.
+2. **A deadline can stay missing after the model returns.** With the model unreachable, only the date rules run. They did not recognize "Lab report 4 is due December 15, 2026". After a restart with the model on, the date was still missing from `GET /deadlines`, and `notBuilt` was empty. A similar file saved with the model on gave the right date. The file can still be found by search. The facts code belongs to Chloe.
+3. **An answer can copy a long passage.** "How many points is the mid-semester milestone worth?" returned 593 characters copied from the page. They include the right number and cite the right passage.
+
 ## Step 13 - Keyword fallback
 
 Under [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29), `searchCourse` first searches for all query words, including common English words. It returns any hits in their original order. Only a successful search with zero valid hits and at least two distinct words can retry. The retry ignores common English function and question words, counts ASCII case variants once and skips the query if no words remain. An unavailable index never triggers a retry.
@@ -10,7 +47,9 @@ Partial matches are ordered by the number of distinct remaining words found acro
 
 The Step 13 property compares complete all-words results with the original FTS5 ordering on generated course files. A route test checks that `/hits` and Ask return the same evidence for the assignment due-date question with the model disconnected.
 
-## PR #23 review snapshot - December 9
+## PR #23 review snapshot - December 9 (historical)
+
+Lawrence approved Steps 7-10 on December 10, and PR #23 was merged the same day.
 
 **Owner:** Xiaolong (M-06, M-08). Steps 1-5 are delivered through PRs #18/#19/#21. Lawrence [approved Step 6 at `c0e9174`](https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7569422348) and permitted Steps 7-10 and Step 12 preparation on PR #23. PR #23 contains that expanded scope and awaits his broader review; it is not merged. Step 11 remains pending. The pushed correction baseline `e69b761` passed 392 tests with 2 threshold todos, typecheck and whitespace checks. The schema-isolation follow-up in `52a86d6` is published on PR #23 and passes 400 tests with 2 threshold todos, typecheck and whitespace checks. X/Y remain unmeasured and the scorer unwired. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
 
@@ -170,10 +209,9 @@ The normal suite needs no model, and no model is called by search or fetch.
 
 ### Integration and remaining work
 
-- The routes `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` belong to Iris, who adds them after merge.
-- Lawrence has approved Step 6 at `c0e9174`; he still reviews the broader FTS/store-hooks diff in PR #23. Update from the shared branch before a future push and preserve both audit sides if they conflict.
-- Source/merge coordination uses GitHub; WhatsApp remains read-only. Integrate branches into `construction/01-functional-design` one at a time, then notify Iris that the exported search/fetch functions are available on the shared branch.
-- Step 6 is checked and approved. Steps 7-10 and Step 12 remain unchecked pending broader review/integration, and Step 11 is accepted in pull request 34. X/Y stay unmeasured, the semantic scorer stays unwired, and Operations has not started.
+- Iris added `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` in PR #26.
+- Lawrence approved Step 6 at `c0e9174` and [Steps 7-10 with `52a86d6`](https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7593044449). PR #23 is merged at `b56240c`.
+- Steps 6-11 and 13 are approved and merged. Step 12 is recorded above and stays open until review and a repeat Ask check after PR #32. X/Y stay unmeasured, the semantic scorer stays unwired, and Operations has not started.
 
 ## Step 11 - Search over real extracted text
 
@@ -222,7 +260,7 @@ Two PDFs and one assignment page from a live course were downloaded by hand, che
 | Slide PDF | 25 of 25 pages, 99 ms | 851 | 0 | 1.0 / 2.8 ms |
 | Canvas page | 58 passages, 51 ms | 1,052 | 21 | 1.1 / 3.2 ms |
 
-The PDF words and page numbers were compared with macOS PDFKit: every hit pointed to a page that contains the word. The page was compared with `textutil`. Its 21 missing words come from buttons and menus, which the HTML reader skips, or from labels that `textutil` joins together. Every quote contained the searched word. With the three files in one course, multi-word searches took a median of 1-6 ms, and "When is the final project due?" returned the passage with the due date.
+The PDF words and page numbers were compared with macOS PDFKit: every hit pointed to a page that contains the word. The page was compared with `textutil`. Its 21 missing words are control labels, which fits the HTML reader skipping buttons, drop-downs, other form controls and hidden content, or are labels that `textutil` joins together. Ordinary menu links are kept (finding 4). Every quote contained the searched word. With the three files in one course, multi-word searches took a median of 1-6 ms, and "When is the final project due?" returned the passage with the due date.
 
 ### Found, not changed here
 

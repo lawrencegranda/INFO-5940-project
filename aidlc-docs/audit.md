@@ -6634,3 +6634,13 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction. Audit catch-up for Iris's reviews of pull requests 32 and 33. No application code.
 
 ---
+
+## Model and Search (Xiaolong) - Step 12 Checks on the Merged Branch
+
+**Timestamp**: 2026-12-12T21:58:16Z
+**User Input**: Xiaolong asked to start Step 12, then approved publishing the results in a pull request.
+**AI Response**: Checked the merged branch at `32301a1` and updated the plan, the summary and the README. Steps 7-10 are now checked, because [Lawrence approved them](https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7593044449) before PR #23 merged. No application code was changed.
+**Verification**: 729 tests passed with 2 threshold todos, and typecheck passed. Save, search, exact passages and Ask worked in the running app with the model on and with it unreachable. Three findings are recorded in `model-search-summary.md`: Ask is slow while new files are processed, a deadline saved without the model can stay missing, and an answer can copy a long passage. All test data was synthetic or public and was deleted.
+**Context**: Construction / U-01 / Code Generation Part 2, M-06 and M-08. Step 12 stays open until Lawrence's review and a repeat Ask check after [PR #32](https://github.com/lawrencegranda/INFO-5940-project/pull/32).
+
+---
