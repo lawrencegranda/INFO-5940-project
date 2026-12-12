@@ -3,7 +3,7 @@
 **Stage:** Construction / Code Generation, Part 1 (follow-up to Ask harness Step 4)
 **Unit:** U-01 Local Course Copilot
 **Branch:** `lawrence/ask-course-picker`, targeting `lawrence/ask-harness` (PR #32 at `5dd7530`)
-**Status:** Explicitly approved by Lawrence: "Approved, implement the plan". Steps 1–2 implemented; tests and documentation follow.
+**Status:** Explicitly approved by Lawrence: "Approved, implement the plan". Steps 1–3 implemented/authored; test execution and documentation review remain.
 
 ## Intent and scope
 
@@ -24,14 +24,14 @@ This is a bounded U-01 Construction follow-up (M-02 Library UI, M-03 API and Wor
 
 ## Files and numbered generation sequence
 
-- [x] **Step 1 — Scope and navigation.** Modify `src/ui/screens/Ask.tsx` in place; keep the existing scope parser and URL compatibility where practical. Add or adjust pure scope helpers for symmetric selection, canonical set identity, all-courses default and restoration, and explicit missing-course handling. Keep `src/ui/ask-state.ts` and the API unchanged unless a narrowly necessary compatibility edit is documented. US-26/US-08, business rule 36 and screen rule 6.
+- [x] **Step 1 — Scope and navigation.** Modify `src/ui/screens/Ask.tsx` and `src/ui/App.tsx` in place (the frame must distinguish scope changes from page navigation so checkbox focus stays put); keep the existing scope parser and URL compatibility where practical. Add or adjust pure scope helpers for symmetric selection, canonical set identity, all-courses default and restoration, and explicit missing-course handling. Keep `src/ui/ask-state.ts` and the API unchanged unless a narrowly necessary compatibility edit is documented. US-26/US-08, business rule 36 and screen rule 6.
 - [x] **Step 2 — Picker and responsive styling.** Replace the existing `ScopeControl` and missing-course recovery control with the same accessible picker where applicable; edit `src/ui/styles.css` to fit the existing frame and tokens. No new dependencies. Preserve question submit, example typing, focus behavior, result rendering and themes. US-26, screen rules 14–16 and 23.
-- [ ] **Step 3 — UI examples and properties.** Update `tests/ui/ask.example.test.tsx` and `tests/ui/ask-library.ts` where necessary; add a focused `tests/ui/ask-scope.property.test.ts` for pure scope helpers. Test all/one/subset, four to eight courses, select-all mixed state, last-course protection, keyboard/outside dismissal, old links, initial default, session restoration and pending/draft/result isolation; verify exact API selection, no implicit submission or scope broadening. Keep existing answer, source, error and retrieval tests. Use the existing fast-check seed convention and reproducible valid course IDs; assert round-trip and set invariants including order independence and no unknown IDs. Document any intentionally lossy route normalization.
+- [x] **Step 3 — UI examples and properties.** Update `tests/ui/ask.example.test.tsx` and `tests/ui/ask-library.ts` where necessary; add a focused `tests/ui/ask-scope.property.test.ts` for pure scope helpers. Test all/one/subset, four to eight courses, select-all mixed state, last-course protection, keyboard/outside dismissal, old links, initial default, session restoration and pending/draft/result isolation; verify exact API selection, no implicit submission or scope broadening. Keep existing answer, source, error and retrieval tests. Use the existing fast-check seed convention and reproducible valid course IDs; assert round-trip and set invariants including order independence and no unknown IDs. Document any intentionally lossy route normalization.
 - [ ] **Step 4 — Documentation and review.** After approval, update `aidlc-docs/construction/u-01/functional-design/frontend-components.md` and `aidlc-docs/construction/u-01/code/code-summary.md` to reflect the implemented selector, and update this plan, `aidlc-docs/audit.md`, and `aidlc-docs/aidlc-state.md` with actual outcomes. Keep existing history intact. Confirm `npm run typecheck` and `npm test` results; manually exercise the picker at 1440 px light and 375 px dark with eight courses, keyboard and touch, and verify an actual local answer if the environment supports it. Record any unavailable checks as pending. Do not claim shared Build and Test completion. Request Iris's UI review and Lawrence's integration review before merging into PR #32.
 
 ## Extension compliance at planning
 
-- INFO5940-01: planning and audit recorded; approval gate open, generation prohibited until approved.
+- INFO5940-01: planning and audit recorded; approval received before application code generation.
 - INFO5940-02: N/A; Construction has already been authorized for this project.
 - INFO5940-03: no new question file required for this bounded proposal; no unanswered question is treated as an approval.
 - INFO5940-04/05: existing local model and read-only route unchanged; all application code stays in root `src/` and `tests/`; no secrets.

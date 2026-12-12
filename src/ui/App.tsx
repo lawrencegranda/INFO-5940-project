@@ -56,10 +56,17 @@ export function App(props: {
   const ask = useAsk(api);
 
   useEffect(() => {
+    let previousHash = window.location.hash;
     const onHash = () => {
-      setHash(window.location.hash);
-      setMoved(true);
-      window.scrollTo(0, 0);
+      const next = window.location.hash;
+      const scopeChange = screenFromHash(previousHash) === "ask" && screenFromHash(next) === "ask";
+      previousHash = next;
+      setHash(next);
+      // A picker change is not a new page: keep the checkbox focus and scroll.
+      if (!scopeChange) {
+        setMoved(true);
+        window.scrollTo(0, 0);
+      }
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);

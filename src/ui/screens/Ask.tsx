@@ -107,7 +107,7 @@ export const askHref = (courseId?: string | null) =>
 // Keep the original one-course and multi-course deep links. The first
 // segment is only an encoding detail, never a primary course.
 export function askCourseFromHash(hash: string): string | null {
-  const parts = hash.replace(/^#\\/?/, "").split("?")[0].split("/");
+  const parts = hash.replace(/^#\/?/, "").split("?")[0].split("/");
   if (parts[0] !== "ask" || !parts[1]) return null;
   return decodePart(parts[1]);
 }
@@ -138,7 +138,7 @@ export function askScopeFromIds(ids: readonly string[], known: readonly string[]
 }
 
 export function askScopeFromHash(hash: string, known: readonly string[]): AskScope | null {
-  const parts = hash.replace(/^#\\/?/, "").split("?")[0].split("/");
+  const parts = hash.replace(/^#\/?/, "").split("?")[0].split("/");
   if (parts[0] !== "ask" || !parts[1]) return null;
   if (parts[1] === "every") {
     return parts.length === 2 ? ALL_COURSES : { kind: "missing", id: parts.slice(2).join("/") };
@@ -492,7 +492,7 @@ function ScopeControl(props: {
 
   useEffect(() => {
     if (selectAll.current) selectAll.current.indeterminate = mixed;
-  }, [open, mixed]);
+  }, [open, mixed, props.scope]);
 
   useEffect(() => {
     if (!open) return;
@@ -548,7 +548,7 @@ function ScopeControl(props: {
         className="ask-course"
         aria-label={`Courses to read: ${label}`}
         aria-expanded={open}
-        aria-controls="ask-course-options"
+        aria-controls={open ? "ask-course-options" : undefined}
         onClick={() => setOpen((value) => !value)}
         data-testid="ask-course-select"
       >
