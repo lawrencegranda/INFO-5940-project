@@ -170,6 +170,10 @@ A summary was meant to be a short derived account of one file. It cites passages
 
 The job runner does not call `draftSummary`. No route reads `getSummary`. A saved course therefore has no summary row. A summary tool would read an empty shelf. The file-passage read covers "what does this file say?" without that shelf.
 
+Step 10 of Chloe's plan wrote the drafter and checked the box. Step 12 left summaries unconnected until the filing question was answered. Filing was then wired. Summaries were not. No later step says to call `draftSummary` after a save. Step 13, still open, is topic and course summaries, which is a larger stretch, not this wiring.
+
+Connecting it would run the model over the file on every successful read, up to eight calls, and store a paragraph no screen shows. The higher value is the missing file-passage read. Ask can quote the file itself. A stored summary is a later shortcut for a long reading, after that read exists.
+
 Not worth a new tool yet:
 
 - Cross-course search. The harness calls `search_course` once per course.

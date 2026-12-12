@@ -6084,3 +6084,12 @@ let me know if you have any questions (now or thru the process, or after brainst
 **Context**: Construction planning. lawrence/ask-harness. No application code.
 
 ---
+
+## Ask Harness — Why Summaries Are Unwired
+
+**Timestamp**: 2026-12-12T11:00:00Z
+**User Input**: "why is it unfinished? are there plans to continue? should we integrate? what would be highest value?"
+**AI Response**: "Step 10 wrote draftSummary and checked the box. Step 12 left summaries unconnected until the filing question was answered. Filing was wired. Summaries were not, and no later step connects them. Step 13 is topic and course summaries, still optional. Wiring document summaries would call the model on every save and store a paragraph no screen shows. The higher value is reading the passages of a known file."
+**Context**: Construction planning. lawrence/ask-harness. No application code.
+
+---
