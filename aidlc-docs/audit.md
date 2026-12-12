@@ -5975,3 +5975,19 @@ make sure pushed."
 **Context**: Construction, audit record for PR 27 and issue 29.
 
 ---
+
+## Model and Search (Xiaolong) - Keyword Fallback Scope
+**Timestamp**: 2026-12-12T16:52:21Z
+**User Input**: Xiaolong requested a local implementation and verification of the approved keyword fallback for course search.
+**AI Response**: Reviewed [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29) and its [planning decision](https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7649684057), then checked rule 35 and Step 13 in [PR #30](https://github.com/lawrencegranda/INFO-5940-project/pull/30) at `f291196`. Created `xiaolong/keyword-fallback` in a separate worktree from shared `ac18ed6`. The existing personal checkout and its pending audit entries remain separate.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08. Issue #29 records approval. PR #30 is open, so its design and plan stay on that branch. Step 11 and shared state updates are outside this change. The optional security and resiliency extensions remain disabled. Partial property testing applies.
+
+---
+
+## Model and Search (Xiaolong) - Step 13 Local Verification
+**Timestamp**: 2026-12-12T16:59:12Z
+**AI Response**: Implemented [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29) in the course query and word index. The store only exposes the optional match mode. A successful empty search can retry with distinct content words, ordered by coverage, FTS5 rank and document ID. The index still rejects inconsistent bodies. Updated the module summary and the two Monday expectations and generated search oracle affected by the new rule.
+**Verification**: Node 22.23.3 and npm 10.9.9. Clean install, 689 tests passed with two existing threshold todos, typecheck and whitespace checks passed. All 56 property tests passed for each additional seed 1, 42, 777 and 20261212. No test timed out. Full-hit results matched shared `ac18ed6` in 196 comparisons. The local HTTP test retrieved the same assignment evidence through hits and Ask with the model disconnected.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08. [PR #30](https://github.com/lawrencegranda/INFO-5940-project/pull/30) remains open, so the Step 13 checkbox is pending integration. Step 11 and threshold calibration remain separate. Local review only.
+
+---

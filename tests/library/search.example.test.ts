@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Course, PassageDraft } from "../../src/library/domain.ts";
 import {
   PREVIEW_MAX_CODE_POINTS,
@@ -121,7 +121,7 @@ describe("searchCourse", () => {
     }
   });
 
-  it("requires every word, ignores case and accents, and keeps operators literal", () => {
+  it("tries every word first, ignores case and accents, and keeps operators literal", () => {
     const { store, cleanup } = tempStore();
     try {
       const saved = addDocument(store, [page("Résumé workshop on Monday.", 1)]);
@@ -129,8 +129,9 @@ describe("searchCourse", () => {
         searchCourse(store, { courseId: info.id, query }).items.map((i) => i.ref.documentId);
 
       expect(ids("RESUME monday monday")).toEqual([saved.documentId]);
-      expect(ids("monday friday")).toEqual([]);
-      expect(ids("monday OR friday")).toEqual([]);
+      // Neither query has a full hit. Monday is a partial match in both.
+      expect(ids("monday friday")).toEqual([saved.documentId]);
+      expect(ids("monday OR friday")).toEqual([saved.documentId]);
       expect(ids("mon*")).toEqual([]);
       expect(ids('"workshop"')).toEqual([saved.documentId]);
       expect(ids("NOT friday")).toEqual([]);
@@ -144,6 +145,110 @@ describe("searchCourse", () => {
         mode: "keyword",
         items: [],
       });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("keeps full hits exclusive, even for function words and literal FTS operators", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const exact = addDocument(store, [page("The exam is Monday OR Friday, NOT Tuesday.", 1)]);
+      addDocument(store, [page("Exam Monday Friday Tuesday.", 1)]);
+      const match = vi.spyOn(store, "matchWordIndex");
+      for (const query of ["the is", "monday OR friday", "NOT Tuesday"]) {
+        const result = searchCourse(store, { courseId: info.id, query });
+        expect(result.items.map((hit) => hit.ref.documentId)).toEqual([exact.documentId]);
+      }
+      expect(match).toHaveBeenCalledTimes(3);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("does not retry single words, repeated words or questions with only function words", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      addDocument(store, [page("The draft is due Monday.", 1)]);
+      const match = vi.spyOn(store, "matchWordIndex");
+      for (const query of ["exam", "exam exam", "Exam EXAM", "When is the", "What do I do?"]) {
+        expect(searchCourse(store, { courseId: info.id, query })).toEqual({
+          status: "ok", mode: "keyword", items: [],
+        });
+      }
+      expect(match).toHaveBeenCalledTimes(5);
+      expect(searchCourse(store, { courseId: info.id, query: "mon* OR fri* NOT exam" }).items).toEqual([]);
+      expect(searchCourse(store, { courseId: info.id, query: "When is the draft?" }).items).toHaveLength(1);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("orders partial hits by distinct words across passages, then FTS rank and document ID", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const filler = "context ".repeat(70);
+      const broad = addDocument(store, [page("lab", 1), page(`${filler}exam report`, 2)]);
+      const frequent = addDocument(store, [page("exam report exam report", 1)]);
+      const ties = ["red", "blue"].map((color) =>
+        addDocument(store, [page(`exam report ${color}`, 1)]).documentId,
+      );
+      // "quiz" has high FTS weight but covers just one distinct word.
+      const rare = addDocument(store, [page("quiz quiz quiz quiz", 1)]);
+      const query = "quiz Quiz quiz lab exam report absent";
+      const hits = searchCourse(store, { courseId: info.id, query }).items;
+      expect(hits.map((hit) => hit.ref.documentId)).toEqual([
+        broad.documentId, frequent.documentId, ...ties.sort(), rare.documentId,
+      ]);
+      expect(hits[0]?.location).toEqual({ kind: "page", page: 2 });
+      expect(hits[0]?.preview).toContain("exam report");
+      expect(Array.from(hits[0]!.preview)).toHaveLength(PREVIEW_MAX_CODE_POINTS);
+      expect(searchCourse(store, { courseId: info.id, query, limit: 2 }).items).toEqual(hits.slice(0, 2));
+      expect(fetchPassages(store, { courseId: info.id, refs: [hits[0]!.ref] }).items[0]?.quote)
+        .toBe(`${filler}exam report`);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("falls back within the current course and stops returning moved or unfiled sources", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const source = addDocument(store, [page("Assignment 2 is due December 16", 1)]);
+      const other = addDocument(store, [page("When is Assignment 2 due?", 1)], { course: cs });
+      const query = "When is Assignment 2 due?";
+      const search = (courseId: string) => searchCourse(store, { courseId, query }).items;
+      const hits = search(info.id);
+      expect(hits.map((hit) => hit.ref.documentId)).toEqual([source.documentId]);
+      expect(search(cs.id).map((hit) => hit.ref.documentId)).toEqual([other.documentId]);
+      setMeta(store, source.documentId, cs);
+      expect(search(info.id)).toEqual([]);
+      expect(fetchPassages(store, { courseId: info.id, refs: [hits[0]!.ref] }).missing).toEqual([hits[0]!.ref]);
+      setMeta(store, other.documentId, null);
+      expect(search(cs.id).map((hit) => hit.ref.documentId)).toEqual([source.documentId]);
+      setMeta(store, source.documentId, null);
+      expect(search(cs.id)).toEqual([]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("propagates index failure on either pass and never retries an unavailable index", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      for (const failAt of [1, 2]) {
+        let calls = 0;
+        const broken: LibraryStore = {
+          ...store,
+          matchWordIndex: () => ++calls === failAt
+            ? { status: "unavailable", reason: "no FTS5" }
+            : { status: "ok", matches: [] },
+        };
+        expect(searchCourse(broken, { courseId: info.id, query: "exam Monday" })).toEqual({
+          status: "index_unavailable", mode: "keyword", items: [],
+        });
+        expect(calls).toBe(failAt);
+      }
     } finally {
       cleanup();
     }

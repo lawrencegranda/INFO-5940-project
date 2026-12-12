@@ -1,5 +1,15 @@
 # Model and Search - Delivery and Review Status
 
+## Step 13 - Keyword fallback
+
+Under [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29), `searchCourse` first searches for all query words, including common English words. It returns any hits in their original order. Only a successful search with zero valid hits and at least two distinct words can retry. The retry ignores common English function and question words, counts ASCII case variants once and skips the query if no words remain. An unavailable index never triggers a retry.
+
+Partial matches are ordered by the number of distinct remaining words found across the document, highest first, then by FTS5 rank and document ID. Both passes use quoted literal words, current course membership, the selected read, and the same limits and evidence references. A missing word is normal during the retry. A mismatch between the indexed body and the selected read still makes the affected course unavailable.
+
+The Step 13 property compares complete all-words results with the original FTS5 ordering on generated course files. A route test checks that `/hits` and Ask return the same evidence for the assignment due-date question with the model disconnected.
+
+## PR #23 review snapshot - December 9
+
 **Owner:** Xiaolong (M-06, M-08). Steps 1-5 are delivered through PRs #18/#19/#21. Lawrence [approved Step 6 at `c0e9174`](https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7569422348) and permitted Steps 7-10 and Step 12 preparation on PR #23. PR #23 contains that expanded scope and awaits his broader review; it is not merged. Step 11 remains pending. The pushed correction baseline `e69b761` passed 392 tests with 2 threshold todos, typecheck and whitespace checks. The schema-isolation follow-up in `52a86d6` is published on PR #23 and passes 400 tests with 2 threshold todos, typecheck and whitespace checks. X/Y remain unmeasured and the scorer unwired. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
 
 ## Published correction baseline and local follow-up
@@ -118,9 +128,9 @@ Published on `xiaolong/model-search` in PR #23 at `8058875`. The implementation 
 - **Word index (Step 7).** `src/library/index/word-index.ts` keeps one FTS5 row per document (`unicode61 remove_diacritics 2`), holding the selected read's passages joined by newlines and the version and read IDs. It stores no course column. If FTS5 is unavailable the library still opens and the index reports `unavailable`.
 - **Wiring (Step 8).** The store refreshes the affected entry after `save`, `recordExtraction` and `mergeInto`. Background reads, both automatic attempts and manual retries therefore update the index through the existing job runner, without changes to `jobs.ts`, `main.ts` or `server.ts`. A refresh failure is logged and never fails the write. The table is filled once when it is first created, so earlier libraries become searchable. `CourseGate.search` and the `/search` response are unchanged.
 - **Search and fetch (Step 9).** `src/library/query/contracts.ts` holds the accepted Section 4.2 types and limits. `src/library/query/word-search.ts` exports `searchCourse(store, { courseId, query, limit? })` and `fetchPassages(store, { courseId, refs })`.
-  - Search turns query text into at most 32 distinct lower-cased literal words and quotes each one, so FTS operators stay literal. Every word must occur in the document's indexed read.
+  - Search quotes up to 32 distinct query words as literals. Step 13 retains the original all-words search as the first pass and adds the fallback described above.
   - Membership is read from `documents.course_id` at query time, and entries that no longer name the selected read are skipped.
-  - Results are ordered by FTS5 rank, then document ID. The default is 10 and the maximum 50. Each hit carries the passage with the most distinct query words and a preview of at most 320 code points.
+  - Full matches are ordered by FTS5 rank, then document ID. The default is 10 and the maximum 50. Each hit carries the passage with the most distinct query words and a preview of at most 320 code points.
   - Fetch returns up to 50 references in request order and caps each quote at 8,000 code points, with `complete`, `returnedRange` and `totalCharacters`. Foreign, unfiled, moved, broken and over-limit references all appear in `missing`.
   - The mode is always `"keyword"`.
 - **Properties (Step 10).** `tests/library/model-search.property.test.ts` adds five fast-check properties (seed 20261209, shrinking on). The query-word property found that FTS5 keeps the accent on Cyrillic `й` while query parsing removed it. Query words are now only lower-cased, and the index tokenizer folds each quoted word. The minimized case is kept as an example.

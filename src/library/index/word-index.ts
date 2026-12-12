@@ -38,7 +38,9 @@ export type WordIndexMatch = {
 export type WordIndexSearch =
   | { status: "ok"; matches: WordIndexMatch[] }
   | { status: "unavailable"; reason: string };
-export type WordIndexReader = { match(courseId: string, words: string[]): WordIndexSearch };
+export type WordIndexReader = {
+  match(courseId: string, words: string[], mode?: "all" | "any"): WordIndexSearch;
+};
 
 const unavailable = (): { status: "unavailable"; reason: string } => ({
   status: "unavailable", reason: "The word index is unavailable or needs a retry.",
@@ -209,10 +211,14 @@ export function openWordIndex(
   // Use FTS highlight spans on the document projection. A quoted literal can
   // tokenize to a phrase spanning two passages, so per-passage MATCH alone is
   // insufficient. No JavaScript approximation of unicode61 folding is used.
-  function representative(match: DocumentMatch, terms: string[], current: SelectedRead): Pick<WordIndexMatch, "passageId" | "firstMatch"> | null {
+  function representative(
+    match: DocumentMatch,
+    current: SelectedRead,
+    query: { terms: string[]; expression: string; partial: boolean },
+  ) {
     const document = database.prepare(`SELECT body FROM ${WORD_INDEX_TABLE}
       WHERE ${WORD_INDEX_TABLE} MATCH ? AND document_id = ? AND version_id = ? AND text_read_id = ?`)
-      .get(terms.join(" "), match.documentId, match.versionId, match.textReadId) as
+      .get(query.expression, match.documentId, match.versionId, match.textReadId) as
       { body: string } | undefined;
     if (!document || document.body !== indexBody(current)) return null;
     const projection = current.passages.map((passage) => ({
@@ -238,10 +244,17 @@ export function openWordIndex(
     const highlight = database.prepare(`SELECT highlight(${WORD_INDEX_TABLE}, 0, ?, ?) AS marked
       FROM ${WORD_INDEX_TABLE} WHERE ${WORD_INDEX_TABLE} MATCH ?
       AND document_id = ? AND version_id = ? AND text_read_id = ?`);
-    for (const term of terms) {
+    let matchedTerms = 0;
+    for (const term of query.terms) {
       const marked = (highlight.get(open, close, term, match.documentId, match.versionId, match.textReadId) as
         { marked: string } | undefined)?.marked;
-      if (marked === undefined) return null;
+      if (marked === undefined) {
+        // The body has already passed the exact check above. A partial
+        // match can legitimately have no highlight for this word.
+        if (query.partial) continue;
+        return null;
+      }
+      matchedTerms += 1; // Once per query word across the entire document.
       const positions = new Map<string, number>();
       let at = 0;
       let offset = 0;
@@ -274,11 +287,11 @@ export function openWordIndex(
       }
     }
     const best = [...candidates.values()].sort((a, b) => b.count - a.count || a.position - b.position)[0];
-    return best ? { passageId: best.passageId, firstMatch: best.firstMatch } : null;
+    return best ? { passageId: best.passageId, firstMatch: best.firstMatch, matchedTerms } : null;
   }
 
   const reader: WordIndexReader = {
-    match(courseId, words) {
+    match(courseId, words, mode = "all") {
       try {
         if (!schemaReady || rebuildFailed || !completed()) return unavailable();
         // A dirty document must not become a false empty result. Other courses
@@ -295,19 +308,23 @@ export function openWordIndex(
         if (!Array.isArray(words) || words.some((word) => typeof word !== "string")) return unavailable();
         if (!words.length) return { status: "ok", matches: [] };
         const terms = words.map((word) => `"${word.normalize("NFC").replaceAll('"', '""')}"`);
+        const partial = mode === "any";
+        const query = { terms, expression: terms.join(partial ? " OR " : " "), partial };
         const matches = database.prepare(`SELECT ${WORD_INDEX_TABLE}.document_id AS documentId,
             ${WORD_INDEX_TABLE}.version_id AS versionId, ${WORD_INDEX_TABLE}.text_read_id AS textReadId
           FROM ${WORD_INDEX_TABLE} JOIN documents ON documents.id = ${WORD_INDEX_TABLE}.document_id
           WHERE ${WORD_INDEX_TABLE} MATCH ? AND documents.course_id = ?
           ORDER BY ${WORD_INDEX_TABLE}.rank, ${WORD_INDEX_TABLE}.document_id`)
-          .all(terms.join(" "), courseId) as DocumentMatch[];
-        const currentMatches: WordIndexMatch[] = [];
+          .all(query.expression, courseId) as DocumentMatch[];
+        // Keep SQL's rank and document-ID order within each coverage group.
+        // All full matches land in one group, preserving their original order.
+        const byCoverage: WordIndexMatch[][] = [];
         for (const match of matches) {
           const current = selectedRead(match.documentId);
           if (!current || current.versionId !== match.versionId || current.textReadId !== match.textReadId) {
             continue; // A stale document row is never upgraded to current evidence.
           }
-          const passage = representative(match, terms, current);
+          const passage = representative(match, current, query);
           if (!passage) {
             // The entry names the selected read but its text disagrees. Keep
             // the query read-only: mark the document out of date in memory so
@@ -315,9 +332,10 @@ export function openWordIndex(
             dirtyInMemory.add(match.documentId);
             return unavailable();
           }
-          currentMatches.push({ ...match, ...passage });
+          const { matchedTerms, ...location } = passage;
+          (byCoverage[matchedTerms] ??= []).push({ ...match, ...location });
         }
-        return { status: "ok", matches: currentMatches };
+        return { status: "ok", matches: byCoverage.reverse().flat() };
       } catch {
         // A failed read (for example a busy database) answers this query only.
         // It leaves no state behind, so the next query tries again.
