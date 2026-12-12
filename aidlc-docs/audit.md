@@ -6025,3 +6025,14 @@ we can update the issue, and update the comment, and then build, in the same bra
 **Context**: Construction. Pull request 30. Issue https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7650012363
 
 ---
+
+## Issue 29 — File List Course Argument
+
+**Timestamp**: 2026-12-12T10:37:00Z
+**User Input**: "make sure it is tested and reviewed.
+
+we might want to be consistent in signature. maybe allow no courses (and does all), and single or multiple courses?"
+**AI Response**: "list_course_documents now takes the same optional courses list as get_deadlines. Omit it, or pass an empty list, for every course. One id or several limit it. Each course is returned, including one with no files. An unknown course fails the whole call. Tests cover every course, one course, two courses, an empty course, an unknown course, a mix of known and unknown, and a missing route. The suite is 692 passed and 2 todo, and the type check passed. Issue 29 and the review comment were updated."
+**Context**: Construction. Pull request 30. https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7650012363
+
+---

@@ -53,7 +53,7 @@ it('lists exactly the read-only tools, all marked read-only', async () => {
     expect(tool.description, tool.name).toBeTruthy();
   }
   const needsCourse = tools.filter((t) => (t.inputSchema.required ?? []).includes('courseId')).map((t) => t.name).sort();
-  expect(needsCourse).toEqual(TOOL_NAMES.filter((n) => n !== 'list_courses' && n !== 'get_deadlines').sort());
+  expect(needsCourse).toEqual(TOOL_NAMES.filter((n) => n !== 'list_courses' && n !== 'get_deadlines' && n !== 'list_course_documents').sort());
 });
 
 it('search then fetch through the protocol returns the same passage', async () => {

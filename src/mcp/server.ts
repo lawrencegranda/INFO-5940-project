@@ -75,7 +75,9 @@ export function createMcpServer(tools: Tools): McpServer {
 
   server.registerTool('list_course_documents', {
     description: TOOL_DESCRIPTIONS.list_course_documents,
-    inputSchema: { courseId },
+    inputSchema: {
+      courses: z.array(z.string().min(1)).optional().describe('Course ids to include. Omit this for every course.'),
+    },
     annotations,
   }, async (args) => reply(await tools.list_course_documents(args)));
 
