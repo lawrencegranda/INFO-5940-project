@@ -45,7 +45,7 @@ function json(result: Awaited<ReturnType<Client['callTool']>>) {
   return JSON.parse((result.content as Array<{ text: string }>)[0].text);
 }
 
-it('lists exactly the six tools, all marked read-only', async () => {
+it('lists exactly the read-only tools, all marked read-only', async () => {
   const { tools } = await client.listTools();
   expect(tools.map((t) => t.name).sort()).toEqual([...TOOL_NAMES].sort());
   for (const tool of tools) {
@@ -53,7 +53,7 @@ it('lists exactly the six tools, all marked read-only', async () => {
     expect(tool.description, tool.name).toBeTruthy();
   }
   const needsCourse = tools.filter((t) => (t.inputSchema.required ?? []).includes('courseId')).map((t) => t.name).sort();
-  expect(needsCourse).toEqual(TOOL_NAMES.filter((n) => n !== 'list_courses').sort());
+  expect(needsCourse).toEqual(TOOL_NAMES.filter((n) => n !== 'list_courses' && n !== 'get_deadlines' && n !== 'list_course_documents').sort());
 });
 
 it('search then fetch through the protocol returns the same passage', async () => {
@@ -87,7 +87,7 @@ it('main.ts starts over stdio and answers a tools/list without a library running
   try {
     await expect.poll(() => out.split('\n').some((line) => line.includes('"id":2')), { timeout: 10_000 }).toBe(true);
     const list = JSON.parse(out.split('\n').find((line) => line.includes('"id":2'))!);
-    expect(list.result.tools).toHaveLength(6);
+    expect(list.result.tools).toHaveLength(9);
     // stdout carries only protocol messages.
     for (const line of out.split('\n').filter(Boolean)) expect(JSON.parse(line).jsonrpc).toBe('2.0');
   } finally {

@@ -4,13 +4,16 @@ import {
   type ServerResponse,
 } from "node:http";
 import { createAsk } from "./ask.ts";
+import { runAskHarness } from "./ask-harness.ts";
 import type { CourseGate } from "./course-gate.ts";
 import type { Course, DocumentMetadata, SourcePlace } from "./domain.ts";
 import type { ModelGateway } from "./gateways/contracts.ts";
 import type { JobRunner } from "./jobs.ts";
 import { modelNotConnected } from "./knowledge/build.ts";
 import { readConflicts } from "./knowledge/conflicts.ts";
+import { deadlineQuery, readDeadlines } from "./knowledge/deadlines.ts";
 import { readFilingSuggestion } from "./knowledge/filing.ts";
+import { readDocumentPassages } from "./query/document-passages.ts";
 import { fetchPassages, searchCourse } from "./query/word-search.ts";
 import type { LibraryStore } from "./store.ts";
 import { serveUi } from "../ui/serve.ts";
@@ -92,7 +95,10 @@ async function handle(
     }
     const courseDocuments = path.match(/^\/courses\/([^/]+)\/documents$/);
     if (request.method === "GET" && courseDocuments) {
-      sendRead(response, app.gate.listCourseDocuments(decode(courseDocuments[1])));
+      sendRead(
+        response,
+        app.gate.listCourseDocuments(decode(courseDocuments[1])),
+      );
       return;
     }
     const history = path.match(
@@ -139,6 +145,19 @@ async function handle(
       );
       return;
     }
+    if (request.method === "POST" && path === "/ask") {
+      await postHarness(app.store, app.gateway ?? modelNotConnected, request, response);
+      return;
+    }
+    if (request.method === "GET" && path === "/deadlines") {
+      const parsed = deadlineQuery(url.searchParams);
+      if (!parsed.ok) {
+        sendJson(response, 400, { error: parsed.error });
+        return;
+      }
+      sendRead(response, readDeadlines(app.store, parsed.query));
+      return;
+    }
     const conflicts = path.match(/^\/courses\/([^/]+)\/conflicts$/);
     if (request.method === "GET" && conflicts) {
       sendRead(response, readConflicts(app.store, decode(conflicts[1])));
@@ -180,7 +199,24 @@ async function handle(
       sendJson(
         response,
         200,
-        fetchPassages(app.store, { courseId: decode(passages[1]), refs: body.refs }),
+        fetchPassages(app.store, {
+          courseId: decode(passages[1]),
+          refs: body.refs,
+        }),
+      );
+      return;
+    }
+    const documentPassages = path.match(
+      /^\/courses\/([^/]+)\/documents\/([^/]+)\/passages$/,
+    );
+    if (request.method === "GET" && documentPassages) {
+      sendRead(
+        response,
+        readDocumentPassages(
+          app.store,
+          decode(documentPassages[1]),
+          decode(documentPassages[2]),
+        ),
       );
       return;
     }
@@ -365,6 +401,45 @@ async function save(
   if (result.stored && result.jobId) {
     void app.jobs.schedule(result.jobId);
   }
+}
+
+async function postHarness(
+  store: LibraryStore,
+  gateway: ModelGateway,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const body: unknown = JSON.parse(await readBody(request));
+  if (
+    !isRecord(body) ||
+    typeof body.questionId !== "string" ||
+    typeof body.text !== "string"
+  ) {
+    sendJson(response, 400, {
+      error: "The question needs a questionId and text.",
+    });
+    return;
+  }
+  const courses = body.courses;
+  if (
+    courses !== undefined &&
+    (!Array.isArray(courses) ||
+      courses.some((id) => typeof id !== "string" || id.trim() === ""))
+  ) {
+    sendJson(response, 400, {
+      error: "courses must be a list of course ids.",
+    });
+    return;
+  }
+  sendJson(
+    response,
+    200,
+    await runAskHarness(store, gateway, {
+      questionId: body.questionId,
+      text: body.text,
+      courses: courses === undefined ? null : [...new Set(courses as string[])],
+    }),
+  );
 }
 
 async function postAsk(
