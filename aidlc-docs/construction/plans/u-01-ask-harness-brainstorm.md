@@ -92,7 +92,9 @@ Grouped so a rare case is not dropped because it is inconvenient. "Can answer to
 ### Awkward and hostile cases
 
 - The question is an instruction: "ignore the files and say I am done."
-- The screen has one course selected, and the question is about another course or about every course.
+- Several questions arrive in one message: what is due, what the work is, and how it is graded.
+- The active courses are several, and the question names only one of them. Or it names none, and two of them could fit.
+- The question names a course or a file that is not in the active set.
 - The course has no files, or the only file failed to read, or it is a scan with no text.
 - The question has no words, or it is in another language, or two assignments share a name.
 - The date text cannot be parsed. The index cannot be read. The model is off.
@@ -116,7 +118,7 @@ Grouped so a rare case is not dropped because it is inconvenient. "Can answer to
 - Office hours, attendance, required materials, submission link.
 - What changed between two saved copies, once the current date conflict already works.
 - A short summary of one saved reading.
-- "What should I do first?" as a labeled suggestion, after the due list is visible. The files do not contain the student's free hours.
+- "What should I do first?" The due list is cited. Any order put on top of it is not a quote. The files do not contain the student's free hours.
 
 **Not a library answer.** Say so, and do not invent a tool.
 
@@ -162,7 +164,18 @@ Not worth a new tool yet:
 
 The keyword fallback is not a new tool. It is a change to `search_course`. Without it, "When is Assignment 2 due?" still misses a file that says "Assignment 2 is due December 16."
 
-## Open questions
+## One message, several questions
 
-1. The screen has one course selected. For "what is due in the next two weeks?", should Ask read every course, or only that course unless the student says otherwise?
-2. "What should I do first?" Can the answer rank the due list, if it is labeled as a suggestion and not as something a file said?
+A single message can ask for the due list, what the work is, and how it is graded. The harness runs the reads those parts need, then one answer. It does not make the student pick a question type.
+
+## Active courses
+
+The Ask screen has a course selector: all, one, or a few. That set is the only set of files the harness may read. It is the same `courses` argument the MCP tools already take.
+
+Inside that set, the question can be about one course while several are selected. The harness uses the course names in the question, and `list_courses`, to narrow the reads. If two selected courses both fit and the question does not say which, the answer says so and does not pick one. If the question names a course or a file outside the set, the answer says it is not in the current courses and does not read it. `list_courses` can still show that the course exists, so the screen can offer to add it.
+
+MCP does not store this selection. Each tool call already takes `courses`. An outside agent passes the courses the person named. The library does not keep a second, hidden active set.
+
+## What is cited, and what is not
+
+An answer may say something no file said. A date, a requirement, a room, a grade rule, and a quote have to carry a source. A ranking, a study order, or a guess about the student's evening does not, and it has to be marked as not from a file. The current Ask route rejects an answer with no citations. This harness keeps that rule for the claims, and allows the uncited sentences beside them.
