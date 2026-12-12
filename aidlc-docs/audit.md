@@ -5935,3 +5935,43 @@ make sure pushed."
 **Context**: Construction. Issue 29 planning order. No application code.
 
 ---
+
+## PR 27 Description Update Approved
+**Timestamp**: 2026-12-11T20:00:06Z
+**User Input**: "so basically nothing left to get fone for the team? yes update 27"
+**AI Response**: Updated PR 27's description: the Step 10 bullet now describes the grouped Ask layout (one question box, rotating example questions from the course's own items with Tab, grouped results, fading dots while waiting), a line records screen rule 23 and the two rule 21 exceptions, and the test plan says 616 tests and lists the new Ask tests; the four questions for Lawrence and the rest are unchanged, with no new @-mention. Answered that the team still has work left: Build and Test for the whole product, `aidlc-state.md`, the README overview and run section, a README trial on a fresh laptop, checking that the Inception documents match what was built, merging PRs 27, 24 and 15, the video, and the peer evaluations.
+**Context**: Construction, PR 27 ready for Lawrence's review; INFO5940-07 submission checklist.
+
+---
+
+## Message to Teammates About Trying the Page
+**Timestamp**: 2026-12-11T20:02:29Z
+**User Input**: "can i text them and say they can try the fronend and see if anything breaks or something no tclear or stuff"
+**AI Response**: Said yes, and drafted a group-chat message for Iris to send herself: how to run the page from `iris/library-screens` (PR 27 is not merged yet), what to try on each screen, the known limits (Ask needs keyword questions, Split is disabled, colours still open), and where to report problems. Nothing was sent or posted.
+**Context**: Construction, M-02 Library UI, asking the team to try the page.
+
+---
+
+## Status Check After PR 27 Merged
+**Timestamp**: 2026-12-12T10:20:00Z
+**User Input**: "看看现在什么状况"
+**AI Response**: Reported that PR 27 was merged by Lawrence at 2026-12-12T10:05:35Z (`0d730db`), with PRs 24 and 28 also merged; that two audit-only commits (`7246adb`, `8a5e36e`) on `iris/library-screens` were not pushed and are not on the shared branch; that `prototype/` holds only untracked `node_modules` and `.test-output`; that issue 29 splits deadlines (Lawrence, PR 30), the file-list and deadlines MCP tools (Safi) and the keyword fallback (Xiaolong), and gives Iris no new screen work; and the team items left before the 2026-12-16 deadline. Asked whether to move the two audit commits to the shared branch in a small PR.
+**Context**: Construction, status review after PR 27.
+
+---
+
+## What the Small PR Is For and Iris's Part in Issue 29
+**Timestamp**: 2026-12-12T10:28:16Z
+**User Input**: "我没懂这个 PR 开的意义是什么，还有其他的，我目前的新开的 issue 我到底要做啥？"
+**AI Response**: Explained that the small PR would only carry audit-log entries to the shared branch and changes no code, so it is optional record keeping. Explained that issue 29 gives Iris no assigned work ("@irisli0926 has no new screen work"), and listed optional ways to help: reviewing PRs 30 and Xiaolong's search change, and trying a question-shaped Ask on the page after the fallback is merged.
+**Context**: Construction, issue 29 roles.
+
+---
+
+## Audit Catch-Up After PR 27
+**Timestamp**: 2026-12-12T10:29:53Z
+**User Input**: "根据 rubric 我们是不是要补啊？要补的补呗"
+**AI Response**: Confirmed that rule INFO5940-01 and the final checklist require every team answer and approval in `audit.md`. Two entries made after PR 27's last push (PR 27 Description Update Approved, Message to Teammates About Trying the Page) and today's entries were missing from the shared branch. Appended them, with this entry, on `iris/audit-catch-up` from `construction/01-functional-design` and opened a pull request into the shared branch. Only `audit.md` changes; `aidlc-state.md` is left alone, as issue 29 asks.
+**Context**: Construction, audit record for PR 27 and issue 29.
+
+---
