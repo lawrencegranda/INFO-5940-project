@@ -5948,7 +5948,29 @@ make sure pushed."
 ## Issue 29 — Deadline Window and Course Scope
 
 **Timestamp**: 2026-12-12T10:17:00Z
-**User Input**: "for the all=true row, this is not correct. start and end clip when both are set. If neither is set, the window is from now through the future. include_past defaults to false and applies only when start is absent. include_past true with no start and no end returns every deadline. include_past true with an end and no start returns every deadline through that end. When start is set, the window runs from that start even if it is in the past. Also, GET /courses/:courseId/deadlines is too restricted. Should the read be global across all courses, with an optional course filter?"
+**User Input**: "for the
+```diff
+--- a/aidlc-docs/construction/plans/u-01-metadata-ask-code-generation-plan.md
++++ b/aidlc-docs/construction/plans/u-01-metadata-ask-code-generation-plan.md
+@@ -176,0 +176,1 @@
++| `all=true` | Every deadline and exam date, including past days. `start` or `end` with `all` is 400. |
+```
+
+
+this is not correct.
+
+i am thinking
+start=
+end=
+if both then clip both
+if none, then from now to end/future
+and then a include_past flag (default false) / only applicable if start is not provided (if start it provided, then all from start to end, even if start in the past).
+
+if include_past=true, then: if no start nor end, then ALL deadlines, if no estart, but yes end, then all deadline until end.
+
+Does this make sense?
+
+also, I am thinking that `GET /courses/:courseId/deadlines` is too restrictied. maybe we want to be global over ALL courses (a student might want to know all deadlines), and might want to also filter by courses (or maybe a list of courses?). what is better?"
 **AI Response**: "Replaced all=true with include_past. The route is GET /deadlines. With no course list it covers every course. A course list limits it, and an unknown course is 404. include_past is ignored when start is set. Rules 19 and 33, the deadline item, the flow, the metadata-ask steps, and Safi's deadlines tool step are updated. No application code."
 **Context**: Construction. Functional design change on lawrence/deadlines before code.
 
