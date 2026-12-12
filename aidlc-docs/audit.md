@@ -6154,3 +6154,12 @@ when did we stop updating?"
 **Context**: Construction. lawrence/ask-harness. Audit append only. Carriage returns in the shared prefix stay at 22.
 
 ---
+
+## Ask Harness — Screen Shipped and Pull Request Open
+
+**Timestamp**: 2026-12-12T11:40:00Z
+**User Input**: "[Subagent completion: screen wired, cf84378, 697 passed, PR #32 https://github.com/lawrencegranda/INFO-5940-project/pull/32]"
+**AI Response**: "The Ask Harness — Screen and Pull Request entry at 11:36:00Z records the shipped screen. The later 11:18:00Z and Audit Gap entries at 11:35:00Z were written while work was in progress and are stale on pull request state and tests. Commit cf84378 on lawrence/ask-harness removes debug logging and fixes the scope remount by not keying CourseAskView on scope.key. The branch is pushed. Pull request 32 is open against construction/01-functional-design. Its body carries the harness motivation and brainstorm summary. The branch still includes deadline and MCP work from pull request 30; merge 30 first if you want that split. Suite 697 passed and 2 todo. Typecheck clean."
+**Context**: Construction. lawrence/ask-harness. Reconciles audit order; no rewrite of earlier bytes.
+
+---
