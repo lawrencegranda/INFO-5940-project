@@ -6093,3 +6093,14 @@ let me know if you have any questions (now or thru the process, or after brainst
 **Context**: Construction planning. lawrence/ask-harness. No application code.
 
 ---
+
+## Ask Harness — Not Ready to Code
+
+**Timestamp**: 2026-12-12T11:03:00Z
+**User Input**: "for now, we will leave unused. not removed. and we will see.
+
+are we ready to start the full e2e implementation of the Ask harness? are we unblocked? do we know what libraries we are using, if any, or how to implement? and what tools we are adding? Make sure we follow AI-DLC."
+**AI Response**: "Document summaries stay unused. They are not removed and not generated on save. The harness is not ready to code. The question list, the active course set, and the cited-versus-uncited rule are decided. The passage read of a known file is not specified yet. ModelGateway.generate is the only model call, with fakeGateway in tests. No new package. The harness calls the same functions the MCP tools call. Exam place can extend get_deadlines. The keyword fallback stays Xiaolong's."
+**Context**: Construction planning. lawrence/ask-harness. No application code.
+
+---
