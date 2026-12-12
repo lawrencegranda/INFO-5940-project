@@ -12,7 +12,14 @@ import type {
 } from "../library/domain.ts";
 import type { CourseConflicts } from "../library/knowledge/conflicts.ts";
 import type { FilingResult } from "../library/knowledge/filing.ts";
-import type { SearchHit, SearchResult } from "../library/query/contracts.ts";
+import type { AskResult } from "../library/ask.ts";
+import type {
+  EvidenceRef,
+  FetchedPassage,
+  FetchResult,
+  SearchHit,
+  SearchResult,
+} from "../library/query/contracts.ts";
 import type {
   DocumentJob,
   DocumentPlace,
@@ -23,8 +30,12 @@ import type {
 } from "../library/store.ts";
 
 export type {
+  AskResult,
   Course,
   CourseConflicts,
+  EvidenceRef,
+  FetchedPassage,
+  FetchResult,
   DocumentJob,
   DocumentPlace,
   FilingResult,
@@ -86,6 +97,8 @@ export const paths = {
   original: (courseId: string, documentId: string, versionId: string) =>
     `${paths.document(courseId, documentId)}/original?version=${encodeURIComponent(versionId)}`,
   conflicts: (courseId: string) => `/courses/${seg(courseId)}/conflicts`,
+  passages: (courseId: string) => `/courses/${seg(courseId)}/passages`,
+  ask: (courseId: string) => `/courses/${seg(courseId)}/ask`,
   hits: (courseId: string, query: string, limit: number) =>
     `/courses/${seg(courseId)}/hits?q=${encodeURIComponent(query)}&limit=${limit}`,
   job: (jobId: string) => `/jobs/${seg(jobId)}`,
@@ -213,6 +226,16 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
     // means the search cannot be read right now, not that nothing matched.
     searchText(courseId: string, query: string, limit = SEARCH_LIMIT) {
       return call<SearchResult>(paths.hits(courseId, query, limit), undefined, json);
+    },
+    // Step 10. The quoted words of passages by their refs. A ref that is no
+    // longer in this course comes back in `missing`.
+    readPassages(courseId: string, refs: EvidenceRef[]) {
+      return call<FetchResult>(paths.passages(courseId), post({ refs }), json);
+    },
+    // Step 10 (US-26). One question, one result. `questionId` is the page's
+    // request id. A course the library does not have is `not-found`.
+    ask(courseId: string, questionId: string, text: string) {
+      return call<AskResult>(paths.ask(courseId), post({ questionId, text }), json);
     },
     getJob(jobId: string) {
       return call<LibraryJob>(paths.job(jobId), undefined, json);

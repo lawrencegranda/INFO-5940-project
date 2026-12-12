@@ -108,3 +108,76 @@ export function SearchIcon() {
     </Svg>
   );
 }
+
+// ---- Ask (Step 10, rule 23) ---------------------------------------------------
+
+// An arrow up: send the question.
+export function SendIcon() {
+  return (
+    <Svg viewBox="0 0 20 20">
+      <path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9" {...line} />
+    </Svg>
+  );
+}
+
+export function ClockIcon() {
+  return (
+    <Svg viewBox="0 0 20 20">
+      <circle cx="10" cy="10" r="7" {...line} />
+      <path d="M10 6v4l2.5 1.5" {...line} />
+    </Svg>
+  );
+}
+
+// A page: a saved file.
+export function FileIcon(props: { size?: number }) {
+  return (
+    <Svg viewBox="0 0 20 20" size={props.size}>
+      <path d="M5.5 2.5h6l3 3v12h-9zM11.5 2.5v3h3M8 10h4.5M8 13h4.5" {...line} />
+    </Svg>
+  );
+}
+
+// A globe: a saved web page.
+export function GlobeIcon() {
+  return (
+    <Svg viewBox="0 0 20 20">
+      <circle cx="10" cy="10" r="7" {...line} />
+      <path d="M3 10h14M10 3c2 2 3 4.5 3 7s-1 5-3 7c-2-2-3-4.5-3-7s1-5 3-7z" {...line} />
+    </Svg>
+  );
+}
+
+// A laptop: written by the model on this computer.
+export function LaptopIcon() {
+  return (
+    <Svg viewBox="0 0 16 16" size={16}>
+      <path d="M3.5 4h9v6h-9zM2 12.5h12" {...line} />
+    </Svg>
+  );
+}
+
+// A lock: nothing about Ask leaves the laptop or is saved.
+export function LockIcon() {
+  return (
+    <Svg viewBox="0 0 16 16" size={16}>
+      <path d="M4.5 7.5h7v6h-7zM6 7.5v-2a2 2 0 0 1 4 0v2" {...line} />
+    </Svg>
+  );
+}
+
+export function ArrowRightIcon() {
+  return (
+    <Svg viewBox="0 0 16 16" size={16}>
+      <path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" {...line} />
+    </Svg>
+  );
+}
+
+export function ChevronDownIcon() {
+  return (
+    <Svg viewBox="0 0 16 16" size={16}>
+      <path d="M4 6l4 4 4-4" {...line} strokeWidth={1.75} />
+    </Svg>
+  );
+}

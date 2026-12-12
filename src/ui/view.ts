@@ -186,10 +186,16 @@ export function documentName(document: {
 
 // ---- Word search (Step 7) ---------------------------------------------------
 
-// The words the library's search matches: English letters and digits, lower
-// case. Matches `searchStoredText` in the store.
+// The searched words: runs of letters, numbers and combining marks in any
+// script, NFC-normalized and lower case, like the library's `/hits` search.
+// "期中" and "midterm" are both words; punctuation and spaces split them.
 export function searchWords(query: string): string[] {
-  return query.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  return query.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}\p{M}]+/gu) ?? [];
+}
+
+// A file name as the name search reads it.
+export function searchableName(name: string): string {
+  return name.normalize("NFC").toLowerCase();
 }
 
 export type SnippetPart = { text: string; match: boolean };
@@ -197,11 +203,13 @@ export type SnippetPart = { text: string; match: boolean };
 // A short piece of `text` around the first searched word, cut at spaces, with
 // every searched word marked. Null when no word is in the text.
 export function snippet(
-  text: string,
+  original: string,
   words: readonly string[],
   before = 60,
   after = 160,
 ): SnippetPart[] | null {
+  // Positions are found in, and cut from, the same NFC text.
+  const text = original.normalize("NFC");
   const lower = text.toLowerCase();
   const positions = words
     .map((word) => lower.indexOf(word))
@@ -223,7 +231,7 @@ export function snippet(
   piece = piece.trim();
   const pattern = new RegExp(
     `(${[...words].sort((a, b) => b.length - a.length).join("|")})`,
-    "gi",
+    "giu",
   );
   const parts: SnippetPart[] = [];
   if (start > 0) parts.push({ text: "…", match: false });
@@ -673,4 +681,69 @@ function namesItem(sentence: string, item: string): boolean {
     .replace(/(^|-)ps-?(?=\d)/g, "$1problem-set-")
     .replace(/(^|-)midterm-exam(?=-|$)/g, "$1midterm");
   return `-${key}-`.includes(`-${item}-`);
+}
+
+// ---- Ask (plan Step 10) ---------------------------------------------------------
+
+// How long a question has been waiting, as text that changes once a second:
+// "5 seconds", "1 minute 20 seconds". Changing text is not motion (rule 21).
+export function elapsedLabel(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  const secondText = plural(seconds, "second", "seconds");
+  if (minutes === 0) return secondText;
+  const minuteText = plural(minutes, "minute", "minutes");
+  return seconds === 0 ? minuteText : `${minuteText} ${secondText}`;
+}
+
+// Where a passage is in its file. A PDF passage names its page; a text range
+// has no page to name.
+export function passageWhere(location: { kind: "page"; page: number } | { kind: "range" }): string {
+  return location.kind === "page" ? `Page ${location.page}` : "Passage";
+}
+
+// Passages grouped by the file they come from, files in the order they are
+// first cited and passages in the order given. Nothing is merged or dropped.
+export function passagesByFile<P extends { ref: { documentId: string } }>(
+  passages: readonly P[],
+): Array<{ documentId: string; passages: P[] }> {
+  const byFile = new Map<string, P[]>();
+  for (const passage of passages) {
+    const id = passage.ref.documentId;
+    byFile.set(id, [...(byFile.get(id) ?? []), passage]);
+  }
+  return [...byFile].map(([documentId, grouped]) => ({ documentId, passages: grouped }));
+}
+
+// The first part of a long quote, cut at a word and marked with "…", for the
+// collapsed view (rule 20). A short quote is returned whole and `cut` is false.
+export function quoteStart(quote: string, max = 280): { text: string; cut: boolean } {
+  const trimmed = quote.trim();
+  const points = [...trimmed];
+  if (points.length <= max) return { text: trimmed, cut: false };
+  const head = points.slice(0, max).join("");
+  const space = head.search(/\s\S*$/);
+  return { text: `${(space > max / 2 ? head.slice(0, space) : head).trimEnd()} …`, cut: true };
+}
+
+// Example questions for the empty Ask box (rule 23), made only from the
+// course's own assignments and exams, soonest first. Each is worded so the
+// course's word search can find it: the item's name, plus "due" only when a
+// file that dates the item says "due". Nothing is invented.
+export function askExamples(items: readonly CourseItem[], today: string, max = 4): string[] {
+  const order = [...items].sort((left, right) => {
+    const a = nextDate(left, today) ?? `~${left.dates[0]?.value ?? ""}`;
+    const b = nextDate(right, today) ?? `~${right.dates[0]?.value ?? ""}`;
+    return a < b ? -1 : a > b ? 1 : 0;
+  });
+  const out: string[] = [];
+  for (const item of order) {
+    const name = itemName(item.key);
+    const saysDue = item.dates.some((group) => group.claims.some((claim) => /\bdue\b/i.test(claim.quote)));
+    const example = !item.exam && saysDue ? `${name} due` : name;
+    if (!out.includes(example)) out.push(example);
+    if (out.length === max) break;
+  }
+  return out;
 }
