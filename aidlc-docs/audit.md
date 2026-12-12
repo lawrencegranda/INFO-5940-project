@@ -6143,3 +6143,11 @@ make sure pushed."
 **Context**: Issue 29 review.
 
 ---
+
+## PR 32 — Review
+**Timestamp**: 2026-12-12T17:13:11Z
+**User Input**: "Yes, review PR 32"
+**AI Response**: "Reviewed PR 32 (lawrence/ask-harness at e7cb906): course scope holds; typecheck clean; 697 tests pass, 2 todo, on Node 22.21. Probes on a temp store found: (1) with modelNotConnected the harness returns error on the first step, and the screen now posts only to POST /ask, so no-model Ask shows an error instead of retrieval-only; (2) an answer with text and no citations or notes, even with no reads, returns status answer; (3) after deadlines and passages on a 60-passage file the third prompt is 124,421 characters while the Ollama gateway sets no num_ctx; (4) deadline items carry no fetchable passage ref, so date answers cannot be cited without opening the whole file. Drafted a review comment in the scratchpad recommending 1 and 2 before merge; not posted."
+**Context**: Issue 29 review.
+
+---
