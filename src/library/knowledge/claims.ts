@@ -54,6 +54,28 @@ function isoDate(year: number, month: number, day: number): string | null {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+type DateMatch = {
+  index: number;
+  month: number;
+  day: number;
+  // Null when the text gives no year.
+  year: number | null;
+};
+
+// Every date-shaped match in the text, in order, before a year is chosen.
+function dateMatches(text: string): DateMatch[] {
+  return [...text.matchAll(DATE_PATTERN)].map((match) =>
+    match[1]
+      ? { index: match.index, year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) }
+      : {
+          index: match.index,
+          year: match[6] ? Number(match[6]) : null,
+          month: MONTHS[match[4].slice(0, 3).toLowerCase()],
+          day: Number(match[5]),
+        },
+  );
+}
+
 // Every valid date in the text, as YYYY-MM-DD, in the order it appears.
 export function findDates(text: string, year: number): string[] {
   const dates: string[] = [];
@@ -104,6 +126,44 @@ const CHANGE_WORDS =
 const ITEM_NAME =
   /\b(final\s+project|course\s+project|final\s+exam|midterm(?:\s+exam)?|(?:project|assignment|homework|hw|problem\s+set|ps|quiz|lab|exam|prelim)\s*#?\s*\d+)\b/i;
 
+// "not January 8", "instead of Dec 1", "rather than on Oct 7", "no longer Nov 4".
+const RULED_OUT = /\b(?:not|instead\s+of|rather\s+than|no\s+longer)\s+(?:(?:on|by|the)\s+)?$/i;
+
+// The year among the dated year and its neighbours that puts the date closest
+// to the dated date, so "December 28 to January 3, 2027" keeps 2026-12-28.
+function closestYear(match: DateMatch, anchor: DateMatch & { year: number }): number {
+  const target = Date.UTC(anchor.year, anchor.month - 1, anchor.day);
+  return [anchor.year - 1, anchor.year, anchor.year + 1].reduce((best, year) =>
+    Math.abs(Date.UTC(year, match.month - 1, match.day) - target) <
+    Math.abs(Date.UTC(best, match.month - 1, match.day) - target)
+      ? year
+      : best,
+  );
+}
+
+// The sentence's dates as YYYY-MM-DD, in order. A date without a year takes it
+// from the nearest date in the sentence that has one, else from the save year.
+function sentenceDates(
+  sentence: string,
+  saveYear: number,
+): Array<{ date: string; ruledOut: boolean }> {
+  const matches = dateMatches(sentence);
+  const dated = matches.filter((match): match is DateMatch & { year: number } => match.year !== null);
+  const dates: Array<{ date: string; ruledOut: boolean }> = [];
+  for (const match of matches) {
+    let year = match.year;
+    if (year === null) {
+      const anchor = [...dated].sort(
+        (left, right) => Math.abs(left.index - match.index) - Math.abs(right.index - match.index),
+      )[0];
+      year = anchor ? closestYear(match, anchor) : saveYear;
+    }
+    const date = isoDate(year, match.month, match.day);
+    if (date) dates.push({ date, ruledOut: RULED_OUT.test(sentence.slice(0, match.index)) });
+  }
+  return dates;
+}
+
 function sentences(text: string): string[] {
   return text.split(/\n+|(?<=[.!?])\s+/).filter((sentence) => sentence.trim());
 }
@@ -117,10 +177,14 @@ export function ruleFacts(input: FactsInput): FactDraft[] {
       if (!DATE_WORDS.test(sentence)) continue;
       const item = ITEM_NAME.exec(sentence);
       if (!item) continue;
-      const dates = findDates(sentence, year);
-      if (dates.length === 0) continue;
+      const dates = sentenceDates(sentence, year);
+      const remaining = dates.filter((date) => !date.ruledOut).map((date) => date.date);
+      if (remaining.length === 0) continue;
+      const change = CHANGE_WORDS.test(sentence);
+      // Without a change word, two remaining dates cannot be told apart.
+      if (!change && remaining.length > 1) continue;
       const name = subjectName(item[1]);
-      const value = dates[dates.length - 1];
+      const value = remaining[remaining.length - 1];
       const fact: FactDraft = {
         subject: `${name}:${dateKind(name)}`,
         value,
@@ -130,7 +194,7 @@ export function ruleFacts(input: FactsInput): FactDraft[] {
         origin: "rule",
       };
       // "moved from November 20 to November 22": the first date is replaced.
-      if (CHANGE_WORDS.test(sentence) && dates[0] !== value) fact.replaces = dates[0];
+      if (change && dates[0].date !== value) fact.replaces = dates[0].date;
       facts.push(fact);
     }
   });

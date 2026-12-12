@@ -5975,3 +5975,203 @@ make sure pushed."
 **Context**: Construction, audit record for PR 27 and issue 29.
 
 ---
+
+## PR 22 — Merged
+**Timestamp**: 2026-12-10T00:15:05Z
+**User Input**: "(none; follows 'Yes, merge it')"
+**AI Response**: "PR 22 merged into construction/01-functional-design at 2026-12-10T00:14:56Z with merge commit c9fcff7. Updated Chloe's progress line in aidlc-state.md. Only Step 13 (stretch) remains in the extraction plan."
+**Context**: Construction / Code Generation, after Step 14; PR 22 merged.
+
+---
+
+## Status Check — After PR 22 Merged
+**Timestamp**: 2026-12-10T00:15:36Z
+**User Input**: "anhthing i need to do now?"
+**AI Response**: "Checked GitHub. No new issue 14 comments since Lawrence's 2026-12-09T23:33:42Z comment, no review requests for Chloe, and no new mentions besides PR 22's merge. Only open PR is Xiaolong's PR 23, which does not ask Chloe to review. Nothing required; Step 13 (stretch) stays optional."
+**Context**: Status check after PR 22 merged.
+
+---
+
+## Status Check — Are Chloe's Parts Done
+**Timestamp**: 2026-12-10T00:15:59Z
+**User Input**: "am i done on alll my parts"
+**AI Response**: "Yes for the required work: extraction plan Steps 0-12, 14, 6a, 9a, 9b and 11a are done and merged into construction/01-functional-design through PRs 17, 20 and 22. Left: Step 13 (stretch, optional); the state checkbox stays open while Step 13 is unbuilt; a few audit/state commits on chloe/extraction not yet on the shared branch; and the team-wide tasks after the app runs (shared Build and Test, README trial, video, peer evaluation; due 2026-12-16 23:59)."
+**Context**: Status check; Chloe's module work complete except the optional stretch.
+
+---
+
+## Status Check — 2026-12-11
+**Timestamp**: 2026-12-11T16:13:33Z
+**User Input**: "anything i need to do now?"
+**AI Response**: "Checked GitHub. Merged since last check: Xiaolong's PR 23 (search), Iris's PR 26 (library page, /hits and /passages), Lawrence's PR 25 (Ask route). Open: Safi's PR 24 (capture Steps 0-2) and Iris's PR 27 (review requested from Lawrence); neither touches Chloe's files or asks her to review. No issue 14 comment or mention asks Chloe for anything. The three audit/state commits on chloe/extraction would conflict with the shared branch in audit.md only; not urgent. Nothing required; Step 13 (stretch) stays optional."
+**Context**: Status check; Chloe's required work complete.
+
+---
+
+## Status Check — Recheck (Correction)
+**Timestamp**: 2026-12-11T16:15:55Z
+**User Input**: "are you sure?"
+**AI Response**: "No. The previous check was wrong: it read only the first 500 characters of each issue 14 comment and missed two points Iris addressed to Chloe in https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7602114991 (2026-12-10T22:09:10Z), still unanswered. (1) A stored fact's quote is its whole passage; Iris suggests storing only the sentence. (2) Bug, reproduced on construction/01-functional-design (006854e): ruleFacts in src/library/knowledge/claims.ts takes the last date in a sentence, so 'Assignment 5 is due January 10, 2027, not January 8.' gives 2026-01-08 (wrong day and wrong year; a date without a year takes the save year, not the year of a nearby date). The 'moved from January 8 to January 10, 2027' case gives value 2027-01-10 but replaces 2026-01-08. Also rechecked: no inline review comments or reviews mentioning Chloe on PRs 24-27; shared branch at 006854e passes typecheck and 580 tests (2 todo). Proposed: add a fix step to the extraction plan before any code change, and reply to Iris."
+**Context**: Status recheck; open items found for Chloe.
+
+---
+
+## Step 9c — Plan Update
+**Timestamp**: 2026-12-11T16:19:46Z
+**User Input**: "Yes, update the plan"
+**AI Response**: "Added Step 9c (rule-path date fix) to u-01-extraction-code-generation-plan.md after Step 9b, from Iris's issue 14 comment of 2026-12-10: a date without a year takes the year of the nearest dated date in the sentence; a date after 'not', 'instead of', 'rather than' or 'no longer' is ruled out; change sentences keep today's rule; other sentences give a rule fact only with exactly one remaining date. claims.ts and its tests only. Added Question 5 (Iris's suggestion to store the sentence instead of the passage as a fact's quote; store.ts is Lawrence's) as an open team question for the Step 9c reply. No code changed. Showed the diff and asked before committing."
+**Context**: Construction / Code Generation Part 1 update, Step 9c.
+
+---
+
+## Step 9c — Plan Commit
+**Timestamp**: 2026-12-11T16:21:03Z
+**User Input**: "Yes, commit and push"
+**AI Response**: "Committed and pushed the Step 9c plan update and Question 5 on chloe/extraction. Step 9c code waits for Chloe's go-ahead."
+**Context**: Construction / Code Generation Part 1 update, Step 9c.
+
+---
+
+## Status Check — 2026-12-12
+**Timestamp**: 2026-12-12T16:13:27Z
+**User Input**: "abtrhing i need to do now?"
+**AI Response**: "The gh command is no longer installed on this machine (not in PATH, /opt/homebrew missing), so GitHub was read through the public REST API, with every new comment read in full. For Chloe: (1) Lawrence requested her review of PR 30 (GET /deadlines over stored facts, new src/library/knowledge/deadlines.ts, two MCP tools; issue 29 comments 7649927257 and 7650012363) and PR 32 (Ask harness, which includes PR 30; comment 7651074616). (2) Lawrence's issue 14 comment 7649449644 lists Chloe's remaining work before PR 15 goes to main: Step 9c and a pull request for the audit/state commits on chloe/extraction. (3) Issue 29 comment 7649684057 says aidlc-state.md is updated once per merge onto the shared branch, not on each branch. Merged since last check: PRs 24, 28 (Safi), 27, 31 (Iris). Question 5 (Iris's quote suggestion) is still unanswered. Posting reviews or comments needs gh reinstalled and signed in by Chloe."
+**Context**: Status check; review requests and remaining work found for Chloe.
+
+---
+
+## PR 30 — Review
+**Timestamp**: 2026-12-12T16:16:11Z
+**User Input**: "Review PR 30"
+**AI Response**: "Reviewed PR 30 (lawrence/deadlines at f291196): deadlines.ts reads stored facts through precedenceView, uses findDates unchanged, does not touch draftFacts. Typecheck clean; 692 tests pass, 2 todo, on Node 22.21 (Node 22.14, now first in this shell's PATH, lacks FTS5 and fails 83 search tests; not from the PR). Probes with a stand-in store found three non-blocking points: a conflicting subject can show only its in-window claim; items sort by course and subject, not date; start after end returns 200 with no items. Drafted a review comment in the scratchpad; not posted (gh is not installed)."
+**Context**: Review of a teammate's pull request on request.
+
+---
+
+## PR 30 — Review Post Attempt
+**Timestamp**: 2026-12-12T16:16:42Z
+**User Input**: "Yes, post it"
+**AI Response**: "Not posted: gh is still not installed on this machine (not in PATH, /opt/homebrew/bin and /usr/local/bin have no gh). The draft stays at the scratchpad path for Chloe to paste on PR 30, or to post once gh is reinstalled and signed in."
+**Context**: Review of PR 30; posting blocked by missing gh.
+
+---
+
+## Tooling — Homebrew Missing
+**Timestamp**: 2026-12-12T16:17:02Z
+**User Input**: "(ran in terminal) brew install gh -> bash: brew: command not found"
+**AI Response**: "Homebrew is not installed either. Proposed installing gh without Homebrew from the official GitHub CLI release (cli/cli v2.107.0, gh_2.107.0_macOS_arm64.zip, 14.3 MB) into ~/.local/bin, which is already on PATH. Asked Chloe for permission before downloading; sign-in (gh auth login) stays hers."
+**Context**: Tooling needed to post the PR 30 review.
+
+---
+
+## Tooling — gh Installed
+**Timestamp**: 2026-12-12T16:17:51Z
+**User Input**: "Yes, download it"
+**AI Response**: "Downloaded gh_2.107.0_macOS_arm64.zip from the official cli/cli v2.107.0 release, verified its SHA-256 against the release's checksums file (OK), and installed the gh binary to ~/.local/bin/gh. gh --version reports 2.107.0. Sign-in (gh auth login) is left to Chloe."
+**Context**: Tooling needed to post the PR 30 review.
+
+---
+
+## PR 30 — Review Posted
+**Timestamp**: 2026-12-12T16:17:57Z
+**User Input**: "(none; follows 'Yes, post it' for the PR 30 review, now that gh is installed and signed in)"
+**AI Response**: "Posted the PR 30 review comment as chloeshixuanwang-bit."
+**Context**: Review of PR 30.
+
+---
+
+## Step 9c — Code Generation
+**Timestamp**: 2026-12-12T16:20:27Z
+**User Input**: "Yes, start Step 9c"
+**AI Response**: "Built Step 9c in src/library/knowledge/claims.ts only: ruleFacts now reads a sentence's dates with sentenceDates; a date without a year takes the nearest dated date's year (adjusted one year either way to the closest), else the save year; a date after not / instead of / rather than / no longer is ruled out; a change sentence keeps the last remaining date as value and the first date as replaces; any other sentence gives a rule fact only with exactly one remaining date. findDates and the model path are unchanged. Tests written first: six example tests (five failed before the fix) and one property test. Typecheck clean; 330 tests pass, 2 todo, on chloe/extraction; 688 pass, 2 todo, on construction/01-functional-design with the change applied; property test also passes with FAST_CHECK_SEED=42. Tests run on Node 22.21 (Node 22.14 lacks FTS5). Step 9c checked in the plan with design notes. Showed the diff and asked before committing."
+**Context**: Construction / Code Generation Part 2, Step 9c.
+
+---
+
+## Step 9c — Commit
+**Timestamp**: 2026-12-12T16:23:41Z
+**User Input**: "Yes, commit and push"
+**AI Response**: "Committed and pushed Step 9c (claims.ts, its tests, the plan checkbox and design notes, and audit entries) on chloe/extraction."
+**Context**: Construction / Code Generation Part 2, Step 9c.
+
+---
+
+## Step 9c — Issue 14 Reply Draft
+**Timestamp**: 2026-12-12T16:52:23Z
+**User Input**: "Yes, draft it"
+**AI Response**: "Drafted a reply to Iris on issue 14 in the scratchpad: Step 9c fixed at 77bfa7c with a before/after table; notes the effect on Lawrence's deadline read (PR 30); asks Lawrence and Iris Question 5, proposing to keep the passage as a fact's quote for this build. Not posted."
+**Context**: Construction / Code Generation, after Step 9c.
+
+---
+
+## Step 9c — Issue 14 Reply Posted
+**Timestamp**: 2026-12-12T17:04:25Z
+**User Input**: "Yes, post it"
+**AI Response**: "Posted the Step 9c reply to Iris on issue 14 (https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7656116290), including Question 5 for Lawrence and Iris."
+**Context**: Construction / Code Generation, after Step 9c.
+
+---
+
+## Step 9c — Shared Branch Merge and Pull Request
+**Timestamp**: 2026-12-12T17:07:41Z
+**User Input**: "Yes, merge and open PR"
+**AI Response**: "Merged origin/construction/01-functional-design (ac18ed6) into chloe/extraction. aidlc-state.md conflicted: took the shared branch's file whole, following Lawrence's issue 29 rule that state is updated once per merge onto the shared branch. audit.md conflicted: kept the shared file byte for byte (including its 22 carriage-return bytes) and appended this branch's 17 entries after it, per the append-only rule. Typecheck clean; 688 tests pass, 2 todo, on Node 22.21 (one Ask screen UI test failed once on a full run and passed on rerun, alone and in the full suite). Opening a pull request into construction/01-functional-design with Step 9c and this branch's audit entries."
+**Context**: Construction / Code Generation, after Step 9c.
+
+---
+
+## Step 9c — Pull Request Opened
+**Timestamp**: 2026-12-12T17:08:01Z
+**User Input**: "(none; follows 'Yes, merge and open PR')"
+**AI Response**: "Opened https://github.com/lawrencegranda/INFO-5940-project/pull/33 from chloe/extraction into construction/01-functional-design: Step 9c, the plan update and Question 5, and this branch's audit entries. No CI checks are configured. Waiting on review."
+**Context**: Construction / Code Generation, after Step 9c.
+
+---
+
+## Status Check — Lawrence's Group Chat Requests
+**Timestamp**: 2026-12-12T17:09:48Z
+**User Input**: "did you do these for me" (with two screenshots of Lawrence's messages in the team group chat: asking Chloe to be the reviewer for issue 29 work; a task summary listing for Chloe '#14 follow-up, Step 9c: Fix the date-extraction bug Iris reported and bring the pending audit and state updates into construction. Step 13 is optional. #29: No assigned work.'; and 'could you open a quick PR for your audit updates and Step 9c plan? Also, can you fix the date bug? If timing's tight, the docs PR can go in first.')
+**AI Response**: "Checked against GitHub. Done: the date bug is fixed and the Step 9c plan, code, tests and audit updates are in PR 33 (open, waiting on review); state updates follow Lawrence's once-per-merge rule. Issue 29 review: PR 30 reviewed with a comment, but GitHub still lists Chloe as a requested reviewer because no formal review was submitted; PR 32 (also requests Chloe) is not reviewed yet. No other issue 29 PRs are open."
+**Context**: Status check against Lawrence's requests.
+
+---
+
+## PR 30 — Approved
+**Timestamp**: 2026-12-12T17:10:18Z
+**User Input**: "Yes, approve PR 30"
+**AI Response**: "Submitted a formal GitHub approval of PR 30 at f291196 (unchanged since the review), noting the three suggestions in the earlier review comment are optional."
+**Context**: Issue 29 review.
+
+---
+
+## PR 32 — Review
+**Timestamp**: 2026-12-12T17:13:11Z
+**User Input**: "Yes, review PR 32"
+**AI Response**: "Reviewed PR 32 (lawrence/ask-harness at e7cb906): course scope holds; typecheck clean; 697 tests pass, 2 todo, on Node 22.21. Probes on a temp store found: (1) with modelNotConnected the harness returns error on the first step, and the screen now posts only to POST /ask, so no-model Ask shows an error instead of retrieval-only; (2) an answer with text and no citations or notes, even with no reads, returns status answer; (3) after deadlines and passages on a 60-passage file the third prompt is 124,421 characters while the Ollama gateway sets no num_ctx; (4) deadline items carry no fetchable passage ref, so date answers cannot be cited without opening the whole file. Drafted a review comment in the scratchpad recommending 1 and 2 before merge; not posted."
+**Context**: Issue 29 review.
+
+---
+
+## PR 32 — Review Posted
+**Timestamp**: 2026-12-12T17:21:12Z
+**User Input**: "Yes, post it"
+**AI Response**: "Posted the PR 32 review comment (https://github.com/lawrencegranda/INFO-5940-project/pull/32#issuecomment-7656378052) at e7cb906, unchanged since the review."
+**Context**: Issue 29 review.
+
+---
+
+## Status Check — Lawrence's Requests Addressed
+**Timestamp**: 2026-12-12T17:21:43Z
+**User Input**: "so i had address what lawrence talked about right?"
+**AI Response**: "Yes. Against Lawrence's group-chat requests: date bug fixed and audit updates plus Step 9c plan in PR 33 (open, waiting on his review); state follows his once-per-merge rule; reviewer for issue 29: PR 30 approved, PR 32 review comment posted. No new comments from others since 16:30Z. Still open but not Chloe's to act on: Lawrence's reviews of PR 33 and his reply to the PR 32 points; Question 5 answer."
+**Context**: Status check.
+
+---
+
+## Question — Reviewing and Merging for Lawrence
+**Timestamp**: 2026-12-12T17:29:03Z
+**User Input**: "can i review and merge for lawrence?"
+**AI Response**: "Explained: Chloe has write access and could press merge, but recommended against merging Lawrence's PRs without his say. PR 30 is approved but PR 32 contains it and has open review points, so Lawrence should choose the order; PR 32 should wait for his reply. Chloe cannot approve her own PR 33; team approvals are team decisions, so it needs Lawrence or another teammate. Suggested asking Lawrence in the group chat whether to merge #30, and asking another teammate to review #33 if he is busy. Nothing merged."
+**Context**: Question about merge responsibility.
+
+---
