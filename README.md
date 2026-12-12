@@ -134,6 +134,10 @@ The library keeps one local SQLite FTS5 row for each document's current successf
 
 The existing `CourseGate.search` and `/search` payload remain `{ documentId, text }[]`; richer bounded results are exported through `searchCourse` and `fetchPassages`. This PR leaves `course-gate.ts`, `jobs.ts`, `main.ts`, `server.ts`, `package.json` and the lockfile unchanged, does not merge Iris's branch, and keeps the semantic scorer unwired with X/Y unmeasured. Iris owns the future `/hits` and `/passages` routes.
 
+## Capture extension and read-only MCP
+
+The Chrome extension in `src/extension/` saves the page you are viewing, and the files you pick, to the library; see `src/extension/README.md` to build and load it. The read-only MCP in `src/mcp/` lets Codex CLI list courses and read saved evidence through the library's HTTP routes; see `src/mcp/README.md` to connect it to Codex CLI.
+
 ## Repository Quickstart & Layout
 
 - **Verify your agent loaded AI-DLC `v1.0.1`**:
