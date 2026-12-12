@@ -6060,3 +6060,15 @@ let me know if you have any questions (now or thru the process, or after brainst
 **Context**: Construction planning. No application code. aidlc-docs/construction/plans/u-01-ask-harness-brainstorm.md
 
 ---
+
+## Ask Harness — Active Courses and Uncited Sentences
+
+**Timestamp**: 2026-12-12T10:54:00Z
+**User Input**: "very importantly, a user might ask many of these questions in a single turn/message/question.
+
+1. maybe, in the Ask UI, there should be a selector to select courses \"active\"? or similar. like select all, just one, or a few, and this way we have context in relation to what it is being asked. sometimes, thought, and very important, a user might have multiple courses selected, but only ask a question about a single one. the harness/LLM should be able to know which one the user is referring to, maybe thru context in the question, or gracefully say when it is too ambiguous to decide. similarly, if the user asks about a course or content not selected, LLM should be able to bring that up, and maybe prompt the user to change context. need to think how this works for MCP, or whether needed or if okay as is (maybe agent thru MCP does not need any of this, or can already do it by providing course filters?)
+2. `\"What should I do first?\" May the answer rank the due list, if it is labeled as a suggestion and not as something a file said?` what do you mean? it is okay to say things not \"quoted\" but need to know what ahs a source/quote, and what not."
+**AI Response**: "Recorded both in the brainstorm. One message can hold several questions. The Ask screen keeps an active course set: all, one, or a few. That set is the courses argument the tools already take. The question can narrow it. If two selected courses fit, the answer does not guess. A course outside the set is named and not read. MCP does not store the set. An outside agent passes courses on each call. An answer may include a sentence no file said. Claims keep a source. The uncited sentence is marked as not from a file."
+**Context**: Construction planning. lawrence/ask-harness. No application code.
+
+---
