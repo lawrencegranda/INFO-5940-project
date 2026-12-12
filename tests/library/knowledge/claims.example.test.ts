@@ -97,6 +97,51 @@ describe("course facts without a model", () => {
   });
 });
 
+describe("course facts without a model: dates the sentence rules out (Step 9c)", () => {
+  const facts = (text: string) =>
+    ruleFacts(input(text)).map(({ subject, value, replaces }) => ({ subject, value, replaces }));
+
+  it("never takes a date that follows not, and gives a date without a year the sentence's year", () => {
+    expect(facts("Assignment 5 is due January 10, 2027, not January 8.\n")).toEqual([
+      { subject: "assignment-5:deadline", value: "2027-01-10", replaces: undefined },
+    ]);
+  });
+
+  it("rules out a date after instead of, rather than, or no longer", () => {
+    expect(facts("HW 4 is due Dec 3 instead of Dec 1.\n")).toEqual([
+      { subject: "homework-4:deadline", value: "2026-12-03", replaces: undefined },
+    ]);
+    expect(facts("Lab 2 is due on Oct 9 rather than Oct 7.\n")).toEqual([
+      { subject: "lab-2:deadline", value: "2026-10-09", replaces: undefined },
+    ]);
+    expect(facts("Quiz 3 is no longer Nov 4; it is due Nov 6.\n")).toEqual([
+      { subject: "quiz-3:exam-date", value: "2026-11-06", replaces: undefined },
+    ]);
+  });
+
+  it("gives the earlier date in a moved sentence the year of the later one", () => {
+    expect(facts("Assignment 5 was moved from January 8 to January 10, 2027.\n")).toEqual([
+      { subject: "assignment-5:deadline", value: "2027-01-10", replaces: "2027-01-08" },
+    ]);
+  });
+
+  it("picks the year closest to the dated date across a new year", () => {
+    expect(facts("The final project was moved from December 28 to January 3, 2027.\n")).toEqual([
+      { subject: "final-project:deadline", value: "2027-01-03", replaces: "2026-12-28" },
+    ]);
+  });
+
+  it("gives no rule fact for two dates without a change word", () => {
+    expect(facts("Homework 3 is due Oct 5 and Homework 4 is due Oct 12.\n")).toEqual([]);
+  });
+
+  it("keeps the save year when no date in the sentence has one", () => {
+    expect(facts("Assignment 2 is due November 20, not November 18.\n")).toEqual([
+      { subject: "assignment-2:deadline", value: "2026-11-20", replaces: undefined },
+    ]);
+  });
+});
+
 describe("course facts with the model", () => {
   it("asks the gateway in the course scope with numbered passages and keeps checked facts", async () => {
     const gateway = fakeGateway.ok({
