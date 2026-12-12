@@ -5975,3 +5975,15 @@ also, I am thinking that `GET /courses/:courseId/deadlines` is too restrictied. 
 **Context**: Construction. Functional design change on lawrence/deadlines before code.
 
 ---
+
+## Issue 29 — Deadline Route
+
+**Timestamp**: 2026-12-12T10:20:00Z
+**User Input**: "1. note the change in the issue as a comment
+2. go ahead and build, then review.
+3. make sure we test the awkard edge cases, and multiple / single / empty courses"
+**AI Response**: "Posted the window and GET /deadlines change on issue 29. Implemented the read and nine example tests: today versus yesterday, include_past with and without an end, a past start, both bounds, a reversed window, an unparsed value, an exam place, a month-name date, every course, one course, a course with no deadlines, a library with no courses, an unknown course, and a bad query. The suite is 690 passed and 2 todo, and the type check passed. Steps 9 and 10 are checked. The MCP tool is still Safi's."
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7649857232
+**Context**: Construction. Code generation on lawrence/deadlines. No fact-drafting change.
+
+---
