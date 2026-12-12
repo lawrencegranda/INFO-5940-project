@@ -6201,3 +6201,11 @@ make sure pushed."
 **Context**: Construction / U-01 / Code Generation Part 2, M-08, [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29). Local follow-up for review. The shared audit prefix remains byte-for-byte intact.
 
 ---
+
+## Model and Search (Xiaolong) - Commit Message Cleanup and Step 13 README Update
+**Timestamp**: 2026-12-12T19:35:10Z
+**User Input**: Xiaolong asked to remove the AI co-author lines from the commits in the three open pull requests, approved the force push, and asked to correct the README for the keyword fallback and publish it.
+**AI Response**: Rewrote five commit messages on the branches of [PR #34](https://github.com/lawrencegranda/INFO-5940-project/pull/34), [PR #35](https://github.com/lawrencegranda/INFO-5940-project/pull/35) and [PR #36](https://github.com/lawrencegranda/INFO-5940-project/pull/36) and force-pushed them with a check that nobody else had updated them. File contents, authors and dates did not change. Commits already on the shared branch were not touched. The README search section now describes the all-words search followed by the partial-match retry.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, Step 13. Documentation only in this update. The pull requests still await review.
+
+---
