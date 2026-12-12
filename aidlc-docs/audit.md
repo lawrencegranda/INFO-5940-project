@@ -5975,3 +5975,142 @@ make sure pushed."
 **Context**: Construction, audit record for PR 27 and issue 29.
 
 ---
+
+## Model and Search - Approved Review Update Posted
+**Timestamp**: 2026-12-10T01:42:08Z
+**User Input**: Xiaolong approved posting the drafted English initialization-fix update to PR #23.
+**AI Response**: Confirmed no duplicate update existed and that PR #23 included 52a86d6 at head e417e75. Posted the approved English comment through the verified xiaolonglin1124-bit browser account, requesting Lawrence's review of Steps 7-10 and the follow-up, reporting the eight regressions and 400-pass/2-todo validation, and retaining the Step 11 and X/Y deferrals. Verified the rendered comment, its author, approved text and single occurrence through GitHub metadata: https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7571950183.
+**Context**: One authorized PR comment only. No WhatsApp message, code change, commit, push or merge was performed. All prior audit bytes are preserved; this record is appended locally without committing. The PR remains open pending Lawrence's broader review.
+
+---
+
+## Model and Search (Xiaolong) - PR #23 Approval and Merge
+**Timestamp**: 2026-12-10T18:05:57Z
+**User Input**: Xiaolong authorized merging PR #23 after Lawrence's approval.
+**AI Response**: Lawrence explicitly approved Steps 7–10 and fix 52a86d6 at 2026-12-10T16:34:30Z. PR #23 was merged through the verified xiaolonglin1124-bit account into construction/01-functional-design at 2026-12-10T17:49:53Z. The reviewed head was e417e75; the merge commit is b56240c1a1a3b21c985bba09c8a1d0646bfa0811.
+**Context**: This entry retrospectively records the approval and completed merge. Step 11 and combined runtime validation with Iris remain pending; X/Y remain unmeasured and unwired. The Iris handoff notification remains pending.
+**Evidence**:
+- Approval: https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7593044449
+- Merge: https://github.com/lawrencegranda/INFO-5940-project/commit/b56240c1a1a3b21c985bba09c8a1d0646bfa0811
+
+---
+
+## Model and Search (Xiaolong) - Shared Search Handoff Posted
+**Timestamp**: 2026-12-10T18:30:26Z
+**User Input**: Xiaolong approved posting the shared search handoff to Issue #14 for Iris and Safi.
+**AI Response**: Posted the approved English handoff as xiaolonglin1124-bit at 2026-12-10T18:29:06Z, tagging @irisli0926 and @safi902. Verified the published author, exact approved text and single occurrence.
+**Context**: The handoff identifies the shared searchCourse and fetchPassages exports at b56240c and the agreed routes for Iris. Safi's Step 6 still waits for both routes to merge. Step 11 and combined runtime validation with Iris remain pending; X/Y remain unmeasured and unwired.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7596258607
+
+---
+
+## Model and Search (Xiaolong) - Ask PR #25 Reviewed Locally
+**Timestamp**: 2026-12-10T21:00:49Z
+**User Input**: Xiaolong requested a review of Lawrence's Ask implementation in PR #25.
+**AI Response**: Reviewed head 56cd94649d237373259dd40e5b5ebd09b82ddb4b in an isolated temporary checkout. The existing suite passed 411 tests with 2 threshold todos, and typecheck passed on Node 22.23.3. Seven additional review cases reproduced three issues: evidence returned after a course move or unfiling during generation, generated factual answers accepted with no citations, and invalid request reservations losing the latest valid result.
+**Context**: Review findings only; implementation changes remain with Lawrence. Review regressions stay in the temporary checkout. No GitHub review or comment, code push or merge was performed. Existing audit entries are preserved.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/pull/25
+
+---
+
+## Model and Search (Xiaolong) - Ask PR #25 Review Feedback Posted
+**Timestamp**: 2026-12-10T22:57:25Z
+**User Input**: Xiaolong approved refining and publishing the English PR #25 review feedback for Lawrence.
+**AI Response**: Posted the approved comment as xiaolonglin1124-bit at 2026-12-10T22:56:37Z. The comment confirms the passing baseline and agreed Ask wiring, reports the three reproduced issues, and requests fixes with regression coverage. The wording explicitly covers retrieval-only membership revalidation and limits the reservation finding to in-process latest-result state. Verified the published author, exact text and single occurrence.
+**Context**: One PR comment only; no formal approval, code change, commit, push or merge. Earlier audit entries are preserved. Re-review waits for an updated commit from Lawrence.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7603324968
+
+---
+
+## Model and Search (Xiaolong) - Ask PR #25 Fixes Re-Reviewed
+**Timestamp**: 2026-12-11T02:01:20Z
+**User Input**: Xiaolong requested a re-review of the Ask fixes and an explanation of the applicable review criteria.
+**AI Response**: Reviewed 6cc7b752b2a81d29da3bad28eefbb2edab1aeb84 against the agreed query/gateway contracts and approved FR-16, US-26 and S-05 requirements. The existing suite passed 414 tests with 2 threshold todos; typecheck passed on Node 22.23.3. The seven independent review cases now have six passes and one failure. Post-generation membership checks and missing-citation rejection are fixed. One P2 remains: a valid question completing while a later invalid request holds the current reservation is still not retained, even after that reservation is released.
+**Context**: Re-review in the isolated temporary checkout with stand-in gateways. The remaining issue affects in-process latest-result state; the valid HTTP response can still return normally. No external feedback, approval, code push or merge was performed. Prior audit entries are preserved; Step 11, real-model acceptance and shared runtime integration are not claimed complete.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/pull/25
+
+---
+
+## Model and Search (Xiaolong) - Ask PR #25 Re-Review Feedback Posted
+**Timestamp**: 2026-12-11T03:07:26Z
+**User Input**: Xiaolong approved refining and publishing the PR #25 re-review feedback for Lawrence.
+**AI Response**: Posted the English follow-up as xiaolonglin1124-bit at 2026-12-11T03:06:31Z. It reports the 414-pass/2-threshold-todo baseline, clean typecheck and six passes out of seven independent review cases at 6cc7b75. The comment confirms fixes to post-generation citation membership and missing citations, identifies the remaining invalid-request timing failure in latest-result retention, and distinguishes token cleanup from a potential nonblocking evidence limitation. It requests a fix or an explicit decision to defer with the known limitation. Verified the author, approved text after newline normalization and single occurrence.
+**Context**: One authorized PR comment only; no formal approval, application change, commit, push or merge. All earlier audit bytes are preserved. This record is appended locally.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7608356608
+
+---
+
+## Model and Search (Xiaolong) - Audit Publication Review
+**Timestamp**: 2026-12-11T03:11:22Z
+**User Input**: Xiaolong asked to validate and publish the local audit records in line with the team's append-only requirements while leaving PR #25 unmerged.
+**AI Response**: Checked the seven local records against the shared history and GitHub evidence for the PR #23 approval and merge, the search handoff, and the PR #25 reviews. Confirmed professional English summaries, valid UTC timestamps, unique headings and accurate attribution of approvals and actions. Preserved historical statuses as recorded at each event. Fetched the remote and fast-forwarded xiaolong/model-search from e417e75 to shared b56240c without changing the existing audit bytes. Verified SSH authentication as xiaolonglin1124-bit and prepared an audit-only commit for the personal branch.
+**Context**: The shared audit prefix and all seven earlier local entries remain unchanged; this record is appended at the end. The update follows Lawrence's instructions to retain shared entries, append personal entries and preserve both sides of any audit conflict. PR #25 remains open and unmerged. No application files, plans, shared branch or main are changed by this audit update; Step 11 and combined runtime validation remain pending, and X/Y remain unmeasured and unwired.
+**Evidence**:
+- Audit order: https://github.com/lawrencegranda/INFO-5940-project/pull/18#discussion_r4829337416
+- Shared-prefix preservation: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7537681754
+- Conflict handling: https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7569422348
+- Latest review feedback: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7608356608
+
+---
+
+## Model and Search (Xiaolong) - Ask PR #25 Reservation Fix Verified
+**Timestamp**: 2026-12-11T03:35:23Z
+**User Input**: Xiaolong requested a re-review of Lawrence's updated PR #25.
+**AI Response**: Reviewed 7ba2aabd8a5e6c4e12b8bad93f23ae4480686160 in the isolated temporary checkout. On Node 22.23.3, the existing suite passed 415 tests with 2 threshold todos; typecheck and whitespace checks passed. All seven original independent review cases passed. Four additional ordering cases also passed: two valid questions completing in either order while a later invalid request is pending, and a completed valid candidate surviving two invalid reservations released in either order. Code inspection confirmed completed requests leave the open set and settled state retains the latest completed result per course. The earlier membership and missing-citation fixes remain unchanged, and the plan explicitly accepts the uncited-passage limitation. No new blocking finding was identified.
+**Context**: Local re-review only, using stand-in gateways. Independent review cases remain in the temporary checkout. PR #25 was confirmed open and unmerged at the reviewed head. No GitHub feedback, formal approval, code change in the lasting checkout, commit, push or merge was performed. All existing audit bytes are preserved; Step 11, real-model acceptance and combined runtime validation are not claimed complete.
+**Evidence**:
+- Fix and re-review request: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7608701537
+- Reviewed commit: https://github.com/lawrencegranda/INFO-5940-project/commit/7ba2aabd8a5e6c4e12b8bad93f23ae4480686160
+
+---
+
+## Model and Search (Xiaolong) - Ask Exception Cleanup Follow-Up
+**Timestamp**: 2026-12-11T03:40:03Z
+**User Input**: Xiaolong requested an objective assessment of the PR #25 re-review summary and its exception-cleanup concern.
+**AI Response**: At 7ba2aab, two isolated fault-injection cases confirmed that a newer reserved request throwing from listCourses or getDocument leaves its token pending and prevents an older completed result from becoming latest. In both cases the older request still returned its answer, and a subsequent valid question restored latest-result publication. The HTTP handler catches such exceptions and returns an error response; no current HTTP route reads latest. Normal unavailable and invalid_output returns are separate paths. The original normal-path fixes remain verified. Corrected the evidence scope: the prior local run comprised seven original review cases plus four added ordering cases, all passing; the newly added two exception cases fail the expected cleanup assertion. Exception frequency was not measured.
+**Context**: Additional local review only. The earlier passing review did not cover storage exceptions. Cleanup should release failed reservations, including failures during the course lookup, while preserving successful candidates. No implementation change, external feedback, formal approval, commit, push or merge was performed. Earlier audit bytes are unchanged.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/commit/7ba2aabd8a5e6c4e12b8bad93f23ae4480686160
+
+---
+
+## Model and Search (Xiaolong) - Ask PR #25 Approval Comment Posted
+**Timestamp**: 2026-12-11T04:23:29Z
+**User Input**: Xiaolong approved publishing the concise English PR #25 re-review reply.
+**AI Response**: Confirmed PR #25 remained at 7ba2aab and no duplicate reply existed. Posted the approved text as xiaolonglin1124-bit at 2026-12-11T04:22:54Z. The comment reports 415 passing baseline tests with 2 threshold todos, clean typecheck and whitespace checks, confirms the previous fixes and documented limitation, and approves the reviewed commit with exception cleanup identified as a non-blocking follow-up. Verified the author, exact approved text after newline normalization and single occurrence.
+**Context**: One authorized PR conversation comment containing Xiaolong's approval; no formal GitHub Approve review was submitted. PR #25 remains open and unmerged. No code change, commit or push was performed. The existing published audit prefix and both earlier local review records are preserved.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7609753712
+
+---
+
+## Model and Search (Xiaolong) - Synthetic Search and UI Integration Checked
+**Timestamp**: 2026-12-11T17:06:23Z
+**User Input**: Xiaolong requested checking the integrated course search, original-file view and course isolation on the shared branch.
+**AI Response**: Checked shared 6ff3d220edf80051171c91ce58faae03df9e0efb in a disposable checkout, including the merged PR #25 and PR #26 code. The combined suite passed 580 tests with 2 threshold todos; typecheck and whitespace checks passed. Seven live-browser checks passed for body and filename matches, preview-to-original consistency, independent course results, foreign-document refusal, no-match disclosure, unavailable-index disclosure and return to the full file list. Nineteen separate HTTP smoke checks passed for search/fetch contracts, exact quote and location, stable references, cross-course and unfiled exclusions, malformed bodies, literal query handling, move/unfile updates, old-route preservation and unavailable status. The unavailable-index browser case used explicit test-only fault injection.
+**Context**: Synthetic text was processed by a stand-in extractor through successful text-read jobs; no real PDF/HTML extraction, live LMS capture or local model was exercised. The current page calls /hits and opens the whole saved original; it does not yet call /passages or jump to a passage location. The passage route was verified separately over HTTP. No new blocking finding was identified within this scope. Step 11 and broader acceptance remain pending. Temporary test servers and the browser test tab were closed. No application source, commit, push, merge or external message was changed or sent; all earlier audit bytes are preserved.
+**Evidence**:
+- Shared snapshot: https://github.com/lawrencegranda/INFO-5940-project/commit/6ff3d220edf80051171c91ce58faae03df9e0efb
+- Baseline commands: npm test; npm run typecheck
+- Isolated HTTP probe: node --experimental-strip-types --disable-warning=ExperimentalWarning /tmp/info5940-search-api-smoke.mts
+
+---
+
+## Model and Search (Xiaolong) - Ask Query and FTS Test Compatibility Investigated
+**Timestamp**: 2026-12-12T05:15:12Z
+**User Input**: Xiaolong requested a practical way to address the search and test-compatibility observations in PRs #27 and #28.
+**AI Response**: Confirmed no new decision was posted in those PR comments or Issue #14. In the isolated shared 6ff3d22 checkout, a synthetic source saying Assignment 2 is due December 16, 2026 returned no hits and no model call for When is Assignment 2 due, while Assignment 2 due returned one hit and a cited answer through the stand-in gateway. The 23 tests in word-index-failures and word-index-recovery passed on Node 22.23.3. The reported Node 24 failure occurs in tests creating triggers on FTS shadow tables; Node 24 documentation describes defensive mode being enabled by default from 24.14.0. This is consistent with a test-harness compatibility explanation, but no local Node 24 comparison was run.
+**Context**: Proposed coordination is to keep the agreed searchCourse all-word contract and separate question interpretation from retrieval keywords in Lawrence's Ask layer. Safi should compare the FTS tests on the team runtime before treating them as a product-index failure; any Node 24 adaptation needs targeted verification. Findings and proposals only: no application or test changes in the lasting checkout, external messages, commits, pushes or merges. Existing audit bytes are preserved.
+**Evidence**:
+- Ask question: https://github.com/lawrencegranda/INFO-5940-project/pull/27
+- Runtime report: https://github.com/lawrencegranda/INFO-5940-project/pull/28
+- Node 24 defensive defaults: https://nodejs.org/download/release/v24.14.0/docs/api/sqlite.html
+
+---
+
+## Model and Search (Xiaolong) - Search Matching Proposal Posted
+**Timestamp**: 2026-12-12T05:32:06Z
+**User Input**: Xiaolong approved posting the search-matching proposal to Lawrence on PR #27.
+**AI Response**: Confirmed PR #27 remained open at 3faa3b3 and no duplicate proposal existed. Posted the approved English comment as xiaolonglin1124-bit at 2026-12-12T05:31:30Z. It describes the current all-word requirement and proposes trying all-word matches first, then relevance-ranked partial matches only when none are found. The comment explicitly states that /hits, Ask and MCP search would all receive broader matches despite an unchanged SearchResult shape, and asks Lawrence whether to accept that change or handle the question only in Ask. Verified the author, approved text after newline normalization and single occurrence.
+**Context**: One authorized PR conversation comment only. The proposal remains pending Lawrence's decision; no search-contract or implementation change, formal PR review, commit, push or merge was performed. All published audit bytes and the five earlier local records remain unchanged.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/pull/27#issuecomment-7645452512
+
+---
