@@ -166,11 +166,68 @@ The normal suite needs no model, and no model is called by search or fetch.
 - One index row per document. When query words fall in different passages, the preview shows only the passage with the most of them.
 - Fetch returns a quote from the start of the passage only. There is no continuation request beyond 8,000 code points.
 - The pushed baseline includes persistent failure/completion metadata and bounded writer/startup repair. Dirty-document failures affect their current course; true global index failures may affect all courses. The schema-check latch correction is verified by eight initialization regressions and published in `52a86d6`, with 400 full-suite tests passing and 2 threshold todos. Search/fetch do not rebuild the index.
-- Real extracted PDF/HTML text has not been searched yet. Step 11 remains pending under Lawrence's December 9 PR #23 review boundary; this local correction does not repeat or reopen Chloe's accepted Gate 1.
+- Real extracted PDF/HTML text is now searched by automated tests and a local check; see [Step 11](#step-11---search-over-real-extracted-text). Three files from a live Canvas course were also checked.
 
 ### Integration and remaining work
 
 - The routes `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` belong to Iris, who adds them after merge.
 - Lawrence has approved Step 6 at `c0e9174`; he still reviews the broader FTS/store-hooks diff in PR #23. Update from the shared branch before a future push and preserve both audit sides if they conflict.
 - Source/merge coordination uses GitHub; WhatsApp remains read-only. Integrate branches into `construction/01-functional-design` one at a time, then notify Iris that the exported search/fetch functions are available on the shared branch.
-- Step 6 is checked and approved. Steps 7-10 and Step 12 remain unchecked pending broader review/integration, and Step 11 remains pending for real extracted PDF/HTML validation. X/Y stay unmeasured, the semantic scorer stays unwired, and Operations has not started.
+- Step 6 is checked and approved. Steps 7-10 and Step 12 remain unchecked pending broader review/integration, and Step 11 is accepted in pull request 34. X/Y stay unmeasured, the semantic scorer stays unwired, and Operations has not started.
+
+## Step 11 - Search over real extracted text
+
+Saved bytes go through the real extractor and job runner, then `/hits`, `/passages` and Ask. No test writes passages or index rows by hand, and no model is used. This is keyword search, not hybrid retrieval.
+
+### Automated checks
+
+`tests/library/real-text-search.example.test.ts` has 12 cases. They use the extraction fixtures and `tests/library/fixtures/printed-notes.pdf`, a synthetic page printed by Chrome.
+
+- PDF hits carry the right page, and the fetched quote is the exact page text. Page numbers stay correct after a page with no text layer.
+- HTML hits carry a character range that points to the same text in the stored read. Scripts, the title, hidden text, form controls and embedded file names are not searchable.
+- Partly read, scanned, damaged and script-only files stay out of search with a recorded reason. Other files in the course stay searchable.
+- Results stay inside their course. Without a model, Ask returns the PDF page as retrieval-only evidence.
+
+### Local check, December 12
+
+Node 22.23.3 on an Apple M2 Pro. The two documents in `course-materials/` were rendered as Chrome PDF, macOS Quartz PDF and two kinds of HTML. Each distinct word of the source (264 and 912 words) was searched in each rendering.
+
+| Rendering | Words not found | Cause |
+| --- | --- | --- |
+| Chrome PDF, HTML, `textutil` HTML | 0 | |
+| Quartz PDF from plain text | 7 and 17 | The converter cut words in half at the line end. |
+| Chrome PDF in three justified columns (longer document) | 34 of 912 | Words hyphenated at a line end stay in two parts. |
+
+Every word that was found returned a quote containing it, at the location shown in the hit.
+
+| Time | Observed |
+| --- | --- |
+| Read and index one file | 9-131 ms |
+| One-word search, one file in the course | median 0.5-1.6 ms |
+| Multi-word search, six readable files | median 5-10 ms |
+
+These are single-machine observations, not limits. To check other files, run the script below. It uses a temporary library, deletes it afterwards and makes no network call.
+
+```bash
+node --experimental-strip-types scripts/smoke-text-search.ts notes.pdf page.html -- "exam date"
+```
+
+### Live Canvas course check, December 12
+
+Two PDFs and one assignment page from a live course were downloaded by hand, checked on the same laptop and deleted. The page was saved as its full rendered HTML, the form the Chrome extension stores. No file name or course content is recorded here. Saving through the extension was not part of this check.
+
+| File | Read | Words checked | Not found | One-word search, median / slowest |
+| --- | --- | --- | --- | --- |
+| Text PDF | 6 of 6 pages, 150 ms | 779 | 0 | 1.1 / 2.8 ms |
+| Slide PDF | 25 of 25 pages, 99 ms | 851 | 0 | 1.0 / 2.8 ms |
+| Canvas page | 58 passages, 51 ms | 1,052 | 21 | 1.1 / 3.2 ms |
+
+The PDF words and page numbers were compared with macOS PDFKit: every hit pointed to a page that contains the word. The page was compared with `textutil`. Its 21 missing words come from buttons and menus, which the HTML reader skips, or from labels that `textutil` joins together. Every quote contained the searched word. With the three files in one course, multi-word searches took a median of 1-6 ms, and "When is the final project due?" returned the passage with the due date.
+
+### Found, not changed here
+
+1. **A question can return the wrong passage of the right file.** A hit shows the passage with the most distinct query words, and "is" counts as much as "final". In the milestone page, "When is the final project due?" returns the passage about the November 24 milestone, not the next one with December 16. "final project due" returns the right one. This belongs to `word-index.ts`. It changes which passage an all-words hit returns, so it needs Lawrence's agreement under rule 35.
+2. **Hyphenated line ends.** "Offi-" and "cial" are two words in the text, so "official" does not match them. This is common in typeset papers. The text comes from the PDF reader.
+3. **A heading can end one passage while its text starts the next.** This happened to 1 of 6 and 6 of 21 headings. The text comes from the HTML passage splitter.
+4. **Canvas menu text is searchable.** The saved page starts with the Canvas menu ("Dashboard", "Syllabus", "Modules"), so a search for one of those words can find every saved Canvas page. The text comes from the HTML reader.
+5. **The read message can show a token from an embedded address.** The Canvas page embeds a frame whose address contains a `token=` value. The message that lists unread embedded files prints the whole address. Showing the address without its query string would avoid this. The message comes from `describeOmissions` in `extractor.ts`.

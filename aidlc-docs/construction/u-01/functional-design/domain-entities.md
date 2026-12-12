@@ -50,3 +50,19 @@ An unfiled item is a saved file the student has not placed in a course. It appea
 ## Course reference
 
 A course reference is the course plus the document, version, text read, and passage. It is valid only while that document is filed in that course. A reference does not open another course's file.
+
+## Deadline item
+
+A deadline item is one current claim about a deadline or an exam date, read for issue 29. It is not a new stored object. It is a view of a fact the library already saved. The read covers every course unless the request names a course list. Each item names its course.
+
+| Field | Meaning |
+| --- | --- |
+| Course | The course the fact belongs to. |
+| Subject | The fact's subject, such as `assignment-2:deadline` or `midterm:exam-date`. |
+| Date text | The value as stored. |
+| Parsed day | `YYYY-MM-DD` when the value is exactly one date. Otherwise the item is unparsed. |
+| Quote | The passage text stored with the fact. |
+| Standing | `applies` or `conflict`, from the precedence view. An applying subject's other files with the same date are included. Competing claims in a conflict are included. A claim an update already replaced is not. |
+| Source | The document, the version, and the passage number in that version. That number is not the reference `fetch_passages` accepts. |
+
+A deadline read also lists documents whose text was read and whose facts are not built yet. An exam place is not a deadline item.
