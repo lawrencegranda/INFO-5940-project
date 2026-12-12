@@ -6823,3 +6823,12 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **AI Response**: Implement the approved symmetric course selector on the stacked draft PR, preserve scope isolation, add example and property tests, and record actual verification limitations. No shared Build and Test advancement.
 
 ---
+
+## Ask Course Picker — Explicit Plan Approval and Steps 1–2
+
+**Timestamp**: 2026-12-12T21:51:26Z
+**User Input**: "**Approved, implement the plan**"
+**Context**: U-01 Construction / Code Generation, Part 1 approved; Part 2 Steps 1–2. Explicit approval supersedes the earlier interpretation of the screenshot fix request. The scope picker uses a compact disclosure with equal course checkboxes; retains legacy deep links and session scope identity using canonical JSON set keys; defaults to all courses on first entry and rejects missing selections. The one-course model route and harness API are unchanged. Existing CSS tokens and native controls retained.
+**AI Response**: Implemented Steps 1–2 on the stacked branch. Proceed with regression and property test authoring. Local checkout still fails DNS resolution, so no build or runtime success claimed.
+
+---
