@@ -5975,3 +5975,11 @@ make sure pushed."
 **Context**: Construction, audit record for PR 27 and issue 29.
 
 ---
+
+## Is Chloe Waiting for Review
+**Timestamp**: 2026-12-12T18:55:56Z
+**User Input**: "Is Chloe waiting for review"
+**AI Response**: Checked open pull requests and Chloe's comments. Chloe's PR 33 (Step 9c, the rule-path date fix for the bug Iris reported on issue 14) is open with no reviewer requested and no review yet. On issue 14 Chloe asked Iris and Lawrence whether a fact's quote can stay the whole passage for this build; neither has answered. Chloe already approved Lawrence's PR 30 and reviewed PR 32. Lawrence's PR 32 (Ask harness, which changes Iris's Ask screen to post to `POST /ask` with a course control) requests Iris's review.
+**Context**: Construction, review status for PRs 30, 32 and 33 and issue 14 Question 5.
+
+---
