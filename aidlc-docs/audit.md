@@ -2395,3 +2395,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Tooling needed to post the PR 30 review.
 
 ---
+
+## Tooling — gh Installed
+**Timestamp**: 2026-12-12T16:17:51Z
+**User Input**: "Yes, download it"
+**AI Response**: "Downloaded gh_2.107.0_macOS_arm64.zip from the official cli/cli v2.107.0 release, verified its SHA-256 against the release's checksums file (OK), and installed the gh binary to ~/.local/bin/gh. gh --version reports 2.107.0. Sign-in (gh auth login) is left to Chloe."
+**Context**: Tooling needed to post the PR 30 review.
+
+---
