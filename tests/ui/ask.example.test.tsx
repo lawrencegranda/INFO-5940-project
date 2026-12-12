@@ -340,25 +340,29 @@ describe("Ask screen (Step 10)", () => {
     renderAsk(await startLibrary("scope"));
     await ask("what is due");
     let result = await screen.findByTestId("ask-result-region");
-    expect(within(result).getByTestId("ask-answer-text").textContent).toBe("info-5940");
-    expect(within(result).getByTestId("ask-uncited-text").textContent).toBe("Start with the draft.");
+    const uncited = () => screen.getAllByTestId("ask-uncited-text").map((item) => item.textContent);
+    expect(uncited()).toEqual(["info-5940", "Start with the draft."]);
+    expect(within(result).queryByTestId("ask-answer-text")).toBeNull();
     expect(within(result).getByTestId("ask-uncited-region").textContent).toContain("Not from a file");
 
     fireEvent.change(courseSelect(), { target: { value: "" } });
     go("#/ask/every");
     await waitFor(() => expect(courseSelect().value).toBe(""));
     await ask("what is due");
-    await waitFor(() => expect(screen.getByTestId("ask-answer-text").textContent).toBe("hist-2000, info-5940"));
+    await waitFor(() => expect(uncited()).toEqual(["hist-2000, info-5940", "Start with the draft."]));
 
     fireEvent.change(courseSelect(), { target: { value: INFO } });
     go(`#/ask/${INFO}`);
     await waitFor(() => expect(courseSelect().value).toBe(INFO));
+    expect(screen.getByTestId("ask-other-link").textContent).toContain("All courses, Answered");
     fireEvent.click(screen.getByRole("checkbox", { name: "HIST 2000" }));
     go(window.location.hash);
     await waitFor(() => expect(window.location.hash).toBe(`#/ask/${INFO}/with/${HIST}`));
     await ask("what is due");
+    await waitFor(() => expect(uncited()).toEqual(["info-5940, hist-2000", "Start with the draft."]));
+    go(`#/ask/${HIST}`);
     await waitFor(() =>
-      expect(screen.getByTestId("ask-answer-text").textContent).toBe("info-5940, hist-2000"),
+      expect(screen.getAllByTestId("ask-other-link").some((link) => link.textContent?.includes("HIST 2000, INFO 5940"))).toBe(true),
     );
   });
 });

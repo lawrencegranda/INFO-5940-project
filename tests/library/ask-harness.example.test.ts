@@ -99,7 +99,12 @@ describe("Ask harness", () => {
         text: "When is the CS exam?",
         courses: [info.id],
       });
-      expect(result).toMatchObject({ status: "answer", text: "CS 4780 is not selected." });
+      expect(result).toMatchObject({
+        status: "answer",
+        text: "",
+        notes: ["CS 4780 is not selected."],
+        citations: [],
+      });
       expect(gateway.calls[1]?.prompt).toContain("That course is not selected.");
       expect(gateway.calls[1]?.prompt).not.toContain("The exam is Friday.");
     } finally {
@@ -140,6 +145,41 @@ describe("Ask harness", () => {
       expect(read.value.items.map((item) => item.ref.passageId)).toEqual([passageId]);
       expect(readDocumentPassages(store, info.id, other.documentId)).toEqual({ found: false });
 
+      const cited = await runAskHarness(store, script([
+        { action: "deadlines" },
+        { action: "answer", text: "Monday.", passageIds: [passageId], notes: [] },
+      ]), { questionId: "q-6", text: "What is due?", courses: [info.id] });
+      expect(cited).toMatchObject({ status: "answer", text: "Monday." });
+      if (cited.status === "answer") {
+        expect(cited.citations.map((cite) => cite.passageId)).toEqual([passageId]);
+      }
+
+      const uncited = await runAskHarness(store, script([
+        { action: "answer", text: "It is due Friday.", passageIds: [], notes: [] },
+      ]), { questionId: "q-7", text: "When?", courses: [info.id] });
+      expect(uncited).toMatchObject({
+        status: "answer",
+        text: "",
+        notes: ["It is due Friday."],
+        citations: [],
+      });
+
+      const offline = await runAskHarness(store, fakeGateway.unavailable(), {
+        questionId: "q-8",
+        text: "pencil",
+        courses: [info.id],
+      });
+      expect(offline).toMatchObject({
+        status: "retrieval-only",
+        passages: [{ quote: "Bring a pencil." }],
+      });
+      const none = await runAskHarness(store, fakeGateway.unavailable(), {
+        questionId: "q-9",
+        text: "zzznomatch",
+        courses: [info.id],
+      });
+      expect(none).toMatchObject({ status: "no-evidence" });
+
       const server = await startLibraryServer(
         { store, gate: createCourseGate(store), jobs: createJobRunner(store, idle) },
         0,
@@ -159,7 +199,11 @@ describe("Ask harness", () => {
           }),
         });
         expect(asked.status).toBe(200);
-        expect(await asked.json()).toMatchObject({ status: "error", questionId: "q-5" });
+        expect(await asked.json()).toMatchObject({
+          status: "retrieval-only",
+          questionId: "q-5",
+          passages: [{ quote: "Bring a pencil." }],
+        });
       } finally {
         await server.close();
       }

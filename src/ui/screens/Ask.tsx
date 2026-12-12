@@ -369,27 +369,67 @@ function CourseSelect(props: {
   );
 }
 
-// Other courses with a question waiting or a result, as text (rule 2).
+// Other questions waiting or answered, as text (rule 2). A one-course page
+// also names a question asked for every course, or for a few courses.
 function OtherCourses(props: {
   courses: readonly Course[];
-  courseId: string;
+  currentKey: string;
   state: AskState<HarnessResult>;
   colours: ReadonlyMap<string, string>;
 }) {
-  const others = props.courses.flatMap((course) => {
-    if (course.id === props.courseId) return [];
-    const entry = courseAsk(props.state, course.id);
-    const status = entry.pending ? "Waiting" : entry.asked !== null ? "Answered" : null;
-    return status ? [{ course, status }] : [];
-  });
+  const named = new Map(props.courses.map((course) => [course.id, course]));
+  const statusOf = (key: string) => {
+    const entry = courseAsk(props.state, key);
+    return entry.pending ? "Waiting" : entry.asked !== null ? "Answered" : null;
+  };
+  const others: { key: string; href: string; label: string; colour: string | undefined }[] = [];
+  for (const course of props.courses) {
+    if (course.id === props.currentKey) continue;
+    const status = statusOf(course.id);
+    if (!status) continue;
+    others.push({
+      key: course.id,
+      href: askHref(course.id),
+      label: `${courseShortName(course.title)}, ${status}`,
+      colour: props.colours.get(course.id),
+    });
+  }
+  if (props.currentKey !== "*") {
+    const status = statusOf("*");
+    if (status) {
+      others.push({
+        key: "*",
+        href: askScopeHref(null),
+        label: `All courses, ${status}`,
+        colour: undefined,
+      });
+    }
+  }
+  for (const key of Object.keys(props.state.courses)) {
+    if (!key.includes(",") || key === props.currentKey) continue;
+    const status = statusOf(key);
+    if (!status) continue;
+    const ids = key.split(",");
+    const courses = ids.flatMap((id) => {
+      const course = named.get(id);
+      return course ? [course] : [];
+    });
+    if (courses.length !== ids.length) continue;
+    others.push({
+      key,
+      href: askScopeHref(ids[0] ?? null, ids.slice(1)),
+      label: `${courses.map((course) => courseShortName(course.title)).join(", ")}, ${status}`,
+      colour: props.colours.get(ids[0] ?? ""),
+    });
+  }
   if (others.length === 0) return null;
   return (
     <p className="ask-others" data-testid="ask-others-text">
       <span>Also asked:</span>
-      {others.map(({ course, status }) => (
-        <a key={course.id} href={askHref(course.id)} data-testid="ask-other-link">
-          <span className="dot" style={{ "--c": props.colours.get(course.id) } as CSSProperties} aria-hidden="true" />
-          {courseShortName(course.title)}, {status}
+      {others.map((other) => (
+        <a key={other.key} href={other.href} data-testid="ask-other-link">
+          <span className="dot" style={{ "--c": other.colour } as CSSProperties} aria-hidden="true" />
+          {other.label}
         </a>
       ))}
     </p>
@@ -606,7 +646,7 @@ function CourseAskView(props: {
           Asking again replaces the question below.
         </p>
       ) : null}
-      <OtherCourses courses={props.courses} courseId={scope.primaryId ?? scope.key} state={ask.state} colours={props.colours} />
+      <OtherCourses courses={props.courses} currentKey={scope.key} state={ask.state} colours={props.colours} />
 
       {entry.pending ? (
         <Waiting ask={ask} entry={entry} looking={looking} tickMs={props.tickMs} />

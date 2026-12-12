@@ -6761,3 +6761,14 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction. Audit catch-up for Iris's reviews of pull requests 32 and 33. No application code.
 
 ---
+
+## Ask Harness Review Fixes
+
+**Timestamp**: 2026-12-12T20:49:36Z
+**User Input**: "review xiaolong's PRs. make sure aligned to the idea/plan
+
+the idea is to review, then, if clean, merge them and reconcile the audit, then work on #32 / fix"
+**AI Response**: "Fixed the review points on pull request 32. When the model is not connected on the first step, the harness searches the question over the selected courses and returns retrieval-only, or no-evidence when nothing matches. An answer with no retrieved passage is marked Not from a file, not shown as a grounded answer. A deadline item whose fact is on the file's selected read includes that passage id, and the harness can cite it. One file read sent to the model stops at 50 passages, the same cap as search. On a one-course page, Also asked names a question asked for all courses or for a few courses. The Ask harness tests and the Ask screen tests passed, 17 tests, and the type check passed. Pull request 32 is not merged. https://github.com/lawrencegranda/INFO-5940-project/pull/32"
+**Context**: Construction. lawrence/ask-harness. Review fixes. The shared prefix through 2f08b77 stays byte for byte, including its 22 carriage returns.
+
+---

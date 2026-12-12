@@ -4,7 +4,7 @@
 
 import type { ModelGateway } from "./gateways/contracts.ts";
 import { readDeadlines, type DeadlineQuery } from "./knowledge/deadlines.ts";
-import type { EvidenceRef, FetchedPassage } from "./query/contracts.ts";
+import { FETCH_MAX_REFS, type EvidenceRef, type FetchedPassage } from "./query/contracts.ts";
 import { readDocumentPassages } from "./query/document-passages.ts";
 import { fetchPassages, searchCourse } from "./query/word-search.ts";
 import type { LibraryStore } from "./store.ts";
@@ -68,18 +68,22 @@ export async function runAskHarness(
       schema: ACTION_SCHEMA,
     });
     if (generated.status === "unavailable") {
-      return passages.length > 0
-        ? {
-            status: "retrieval-only",
-            questionId: input.questionId,
-            passages,
-            reason: "No generated answer is available.",
-          }
-        : {
-            status: "error",
-            questionId: input.questionId,
-            reason: generated.reason,
-          };
+      if (passages.length > 0) {
+        return {
+          status: "retrieval-only",
+          questionId: input.questionId,
+          passages,
+          reason: "No generated answer is available.",
+        };
+      }
+      // The first step has not read anything. Search the question instead of
+      // showing an error, the same as the one-course route with no model.
+      if (step === 0) return keywordOnly(store, active, input);
+      return {
+        status: "error",
+        questionId: input.questionId,
+        reason: generated.reason,
+      };
     }
     if (generated.status !== "ok" || !isAction(generated.data)) {
       return {
@@ -135,7 +139,7 @@ function runTool(
       end: typeof action.end === "string" ? action.end : null,
       includePast: action.includePast === true,
     };
-    return JSON.stringify(readDeadlines(store, query));
+    return JSON.stringify(deadlinesForModel(store, active, readDeadlines(store, query), seen, passages));
   }
   if (action.action === "documents") {
     return JSON.stringify(
@@ -158,8 +162,12 @@ function runTool(
         error: "That file is not in the selected courses.",
       });
     }
-    remember(read.value.items, seen, passages);
-    return JSON.stringify(read.value);
+    // One long file must not fill the local model's context. Search stops at
+    // the same cap. The file read itself is unchanged.
+    const items = read.value.items.slice(0, FETCH_MAX_REFS);
+    const omitted = read.value.items.length - items.length;
+    remember(items, seen, passages);
+    return JSON.stringify(omitted > 0 ? { ...read.value, items, omitted } : { ...read.value, items });
   }
   if (action.action === "search") {
     const courseId = courseInSet(action.courseId, active);
@@ -218,8 +226,22 @@ function finish(
     };
   }
   const text = typeof action.text === "string" ? action.text : "";
-  if (ids.length === 0 && notes.length === 0 && text.trim() === "") {
-    return { status: "no-evidence", questionId };
+  if (ids.length === 0) {
+    // A sentence with no retrieved passage is not a grounded answer. It is
+    // marked with the other sentences no file said.
+    const sentence = text.trim();
+    const uncited = sentence ? [sentence, ...notes] : notes;
+    if (uncited.every((note) => note.trim() === "")) {
+      return { status: "no-evidence", questionId };
+    }
+    return {
+      status: "answer",
+      questionId,
+      text: "",
+      citations: [],
+      notes: uncited.filter((note) => note.trim() !== ""),
+      model,
+    };
   }
   return {
     status: "answer",
@@ -228,6 +250,95 @@ function finish(
     citations: ids.map((id) => seen.get(id) as EvidenceRef),
     notes,
     model,
+  };
+}
+
+function keywordOnly(
+  store: LibraryStore,
+  active: string[],
+  input: { questionId: string; text: string },
+): HarnessResult {
+  const seen = new Map<string, EvidenceRef>();
+  const passages: FetchedPassage[] = [];
+  let blocked = false;
+  for (const courseId of active) {
+    const found = searchCourse(store, { courseId, query: input.text });
+    if (found.status !== "ok") {
+      blocked = true;
+      continue;
+    }
+    const fetched = fetchPassages(store, {
+      courseId,
+      refs: found.items.map((hit) => hit.ref),
+    });
+    remember(fetched.items, seen, passages);
+  }
+  if (passages.length > 0) {
+    return {
+      status: "retrieval-only",
+      questionId: input.questionId,
+      passages,
+      reason: "No generated answer is available.",
+    };
+  }
+  if (blocked) {
+    return {
+      status: "error",
+      questionId: input.questionId,
+      reason: "The word index is unavailable or needs a retry.",
+    };
+  }
+  return { status: "no-evidence", questionId: input.questionId };
+}
+
+function deadlinesForModel(
+  store: LibraryStore,
+  active: string[],
+  read: ReturnType<typeof readDeadlines>,
+  seen: Map<string, EvidenceRef>,
+  passages: FetchedPassage[],
+): unknown {
+  if (!read.found) return read;
+  const refs: EvidenceRef[] = [];
+  const tag = <T extends { courseId: string; source: { documentId: string; versionId: string; passage: number } }>(
+    item: T,
+  ) => {
+    const ref = citeablePassage(store, item.courseId, item.source);
+    if (!ref || !active.includes(item.courseId)) return item;
+    refs.push(ref);
+    return { ...item, passageId: ref.passageId };
+  };
+  const items = read.value.items.map(tag);
+  const unparsed = read.value.unparsed.map(tag);
+  for (const courseId of active) {
+    const courseRefs = refs.filter((ref) => ref.courseId === courseId);
+    if (courseRefs.length === 0) continue;
+    const fetched = fetchPassages(store, { courseId, refs: courseRefs });
+    remember(fetched.items, seen, passages);
+  }
+  return {
+    found: true,
+    value: { ...read.value, items, unparsed },
+  };
+}
+
+function citeablePassage(
+  store: LibraryStore,
+  courseId: string,
+  source: { documentId: string; versionId: string; passage: number },
+): EvidenceRef | null {
+  const read = store.selectedRead(source.documentId);
+  if (!read || read.versionId !== source.versionId) return null;
+  const passage = read.passages.find((item) => item.position === source.passage);
+  if (!passage) return null;
+  const document = store.getDocument(source.documentId);
+  if (!document || document.courseId !== courseId) return null;
+  return {
+    courseId,
+    documentId: source.documentId,
+    versionId: read.versionId,
+    textReadId: read.textReadId,
+    passageId: passage.passageId,
   };
 }
 
