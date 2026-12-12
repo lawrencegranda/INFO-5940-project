@@ -172,7 +172,13 @@ The job runner does not call `draftSummary`. No route reads `getSummary`. A save
 
 Step 10 of Chloe's plan wrote the drafter and checked the box. Step 12 left summaries unconnected until the filing question was answered. Filing was then wired. Summaries were not. No later step says to call `draftSummary` after a save. Step 13, still open, is topic and course summaries, which is a larger stretch, not this wiring.
 
-Connecting it would run the model over the file on every successful read, up to eight calls, and store a paragraph no screen shows. The higher value is the missing file-passage read. Ask can quote the file itself. A stored summary is a later shortcut for a long reading, after that read exists.
+On 2026-12-12 Lawrence chose to leave document summaries unused for this delivery. They are not removed, and they are not generated on save. Ask does not read them.
+
+## Ready to build the harness?
+
+Not yet. The question list, the active course set, and the cited-versus-uncited rule are decided. The code plan is not. `ModelGateway.generate` is one JSON answer for a schema. It has no tool-calling library. The harness loop is ours: the model returns either the next read or the final answer, and we call the same functions the MCP tools call. Tests use `fakeGateway`. No new package.
+
+The read that is still unspecified is the passages of one known file, with stable references `fetch_passages` already accepts. Exam place can be added beside exam date on the deadlines read. It is not a separate product. Xiaolong's keyword fallback is his change to `search_course`. The harness can be built on `lawrence/ask-harness`, which already has pull request 30, after that passage read is written into the plan.
 
 Not worth a new tool yet:
 
