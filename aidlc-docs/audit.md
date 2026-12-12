@@ -5421,3 +5421,417 @@ Report what changed, what passed, what's blocked, and what I should review. Do n
 **User Input**: "ok just go do it"
 **AI Response**: Merged the shared branch at `6ff3d22` into `safi/capture` (`3bd0d00`), keeping the shared `audit.md` and `aidlc-state.md` and appending Safi's entries, so PR #24 stays Steps 0–2 and merges cleanly. Merged `safi/capture` into `safi/capture-steps-3-7`; its files did not change. Pushed both branches and opened a pull request from `safi/capture-steps-3-7` into `safi/capture`, so it shows only Steps 1 and 3–7 and is reviewed after PR #24.
 **Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 0–7 done; Steps 8, 9 and the rest of 10 remain.
+
+## Library Screens — What Is Left
+
+**Timestamp**: 2026-12-11T01:34:11Z
+**User Input**: "我已经发了消息了，目前还有什么是我们能做的吗？"
+**AI Response**: Listed what is left in the library screens plan. Step 8 (filing and metadata), Step 9 (Ask state) and Step 11 (code summary and README line) depend on no one. Step 10 (Ask screen) waits for Lawrence's Ask route (PR #25) to reach the shared branch. The "After Step 7" hand-off to Safi (the page link the extension can open after a save) has not been sent yet. Recommended Step 8 next and asked Iris which to start.
+**Context**: Construction / Code Generation, M-02 Library UI, after Step 7a; next step to be chosen.
+
+---
+
+## Library Screens — Step 8 Started
+
+**Timestamp**: 2026-12-11T01:36:00Z
+**User Input**: "Yes, start Step 8"
+**AI Response**: Starting Step 8 (filing and metadata): `Metadata.tsx` for editing a document's title, folder, tags, authority note and course; reusing `newCourseId` for a new course; tests for filing an inbox file, a stale edit (409) showing the newer values, and moving a document back to the inbox clearing its folder.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 8 started.
+
+---
+
+## Library Screens — Step 8 Filing and Metadata Built
+
+**Timestamp**: 2026-12-11T02:05:00Z
+**User Input**: (none; continuing "Yes, start Step 8")
+**AI Response**: Built Step 8. `src/ui/screens/Metadata.tsx` adds a "Details" section at the top of the saved file page's side panel listing the course, folder, tags and the student's note, with an "Edit" / "Cancel" control that opens and closes the form in place (rule 20). The form has visible labels for Title (empty uses the file's name, shown as the placeholder), Course (the student's courses, "New course…", "Inbox (no course)"), Folder, Tags (comma separated, through the existing `parseTags`/`formatTags`) and Your note (business rule 31: a student label). Saving sends every field with the loaded revision (rule 4). A 409 reloads the page, remounts the form with the newer details, and says "These details changed since you opened them, so your changes weren't saved. The form now shows the newer details." with focus on that line. Choosing the inbox disables and clears the folder. A new course without a name shows an error under the field; its id comes from `newCourseId`. A move opens the file's new place. Tests: `tests/ui/metadata.example.test.tsx` (Edit/Cancel, filing an inbox file with every field and the revision, moving to the inbox clears the folder, new course name, a failed save keeps the typed values) and three saved file page tests in `course.example.test.tsx` (409, a same-course save, a move). `npm test`: 572 passed; typecheck clean. Demo at 1440 px light and 375 px dark: one 10px radius, sizes 14/16, weights 400/600, no control under 44px, no sideways scroll, lowest text contrast 5.28:1 (light) and 7.18:1 (dark). A real save, a move to the inbox, and a stale revision (409) checked against the demo library; the demo file was put back afterwards. Committed locally; not pushed, because pushing would add Step 8 to PR #26 while Lawrence reviews it.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 8 built.
+
+---
+
+## Library Screens — Checked Lawrence's Reply
+
+**Timestamp**: 2026-12-11T01:42:53Z
+**User Input**: "check一下 Lawrence好像恢复了"
+**AI Response**: Checked PR #26 and issue 14. PR #26 has no review, comment or approval yet and is still open. Lawrence's new comment on issue 14 (2026-12-11T01:39:16Z) answers Safi about the capture extension's Rule 2: separate failure messages for 404, 401 or a sign-in page, 403, other HTTP errors, and a fetch with no response, kept in the existing `failureReason` field in the extension's Step 4. Nothing in it asks Iris for a change; the library page already shows the library's reason as sent. Step 8 stays local until Iris decides.
+**Context**: Construction / Code Generation, M-02 Library UI, waiting for Lawrence's review of PR #26.
+
+---
+
+## Library Screens — Advice on Pushing Step 8
+
+**Timestamp**: 2026-12-11T01:44:30Z
+**User Input**: "你觉得怎么样最好"
+**AI Response**: Recommended holding Step 8 until PR #26 merges, then opening a small second pull request for it. Reasons: PR #26 is the one Safi waits on and Lawrence hasn't started it, so its diff should not change under review; Step 8 touches only `src/ui/` and tests, so it reviews on its own in minutes; and a merged #26 makes the second pull request's diff only Step 8. Offered to build Step 9 (Ask state) locally in the meantime, since it also depends on no one.
+**Context**: Construction / Code Generation, M-02 Library UI, waiting for Lawrence's review of PR #26.
+
+---
+
+## Library Screens — Step 9 Started
+
+**Timestamp**: 2026-12-11T01:45:00Z
+**User Input**: "Yes, start Step 9"
+**AI Response**: Starting Step 9 (Ask state) locally: `src/ui/ask-state.ts` keeping each course's draft, pending request, answer and error (screen rule 6), with example tests and `tests/ui/ask-state.property.test.ts` over random sequences of ask, switch course, response, error and late response. PR #26 stays as it is; Step 8 and Step 9 go in a second pull request after it merges.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 9 started.
+
+---
+
+## Library Screens — Step 9 Ask State Built
+
+**Timestamp**: 2026-12-11T02:20:00Z
+**User Input**: (none; continuing "Yes, start Step 9")
+**AI Response**: Built `src/ui/ask-state.ts`: per-course draft, waiting question, answer and error (screen rule 6), generic over the answer type so nothing imports Lawrence's unmerged Ask route. An answer or error is applied only when the course's waiting question has that request id; anything else returns the same state. Events change only their own course; switching changes no entry. Asking empties the box; an error puts the question back unless the student typed again. Tests: `tests/ui/ask-state.example.test.ts` (7) and `tests/ui/ask-state.property.test.ts` (seed logged, 300 runs). The first property version passed even with the request id check removed: only 9 of 713 answers met a waiting question because asks needed a typed draft. Fixed by typing a question before an ask when the box is empty, weighting asks and late answers, and longer runs; then both a missing request id check and a switch that rebuilds every entry fail it. `npm test`: 580 passed; typecheck clean. Committed locally with Step 8; not pushed while PR #26 is under review.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 9 built.
+
+---
+
+## Library Screens — Step 11 Started
+
+**Timestamp**: 2026-12-11T02:22:00Z
+**User Input**: "Yes, do Step 11"
+**AI Response**: Starting Step 11: a Library UI section in `aidlc-docs/construction/u-01/code/code-summary.md` and one line in the library section of `README.md` saying to open `http://127.0.0.1:4310/` after `npm start`, leaving Lawrence's text in place.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 11 started.
+
+---
+
+## Library Screens — Step 11 Code Summary and Run Note
+
+**Timestamp**: 2026-12-11T02:35:00Z
+**User Input**: (none; continuing "Yes, do Step 11")
+**AI Response**: Appended a "Library UI (M-02)" section to `aidlc-docs/construction/u-01/code/code-summary.md`: status (Steps 1–7a in PR 26; Steps 8, 9, 11 after it; Step 10 waits for the Ask route), a table of every `src/ui/` file and `scripts/build-ui.ts` with the screen rules each carries, the library changes Lawrence reviews, tests and checks (580 tests, the demo measurements), and what is not built. Added one line under "Library slice" in `README.md`: after `npm start`, open `http://127.0.0.1:4310/` for Import, Inbox and Courses (Ask is left out until Step 10). Lawrence's and Chloe's sections were not changed. Step 11 checked off. Committed locally; not pushed while PR #26 is under review.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 11 done. Only Step 10 is left, waiting for Lawrence's Ask route.
+
+---
+
+## Library Screens — Lawrence's Review of PR 26
+
+**Timestamp**: 2026-12-11T02:14:38Z
+**User Input**: "check一下 Lawrence review 了没"
+**AI Response**: Lawrence commented on PR 26 at 2026-12-11T01:54:36Z: the library files are good (`server.ts` with one `serveUi` call and the course documents, `/hits` and `/passages` routes; `store.ts` as decided; `package.json` and `tsconfig.json`), and whichever of PR 26 and PR 25 merges second should keep both the Ask route and these routes. It is a comment, not a GitHub approval; the PR is open and GitHub reports it mergeable with a clean state. `git merge-tree` shows PR 26 and PR 25 (`lawrence/ask`) merge with no conflict, `server.ts` included, so both sets of routes stay. PR 25 is still open. Asked Iris whether to merge PR 26 now, as earlier pull requests were merged by their authors after review.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 26 reviewed.
+
+---
+
+## Library Screens — PR 26 Not Merged Yet
+
+**Timestamp**: 2026-12-11T02:15:48Z
+**User Input**: "如果是他在评论里面明确 approve 了的话，就直接 merge 吧。"
+**AI Response**: Did not merge. Lawrence's comment on PR 26 says "The library files are good." and goes through each library file, but it does not say the pull request can merge. On the earlier pull requests he signed off explicitly: "This can merge." (PR 22, PR 20), "I approve the store change" and "This pull request can merge." (PR 23). By his own wording this one is a review of the library files, not yet a merge approval. Asked Iris whether to reply on PR 26 asking him to confirm it can merge.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 26 waiting for Lawrence's merge approval.
+
+---
+
+## Library Screens — Waiting on PR 26, Options Listed
+
+**Timestamp**: 2026-12-11T02:17:30Z
+**User Input**: "等会吧那再 还有什么别的我们能做的吗"
+**AI Response**: Left PR 26 as it is for now. Listed what can be done without Lawrence: let the files page match file names in any script, not only English letters and numbers (a Chinese file name can't be found by name today); send Safi the plan's "After Step 7" hand-off, the saved file page link the extension can open after a save; a Safari and VoiceOver pass only Iris can do; and a backup push of Steps 8, 9 and 11 to a separate branch. Recommended the files page fix first.
+**Context**: Construction / Code Generation, M-02 Library UI, waiting for Lawrence's merge approval of PR 26.
+
+---
+
+## Library Screens — Was the English-Only Name Search Planned?
+
+**Timestamp**: 2026-12-11T02:18:10Z
+**User Input**: "chinese file names是我们之前就计划了吗"
+**AI Response**: Checked the plan, the screen rules, the course page journey and the requirements: none limits search to English or mentions other scripts. Rule 22 and the journey say only "word search over names and read text". The English-only matching (`searchWords`, `[a-z0-9]+`, and the "Search finds English letters and numbers" line) came in with the first course reading build, `90f7a98` on 2026-12-09, as a build choice that no document records. Step 4's generators already draw non-ASCII ids, so the plan expected other scripts elsewhere. Told Iris it was not planned and is a gap in the page, not a team decision.
+**Context**: Construction / Code Generation, M-02 Library UI, waiting for Lawrence's merge approval of PR 26.
+
+---
+
+## Library Screens — Name Search in Any Script Started
+
+**Timestamp**: 2026-12-11T02:19:30Z
+**User Input**: "Yes, fix it"
+**AI Response**: Starting the fix: the files page's name search matches letters and numbers in any script (for example "期中" finds "期中复习.pdf"), the "English letters and numbers" line goes, and tests cover it. Text search through `/hits` is the library's and is not changed.
+**Context**: Construction / Code Generation, M-02 Library UI, files page fix.
+
+---
+
+## Library Screens — Name Search in Any Script Done
+
+**Timestamp**: 2026-12-11T02:40:00Z
+**User Input**: (none; continuing "Yes, fix it")
+**AI Response**: The English-only rule had copied the old `/search` route, which matched `a-z0-9` only; since Step 7a the page searches text through `/hits`, so that reason was gone. `searchWords` now takes runs of letters, numbers and combining marks in any script, NFC-normalized and lower case; file names are compared the same way (`searchableName`); snippets are cut from NFC text and mark Chinese words. A query of only punctuation now says "Type a word with letters or numbers to search." Tests: Chinese, accented and decomposed words, punctuation only, a Chinese word marked in a snippet, and a files page test where "期中" finds "期中复习.pdf". `npm test`: 582 passed; typecheck clean. In the demo, a saved "期中复习.txt" is found by "期中". Found for Xiaolong: the `/hits` word index reads a run of Chinese characters with no spaces as one word, so "期中" does not find "期中复习在周四" in text; written in the code summary's "Not built" list. Committed locally with Steps 8, 9 and 11.
+**Context**: Construction / Code Generation, M-02 Library UI, files page fix done.
+
+---
+
+## PR 26 Status Check
+**Timestamp**: 2026-12-11T05:15:15Z
+**User Input**: "check一下 Lawrence 回复了没"
+**AI Response**: PR 26 still has only Lawrence's comment of 2026-12-11T01:54:36Z ("The library files are good…"), with no formal review and no explicit merge approval, so it was not merged. It is open and mergeable. PR 25 is also still open: Xiaolong re-reviewed `7ba2aab` at 04:22:54Z, found the earlier issues fixed and left one non-blocking follow-up; it has no merge yet.
+**Context**: Construction / Code Generation, M-02 Library UI, waiting for an explicit approval on PR 26.
+
+---
+
+## PR 26 Approval Reading
+**Timestamp**: 2026-12-11T05:18:19Z
+**User Input**: "但是我感觉他那个意思不就是说，只要我满足了他的说法，我就可以合并了吗？就是我说的是二十六。"
+**AI Response**: Agreed the reading is reasonable: Lawrence checked every file in PR 26 and found it good; his one condition is on whichever of PR 25 and PR 26 merges second. PR 25 is not merged, so if PR 26 merges now, that condition falls on PR 25. PR 26 is clean and mergeable into `construction/01-functional-design`. The difference from earlier approvals ("This can merge.", "I approve") was noted. Asked Iris for a clear go-ahead before merging.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 26 merge decision.
+
+---
+
+## PR 26 Merge
+**Timestamp**: 2026-12-11T05:19:07Z
+**User Input**: "Yes, merge #26"
+**AI Response**: Merged PR 26 (head `32b198f`) into `construction/01-functional-design` with a merge commit, as PRs 20, 22 and 23 were merged; the merge commit is `451881b`. The branch `iris/library-screens` was kept, since Steps 8, 9 and 11, the name-search fix and the audit entries (12 local commits) still go on it; they merge cleanly onto the shared branch. No comment was posted on the PR. PR 25 is still open and, as the second to merge, should keep both the Ask route and the library routes.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 26 merged.
+
+---
+
+## PR 27 Opened
+**Timestamp**: 2026-12-11T05:21:27Z
+**User Input**: "Yes, push and open"
+**AI Response**: Ran `npm test` (582 passed, 2 todo) and `npm run typecheck` (exit 0) first. Pushed `iris/library-screens` (`32b198f..d364101`) and opened PR 27 into `construction/01-functional-design`, with Lawrence as reviewer: Steps 8 (file details), 9 (per-course Ask state, not wired yet), 11 (code summary and README) and the any-script file name search fix. It changes no library files. It notes for Xiaolong that the `/hits` index reads a run of Chinese characters with no spaces as one word. The PR is clean and mergeable. Nothing posted on issue 14 yet.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 27 waiting for review.
+
+---
+
+## Issue 14 Routes Notice
+**Timestamp**: 2026-12-11T05:22:03Z
+**User Input**: "Yes, post it"
+**AI Response**: Posted on issue 14 (comment 7610887222). It tells Safi that `/hits` and `/passages` are on `construction/01-functional-design` (PR 26, `451881b`) and gives both response shapes, the 400 on a body without a `refs` list, and that `/search` is unchanged. It reminds Lawrence that PR 25 now merges second and should keep both route sets, and points him to PR 27. It tells Xiaolong that the `/hits` index reads a run of Chinese characters with no spaces as one word.
+**Context**: Construction / Code Generation, M-02 Library UI, routes hand-off to Safi.
+
+---
+
+## Final Project Checklist Review
+**Timestamp**: 2026-12-11T05:24:30Z
+**User Input**: "anything else i need to do for the assignment?"
+**AI Response**: Compared `course-materials/final-project.md` (due 2026-12-16 23:59) with the shared branch. Done or in place: teammates with NetIDs and agents in the README, AI-DLC rule files for Claude Code, Codex, Cursor and Antigravity, a public repository, and no key patterns found. Still open for the team: PRs 24, 25 and 27 and the shared branch into `main` (PR 15); Build and Test for the whole product (the summary covers only the 2026-12-05 library slice, 23 tests); `aidlc-state.md`, which still says Ask is planned and Build and Test is pending; the README overview, which is still written as a plan, and one run section; a README trial on a fresh laptop; checking that the requirements, stories, vision and technical environment match what was built; and the two-part video. Iris's own items: Step 10 (Ask screen) after PR 25 merges, her part of the video, and the Canvas peer evaluation. Canvas remains the source of truth and was not read.
+**Context**: Construction, INFO5940-07 submission checklist review.
+
+---
+
+## Checklist Post Declined
+**Timestamp**: 2026-12-11T05:26:00Z
+**User Input**: "hmmm感觉不用？我感觉大家都还在做"
+**AI Response**: Did not post the checklist on issue 9, since teammates are still working on their parts. Waiting for Lawrence's review of PR 27 and for PR 25 to merge before Step 10.
+**Context**: Construction, INFO5940-07 submission checklist review.
+
+---
+
+## Ask Screen Reference Research Prompt
+**Timestamp**: 2026-12-11T05:28:00Z
+**User Input**: "这样吧，我们先去给 ask 这个页面找一些就是类似的产品，然后我们去做参考吧。你给我一个 prompt，我开一个新的 thread 去做这个事情。我觉得这个 thread 有点满了。"
+**AI Response**: Wrote a self-contained prompt for a new thread to research products similar to the Ask screen (Step 10) before building it: what to read in the repo, the five Ask results and the per-course state to design for, the design tokens, which products to look at, what to compare, and the constraints (research only, no code, no GitHub posts, no commits). The research notes go to a file Iris can review.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 preparation.
+
+---
+
+## Construction — Question on stretch goals
+**Timestamp**: 2026-12-11T00:00:00Z
+**User Input**: "also, should we do the stretches or not? s啥意思"
+**AI Response**: "Explained that a stretch goal is optional work done only if time allows. Listed the project's stretch items: Chloe's Step 13 (typed relations between claims, US-14; topic and course summaries, US-11) and direct ChatGPT support (Question 32 = B). Recommended skipping them: the project is due 2026-12-16, and must-have work is still open (Ask route and Ask screen, Safi's capture MCP, summaries and filing suggestions not yet shown on a screen, README trial and video). Record them as not built in Build and Test."
+**Context**: Construction, team scope question; no plan changed.
+
+---
+
+## Ask Screen Research Done and Hand-off Prompt
+**Timestamp**: 2026-12-11T18:03:00Z
+**User Input**: "我那个新的 thread 已经做完了，你看看我现在是不是都可以做了？他说我没有任何东西在 block 我了。然后我那个 research finding 也都做完了，但是我想开新的 thread 去做剩下的东西都做完。
+
+[pasted report from the research thread]
+Still reading the project files: plan and screen rules are done; next are ask-state.ts and Lawrence's ask.ts, then the product research.
+Search snippets are pre-digested, so I'll have fetch agents read the official pages directly, one group of products each, in parallel.
+Consensus needs an account, so I won't go further there. Trying Perplexity's public search to see its real answer UI.
+Looking at Perplexity's live answer page (citation hover card, collapsed steps, Links tab). Next I'll check its phone layout, then write the notes.
+Ask 页面调研笔记（英文，每条结论都附来源）
+调研笔记写好了，路径：`/private/tmp/claude-501/s/092707988128/scratchpad/ask-screen-research.md`
+一共看了 10 个产品：NotebookLM、Claude Projects、ChatGPT Projects、Perplexity、Elicit、Consensus、scite、Khanmigo、Coursera Coach、Google Classroom 里的 Gemini。每条结论都附了来源链接，最后一节是对我们 Ask 页面的建议，分别对应五种结果和每门课状态，还附了三张 ASCII 线框图。
+最值得借鉴的 5 点
+
+1. 引用先给原文，再能跳回原处。 认真对待依据的产品（NotebookLM、Consensus、Elicit）都直接显示原句。做得好的还能打开原文件，定位到那一段。我们的每条引用也应该写清：文件名、第几页或哪一段、引用的原话、保存日期，再加一个“Open your saved copy”。
+2. 按“提问＋报告”来做，不做成聊天。 Perplexity 的回答排得像一篇文档，不是聊天气泡，这一点可以学。它的“Related”追问和底部固定的追问框不要学。我们的 Ask 只有一轮，也不保存，做成聊天的样子会让学生以为它记得上下文。
+3. 冲突要让学生看到原文，不能只给一个结论。 Consensus 自己的指南也说，结果有分歧时总结替你做不了判断，得去看原文。scite 把支持和反对的证据分开放。所以不要学 Consensus Meter 那种“投票条”。我们按文件分组显示引用。如果这门课有日期不一致的条目，就加一行链接，指到已经做好的 check 页面（规则 18）。
+4. 只能给原文时，要说清楚这不是回答。 Perplexity 有一个只列来源的“Links”标签页。我们的 retrieval-only 也只列匹配到的段落，但标题要写明“本地模型不可用，没有生成回答”，样式不能像回答。no-evidence 学 NotebookLM 直接说找不到，同时给出下一步：去看课程文件，或者导入资料。
+5. 等待状态只写真实的情况。 路由只返回一次结果，中间没有进度，所以不要编“正在搜索…正在阅读…”这样的步骤。显示问题本身、“这台电脑上可能要一分钟”和已用时间就够了，再告诉学生可以切走，回来时结果还在。这样也符合规则 21：不加 spinner，不加动画。
+
+读 Lawrence 代码时发现的三点限制，会影响设计：
+
+* `answer` 的 citations 是整条回答共用一个列表，模型的回答文字里没有标号。所以页面做不出 NotebookLM 那样逐句的行内编号，最多在回答下面列“这条回答引用的来源”。想要逐句标号，需要改 Lawrence 的接口。
+* 五种 `AskResult` 里没有“证据冲突”这个状态。页面没法诚实地说“这些文件说法一致”。
+* 引用里只有 id。要显示原话，页面得另外调 `/passages`；文件名还得从课程的文件列表里拿。
+
+这几点我在笔记最后整理成了 4 个要和组员讨论的问题。
+说明
+
+* 只有 Perplexity 是我在内置浏览器里实际打开看的（没登录，看了桌面和手机两种尺寸）。这会在它那边留下一个匿名 session，按它的帮助页，没登录的 session 14 天后就看不到了。其他产品都要账号，我没有注册，所以只根据官方文档写，文档没写的地方都标了“not documented”。
+* Consensus、scite、Khan Academy 的帮助中心打不开，Coursera 的帮助中心是跳转、我没跟进去。这几个只用了官方博客，内容比较薄。
+* 仓库没有任何改动（`git status` 只有本来就有的 `prototype/`）。CLAUDE.md 要求把每次输入记到 `audit.md`，但你说了不改仓库文件，所以这次没有记。"
+**AI Response**: Checked the blockers. PR 25 (Ask route, `POST /courses/:courseId/ask`) merged into `construction/01-functional-design` at 2026-12-11T16:11:23Z, so Step 10 is unblocked. PR 27 now has a merge conflict in `aidlc-docs/audit.md` only (Lawrence's `6ff3d22` audit entry), with no review yet. The research thread logged nothing in the repo; its notes (10 products, recommendations, wireframes, four team questions) were copied to the session notes folder so they survive a reboot. The uncommitted "stretch goals" entry above came from another of Iris's threads and is committed with this one unchanged. Stopped this session's demo library on port 4310 so a new thread can start its own. Wrote a prompt for a new thread to resolve the PR 27 conflict and build Step 10.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 unblocked; hand-off to a new thread.
+
+---
+
+## Step 10 Thread Start and PR 27 Conflict
+**Timestamp**: 2026-12-11T18:03:28Z
+**User Input**: "我在做 INFO 5940 的课程项目 Course Copilot（仓库：/Users/irisli0926/Desktop/INFO-5940-project，分支 iris/library-screens）。按 CLAUDE.md 的 AI-DLC 流程，把我负责的 library screens 剩下的部分做完。现在没有东西卡着：Lawrence 的 Ask 路由（PR #25）已经合并进 construction/01-functional-design。
+
+## 先读
+- aidlc-docs/construction/plans/u-01-library-screens-code-generation-plan.md（Step 10 和 Hand-offs 表）
+- aidlc-docs/construction/u-01/functional-design/frontend-components.md（页面规则，尤其是 2、6、7、11、14、16、18、20、21、22）
+- aidlc-docs/construction/u-01/code/code-summary.md 的 "Library UI (M-02)" 一节
+- src/ui/ask-state.ts 和它的测试（Step 9 写好的每门课提问状态）
+- src/library/ask.ts、src/library/server.ts 里的 postAsk、src/library/gateways/fake.ts、tests/library/ask.example.test.ts（合并后才有，在共享分支上）
+- 调研笔记：/Users/irisli0926/Library/Application Support/Claude/side-session-notes/local_241a1e1a-f694-4f3c-99ea-77fe61c1aa08/ask-screen-research.md。照 "Recommendations for our Ask screen" 一节做，包括五种结果的标题和文字、等待状态、每门课状态和线框图
+- aidlc-docs/audit.md 最后几条，了解目前进度
+
+## 要做的事，按顺序
+1. 解决 PR #27 的冲突：把 origin/construction/01-functional-design 合并进 iris/library-screens。只有 aidlc-docs/audit.md 冲突，两边的记录都保留：共享分支的在前，我们的在后。合并前后数一下 "## " 标题的数量，确认一条都没丢。然后跑 npm test 和 npm run typecheck。
+2. 做 Step 10：Ask 页面。在 ask-state.ts 上写 src/ui/screens/Ask.tsx，换掉现在 App.tsx 里 "This screen is not built yet." 那个占位。
+   - 调用 POST /courses/:courseId/ask。answer 的 citations 只有 id：原文用 POST /courses/:courseId/passages 拿，文件名从课程的文件列表拿。
+   - 做成「一个问题，一份结果」，不做成聊天。
+   - 引用列在回答下面，叫 "Sources this answer cites"，按文件分组，不加行内 [1] 标号。
+   - 如果这门课有日期冲突（GET /courses/:courseId/conflicts），在回答上面加一行链接，指到 check 页面。
+   - "Open your saved copy" 只打开文件页，不滚动到具体段落（那样要改规则 22，先不做）。
+   - 等待时只显示真实情况：你问的问题、"可能要一分钟"、已经过了多久。不加 spinner，不编造步骤。
+   - 示例测试用真实路由加 fakeGateway：有引用的回答、retrieval-only、no-evidence、search-unavailable、error，还有提问还在等的时候切换课程。
+3. 收尾：
+   - 在计划里把 Step 10 打勾并写上备注
+   - 更新 code-summary.md 的 Library UI 一节
+   - README 里 library 那一行加上 Ask
+3. 实测：起一个 demo library（在 scratchpad 里跑，设 OLLAMA_MODEL=not-installed-demo，端口 4310），在 1440px 亮色和 375px 暗色下检查。要求：只有一个 10px 圆角，字号只有 14/16/18/24，字重只有 400/600，控件不小于 44px，没有横向滚动，对比度至少 4.5:1。如果本机装了 gemma3:4b，再用真模型问一次。
+5. 每完成一步就 commit 一次，提交信息最后加上 "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"。
+
+## 规则
+- aidlc-docs/audit.md 只能追加，不能覆盖。我的每条消息都要记一条，原文照抄，带 ISO 时间。
+- 改 store.ts 或 server.ts 要先得到 Lawrence 同意。Ask 页面应该用不着改它们。如果真的需要（比如调研笔记最后列的 4 个问题），先问我。
+- push、在 GitHub 上发评论、合并 PR 之前都先问我。Step 10 做完后，建议把它推进 #27，跟 Step 8、9、11 一起给 Lawrence 审，同时更新 #27 的描述。#27 只有在 Lawrence 在评论里明确批准后才能合并。
+- 不切分支，不 stash，不 reset。prototype/ 不是我的，别动。也别动我的 data/ 文件夹。
+- 设计规定：字号只用 14/16/18/24，字重只用 400/600，只用一个 10px 圆角，控件 44px。做页面时先加载 ui-ux-pro-max 和 frontend-design 两个 skill。
+- 做完用中文告诉我：改了什么、测试结果、实测结果，还有哪些问题要找 Lawrence 讨论（行内引用标号、AskResult 加冲突状态、路由直接返回原文和文件名）。
+
+## 不在这个 thread 的范围
+整个产品的 Build and Test、aidlc-state.md、README 概述、README 实测和视频都是全组的事，这次不做。如果你发现有东西会挡住它们，列出来告诉我就行。"
+**AI Response**: Merged `origin/construction/01-functional-design` (with PR 25, the Ask route) into `iris/library-screens` as `00d6fc2`. The only conflict was `aidlc-docs/audit.md`; the shared branch's entries are kept first and this branch's after them. Headings counted with `^## `: 325 at the merge base, 350 on this branch, 422 on the shared branch, 447 after the merge (325 + 25 + 97), so none was lost. Every line of both sides is in the merged file, except two lines the shared branch itself reformatted (whitespace only), where its version is kept. `npm test`: 598 passed, 2 todo; typecheck clean. Next: Step 10, the Ask screen.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 27 conflict resolved; Step 10 starts.
+
+---
+
+## Step 10 Ask Screen Done and Review Prompt
+**Timestamp**: 2026-12-11T18:16:43Z
+**User Input**: "(none; this entry records the end of the work asked for in the Step 10 Thread Start entry above, and the approval prompt that follows it)"
+**AI Response**: Built Step 10. `src/ui/screens/Ask.tsx` (one question and one result, not a chat) replaces the placeholder; `App.tsx` holds the `ask-state.ts` reducer (`useAsk`); `api.ts` gains `ask` and `readPassages`; `view.ts` gains the Ask wording helpers; `Document.tsx` exports `InfoIcon`; `styles.css` gains the Ask styles and drops the unused placeholder style. Sources are listed under the answer, grouped by file, with no inline markers; a dates-differ line links to the check page; "Open your saved copy" opens the saved file page only; waiting shows the question, that it can take a minute, and the elapsed time. Example tests run the page against the real library with the Ask route and the fake gateway, started in a Node child process (`tests/ui/ask-library.ts`) because happy-dom cannot load `node:sqlite`. `npm test`: 610 passed, 2 todo; typecheck clean. No change to `store.ts` or `server.ts`. Demo in the scratchpad on port 4310 (`OLLAMA_MODEL=not-installed-demo`, then `qwen3.5:2b` and `qwen3:8b` because `gemma3:4b` is not installed) measured at 1440 px light and 375 px dark in the retrieval-only, no-evidence, waiting, error and answer states: sizes 14/16/18/24, weights 400/600, one 10px radius, no control under 44px, no sideways scroll, no text under 4.5:1. Plan Step 10 ticked with a note, the code summary's Library UI section and the README line updated. Found for the team: Ask's word search needs every word of the question in a file, so "When is Assignment 2 due?" finds nothing while "Assignment 2 due" works; `qwen3.5:2b` output was rejected by the gateway. Asked Iris whether to push Step 10 to `iris/library-screens` (PR 27) and update the PR 27 description for Lawrence's review. Nothing was pushed or posted.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 complete; waiting for Iris's approval to push.
+
+---
+
+## Question on Fixing the Conflict Before Pushing
+**Timestamp**: 2026-12-11T18:24:47Z
+**User Input**: "你觉得是不是最好先 fix like merge conflict，然后再推进呢？"
+**AI Response**: Explained that the conflict is already fixed locally: `00d6fc2` merged `origin/construction/01-functional-design` at `6ff3d22`, and a fresh fetch shows the shared branch has not moved since, so `iris/library-screens` already contains all of it. GitHub still shows PR 27 as conflicting only because that merge is not pushed. The local branch is strictly ahead of `origin/iris/library-screens` (`4109fdf`) with nothing missing, so pushing is a plain fast-forward with no force, and it clears the conflict and adds Step 10 in one push. Recommended pushing now, then updating the PR 27 description. Asked again before pushing.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 27 conflict and push order.
+
+---
+
+## Push Approval for Step 10
+**Timestamp**: 2026-12-11T18:29:49Z
+**User Input**: "可以，push"
+**AI Response**: Pushed `iris/library-screens` to origin as a fast-forward (no force), with this entry included. The push carries the merge of the shared branch (`00d6fc2`), which clears PR 27's conflict, and Step 10 with its docs. Next: draft a new PR 27 description and show it to Iris before changing it.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 27 updated for Lawrence's review.
+
+---
+
+## PR 27 Description Approved and Ask Demo
+**Timestamp**: 2026-12-11T18:30:56Z
+**User Input**: "把ask跑起来让我看看 可以这样更新"
+**AI Response**: Updated PR 27's title to "Add file details, the Ask screen and per-course Ask state, and Chinese name search (library screens Steps 8–11)" and replaced its description with the draft Iris approved (Steps 8 to 11, the shared-branch merge, four Ask questions for Lawrence with an @-mention, the Known limit for Xiaolong, and the updated test plan). Started the demo library from the scratchpad on port 4310 with `qwen3:8b` (`gemma3:4b` is not installed) and opened the Ask screen in the browser pane for Iris.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 27 ready for Lawrence's review; Ask demo.
+
+---
+
+## Ask Screen Design Review
+**Timestamp**: 2026-12-11T18:33:12Z
+**User Input**: "[screenshot of the Ask screen for HIST 2000] 我我觉得这个 ask 不好看呐。Is there a better way to improve it, like an AI chat box kind of situation, or is that not what we wanted? And also, the boxes are of different lengths. Like, for example, your question, the input box and ask together does not have the same size of the course drop down bar. 而且这好难看好ai我觉得你要不然考虑加点 icon 啥的。说实在的，这整一个页面的颜色我觉得都很 AI，就是这个深蓝色我其实是不太喜欢。But I guess like it is what it is。用了skill吗 你这个好糟糕"
+**AI Response**: Agreed the Ask screen needs a design pass: the course dropdown (32rem) and the question row (44rem) have different widths, the screen has no icons, and Step 10 reused the frame's existing styles instead of being designed with the ui-ux-pro-max and frontend-design skills, which were loaded but not really used. Explained that a chat layout was ruled out because Ask keeps no conversation (one question, one result; Iris's own Step 10 instruction and the research notes), but a chat-style composer box is possible without implying memory. The navy and blue colours are the frame's tokens approved in `course-page-journey.md`, so changing them changes every screen. Started clickable mockups of the Ask screen (layouts and palettes chosen separately) for Iris to pick from before any code changes; nothing in `src/` is changed yet.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 design review after Iris saw the demo.
+
+---
+
+## Ask Mockup Recommendation
+**Timestamp**: 2026-12-11T19:33:48Z
+**User Input**: "what would u rec"
+**AI Response**: Recommended layout A (Composer) with the Paper + amber colours: A fixes the uneven widths by putting the course, the question and Ask in one box, looks like a chat input without promising a conversation, and keeps sources under the answer as Iris asked in Step 10; B's tabs crowd with many courses and its side panel splits the answer from its sources; C promises a chat Ask does not have. Paper + amber replaces the navy and blue Iris called AI-looking and fits a reading and notes tool, with the caveat that its brown accent and the red problem colour are close in hue, so problems keep their icon and border. Suggested building A on the Ask screen first and changing the colours for every screen as its own step after it, because the palette was approved for the whole page on 2026-12-10. Waiting for Iris to choose; no code changed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 design review.
+
+---
+
+## Ask Box, Boxes and Thinking Motion
+**Timestamp**: 2026-12-11T19:37:09Z
+**User Input**: "should the ask box be sticky on top? also this has a lot of ui issues but for now im not gonna list all also a lot of boxes, i also think we should show that system is thinking when no answer is giving or have some cute icons moving like claude? is that too much"
+**AI Response**: Recommended not making the question box sticky: there is one question and one result, and on a 375 px phone a sticky box would cover about a fifth of the screen while the student reads sources; an "Ask another question" link at the end of the result can move focus back to the box instead. Agreed there are too many boxes and proposed keeping only the question box, with the answer, the states and the sources as plain text separated by lines. On motion: a small looping indicator while waiting is honest if it claims no steps, and helps because a local answer can take 30 seconds or more; it needs screen rule 21 changed (only the tab underline and pressed controls move today), stops under reduced motion, and should be our own icon, not a copy of Claude's. Added "Boxes: Cards / Fewer" and "Thinking: Still / Moving" switches to the mockups so Iris can compare. No code changed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 design review.
+
+---
+
+## Ask Layout Feels Jammed
+**Timestamp**: 2026-12-11T19:38:40Z
+**User Input**: "im not saying no boxes atall tho is thehre a better way to make it clearer i feel like evrything's so jammed"
+**AI Response**: Read the problem as spacing and grouping rather than boxes: every part of the result sits at the same small distance from the next, so nothing reads as a group. Proposed three clear groups (the question box; one answer card that holds the question asked, the answer and the model line; one sources box with a row per file inside), small gaps inside a group and large gaps between groups, and section headings that line up. Added this as a third "Boxes: Grouped" option in the mockups. No code changed.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 design review.
+
+---
+
+## Ask Grouped Layout Approved and Example Questions
+**Timestamp**: 2026-12-11T19:44:22Z
+**User Input**: "also when i tab it should input the prompted question also it could also shift the prompted question (in typing animation) (and leave some time between prompting new questions and stuff? maybe coudl be better best practies im just saying whatever's on my mind)
+
+if there's no better way than grouped just do it this way"
+**AI Response**: Took "just do it this way" as approval to build layout A (one question box holding the course, the question and Ask) with the Grouped result (one answer card holding the question asked, one sources list) on the real Ask screen, keeping the current colours; the palette stays a separate decision. Added Iris's idea with these limits: the example questions come only from the course's own assignments and exams (the conflicts route), worded so the every-word search can find them; the placeholder types an example, holds it, and pauses before the next; typing stops once the student types or focuses away and under reduced motion; Tab fills the example only while the box is empty, so Tab still moves focus otherwise. Screen rule 21 gets two exceptions (the waiting dots and the example typing), and a new Ask rule records the layout. Will ask before pushing.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 revision after Iris's design review.
+
+---
+
+## Grouped Ask Layout Built
+**Timestamp**: 2026-12-11T19:50:00Z
+**User Input**: "(none; this entry records the end of the work asked for in the Ask Grouped Layout Approved entry above)"
+**AI Response**: Built the grouped Ask layout (`ffd04c6`): screen rule 23 added and rule 21 given two Ask motion exceptions in `frontend-components.md`; `Ask.tsx` rewritten to one question box (course dropdown, question, Ask), example questions from the course's own items typed into the empty box with Tab to fill one in, Enter / Shift+Enter / input-method handling, grouped results, "Ask another question", and fading dots while waiting; new line icons; `askExamples` in `view.ts`. `npm test`: 615 passed, 2 todo; typecheck clean. Demo with `qwen3:8b` checked at 1440 px light and 375 px dark in the waiting and answer states: sizes 14/16/18/24, weights 400/600, one 10px radius, no control under 44px (the course dropdown was 42px and was fixed), no sideways scroll, lowest contrast 5.98:1 light and 6.85:1 dark. Plan note and code summary updated. Not pushed; asked Iris before pushing and about the palette.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 revision built.
+
+---
+
+## Ask Examples Should Be Questions
+**Timestamp**: 2026-12-11T19:51:01Z
+**User Input**: "the example prompts should at least look like questions in Ask and should be changing. a lil bit? at least for demo database?"
+**AI Response**: Checking first whether question-shaped text can find anything with the course's word search, which needs every word in a file, before changing the examples; then making the examples questions that rotate, and adding files to the scratch demo library so there are several items to rotate through.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 revision.
+
+---
+
+## Ask Example Rotation Fixed
+**Timestamp**: 2026-12-11T19:55:24Z
+**User Input**: "(none; this entry records the work on the Ask Examples Should Be Questions entry above)"
+**AI Response**: Found and fixed a bug: the example questions never changed, because clearing the box after the hold cancelled the timer for the next example. The example now goes through typing, holding and pausing phases, and under reduced motion each example is shown whole and they still change. Added a test that two examples rotate (`ask-library.ts` gets a second dated item); 616 tests pass, typecheck clean. Added three files to the scratch demo library (a Canvas assignments page and two Ed posts) so INFO 5940 has five dated items and HIST 2000 one; checked on the live page that the examples change. Checked that question-shaped examples would not work yet: on the demo, `/hits` finds 2 passages for "Assignment 2 due" and 0 for "When is Assignment 2 due?", because the word search needs every word of the question in a file. Asked Iris how to handle that before wording the examples as questions.
+**Context**: Construction / Code Generation, M-02 Library UI, Step 10 revision.
+
+---
+
+## What Is Left for the Project
+**Timestamp**: 2026-12-11T19:57:42Z
+**User Input**: "hmmmm this is mor elike a stretch right? what else do we have to get done for the project"
+**AI Response**: Agreed the question-word search change is optional polish, not required: the examples rotate and work as keyword phrases, and the stretch items from the earlier "Question on stretch goals" entry stay skipped. Compared `course-materials/final-project.md` (due 2026-12-16 23:59) with the repository, the open pull requests and the shared branch's `aidlc-state.md`, and listed what is left for Iris and for the team.
+**Context**: Construction, INFO5940-07 submission checklist review.
+
+---
+
+## Push Approval for the Ask Revision
+**Timestamp**: 2026-12-11T19:58:40Z
+**User Input**: "可以，push"
+**AI Response**: Pushed `iris/library-screens` to origin as a fast-forward (no force), with this entry included: the grouped Ask layout (rule 23), the example-question rotation fix, their docs, and the audit entries since the last push. PR 27's description still describes the first Ask build and 610 tests; asked Iris before changing it.
+**Context**: Construction / Code Generation, M-02 Library UI, PR 27 updated for Lawrence's review.
+
+---
+
+## Pull Request 27 — Conflict Resolution
+
+**Timestamp**: 2026-12-12T10:05:00Z
+**User Input**: "#27 Iris, Steps 8–11	Conflicting now	Construction moved with Safi's merges. Conflicts in aidlc-docs/audit.md and code-summary.md. It also still needs the 22 carriage-return bytes restored in audit.md and her aidlc-state.md owner line.
+
+Can we goto it, then fix conflicts? how should we resolve? remember to use AI-DLC guidelines. load the context needed."
+**AI Response**: "Merged construction/01-functional-design at c585284 into iris/library-screens. The shared audit is kept byte for byte, including its 22 carriage returns, and this branch's entries from after 6ff3d22 are appended. The code summary keeps the Capture and MCP section and the Library UI section. aidlc-state.md keeps Safi's M-01 and M-09 owner line."
+**Context**: Construction. Pull request 27. Both sides of audit.md and code-summary.md are kept. No application code was edited in the resolution.
+
+---

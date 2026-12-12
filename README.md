@@ -55,6 +55,8 @@ npm start
 
 The library listens on `http://127.0.0.1:4310`. Saved courses are in `data/`. Deleting `data/` resets the library. If port 4310 is already taken, the library does not start.
 
+After `npm start`, open `http://127.0.0.1:4310/` in a browser for the library page: Import, Inbox, Courses and Ask.
+
 ## Local model gateway (Gate 2)
 
 Use Node 22.23.3 and npm 10.9.9. Install dependencies with `npm ci`, run Ollama locally, and install the candidate model with `ollama pull gemma3:4b` if it is not already installed. Then run:

@@ -311,11 +311,6 @@ h3 {
   margin-bottom: var(--space-1);
 }
 
-.shell-empty {
-  margin-top: var(--space-2);
-  color: var(--muted);
-}
-
 .lede {
   margin: var(--space-1) 0 var(--space-5);
   color: var(--muted);
@@ -1171,6 +1166,70 @@ h3 {
   margin-top: var(--space-6);
 }
 
+/* A side panel heading with its one control (Details: Edit / Cancel). */
+.rail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* ---- Saved file details (Step 8) ------------------------------------------ */
+
+.details-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.details-list dt {
+  color: var(--muted);
+}
+
+.details-list dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.details-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.details-form .button {
+  width: 100%;
+}
+
+.input:disabled {
+  background: var(--panel);
+  cursor: not-allowed;
+}
+
+/* Errors are said in words next to the field, never by colour alone. */
+.field-error,
+.details-changed {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  color: var(--text);
+}
+
+.details-changed {
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.details-changed:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--text);
+}
+
 .rail-title {
   margin-bottom: var(--space-2);
   font-size: var(--text-md);
@@ -2019,5 +2078,489 @@ h3 {
   }
   .tabs.filters {
     border-bottom: 0;
+  }
+}
+
+/* ---- Ask (plan Step 10, rule 23): one box, then grouped results ---------
+   Small gaps inside a group, large gaps between groups. */
+
+.ask-head {
+  margin-bottom: var(--space-5);
+}
+
+.ask-sub {
+  margin-top: var(--space-1);
+  color: var(--muted);
+}
+
+.ask-box,
+.ask-groups,
+.ask-others,
+.ask-hint,
+.ask-note,
+.ask-missing {
+  max-width: 44rem;
+}
+
+/* The question box holds the course, the question and Ask. */
+.ask-box {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.ask-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
+}
+
+.ask-field {
+  position: relative;
+}
+
+.ask-field textarea {
+  display: block;
+  width: 100%;
+  min-height: 88px;
+  padding: var(--space-4) var(--space-4) var(--space-1);
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+/* The example question, drawn where the text would start. */
+.ask-ghost {
+  position: absolute;
+  inset: var(--space-4) var(--space-4) auto;
+  color: var(--muted);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+
+.ask-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2);
+}
+
+.ask-spacer {
+  flex: 1;
+}
+
+.ask-course {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  /* Drawn inside, so the dropdown itself is the full 44px. */
+  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--hover);
+}
+
+.ask-course:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ask-course select {
+  height: 100%;
+  padding: 0 var(--space-5) 0 0;
+  border: 0;
+  outline: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.ask-course svg {
+  position: absolute;
+  right: var(--space-3);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.ask-course .dot,
+.ask-others .dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius);
+  background: var(--c);
+}
+
+.ask-tab {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.ask-tab kbd {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.ask-send,
+.ask-actions .button {
+  gap: var(--space-2);
+}
+
+.ask-hint {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.ask-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-4);
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.ask-others a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  color: var(--accent);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+/* Results: the lead group (dates line and the card), sources, then the link. */
+.ask-groups {
+  display: grid;
+  gap: 40px;
+  margin-top: var(--space-7);
+}
+
+.ask-lead {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ask-differ {
+  margin: 0;
+}
+
+.ask-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.ask-card-head {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.ask-card-head svg,
+.ask-state svg,
+.ask-file > svg {
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.ask-label {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.ask-question {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.ask-card-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: 20px var(--space-5) var(--space-5);
+}
+
+.ask-answer {
+  max-width: 40rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ask-model,
+.ask-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.ask-model svg,
+.ask-note svg {
+  flex: none;
+}
+
+.ask-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  line-height: 1.4;
+}
+
+.ask-title.with-icon {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.ask-title.with-icon svg {
+  margin-top: 5px;
+}
+
+.ask-muted {
+  max-width: 40rem;
+  color: var(--muted);
+}
+
+.ask-state {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.ask-state-text {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Three dots that fade in turn while a question waits (rule 21 exception).
+   They say only that it is still working. */
+.ask-dots {
+  display: inline-flex;
+  gap: 5px;
+  margin-left: var(--space-2);
+  vertical-align: middle;
+}
+
+.ask-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  opacity: 0.3;
+  animation: ask-dot 1.2s ease-in-out infinite;
+}
+
+.ask-dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.ask-dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes ask-dot {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-dots i {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+.ask-elapsed {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+/* Sources: one list, a row per file. */
+.ask-sources {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ask-sources-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ask-sources-head h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+}
+
+.ask-sources-head svg {
+  color: var(--muted);
+}
+
+.ask-sources-head span {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.ask-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.ask-file {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--space-1) 14px;
+  padding: var(--space-4) 20px var(--space-1);
+}
+
+.ask-file + .ask-file {
+  border-top: 1px solid var(--line);
+}
+
+.ask-file-text,
+.ask-file .passages,
+.ask-open {
+  grid-column: 2;
+}
+
+.source-name {
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.source-meta,
+.passage-where {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.passages {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.passage {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.passage blockquote {
+  justify-self: stretch;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--line-strong);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ask-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-h);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.ask-again {
+  gap: 6px;
+}
+
+.ask-note {
+  margin-top: var(--space-7);
+}
+
+.ask-missing {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ask-open:hover,
+  .ask-others a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (max-width: 46rem) {
+  /* No Tab key on a phone. */
+  .ask-tab,
+  .ask-spacer {
+    display: none;
+  }
+  .ask-send {
+    flex: 1;
+  }
+  .ask-groups {
+    gap: var(--space-6);
+    margin-top: var(--space-6);
+  }
+  .ask-card-head,
+  .ask-card-body {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+  .ask-file {
+    padding: 14px var(--space-4) var(--space-1);
   }
 }

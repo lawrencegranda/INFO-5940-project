@@ -111,3 +111,56 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 
 - The new rule 2 wording has unit tests (404, 403, a fetch with no response) and was re-checked by hand in Chrome on 2026-12-11 for the 404 and other-site cases; 401, 403 and a failed fetch were not reproduced in Chrome.
 - Steps 3–4 manual check in Chrome (2026-12-10, synthetic site and test library): page saves, a same-site PDF save, a blocked other-site file, and disabled video all behaved as designed; a same-site 404 was shown as "blocked embed"; it was fixed and the re-check in Chrome passed. Step 8 real LMS saves and Step 9 Codex CLI session have not been run.
+# Library UI (M-02)
+
+**Stage:** Construction / Code Generation
+**Owner:** Iris Li, on `iris/library-screens`
+**Plan:** `aidlc-docs/construction/plans/u-01-library-screens-code-generation-plan.md` (Steps 0–11, 7a)
+**Status:** Steps 0–11 and 7a are built. Steps 1–7a were merged into `construction/01-functional-design` with PR 26. Steps 8–11 are on `iris/library-screens` for PR 27 and wait for Lawrence's review. Step 10 (the Ask screen) uses Lawrence's Ask route from PR 25. Screen rules 1–22 are in `functional-design/frontend-components.md`; the course page design and its reasons are in `functional-design/course-page-journey.md`.
+
+After `npm start`, the page is at `http://127.0.0.1:4310/`. `npm start` builds it into `dist/ui/` first.
+
+## Page (C-02)
+
+| File | Rules it carries |
+| ---- | ---------------- |
+| `scripts/build-ui.ts` | Bundles `src/ui/main.tsx` with esbuild into `dist/ui/` and copies `index.html` and `styles.css`. |
+| `src/ui/serve.ts` | Serves only `/`, `/ui/main.js` and `/ui/styles.css` from a fixed list. No request path is joined onto a folder, so `/ui/../store.ts` and its encoded forms return 404. |
+| `src/ui/api.ts` | One function per library route. Ids are percent-encoded, so a slash or space stays one path segment. Results are `ok`, `not-found`, `conflict` (a stale metadata edit) or `error` with the library's message. Types come from the library with `import type`. Step 10 adds `ask` (`POST /courses/:courseId/ask`) and `readPassages` (`POST /courses/:courseId/passages`). |
+| `src/ui/view.ts` | Pure wording and rules: job labels (rule 2), saved dates (rule 3), new course ids (never empty, `.`, `..`, taken, or holding a control character), originals (rule 8), tags, search words in any script, item names (rule 19), week tabs and days (rule 17), "written in", quote excerpts, and course colours (rule 16). For Ask: elapsed time in words, a passage's page or "Passage", passages grouped by file, and a long quote's first part. |
+| `src/ui/App.tsx` | The shared frame (rule 14): navigation panel with Import, Inbox, Courses and Ask, the student's courses with their colours, and the theme switch. On a phone it is a top bar of one height. It holds the Ask state (`useAsk`) above every screen, so a waiting question keeps going while the student is elsewhere. |
+| `src/ui/theme.ts`, `src/ui/index.html` | Auto / Light / Dark, kept in local storage and applied by an inline script before the page draws (rule 15). |
+| `src/ui/course-colours.ts`, `src/ui/storage.ts` | Each course keeps its colour in local storage; a new course gets the least-used one (rule 16). |
+| `src/ui/import-memory.ts`, `src/ui/import-queue.ts` | Import: a picked file is remembered by its handle in IndexedDB, so picking it again adds a version (business rule 8). The queue sends files a few at a time, keeps going between screens, can stop, and tries again only what was not saved. |
+| `src/ui/screens/Import.tsx` | Add to a course, a new course or the inbox; drop files or folders; results with filters, groups and paging for large imports (rules 1, 13, 20). |
+| `src/ui/screens/Inbox.tsx` | Three groups, one details panel, Up and Down, and the course chooser with the model's filing suggestion; nothing is filed without "Add to <course>" (rules 10, 12). |
+| `src/ui/screens/Course.tsx` | Courses home, one course, the check page for each item, and the files page. Coming up by week from the conflicts route; files whose dates differ are listed first and no date is picked (rules 17, 18). Files search runs over names and, through `/hits`, read text; an unreadable index is said in words (rules 11, 22). |
+| `src/ui/screens/Document.tsx` | The saved file page: the original (HTML in a sandboxed frame with scripts off), "Open on <site>", Download, notices with a disabled Split button, and a side panel with details, dates in the file, saved copies and text status (rules 5, 8, 9, 22). |
+| `src/ui/screens/Metadata.tsx` | Step 8: a file's title, course, folder, tags and the student's note. Every save sends every field with the loaded revision; a 409 reloads the newer details into the form and says so; moving to the inbox clears the folder (rule 4). |
+| `src/ui/ask-state.ts` | Step 9: per-course Ask draft, waiting question, answer and error. An answer lands only on its course's waiting question with the same request id (rule 6). |
+| `src/ui/screens/Ask.tsx` | Step 10 (US-26; rules 6, 7, 18, 21, 23): one question and one result, not a chat, at `#/ask/<courseId>`. One question box holds the course dropdown, the question and Ask. While it is empty it types example questions made only from the course's own assignments and exams (`askExamples`), and Tab fills one in; Enter asks and Shift+Enter is a new line. The result is grouped: a "dates differ" line linking to the check page when the course's files give different dates, one card with the question asked and the answer (or retrieval-only, no-evidence, search-unavailable, or error, which puts the question back in the box with no Retry), then one list of sources with a row per file: the quoted words (from `/passages`), the page or "Passage", the file's name and saved date (from the course's file list), and "Open your saved copy", which opens the saved file page. No inline [1] markers. Waiting shows the question, three fading dots, that it can take a minute, and the elapsed time. Other courses with a question are named as Waiting or Answered. |
+
+## Library changes (reviewed by Lawrence)
+
+| File | Change |
+| ---- | ------ |
+| `src/library/store.ts` | `kind` on `jobs` (with `ALTER TABLE` for older databases); inbox and document reads carry the latest job of each kind and the document's places. |
+| `src/library/course-gate.ts` | `listCourseDocuments` through the course gate. |
+| `src/library/server.ts` | One `serveUi` call; `GET /courses/:courseId/documents`; Step 7a's `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages`, returning `SearchResult` and `FetchResult` unchanged. `/search` is unchanged. |
+| `package.json`, `tsconfig.json` | React, esbuild, happy-dom and Testing Library; the JSX line. |
+
+## Tests and checks
+
+- `tests/ui/`: example tests with happy-dom and a stubbed API, the API client against a real library on a free port, the Ask screen against a real library with the Ask route and the fake gateway (`ask.example.test.tsx`; `ask-library.ts` starts that library in its own Node process, because happy-dom cannot load `node:sqlite`), and fast-check property tests (`view.property.test.ts`, `ask-state.property.test.ts`; seed from `FAST_CHECK_SEED`, default `20261205`, logged on each run). `tests/library/` adds `job-kinds`, `course-documents` and `search-routes` example tests.
+- Full suite on `iris/library-screens` after Step 10 and its design revision: 615 tests pass, 2 threshold todos; `tsc --noEmit` passes.
+- A demo library run from a scratch folder on port 4310 (never the team's `data/`) was measured at 1440 px light and 375 px dark: one 10px radius, type sizes 14/16/18/24, weights 400 and 600, no control under 44px, no sideways scroll, lowest text contrast 5.28:1 in light and 6.85:1 in dark. Step 10 was measured the same way in the retrieval-only, no-evidence, waiting, error and answer states, with no text under 4.5:1, and again in the waiting and answer states after the grouped redesign. `gemma3:4b` is not installed on the test laptop, so the answer and waiting states were seen with `qwen3:8b` (a written answer with two cited files, in under 30 seconds) and `qwen3.5:2b` (its output was rejected by the gateway, so the page showed "Ask couldn't finish").
+
+## Not built, or not connected
+
+- Ask, open questions for Lawrence: inline citation markers would need per-sentence passage ids from the model and a route check; `AskResult` has no status for cited passages that belong to a known date conflict, so the page links to the check page instead; and each answer needs two more requests (`/passages` for the quoted words, the course's file list for names), which the route could return itself.
+- "Open your saved copy" opens the saved file page at its top, not at the cited page or passage; that would change rule 22.
+- Ask finds passages with the course's word search, which needs every word of the question in the file. A question such as "When is Assignment 2 due?" finds nothing unless the file also has "when" and "is"; "Assignment 2 due" works. That is the search (Xiaolong's) and the Ask route (Lawrence's), not the page.
+- The Split button on a same-document notice stays disabled until a split route exists (rule 9).
+- Name search on the files page matches part of a word in any script ("期中" finds "期中复习.txt"). Text search through `/hits` is the library's word index, which reads a run of Chinese or Japanese characters with no spaces as one word, so "期中" does not find "期中复习在周四" in a file's text. That is for the index (Xiaolong's), not the page.
+- Course colours and the theme are kept per browser, not in the library.
+- Exam places appear only when facts come from the model; the rule path does not find them.
