@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { PassageDraft } from "../../../src/library/domain.ts";
 import { fakeGateway } from "../../../src/library/gateways/fake.ts";
-import { draftFacts, findDates } from "../../../src/library/knowledge/claims.ts";
+import { draftFacts, findDates, ruleFacts } from "../../../src/library/knowledge/claims.ts";
 
 const seed = Number(process.env.FAST_CHECK_SEED ?? 20261207);
 console.log(`fast-check seed ${seed}`);
@@ -99,5 +99,37 @@ describe("course fact properties", () => {
       }),
       settings,
     );
+  });
+  // Step 9c: a date the sentence rules out is never a rule fact's value.
+  it("never gives a rule fact the date that follows not", () => {
+    const MONTH_NAMES = ["January", "March", "June", "October", "December"];
+    const dateArbitrary = fc
+      .tuple(fc.integer({ min: 0, max: 4 }), fc.integer({ min: 1, max: 28 }), fc.boolean())
+      .map(([month, day, withYear]) => ({
+        text: `${MONTH_NAMES[month]} ${day}${withYear ? ", 2027" : ""}`,
+        month: [1, 3, 6, 10, 12][month],
+        day,
+      }));
+    {
+      fc.assert(
+        fc.property(
+          fc.constantFrom("Assignment 2", "HW 3", "Midterm", "Final project"),
+          fc.constantFrom("not", "instead of", "rather than"),
+          dateArbitrary,
+          dateArbitrary,
+          (item, negation, due, ruledOut) => {
+            fc.pre(due.month !== ruledOut.month || due.day !== ruledOut.day);
+            const text = `${item} is due ${due.text}, ${negation} ${ruledOut.text}.\n`;
+            const ruled = `-${String(ruledOut.month).padStart(2, "0")}-${String(ruledOut.day).padStart(2, "0")}`;
+            const wanted = `-${String(due.month).padStart(2, "0")}-${String(due.day).padStart(2, "0")}`;
+            const facts = ruleFacts({ courseId: "info-5940", passages: [{ text, location: { kind: "range", start: 0, end: text.length } }], role: "unknown", capturedAt: "2026-11-19" });
+            expect(facts).toHaveLength(1);
+            expect(facts[0].value.endsWith(ruled)).toBe(false);
+            expect(facts[0].value.endsWith(wanted)).toBe(true);
+          },
+        ),
+        settings,
+      );
+    }
   });
 });
