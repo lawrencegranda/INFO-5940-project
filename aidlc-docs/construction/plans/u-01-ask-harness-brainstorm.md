@@ -154,11 +154,27 @@ One new read unblocks the essential list. The others are smaller.
 
 **Include exam place next to exam date.** Either extend `get_deadlines` with place, or add one facts read for `deadline`, `exam-date`, and `exam-place` with the same course list and the same quote. A separate place tool that only works inside one course leaves "where is the final?" awkward beside "when is it?" `get_conflicts` already stores the place and is the wrong shape for that question.
 
+## Conflicts, as they work now
+
+A conflict is two saved claims with the same subject and different values, such as `assignment-2:deadline` with two dates. The library does not pick a winner.
+
+Every fact saved by the running library has role `unknown`. Nothing saved counts as the instructor. The authority note on a file is a student label and does not change that. With no instructor claim, agreeing values apply, and disagreeing values stay a conflict. Both quotes stay. `get_deadlines` returns those claims with `standing: "conflict"`. `get_conflicts` is the same view for one course. The check page shows the dates side by side and does not choose one.
+
+An instructor claim would replace an older value only when that claim names the old value in `replaces`. Capture time does not decide it. The running library never writes `role: "instructor"`, so that path does not resolve a real course today.
+
+A diff of two full files is a different question: what the prose changed, not which date applies. The date question is already answered by the two quotes. A diff needs passage references for an older version, which `get_document_history` does not return, and a way to line the texts up. That is more machinery than the essential cases need. It is not useful until a student asks what the wording changed, and the file-passage read exists.
+
+## Summaries, as they work now
+
+A summary was meant to be a short derived account of one file. It cites passages and does not replace them. `draftSummary` and `store.saveSummary` exist. Tests and the knowledge smoke script can write a summary into a temporary library.
+
+The job runner does not call `draftSummary`. No route reads `getSummary`. A saved course therefore has no summary row. A summary tool would read an empty shelf. The file-passage read covers "what does this file say?" without that shelf.
+
 Not worth a new tool yet:
 
 - Cross-course search. The harness calls `search_course` once per course.
-- A summary tool, until summaries are actually saved.
-- A diff tool, until the date conflict and the file read are solid.
+- A summary tool, until the job runner actually saves summaries.
+- A diff tool. The date conflict is already both quotes. A full-text diff is a later question.
 - A grade tool. Grades are text in a saved file, read by the file tool, or they are absent.
 - Any write tool. Ask and MCP stay read-only.
 
