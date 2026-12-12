@@ -35,7 +35,7 @@ Reasons shown for a file that was not saved: "File not found." (404), "Sign in t
 
 ## Known limits
 
-- **Tokens inside some sites' pages.** Canvas and Gradescope write short-lived values into their own page HTML: CSRF form tokens, session tokens and signed file links. Saving the page saves them too. The extension does not add them, and they stay on your computer, but they are stored. Whether to blank them out before saving is an open question for the team.
+- **Tokens inside some sites' pages.** Canvas and Gradescope write short-lived values into their own page HTML: CSRF form tokens, session tokens and signed file links. Saving the page saves them too. The extension does not add them, and they stay on your computer, but they are stored. Decision: pages kept as served, per Lawrence on PR #41, Dec 12. They are not blanked out, so treat saved Canvas and Gradescope pages as private.
 - **Gradescope inside Canvas.** When Canvas shows Gradescope (or another tool) in a frame, the extension sees only the Canvas page. Open the tool in its own tab to save it.
 - **Files the site serves from another domain** are blocked embeds and are not saved.
 

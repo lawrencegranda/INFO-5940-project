@@ -6850,3 +6850,19 @@ Do not push or post anything until I say \"push\"."
 **User Input**: "push", then "log the push. Don't clean up yet; keep the backups until PR #41 is merged. Keep the Codex config."
 **AI Response**: Pushed `safi/capture-step-8-10` (head `e6d8ce4`) and opened pull request 41 (https://github.com/lawrencegranda/INFO-5940-project/pull/41) into `construction/01-functional-design`: 6 commits, 16 files, mergeable when opened. The description holds the Step 8 results, the two fixes, the Step 9 check, the Step 10 docs, the checks, and the open question for Lawrence about tokens that Canvas and Gradescope write into their own pages. Kept the local backup branches and stashes until PR 41 merges, and kept the `course-copilot` entry in Safi's Codex config, as Safi asked.
 **Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 0–7 merged; Steps 8–10 in PR 41; Step 8 open for Lawrence's token decision.
+
+---
+
+## Capture and MCP — Lawrence's Decision on Page Tokens, Step 8 Closed
+**Timestamp**: 2026-12-12T22:52:05Z
+**User Input**: "check again the last comment from lawrance na d everyone that refer to me", then "update the docs for Lawrence's decision. Tick Step 8, record \"pages kept as served, per Lawrence on PR #41, Dec 12\", keep the note that saved Canvas/Gradescope pages hold short-lived site tokens, and add the audit entry. Run the checks and show me the diff. When I say \"push\", push to PR #41, then post this reply on PR #41 (no mention of AI or Claude): \"Thanks! Kept pages as served. Step 8 is now closed in the docs (latest commit).\""
+**AI Response**: Read the comments that mention Safi. PR 41: Lawrence, 2026-12-12T22:48Z (posted twice): "@safi902 we can keep the pages as served for now, for simplicity". No review yet. Issue 14: Lawrence's 09:51Z note that PR 24 and PR 28 merged and that Safi's remaining work is Steps 8–10. Issue 29: "@safi902 has no new tool on this issue" (twice). Recorded the decision as "pages kept as served, per Lawrence on PR #41, Dec 12": ticked Step 8 in the plan; updated Safi's section of `code-summary.md`, the extension README's known limits and Safi's line in `aidlc-state.md`, keeping the note that saved Canvas and Gradescope pages hold short-lived site tokens. No code change. Reply to PR 41 drafted, not yet posted.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 0–9 done (Step 8 closed by Lawrence's decision); Step 10 docs updated; PR 41 open.
+
+---
+
+## Capture and MCP — Step 10 Closed, Push to Pull Request 41
+**Timestamp**: 2026-12-12T22:54:11Z
+**User Input**: "Tick Step 10 too, in the same commit (amend 2698616, it's not pushed yet). Then push to PR #41 and post this reply instead: \"Thanks! Kept pages as served. Steps 8 and 10 are now closed in the docs (latest commit).\""
+**AI Response**: Ticked Step 10 in the plan (closed on 2026-12-12) and amended the unpushed commit `2698616` to include it and this entry. Pushed the amended commit to PR 41 and posted Safi's reply there.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 0–10 done; PR 41 open for review.

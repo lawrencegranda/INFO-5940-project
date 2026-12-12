@@ -74,7 +74,7 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 **Stage:** Construction / Code Generation
 **Owner:** Safi, on `safi/capture`
 **Plan:** `aidlc-docs/construction/plans/u-01-capture-mcp-code-generation-plan.md`
-**Status:** Steps 0–7 are merged through PR #24 and PR #28. Step 4 follows Lawrence's 2026-12-11 rule 2 decision. Step 8 was run on real sites on 2026-12-11 and 2026-12-12, with two capture fixes; it stays open until Lawrence decides about tokens that Canvas and Gradescope write into their own pages. Step 9 passed on 2026-12-12. The Step 8 fixes and Steps 8–10 docs are in the Steps 8–10 pull request.
+**Status:** Steps 0–7 are merged through PR #24 and PR #28. Step 4 follows Lawrence's 2026-12-11 rule 2 decision. Step 8 was run on real sites on 2026-12-11 and 2026-12-12, with two capture fixes, and is closed: pages kept as served, per Lawrence on PR #41, Dec 12. Step 9 passed on 2026-12-12. The Step 8 fixes and Steps 8–10 docs are in the Steps 8–10 pull request.
 
 ## Extension (C-01)
 
@@ -123,7 +123,7 @@ Fixes made from these checks, each with tests written first:
 - A Canvas file's preview link and download icon are one row that fetches the download; hidden frames are not listed; a file link that answers with an HTML page is "Couldn't download the file." instead of a saved HTML page; a same-site download handed to the site's own file host is saved only as a typed, non-HTML file.
 - A same-site link with no extension whose text says "PDF" or whose path has a `/pdf/` segment is listed as `pdfOnly` and saved only when the download is `application/pdf`.
 
-Open: Canvas and Gradescope page HTML holds values the sites write into the page (no cookies or passwords were found). Blanking them out before saving, or keeping pages exactly as served, is Lawrence's decision.
+Decided: pages kept as served, per Lawrence on PR #41, Dec 12. Saved Canvas and Gradescope pages hold short-lived values the sites write into the page (CSRF tokens, session tokens, signed links); no cookies or passwords were found. They are not blanked out.
 
 ## Codex session (Step 9, 2026-12-12)
 
