@@ -6714,3 +6714,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction / Code Generation, after Step 9d.
 
 ---
+
+## Status Check — Teammate Question Finished?
+**Timestamp**: 2026-12-12T23:18:04Z
+**User Input**: "did you actually finish this: @⁠⁨⁠C⁠h⁠l⁠o⁠e⁠⁩ Hi Chloe, I tested the deadline extraction with and without Ollama. With Ollama off, “Lab 4” is recognized, but “Lab report 4” is missed. Once Ollama is back, the missing deadline isn't automatically recovered unless the file is reprocessed. Is this expected behavior, or should we address it before the demo?"
+**AI Response**: "Not fully. Part 1 ('Lab report 4' missed without Ollama) is fixed in PR 43, which is open and not merged; files already read keep their old facts until read again. Part 2 (no automatic recovery when Ollama returns) is not fixed: it is open Question 6 for Lawrence because it needs jobs/main/store changes; the demo workaround is starting Ollama before importing. The reply to the teammate in the group chat has not been sent; Chloe sends it herself."
+**Context**: Status check on a teammate question.
+
+---
