@@ -54,6 +54,8 @@ Each row is a question in `u-01-capture-mcp-questions.md`, with Safi's answer.
 | `tests/extension/` | Example and property tests for `clean-url.ts` and `transfer.ts` (fake `fetch`). |
 | `tests/mcp/` | Tool tests against a library started on a free port with a temporary `data/` folder. |
 
+Added during Steps 3–4 (not in the table above, from Lawrence's 2026-12-09 correction that only the worker or popup may call the library): `src/extension/background.ts` (service worker), `messages.ts`, `page.ts`, `library.ts`, `discover.ts`, `embed-fetch.ts`, `save-flow.ts`, and `chrome-api.d.ts` (types for the Chrome calls used, since `@types/chrome` is not a dependency).
+
 I do not edit `src/library/`. If a tool needs a route that is not there, I ask the route's owner in the group chat.
 
 ## Stories this plan covers
@@ -85,25 +87,25 @@ Each step is marked [x] in the same session it is finished. Steps run in order i
 **Part A: does not wait for anyone**
 
 - [x] **Step 0.** Log this plan's approval in `aidlc-docs/audit.md` on `safi/capture`.
-- [ ] **Step 1.** The esbuild script and `npm run build:extension`, then `clean-url.ts` with example tests (Canvas, Gradescope, and Ed addresses with tokens, fragments, and session parameters) and a property test: cleaning twice gives the same address, and no known token parameter survives. Build script and URL cleaner implemented. The npm script is deferred until Iris’s merge.
+- [x] **Step 1.** The esbuild script and `npm run build:extension`, then `clean-url.ts` with example tests (Canvas, Gradescope, and Ed addresses with tokens, fragments, and session parameters) and a property test: cleaning twice gives the same address, and no known token parameter survives. Build script and URL cleaner implemented. The npm script was deferred until Iris’s merge; `npm run build:extension` added on 2026-12-11.
 - [x] **Step 2.** `transfer.ts` with tests: success on the first try, success on the second try, failure after two tries, and `200` with nothing stored.
-- [ ] **Step 3.** `manifest.json`, the popup, and `capture.ts`: Save button, course picker from `GET /courses`, and the page save. Manual check on an ordinary web page with the library running.
-- [ ] **Step 4.** Embedded-file discovery and selection (US-03), with one row per file and the browser's reason for a file that cannot be read.
-- [ ] **Step 5.** `library-client.ts` and the MCP server with `list_courses`, `fetch_document`, and `get_document_history`. Tests start a library on a free port, save a document into a course, and check: the course list, the document read, the history, a foreign-course reference returning not found, `get_conflicts` returning `not_available_yet`, and that the tool list has exactly the six read tools and no write tool. `get_conflicts` is registered in this step.
+- [x] **Step 3.** `manifest.json`, the popup, and `capture.ts`: Save button, course picker from `GET /courses`, and the page save. Manual check on an ordinary web page with the library running. Code and tests written on 2026-12-10, following Lawrence's 2026-12-09 correction: the page is read by the content script, and only the background worker (`background.ts`) and the popup call the library. Manual check in Chrome on 2026-12-10 by Safi (synthetic site, test library): page saves and the course picker worked. Re-checked in Chrome the same evening after the 404 fix: passed. A leftover "Loading…" status line was then replaced with a ready message (text only; covered by the build and typecheck, not re-checked in Chrome).
+- [x] **Step 4.** Embedded-file discovery and selection (US-03), with one row per file and the browser's reason for a file that cannot be read. Code and tests written on 2026-12-10 (`discover.ts`, `embed-fetch.ts`, `save-flow.ts`). The 2026-12-10 manual check found one defect: a same-site 404 file showed "blocked embed". Fixed the same day (same-site HTTP errors now show `not found (HTTP 404)` / `site error (HTTP n)`; only another site's file is a blocked embed). This extends rule 2's reason list, to raise on issue #14. Re-checked in Chrome on 2026-12-10: the missing same-site file shows "Not saved: not found (HTTP 404)", the other-site file "Not saved: blocked embed", the video is disabled as not supported, and the test library logged the same reasons and stored only the page and the PDF. On 2026-12-11 Lawrence answered on issue #14: 404 shows "File not found.", 401 or a confirmed sign-in page asks the student to sign in, 403 shows "Access denied.", other HTTP errors show "Couldn't download the file" with the status code, and a fetch with no usable response shows "Couldn't download the file." Blocked embed stays for embeds the capture policy skips. Done the same day in `embed-fetch.ts` and `save-flow.ts`, with tests for a 404, a 403 and a failed fetch with no response; rule 2 in `business-rules.md` updated. Re-checked in Chrome on 2026-12-11 by Safi (synthetic site, test library, all files ticked, course Synthetic 101): This page Saved; Synthetic syllabus Saved; Missing handout "Not saved: File not found."; Handout on another site "Not saved: Blocked embed (a file on another site is not downloaded)."; Lecture video Not supported.
+- [x] **Step 5.** `library-client.ts` and the MCP server with `list_courses`, `fetch_document`, and `get_document_history`. Tests start a library on a free port, save a document into a course, and check: the course list, the document read, the history, a foreign-course reference returning not found, `get_conflicts` returning `not_available_yet`, and that the tool list has exactly the six read tools and no write tool. `get_conflicts` is registered in this step. On 2026-12-10, `library-client.ts` and the six handlers in `tools.ts` were written and pass these tests against a real library. On 2026-12-11, after Iris's merge, `@modelcontextprotocol/sdk` (^1.32.2) and `zod` (^4.6.7) were added, with `server.ts` (registration, zod schemas, read-only annotations) and `main.ts` (stdio, `npm run mcp`). Tests use a real MCP client and start `main.ts` over stdio.
 
 **Part B: waits for Xiaolong's `searchCourse` and `fetchPassages` and Iris's `/hits` and `/passages` routes**
 
-- [ ] **Step 6.** `search_course` (calls `GET /courses/:courseId/hits`) and `fetch_passages` (calls `POST /courses/:courseId/passages`). Tests: a hit's `ref` fetches the same passage, an empty result is "no match", `index_unavailable` is reported as such, and a shortened quote stays `complete: false`.
+- [x] **Step 6.** `search_course` (calls `GET /courses/:courseId/hits`) and `fetch_passages` (calls `POST /courses/:courseId/passages`). Tests: a hit's `ref` fetches the same passage, an empty result is "no match", `index_unavailable` is reported as such, and a shortened quote stays `complete: false`. Done on 2026-12-11 against the routes merged in PR #26 (`451881b`). Both return the library's result unchanged. An empty result for a course the library does not have is `not_found`. The library client can POST only to the passages route. Registration with the SDK comes with Step 5's `main.ts`.
 
 **Part C: waits for a conflicts route**
 
-- [ ] **Step 7.** Connect `get_conflicts` to Chloe's precedence route once it exists, replacing `not_available_yet`.
+- [x] **Step 7.** Connect `get_conflicts` to Chloe's precedence route once it exists, replacing `not_available_yet`. Done on 2026-12-10 against `GET /courses/:courseId/conflicts` on the shared branch. An unknown course is `not_found`; a library without the route is `not_available_yet`, never an empty list. Registration with the SDK comes with Step 5's `main.ts`.
 
 **Part D: end-to-end evidence**
 
 - [ ] **Step 8.** Real saves on Canvas, Gradescope, Ed, and one ordinary page, with the saved record checked for absent cookies and tokens (US-01 evidence).
 - [ ] **Step 9.** A Codex CLI session: discover the tools, search, then fetch, with the library compared before and after to show nothing changed (US-22 evidence).
-- [ ] **Step 10.** Update `aidlc-docs/construction/u-01/code/code-summary.md` and the README sections for the extension and MCP setup.
+- [ ] **Step 10.** Update `aidlc-docs/construction/u-01/code/code-summary.md` and the README sections for the extension and MCP setup. Written on 2026-12-10 for the work so far; to be finished after Steps 5, 6, 8 and 9.
 
 ## Testing
 

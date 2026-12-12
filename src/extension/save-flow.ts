@@ -1,0 +1,110 @@
+import type { Course } from '../library/domain.ts';
+import type { Embed } from './discover.ts';
+import { toBase64, type EmbedRead, type FailureReason } from './embed-fetch.ts';
+import { transfer } from './transfer.ts';
+
+// What the content script hands the worker at the moment of the click.
+export type PageCapture = { address: string; html: string; embeds: Embed[] };
+
+export type SaveRequest = { course: Course | null; selected: string[] };
+
+// One row per item (business rule 2): the wrapper page, then each embed.
+export type SaveRow = {
+  label: string;
+  address: string;
+  outcome: 'Saved' | 'Nothing stored' | 'Not saved' | 'Failed' | 'Not supported';
+  detail: string | null;
+};
+
+type Options = { send?: typeof fetch; timeoutMs?: number };
+
+async function sendSave(
+  address: string,
+  course: Course | null,
+  content: { bytesBase64: string } | { failureReason: FailureReason },
+  { send, timeoutMs }: Options,
+): Promise<'Saved' | 'Nothing stored'> {
+  return transfer({ place: { kind: 'web', address }, course, ...content }, send, timeoutMs);
+}
+
+function failed(error: unknown): string {
+  return error instanceof Error ? error.message : 'The save did not reach the library.';
+}
+
+// Runs in the background worker after the student clicks Save (US-01, US-03).
+// `readEmbed` runs in the page; the worker alone talks to the library.
+export async function saveSelection(
+  page: PageCapture,
+  request: SaveRequest,
+  readEmbed: (address: string) => Promise<EmbedRead>,
+  options: Options = {},
+): Promise<SaveRow[]> {
+  const rows: SaveRow[] = [];
+  const html = toBase64(new TextEncoder().encode(page.html));
+  try {
+    rows.push({ label: 'This page', address: page.address, outcome: await sendSave(page.address, request.course, { bytesBase64: html }, options), detail: null });
+  } catch (error) {
+    rows.push({ label: 'This page', address: page.address, outcome: 'Failed', detail: failed(error) });
+  }
+  const selected = new Set(request.selected);
+  for (const embed of page.embeds) {
+    const base = { label: embed.label, address: embed.address };
+    if (embed.kind === 'media') {
+      rows.push({ ...base, outcome: 'Not supported', detail: 'Audio and video are not supported in this build.' });
+      continue;
+    }
+    if (!selected.has(embed.address)) {
+      rows.push({ ...base, outcome: 'Not saved', detail: 'not selected' });
+      continue;
+    }
+    let read: EmbedRead;
+    if (embed.kind === 'blocked') {
+      read = { failureReason: 'blocked embed' };
+    } else {
+      try {
+        read = await readEmbed(embed.address);
+      } catch {
+        read = { failureReason: 'cancelled capture' };
+      }
+    }
+    if ('failureReason' in read) {
+      // No bytes: nothing is stored (rule 3). The library still logs the reason.
+      try {
+        await sendSave(embed.address, request.course, read, options);
+      } catch {
+        // The row already shows why there are no bytes.
+      }
+      rows.push({ ...base, outcome: 'Not saved', detail: read.failureReason });
+      continue;
+    }
+    try {
+      rows.push({ ...base, outcome: await sendSave(embed.address, request.course, read, options), detail: null });
+    } catch (error) {
+      rows.push({ ...base, outcome: 'Failed', detail: failed(error) });
+    }
+  }
+  return rows;
+}
+
+// What the student reads for each reason (rule 2, Lawrence's wording on issue
+// #14). The library log keeps the short reason itself.
+const SHOWN: Record<string, string> = {
+  'file not found': 'File not found.',
+  'login wall': 'Sign in to the site, then save again.',
+  'access denied': 'Access denied.',
+  "couldn't download the file": "Couldn't download the file.",
+  'blocked embed': 'Blocked embed (a file on another site is not downloaded).',
+  'empty file': 'The file is empty.',
+  'cancelled capture': 'The capture was cancelled.',
+  'not selected': 'Not selected.',
+};
+
+export function showReason(detail: string): string {
+  const status = /^couldn't download the file \(HTTP (\d+)\)$/.exec(detail);
+  if (status) return `Couldn't download the file (HTTP ${status[1]}).`;
+  return SHOWN[detail] ?? detail;
+}
+
+export function describeRow(row: SaveRow): string {
+  return row.detail ? `${row.outcome}: ${showReason(row.detail)}` : row.outcome;
+}

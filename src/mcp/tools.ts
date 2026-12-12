@@ -1,0 +1,154 @@
+// The six read-only MCP tools (C-12, US-22). Every tool except list_courses
+// needs a courseId (rule 7), and a document in another course gets the same
+// not_found as a missing one (rule 22). No tool saves, edits, files, retries or
+// deletes anything (rule 6).
+//
+// src/mcp/main.ts registers these handlers with the MCP SDK.
+
+import { LibraryUnreachable, libraryNotRunning, type LibraryClient, type ToolResult } from './library-client.ts';
+
+export const TOOL_NAMES = ['list_courses', 'search_course', 'fetch_document', 'fetch_passages', 'get_document_history', 'get_conflicts'] as const;
+export type ToolName = (typeof TOOL_NAMES)[number];
+
+export const READ_ONLY_ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+
+export const TOOL_DESCRIPTIONS: Record<ToolName, string> = {
+  list_courses: 'List the courses in the local library. The only tool that does not need a courseId.',
+  search_course: 'Keyword search inside one course (at most 50 hits). Each hit has a ref to pass to fetch_passages and a short preview. status "ok" with no items means no match; status "index_unavailable" means the search index could not be read, not that nothing matched.',
+  fetch_document: 'Read one saved document in a course: its metadata, current version and read status.',
+  fetch_passages: 'Fetch the exact quoted passages for refs returned by search_course, in the same course (at most 50 refs). A ref that is not in this course comes back in missing. complete: false means the quote was shortened.',
+  get_document_history: 'List the saved versions of one document in a course, with the current one marked.',
+  get_conflicts: "Read a course's claims that apply and the claims that stay in conflict. An empty result with notBuilt documents means not checked yet, not no conflicts.",
+};
+
+// Xiaolong's limit (section 4.2), copied rather than imported so this process
+// never loads library code.
+export const SEARCH_MAX_LIMIT = 50;
+
+const encode = encodeURIComponent;
+
+type SearchResult = { status: 'ok' | 'index_unavailable'; mode: string; items: unknown[] };
+type FetchResult = { items: unknown[]; missing: unknown[] };
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+const isSearchResult = (body: unknown): body is SearchResult =>
+  isRecord(body) && (body.status === 'ok' || body.status === 'index_unavailable') && Array.isArray(body.items);
+const isFetchResult = (body: unknown): body is FetchResult =>
+  isRecord(body) && Array.isArray(body.items) && Array.isArray(body.missing);
+const notFound = (what: string): ToolResult<never> => ({ ok: false, error: 'not_found', message: `No ${what} with that id in this course.` });
+const invalid = (message: string): ToolResult<never> => ({ ok: false, error: 'invalid_input', message });
+
+function text(value: unknown, name: string): string | ToolResult<never> {
+  return typeof value === 'string' && value.trim() !== '' ? value : invalid(`${name} must be a non-empty string.`);
+}
+
+function libraryError(status: number, body: unknown): ToolResult<never> {
+  const detail = typeof body === 'object' && body && 'error' in body ? String((body as { error: unknown }).error) : `HTTP ${status}`;
+  return { ok: false, error: 'library_error', message: `The library could not answer: ${detail}` };
+}
+
+async function guarded<T>(run: () => Promise<ToolResult<T>>): Promise<ToolResult<T>> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof LibraryUnreachable) return libraryNotRunning();
+    throw error;
+  }
+}
+
+// A course read: 200 { found: true, value } or 404 { found: false }.
+async function courseRead(client: LibraryClient, path: string, what: string): Promise<ToolResult<unknown>> {
+  const { status, body } = await client.get(path);
+  if (status === 200 && (body as { found?: unknown })?.found === true) return { ok: true, value: (body as { value: unknown }).value };
+  if (status === 404) return notFound(what);
+  return libraryError(status, body);
+}
+
+async function courseExists(client: LibraryClient, courseId: string): Promise<boolean | ToolResult<never>> {
+  const { status, body } = await client.get('/courses');
+  if (status !== 200 || !Array.isArray(body)) return libraryError(status, body);
+  return body.some((course) => (course as { id?: unknown })?.id === courseId);
+}
+
+export type ToolArgs = {
+  list_courses: Record<string, never>;
+  search_course: { courseId: unknown; query: unknown; limit?: unknown };
+  fetch_document: { courseId: unknown; documentId: unknown };
+  fetch_passages: { courseId: unknown; refs: unknown };
+  get_document_history: { courseId: unknown; documentId: unknown };
+  get_conflicts: { courseId: unknown };
+};
+
+export function createTools(client: LibraryClient): { [K in ToolName]: (args: ToolArgs[K]) => Promise<ToolResult<unknown>> } {
+  const documentRead = (suffix: string) => (args: { courseId: unknown; documentId: unknown }) => guarded(async () => {
+    const courseId = text(args.courseId, 'courseId');
+    if (typeof courseId !== 'string') return courseId;
+    const documentId = text(args.documentId, 'documentId');
+    if (typeof documentId !== 'string') return documentId;
+    return courseRead(client, `/courses/${encode(courseId)}/documents/${encode(documentId)}${suffix}`, 'document');
+  });
+
+  return {
+    list_courses: () => guarded(async () => {
+      const { status, body } = await client.get('/courses');
+      if (status !== 200 || !Array.isArray(body)) return libraryError(status, body);
+      return { ok: true, value: body };
+    }),
+
+    fetch_document: documentRead(''),
+    get_document_history: documentRead('/history'),
+
+    // Step 7. GET /courses/:courseId/conflicts answers 404 { found: false }
+    // both for an unknown course and, on a library without the route, for an
+    // unknown path. The course list tells them apart, so a missing route is
+    // reported as not available and never as "no conflicts".
+    get_conflicts: (args) => guarded(async () => {
+      const courseId = text(args.courseId, 'courseId');
+      if (typeof courseId !== 'string') return courseId;
+      const read = await courseRead(client, `/courses/${encode(courseId)}/conflicts`, 'course');
+      if (read.ok || read.error !== 'not_found') return read;
+      const exists = await courseExists(client, courseId);
+      if (typeof exists !== 'boolean') return exists;
+      return exists
+        ? { ok: false, error: 'not_available_yet', message: 'Not available yet: this library has no conflicts route.' }
+        : notFound('course');
+    }),
+
+    // Step 6. Both return Xiaolong's SearchResult and FetchResult unchanged
+    // (rule 8: the library keeps its own limits). A course the library does
+    // not have is not_found, so an unknown course never looks like "no match".
+    search_course: (args) => guarded(async () => {
+      const courseId = text(args.courseId, 'courseId');
+      if (typeof courseId !== 'string') return courseId;
+      const query = text(args.query, 'query');
+      if (typeof query !== 'string') return query;
+      if (args.limit !== undefined && !(Number.isInteger(args.limit) && (args.limit as number) >= 1 && (args.limit as number) <= SEARCH_MAX_LIMIT)) {
+        return invalid(`limit must be a whole number from 1 to ${SEARCH_MAX_LIMIT}.`);
+      }
+      const params = new URLSearchParams({ q: query });
+      if (args.limit !== undefined) params.set('limit', String(args.limit));
+      const { status, body } = await client.get(`/courses/${encode(courseId)}/hits?${params}`);
+      if (status !== 200 || !isSearchResult(body)) return libraryError(status, body);
+      if (body.items.length === 0) {
+        const exists = await courseExists(client, courseId);
+        if (typeof exists !== 'boolean') return exists;
+        if (!exists) return notFound('course');
+      }
+      return { ok: true, value: body };
+    }),
+    fetch_passages: (args) => guarded(async () => {
+      const courseId = text(args.courseId, 'courseId');
+      if (typeof courseId !== 'string') return courseId;
+      if (!Array.isArray(args.refs) || args.refs.length === 0 || args.refs.some((ref) => typeof ref !== 'object' || ref === null)) {
+        return invalid('refs must be a non-empty list of evidence refs from search_course.');
+      }
+      const { status, body } = await client.readPassages(courseId, args.refs);
+      if (status !== 200 || !isFetchResult(body)) return libraryError(status, body);
+      if (body.items.length === 0) {
+        const exists = await courseExists(client, courseId);
+        if (typeof exists !== 'boolean') return exists;
+        if (!exists) return notFound('course');
+      }
+      return { ok: true, value: body };
+    }),
+  };
+}
