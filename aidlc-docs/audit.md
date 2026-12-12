@@ -6348,11 +6348,28 @@ we might want to be consistent in signature. maybe allow no courses (and does al
 
 ---
 
+## Model and Search (Xiaolong) - Keyword Fallback Scope
+**Timestamp**: 2026-12-12T16:52:21Z
+**User Input**: Xiaolong requested a local implementation and verification of the approved keyword fallback for course search.
+**AI Response**: Reviewed [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29) and its [planning decision](https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7649684057), then checked rule 35 and Step 13 in [PR #30](https://github.com/lawrencegranda/INFO-5940-project/pull/30) at `f291196`. Created `xiaolong/keyword-fallback` in a separate worktree from shared `ac18ed6`. The existing personal checkout and its pending audit entries remain separate.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08. Issue #29 records approval. PR #30 is open, so its design and plan stay on that branch. Step 11 and shared state updates are outside this change. The optional security and resiliency extensions remain disabled. Partial property testing applies.
+
+---
+
 ## Step 9c — Issue 14 Reply Draft
 **Timestamp**: 2026-12-12T16:52:23Z
 **User Input**: "Yes, draft it"
 **AI Response**: "Drafted a reply to Iris on issue 14 in the scratchpad: Step 9c fixed at 77bfa7c with a before/after table; notes the effect on Lawrence's deadline read (PR 30); asks Lawrence and Iris Question 5, proposing to keep the passage as a fact's quote for this build. Not posted."
 **Context**: Construction / Code Generation, after Step 9c.
+
+---
+
+## Model and Search (Xiaolong) - Step 13 Local Verification
+**Timestamp**: 2026-12-12T16:59:12Z
+**User Input**: Xiaolong requested local verification that Step 13 preserves existing full matches and ranks partial matches only after an empty search.
+**AI Response**: Implemented [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29) in the course query and word index. The store only exposes the optional match mode. A successful empty search can retry with distinct content words, ordered by coverage, FTS5 rank and document ID. The index still rejects inconsistent bodies. Updated the module summary and the two Monday expectations and generated search oracle affected by the new rule.
+**Verification**: Node 22.23.3 and npm 10.9.9. Clean install, 689 tests passed with two existing threshold todos, typecheck and whitespace checks passed. All 56 property tests passed for each additional seed 1, 42, 777 and 20261212. No test timed out. Full-hit results matched shared `ac18ed6` in 196 comparisons. The local HTTP test retrieved the same assignment evidence through hits and Ask with the model disconnected.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08. [PR #30](https://github.com/lawrencegranda/INFO-5940-project/pull/30) remains open, so the Step 13 checkbox is pending integration. Step 11 and threshold calibration remain separate. Local review only.
 
 ---
 
@@ -6385,6 +6402,15 @@ we might want to be consistent in signature. maybe allow no courses (and does al
 **User Input**: "did you do these for me" (with two screenshots of Lawrence's messages in the team group chat: asking Chloe to be the reviewer for issue 29 work; a task summary listing for Chloe '#14 follow-up, Step 9c: Fix the date-extraction bug Iris reported and bring the pending audit and state updates into construction. Step 13 is optional. #29: No assigned work.'; and 'could you open a quick PR for your audit updates and Step 9c plan? Also, can you fix the date bug? If timing's tight, the docs PR can go in first.')
 **AI Response**: "Checked against GitHub. Done: the date bug is fixed and the Step 9c plan, code, tests and audit updates are in PR 33 (open, waiting on review); state updates follow Lawrence's once-per-merge rule. Issue 29 review: PR 30 reviewed with a comment, but GitHub still lists Chloe as a requested reviewer because no formal review was submitted; PR 32 (also requests Chloe) is not reviewed yet. No other issue 29 PRs are open."
 **Context**: Status check against Lawrence's requests.
+
+---
+
+## Model and Search (Xiaolong) - Step 13 Contraction Fix
+**Timestamp**: 2026-12-12T17:10:11Z
+**User Input**: Xiaolong requested a correction for contraction fragments in keyword fallback, regression coverage and updated documentation before publication.
+**AI Response**: Reproduced all five unrelated hits on `afbfbbc`. The retry now removes attached suffixes and whole negative contractions with either apostrophe style before filtering function words. Standalone letters remain searchable. The first pass, queryWords, stop list, word limit and literal quoting are unchanged. Updated the Ask search note and Step 13 summary and supplied the missing input line in the unpublished verification entry.
+**Verification**: On Node 22.23.3, 699 tests passed with two existing threshold todos, including ten new regression cases. Typecheck and whitespace checks passed. All 56 property tests passed for each seed 1, 42, 777 and 20261212. No test timed out.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29). Local follow-up for review. The shared audit prefix remains byte-for-byte intact.
 
 ---
 
@@ -6454,6 +6480,14 @@ we might want to be consistent in signature. maybe allow no courses (and does al
 
 ---
 
+## Model and Search (Xiaolong) - Commit Message Cleanup and Step 13 README Update
+**Timestamp**: 2026-12-12T19:35:10Z
+**User Input**: Xiaolong asked to remove the AI co-author lines from the commits in the three open pull requests, approved the force push, and asked to correct the README for the keyword fallback and publish it.
+**AI Response**: Rewrote five commit messages on the branches of [PR #34](https://github.com/lawrencegranda/INFO-5940-project/pull/34), [PR #35](https://github.com/lawrencegranda/INFO-5940-project/pull/35) and [PR #36](https://github.com/lawrencegranda/INFO-5940-project/pull/36) and force-pushed them with a check that nobody else had updated them. File contents, authors and dates did not change. Commits already on the shared branch were not touched. The README search section now describes the all-words search followed by the partial-match retry.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, Step 13. Documentation only in this update. The pull requests still await review.
+
+---
+
 ## Model and Search (Xiaolong) - Step 11 README Limit Corrected
 **Timestamp**: 2026-12-12T19:37:19Z
 **User Input**: Xiaolong asked to correct the outdated search limit in the README on the Step 11 branch and push the change.
@@ -6499,5 +6533,16 @@ the idea is to review, then, if clean, merge them and reconcile the audit, then 
 the idea is to review, then, if clean, merge them and reconcile the audit, then work on #32 / fix"
 **AI Response**: "Pull request 34 matches Step 11. It searches real extracted PDF and HTML text through the extractor, the job runner, /hits, /passages and Ask with no model, and it records omissions. No application source changes, and it does not call keyword search hybrid search. Live saves through the extension stay with Safi. Step 11 is checked. The audit conflict was aidlc-docs/audit.md only; entries are in timestamp order, and the 10:20 tie is unchanged. The prefix through 2f08b77 still has its 22 carriage returns. Merging pull request 34. https://github.com/lawrencegranda/INFO-5940-project/pull/34"
 **Context**: Construction. xiaolong/step-11-real-text-search. Step 11 accepted.
+
+---
+
+## Step 13 Keyword Fallback Accepted
+
+**Timestamp**: 2026-12-12T20:44:22Z
+**User Input**: "review xiaolong's PRs. make sure aligned to the idea/plan
+
+the idea is to review, then, if clean, merge them and reconcile the audit, then work on #32 / fix"
+**AI Response**: "Pull request 36 matches rule 35 and Step 13. searchCourse keeps the all-words search first and returns those hits in the original order. A ranked partial match runs only when that search succeeds and finds nothing, and only when the query has at least two distinct words. Common English function words and contraction fragments are dropped only on that retry. The SearchResult shape is unchanged, so /hits, Ask and search_course follow it, and server.ts is not edited. matchWordIndex still requires every word unless the retry asks for any. A property test locks the all-words hits and order. This is not semantic search. The focused search tests passed: 68 tests. Step 13 is checked. The audit conflict was aidlc-docs/audit.md only. Merging pull request 36. Pull request 32 is next. https://github.com/lawrencegranda/INFO-5940-project/pull/36"
+**Context**: Construction. xiaolong/keyword-fallback. Step 13 accepted.
 
 ---
