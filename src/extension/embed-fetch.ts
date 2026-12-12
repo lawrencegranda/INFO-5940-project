@@ -25,7 +25,9 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-export async function readEmbed(address: string, pageOrigin: string, send: typeof fetch = fetch): Promise<EmbedRead> {
+export type ReadOptions = { pdfOnly?: boolean };
+
+export async function readEmbed(address: string, pageOrigin: string, send: typeof fetch = fetch, options: ReadOptions = {}): Promise<EmbedRead> {
   let url: URL;
   try {
     url = new URL(address);
@@ -61,6 +63,8 @@ export async function readEmbed(address: string, pageOrigin: string, send: typeo
   // the file, so nothing is saved in its place (Step 8 finding).
   const fileLink = (FILE_EXTENSION.test(url.pathname) || FILE_ROUTE.test(url.pathname)) && !askedForPage;
   if (fileLink && isHtml) return { failureReason: "couldn't download the file" };
+  // A link that only looked like a PDF counts as a file only if it is one.
+  if (options.pdfOnly && !type.startsWith('application/pdf')) return { failureReason: "couldn't download the file" };
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.byteLength === 0) return { failureReason: 'empty file' };
   return { bytesBase64: toBase64(bytes) };

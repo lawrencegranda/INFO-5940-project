@@ -9,12 +9,20 @@ export type Embed = {
   // supported in this build. 'blocked': on another site, so the browser will
   // not hand the bytes to this page; listed with its reason.
   kind: 'file' | 'media' | 'blocked';
+  // A same-site link that only looks like a PDF (its text says PDF, or its
+  // path has a /pdf/ segment) but has no file extension. It is saved only if
+  // the download really is a PDF (Step 8 arXiv finding).
+  pdfOnly?: true;
 };
 
 // Links to other web pages are not files; only frames and these extensions are.
 export const FILE_EXTENSION = /\.(pdf|docx?|pptx?|xlsx?|txt|csv|md|rtf|odt|odp|ods)$/i;
 // LMS download routes that do not end in a file extension.
 export const FILE_ROUTE = /\/files\/\d+(?:\/download)?$|\/download$|\/attachments?\/[^/]+$/i;
+// A link that says PDF, or a path with a /pdf/ segment.
+const PDF_TEXT = /\bpdf\b/i;
+const PDF_SEGMENT = /(^|\/)pdf(\/|$)/i;
+
 // A numbered LMS file: its preview (/files/N) and its download
 // (/files/N/download) are two links to one file.
 const NUMBERED_FILE = /^(.*\/files\/\d+)(\/download)?$/;
@@ -60,12 +68,14 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
     if (!url) return;
     url.hash = '';
     const looksLikeFile = FILE_EXTENSION.test(url.pathname) || FILE_ROUTE.test(url.pathname);
-    if (!media && !framed && !looksLikeFile) return;
+    const mightBePdf = !media && !framed && !looksLikeFile && url.origin === page.origin
+      && (PDF_SEGMENT.test(url.pathname) || PDF_TEXT.test(text ?? ''));
+    if (!media && !framed && !looksLikeFile && !mightBePdf) return;
     const address = url.href;
     const key = cleanUrl(address);
     if (key === pageKey || found.has(key)) return;
     const kind: Embed['kind'] = media ? 'media' : url.origin === page.origin ? 'file' : 'blocked';
-    const embed = { address, label: labelFor(url, text), kind };
+    const embed: Embed = { address, label: labelFor(url, text), kind, ...(mightBePdf ? { pdfOnly: true as const } : {}) };
     const match = !media && !framed && kind === 'file' ? NUMBERED_FILE.exec(url.pathname) : null;
     if (match) {
       const fileId = url.origin + match[1];

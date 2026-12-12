@@ -78,3 +78,28 @@ it('skips hidden frames but keeps visible ones', () => {
   `), page);
   expect(embeds).toEqual([{ address: 'https://canvas.example.edu/frames/visible', label: 'Reading', kind: 'file' }]);
 });
+
+// Step 8 arXiv finding (2026-12-12): a "View PDF" link to /pdf/N has no file
+// extension. Such links are listed as PDF-only: they are saved only if the
+// download really is a PDF. Synthetic markup only.
+it('lists a same-site link that says PDF, or has a /pdf/ path, as a PDF-only file', () => {
+  const embeds = findEmbeds(doc(`
+    <a href="/pdf/1234.5678">View PDF</a>
+    <a href="/papers/42/get">Download pdf</a>
+    <a href="/archive/pdf/99">Paper 99</a>
+    <a href="https://other.example/pdf/1">View PDF</a>
+    <a href="/pdfs-and-more">Resources</a>
+    <a href="/about">About PDF accessibility</a>
+  `), page);
+  expect(embeds).toEqual([
+    { address: 'https://canvas.example.edu/pdf/1234.5678', label: 'View PDF', kind: 'file', pdfOnly: true },
+    { address: 'https://canvas.example.edu/papers/42/get', label: 'Download pdf', kind: 'file', pdfOnly: true },
+    { address: 'https://canvas.example.edu/archive/pdf/99', label: 'Paper 99', kind: 'file', pdfOnly: true },
+    { address: 'https://canvas.example.edu/about', label: 'About PDF accessibility', kind: 'file', pdfOnly: true },
+  ]);
+});
+
+it('a link already known to be a file is not marked PDF-only', () => {
+  const embeds = findEmbeds(doc('<a href="/files/notes.docx">Notes (not a PDF)</a>'), page);
+  expect(embeds).toEqual([{ address: 'https://canvas.example.edu/files/notes.docx', label: 'Notes (not a PDF)', kind: 'file' }]);
+});

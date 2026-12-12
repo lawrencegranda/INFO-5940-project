@@ -106,3 +106,14 @@ it('shows Lawrence\'s wording for each reason, and the library log keeps the sho
   expect(row('blocked embed')).toMatch(/^Not saved: Blocked embed/);
   expect(describeRow({ label: 'p', address: 'https://lms.example.edu/p', outcome: 'Saved', detail: null })).toBe('Saved');
 });
+
+it('passes PDF-only to the in-page read and saves nothing when it is not a PDF', async () => {
+  const pdfPage: PageCapture = { ...page, embeds: [{ address: 'https://canvas.example.edu/pdf/1', label: 'View PDF', kind: 'file', pdfOnly: true }] };
+  const read = vi.fn(async () => ({ failureReason: "couldn't download the file" as const }));
+  const rows = await saveSelection(pdfPage, { course, selected: [pdfPage.embeds[0].address] }, read, { send });
+  expect(read).toHaveBeenCalledWith('https://canvas.example.edu/pdf/1', { pdfOnly: true });
+  expect(rows.map((r) => [r.label, r.outcome, r.detail])).toEqual([
+    ['This page', 'Saved', null],
+    ['View PDF', 'Not saved', "couldn't download the file"],
+  ]);
+});
