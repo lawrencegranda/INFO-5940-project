@@ -49,3 +49,7 @@ There is no separate compile step. `npm start` runs `src/library/main.ts` direct
 
 - **Cause:** The command was run from the pushed branch before the library commit exists.
 - **What to do:** Use the working tree that contains `src/library/`, or wait until that commit is pushed.
+
+## Deadline read, 2026-12-12
+
+Same commands, on `lawrence/deadlines`. `npm run typecheck` exited 0. `npm test` exited 0: 690 passed, 2 todo. Node 22.23.3, npm 10.9.9. The SQLite experimental warning is still expected. `GET /deadlines` is served by `npm start` on `127.0.0.1:4310`. No new environment variable.

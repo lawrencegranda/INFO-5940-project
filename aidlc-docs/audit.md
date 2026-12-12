@@ -5987,3 +5987,12 @@ also, I am thinking that `GET /courses/:courseId/deadlines` is too restrictied. 
 **Context**: Construction. Code generation on lawrence/deadlines. No fact-drafting change.
 
 ---
+
+## Issue 29 — Deadline Read Approved
+
+**Timestamp**: 2026-12-12T10:24:00Z
+**User Input**: "looks good to me. continue"
+**AI Response**: "Recorded the approval of the deadline route. Added the 2026-12-12 run to the build and test instructions: typecheck passed, 690 passed and 2 todo, nine deadline cases including every course, one course, a course with no deadlines, a library with no courses, and an unknown course. The December 5 library-slice record stays. Build and Test for the whole product stays open. aidlc-state.md was not marked complete. Operations has not started."
+**Context**: Construction. Build and Test for the deadline read on lawrence/deadlines. Xiaolong's fallback and Safi's MCP tools are not in this run.
+
+---

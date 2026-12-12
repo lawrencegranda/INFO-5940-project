@@ -35,3 +35,7 @@ The two todo tests are `tests/library/thresholds.later.test.ts`. They wait until
 2. Fix the library code or the test.
 3. Run `npm test` again.
 4. Keep the fast-check seed from the failure so the same case can be repeated.
+
+## Deadline read, 2026-12-12
+
+`npx vitest run tests/library/deadlines.example.test.ts` runs the nine deadline cases. The full `npm test` on `lawrence/deadlines` reported 690 passed and 2 todo. The two todo tests are still `tests/library/thresholds.later.test.ts`. Coverage was not measured.
