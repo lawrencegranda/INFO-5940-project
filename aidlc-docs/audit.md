@@ -6036,3 +6036,27 @@ we might want to be consistent in signature. maybe allow no courses (and does al
 **Context**: Construction. Pull request 30. https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7650012363
 
 ---
+
+## Ask Harness — Question Brainstorm
+
+**Timestamp**: 2026-12-12T10:46:00Z
+**User Input**: "okay. we are gonna start this planning work. in a new branch, from #30.
+
+the thing is that ask, should not only do that one path, it should handle multiple/different questions seamlessly, like future deadlines, questions about an assignment, questions about grading, etc.
+
+we need to start with brainstorming. follow AI-DLC.
+
+1. what types of questions would a student Ask? we need to think outside the box, be unbiased, and think about edge cases and thoroughly. even if we cannot answer them today.
+2. which ones of these are especially useful student cases? which ones important/essential?
+3. then, for each of these, think about what information is needed to answer them, and maybe, what tools/steps are missing, or which ones we have (be specific)
+4. we want to analyze whether we should add more tools. are there any key new tools that can unblock more relevant use cases? or do we already cover everything (perhaps unlikely)?
+
+we want to have a correct and proper and unbiased brainstorming process for this extension. we want to make sure our tool is able to add value.
+
+in here, when we say \"Ask\", the new tool/flow, it should be interchengable with a a regular harness accessing our platform thru MCP. does this make sense?
+
+let me know if you have any questions (now or thru the process, or after brainstorming)."
+**AI Response**: "Opened lawrence/ask-harness from pull request 30. Wrote the question brainstorm. Ask and an MCP harness use the same reads. The essential cases are a due window plus what the work is, a date the files disagree on, what an assignment or policy requires, exam date and room, finding a passage, and saying what is missing. The read that is missing is the passages of a known file. Exam place is only on get_conflicts. Two questions are left open: whether a date question on a selected course reads every course, and whether a suggested order may be labeled as a suggestion."
+**Context**: Construction planning. No application code. aidlc-docs/construction/plans/u-01-ask-harness-brainstorm.md
+
+---
