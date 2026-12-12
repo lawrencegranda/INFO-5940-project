@@ -6119,3 +6119,11 @@ make sure pushed."
 **Context**: Construction / Code Generation, after Step 9c.
 
 ---
+
+## Step 9c — Pull Request Opened
+**Timestamp**: 2026-12-12T17:08:01Z
+**User Input**: "(none; follows 'Yes, merge and open PR')"
+**AI Response**: "Opened https://github.com/lawrencegranda/INFO-5940-project/pull/33 from chloe/extraction into construction/01-functional-design: Step 9c, the plan update and Question 5, and this branch's audit entries. No CI checks are configured. Waiting on review."
+**Context**: Construction / Code Generation, after Step 9c.
+
+---
