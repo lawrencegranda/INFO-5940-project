@@ -6209,3 +6209,12 @@ make sure pushed."
 **Context**: Construction / U-01 / Code Generation Part 2, M-08, [PR #34](https://github.com/lawrencegranda/INFO-5940-project/pull/34). Documentation only; tests were not rerun.
 
 ---
+
+## Model and Search (Xiaolong) - Step 11 Live Canvas File Check
+**Timestamp**: 2026-12-12T19:52:51Z
+**User Input**: Xiaolong signed in to Canvas, approved downloading three class-wide course files and asked to run the Step 11 search check on them.
+**AI Response**: Downloaded two PDFs and one assignment page from a live course, checked them through the real extractor, job runner, index, search and fetch, and deleted them. All 31 PDF pages were read, and every word checked in them (779 and 851 distinct words) was found on a page that contains it. The page was read and searched correctly. Two new findings belong to the HTML reader and the read message: Canvas menu text is searchable, and the message can show a token from an embedded address. Updated the README, plan and module summary.
+**Verification**: PDF text and pages were compared with macOS PDFKit, and the page with `textutil`. Documentation only in this update; no file name or course content is recorded.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, [PR #34](https://github.com/lawrencegranda/INFO-5940-project/pull/34). All Step 11 checks are done. The step stays unchecked until review. Saving through the Chrome extension remains with Safi.
+
+---
