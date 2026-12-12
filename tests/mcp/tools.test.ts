@@ -47,7 +47,7 @@ afterEach(async () => {
 it('has exactly the read-only tools and no write tool', () => {
   const handlers = tools();
   expect(Object.keys(handlers).sort()).toEqual([...TOOL_NAMES].sort());
-  expect(TOOL_NAMES).toHaveLength(7);
+  expect(TOOL_NAMES).toHaveLength(8);
   expect(Object.keys(TOOL_DESCRIPTIONS).sort()).toEqual([...TOOL_NAMES].sort());
   for (const name of TOOL_NAMES) expect(name).not.toMatch(/save|edit|update|move|file_|retry|delete|write|create/);
   expect(READ_ONLY_ANNOTATIONS).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
@@ -111,6 +111,23 @@ it('get_deadlines reads every course, one course, and tells a missing route from
   const stale = createTools(createLibraryClient({ baseUrl: `http://127.0.0.1:${library.port}`, send: oldLibrary }));
   expect(await stale.get_deadlines({})).toMatchObject({ ok: false, error: 'not_available_yet' });
   expect(await stale.get_deadlines({ courses: [mine.id] })).toMatchObject({ ok: false, error: 'not_available_yet' });
+});
+
+it('list_course_documents returns one course and not another', async () => {
+  const t = tools();
+  const listed = await t.list_course_documents({ courseId: mine.id });
+  expect(listed.ok).toBe(true);
+  const files = (listed as { value: Array<{ id: string; courseId: string }> }).value;
+  expect(files.map((file) => file.id)).toContain(documentId);
+  expect(files.every((file) => file.courseId === mine.id)).toBe(true);
+  expect(files.some((file) => file.id === foreignId)).toBe(false);
+  expect(await t.list_course_documents({ courseId: 'no-such-course' })).toMatchObject({ ok: false, error: 'not_found' });
+  expect(await t.list_course_documents({ courseId: '' })).toMatchObject({ ok: false, error: 'invalid_input' });
+  const oldLibrary = ((url: string, init: RequestInit) => url.endsWith('/documents')
+    ? Promise.resolve(Response.json({ found: false }, { status: 404 }))
+    : fetch(url, init)) as typeof fetch;
+  const stale = createTools(createLibraryClient({ baseUrl: `http://127.0.0.1:${library.port}`, send: oldLibrary }));
+  expect(await stale.list_course_documents({ courseId: mine.id })).toMatchObject({ ok: false, error: 'not_available_yet' });
 });
 
 it('get_conflicts keeps an unknown course, a missing route and "no conflicts" apart', async () => {

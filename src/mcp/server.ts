@@ -73,5 +73,11 @@ export function createMcpServer(tools: Tools): McpServer {
     annotations,
   }, async (args) => reply(await tools.get_deadlines(args)));
 
+  server.registerTool('list_course_documents', {
+    description: TOOL_DESCRIPTIONS.list_course_documents,
+    inputSchema: { courseId },
+    annotations,
+  }, async (args) => reply(await tools.list_course_documents(args)));
+
   return server;
 }

@@ -7,7 +7,7 @@
 
 import { LibraryUnreachable, libraryNotRunning, type LibraryClient, type ToolResult } from './library-client.ts';
 
-export const TOOL_NAMES = ['list_courses', 'search_course', 'fetch_document', 'fetch_passages', 'get_document_history', 'get_conflicts', 'get_deadlines'] as const;
+export const TOOL_NAMES = ['list_courses', 'search_course', 'fetch_document', 'fetch_passages', 'get_document_history', 'get_conflicts', 'get_deadlines', 'list_course_documents'] as const;
 export type ToolName = (typeof TOOL_NAMES)[number];
 
 export const READ_ONLY_ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
@@ -15,6 +15,7 @@ export const READ_ONLY_ANNOTATIONS = { readOnlyHint: true, destructiveHint: fals
 export const TOOL_DESCRIPTIONS: Record<ToolName, string> = {
   list_courses: 'List the courses in the local library. This tool does not need a courseId.',
   get_deadlines: 'Read deadlines and exam dates across every course, or the courses named in courses. includePast defaults to false and applies only when start is absent. A value that is not one date is returned in unparsed, not dropped. An empty items list means nothing is due in the window, not that the route is missing.',
+  list_course_documents: 'List every saved file in one course. Each file has its title, where it came from, and the latest text-read job. An empty list means the course has no files, not that the route is missing.',
   search_course: 'Keyword search inside one course (at most 50 hits). Each hit has a ref to pass to fetch_passages and a short preview. status "ok" with no items means no match; status "index_unavailable" means the search index could not be read, not that nothing matched.',
   fetch_document: 'Read one saved document in a course: its metadata, current version and read status.',
   fetch_passages: 'Fetch the exact quoted passages for refs returned by search_course, in the same course (at most 50 refs). A ref that is not in this course comes back in missing. complete: false means the quote was shortened.',
@@ -78,6 +79,7 @@ export type ToolArgs = {
   get_document_history: { courseId: unknown; documentId: unknown };
   get_conflicts: { courseId: unknown };
   get_deadlines: { courses?: unknown; start?: unknown; end?: unknown; includePast?: unknown };
+  list_course_documents: { courseId: unknown };
 };
 
 export function createTools(client: LibraryClient): { [K in ToolName]: (args: ToolArgs[K]) => Promise<ToolResult<unknown>> } {
@@ -97,6 +99,19 @@ export function createTools(client: LibraryClient): { [K in ToolName]: (args: To
     }),
 
     fetch_document: documentRead(''),
+    // Issue 29. GET /courses/:courseId/documents. An empty list is a course
+    // with no files. A 404 for a course that exists means the route is missing.
+    list_course_documents: (args) => guarded(async () => {
+      const courseId = text(args.courseId, 'courseId');
+      if (typeof courseId !== 'string') return courseId;
+      const read = await courseRead(client, `/courses/${encode(courseId)}/documents`, 'course');
+      if (read.ok || read.error !== 'not_found') return read;
+      const exists = await courseExists(client, courseId);
+      if (typeof exists !== 'boolean') return exists;
+      return exists
+        ? { ok: false, error: 'not_available_yet', message: 'Not available yet: this library has no documents route.' }
+        : notFound('course');
+    }),
     get_document_history: documentRead('/history'),
 
     // Step 7. GET /courses/:courseId/conflicts answers 404 { found: false }

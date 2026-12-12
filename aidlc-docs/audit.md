@@ -6014,3 +6014,14 @@ also, I am thinking that `GET /courses/:courseId/deadlines` is too restrictied. 
 **Context**: Construction. MCP tool on the deadline-read branch, pull request 30.
 
 ---
+
+## Issue 29 — list_course_documents
+
+**Timestamp**: 2026-12-12T10:34:00Z
+**User Input**: "can we also do the file list, even though it was safi's?
+
+we can update the issue, and update the comment, and then build, in the same branch"
+**AI Response**: "Updated issue 29 so Lawrence owns the file-list tool, and updated the review comment. Added list_course_documents on lawrence/deadlines. It calls GET /courses/:courseId/documents and returns that JSON. An unknown course is not_found. A library without the route is not_available_yet. The suite is 692 passed and 2 todo, and the type check passed. Safi has no new tool on this issue."
+**Context**: Construction. Pull request 30. Issue https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7650012363
+
+---
