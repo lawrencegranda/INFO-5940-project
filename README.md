@@ -103,12 +103,12 @@ The smoke records model identity/digest, identical/paraphrased/unrelated/reverse
 
 ## Course keyword search (Steps 6-10)
 
-PR [#23](https://github.com/lawrencegranda/INFO-5940-project/pull/23) contains Steps 6-10 and Step 12 review preparation. Lawrence approved Step 6 at `c0e9174` and permitted the expanded scope; Steps 7-10 still await his review. Step 11, including real extracted PDF/HTML search, remains pending. The pushed baseline `e69b761` includes the review corrections validated by 392 passing tests, 2 threshold todos, typecheck and whitespace checks. The schema-isolation follow-up in `52a86d6` is included in PR #23 and passes 400 tests with 2 threshold todos, typecheck and whitespace checks. This work is not merged into the shared branch.
+Steps 6-10 are merged through PR [#23](https://github.com/lawrencegranda/INFO-5940-project/pull/23). Step 11 searches real extracted PDF and HTML text: the automated checks are in `tests/library/real-text-search.example.test.ts`, and files from a live Canvas course are still to be checked. Results, search times and known gaps are in the [model and search summary](aidlc-docs/construction/u-01/code/model-search-summary.md).
 
 Search needs no model. Run its tests with:
 
 ```bash
-npx vitest run tests/library/search.example.test.ts tests/library/model-search.property.test.ts tests/library/word-index*.test.ts tests/library/selected-read.example.test.ts tests/library/latest-success.example.test.ts
+npx vitest run tests/library/real-text-search.example.test.ts tests/library/search.example.test.ts tests/library/model-search.property.test.ts tests/library/word-index*.test.ts tests/library/selected-read.example.test.ts tests/library/latest-success.example.test.ts
 ```
 
 `FAST_CHECK_SEED` replays a property run; the default seed is 20261209.

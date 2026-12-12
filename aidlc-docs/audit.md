@@ -5975,3 +5975,20 @@ make sure pushed."
 **Context**: Construction, audit record for PR 27 and issue 29.
 
 ---
+
+## Model and Search (Xiaolong) - Step 11 Real Text Search Check
+**Timestamp**: 2026-12-12T18:52:17Z
+**User Input**: Xiaolong asked to start Step 11, the search check over real extracted PDF and HTML text.
+**AI Response**: Created `xiaolong/step-11-real-text-search` from shared `ac18ed6` in a separate worktree. Added 12 automated cases that run saved PDF and HTML bytes through the real extractor, job runner, `/hits`, `/passages` and Ask without a model, a synthetic browser-printed PDF fixture, and a local check script. Rendered the two `course-materials/` documents as PDF and HTML and searched every distinct word. Recorded the times, the words lost in two PDF layouts, and three findings in the module summary: function words can outvote content words when the passage is chosen, hyphenated line ends split words, and a heading can be separated from its text. Updated the README and the Step 11 checklist. No application source changed.
+**Verification**: Node 22.23.3. 693 tests passed with two existing threshold todos, and typecheck passed. Deliberate errors in the page number, hidden-text rule and character range each made the new tests fail.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08. [Issue #29](https://github.com/lawrencegranda/INFO-5940-project/issues/29) keeps Step 11 with Xiaolong. Files from a live Canvas course are not checked yet, so Step 11 stays open. No personal file was opened. Local work only; nothing was committed, pushed or posted.
+
+---
+
+## Model and Search (Xiaolong) - Step 11 Branch Publication
+**Timestamp**: 2026-12-12T18:53:18Z
+**User Input**: Xiaolong approved committing the Step 11 work and pushing its branch.
+**AI Response**: Committed the Step 11 tests, fixture, check script and documentation, and pushed `xiaolong/step-11-real-text-search`. No pull request was opened and no comment was posted.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08. Step 11 stays open until files from a live Canvas course are checked.
+
+---
