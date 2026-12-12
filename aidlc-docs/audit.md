@@ -5835,3 +5835,80 @@ Can we goto it, then fix conflicts? how should we resolve? remember to use AI-DL
 **Context**: Construction. Pull request 27. Both sides of audit.md and code-summary.md are kept. No application code was edited in the resolution.
 
 ---
+
+## GitHub Issue
+
+**Timestamp**: 2026-12-12T09:53:02Z
+**User Input**: "(none; this entry records a GitHub issue, not a prompt in this session)"
+**AI Response**: "Appended issue 29 verbatim. The body is the issue as updated at 2026-12-12T09:56:07Z, when the deadlines route was assigned to Lawrence. No application change."
+**Author**: @lawrencegranda
+**Title**: Course questions: deadlines by date, the file list, and a keyword fallback
+**Body**:
+## What is wrong
+
+Ask answers a course question with one search that requires every word in the sentence. `What work do I have in the next two weeks, and what does it entail?` comes back `no-evidence`, even though that course's deadlines and the passages they came from are already stored. The same walk has to be possible from the Ask screen and from MCP.
+
+This issue is the plan. It stays in Construction. Semantic ranking, and Ask calling these tools itself, are named here and are not part of this work.
+
+Pull requests 24 and 28 are on `construction/01-functional-design` (`34bc00d`, `c585284`). Pull request 27 now conflicts with that tip and should be updated before this work starts. Do not add this scope to 27.
+
+## 1. Deadlines — Lawrence
+
+Add a read for one course's deadlines and exam dates, and an MCP tool that calls it.
+
+- Ranges are inclusive. Today is not past.
+- Default: start of today through the future.
+- `end` only: start of today through that day.
+- `start` only: that day onward. A start in the past includes those past days.
+- Both bounds: that window.
+- All: every saved date, including past days.
+- Include `deadline` and `exam-date`. Leave `exam-place` on `get_conflicts`.
+- Each item: subject, the date text, the quote, whether it applies or conflicts, and the file and version it came from.
+- Dates are stored as text. Parse them. Return the ones that cannot be parsed, with the original text. Do not drop them.
+- Keep `notBuilt` on the result.
+
+@lawrencegranda owns the query and the one new GET route. He reads the facts Chloe already stores and does not change how those facts are drafted. Nobody else edits `server.ts` for this issue. @chloeshixuanwang-bit has no new work on this issue.
+
+**Check:** the two-week question against this route. Today through the end date includes today and excludes yesterday.
+
+## 2. File list — Safi
+
+Add an MCP tool for `GET /courses/:courseId/documents`. Return that JSON. Each file already has its title, where it came from, and the text-read job, which is how an agent sees a file that was saved and never read.
+
+@safi902 owns this. It can start from the shared branch now. It does not wait on the deadlines route.
+
+## 3. Keyword fallback — Xiaolong
+
+In `searchCourse`, keep the all-words search first. When it finds nothing, return a ranked partial match. The `SearchResult` shape stays the same, so `/hits`, Ask, and `search_course` all change together and `server.ts` stays untouched.
+
+@xiaolonglin1124-bit owns this. Step 11 stays his too.
+
+**Check:** `When is Assignment 2 due?` can find a file that says `Assignment 2 is due December 16`. A query whose words all match still returns the same hits as today.
+
+An all-words search that matches today must return the same hits after this change, so the current search and Ask tests stay valid.
+
+## Later, not this issue
+
+- A semantic rank beside keyword search. There is no passage index yet. The Nomic scorer compares two whole files.
+- Ask as a harness that calls these same MCP tools.
+
+## Merge order
+
+1. Update and merge pull request 27. No new scope in it.
+2. Xiaolong's search change and Lawrence's deadlines route, in parallel. Different files. Each person appends `audit.md` and leaves `aidlc-state.md` alone.
+3. Safi's deadlines MCP tool, branched from the shared branch after the deadlines route is merged. The file-list tool can merge before that.
+
+@irisli0926 has no new screen work. The Ask screen shows whatever the route returns.
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/29
+**Context**: Construction. Issue #29 opened 2026-12-12T09:53:02Z and edited 2026-12-12T09:56:07Z. The body above is the edited issue.
+
+---
+
+## Construction Audit — Issue 29
+
+**Timestamp**: 2026-12-12T10:06:00Z
+**User Input**: "now, in the construction branch, let's update the audit. we need to make sure that we log/add audit about the issue we created"
+**AI Response**: "Appended issue 29 to the shared audit: title, author, the edited body, and https://github.com/lawrencegranda/INFO-5940-project/issues/29. The existing audit was left as it was."
+**Context**: Construction. audit.md on construction/01-functional-design.
+
+---
