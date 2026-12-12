@@ -7,12 +7,12 @@
 - **Project Type**: Greenfield
 - **Start Date**: 2026-11-19T17:28:00Z
 - **Current Phase**: CONSTRUCTION
-- **Current Stage**: Ask Steps 7 and 8 are on `construction/01-functional-design` through pull request 25. X and Y stay unmeasured. Operations has not started.
+- **Current Stage**: Construction closeout. Code Generation follow-ups and shared Build and Test are pending.
 - **Historical Inception Completed At**: 2026-11-20T04:20:19Z
 - **Working Integration Branch**: `main` (candidate integrated through PR #10; local Construction branch is based on `main` at `642bd9e7d73d41c6587d4c6cb17b59f852a1b918`)
-- **Active Stage Branch**: `construction/01-functional-design` at `006854eab4bd2001bfd273fa323cb27fea0ea2c7`. `lawrence/ask` is merged. The shared handoff branch stays `construction/01-functional-design`.
+- **Active Stage Branch**: `construction/01-functional-design`. The final integration into `main` is [PR #15](https://github.com/lawrencegranda/INFO-5940-project/pull/15).
 - **Module ownership recorded this session**: Lawrence owns M-03 API and Workflow and M-04 Evidence Store. Source: verbal team agreement during the INFO 5940 class period on Thursday, December 3, 2026, written in `aidlc-docs/construction/plans/construction-resumption-questions.md` Question 1 answer B. Other module leads remain the Inception proposals until their own acceptance is recorded.
-- **Latest Stage Review**: [Lawrence’s approval](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386), `lawrencegranda`, 2026-11-23T22:37:29Z, explicitly accepts the revised Inception artifacts, local Ask/read-only local MCP MVP and documented deferrals. No other reviewer is recorded as approving.
+- **Historical Inception Stage Review**: [Lawrence’s approval](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386), `lawrencegranda`, 2026-11-23T22:37:29Z, explicitly accepts the revised Inception artifacts, local Ask/read-only local MCP MVP and documented deferrals. No other reviewer is recorded as approving.
 - **Prior Stage Dependency**: Historical approvals remain in the audit. Chloe, Iris, Safi and Lawrence supplied their assigned substantive review inputs; the corrective pass reconciles them, and Lawrence’s separate revised-artifact approval closes Inception through Units Generation.
 - **Course Checkpoint**: Inception through Units Generation due 2026-11-24T23:59:00-05:00; STOP before Construction
 
@@ -22,9 +22,9 @@
 - [x] [PR #10](https://github.com/lawrencegranda/INFO-5940-project/pull/10) merged `candidate/course-copilot` into `main` at 2026-11-24T00:50:15Z.
 - [x] [PR #11](https://github.com/lawrencegranda/INFO-5940-project/pull/11) merged the final milestone README into `main` at 2026-11-24T01:28:17Z.
 
-The integration used PR #8 to bring in the earlier stage commits, followed by PR #10 into `main`. Inception is complete through Units Generation. The workflow remains stopped before Construction.
+The integration used PR #8 to bring in the earlier stage commits, followed by PR #10 into `main`. Inception is complete through Units Generation. That milestone stopped before Construction. Construction has since resumed on the shared branch.
 
-## Workspace State
+## Initial Workspace State (Inception baseline)
 
 - **Existing Application Code**: No
 - **Programming Languages Present**: None in application source; TypeScript proposed for Construction
@@ -72,12 +72,14 @@ The integration used PR #8 to bring in the earlier stage commits, followed by PR
 - [x] **Code Generation** — Lawrence reviewed the twelve library steps and accepted them on 2026-12-05. The database test for measured X and Y stays in `tests/library/thresholds.later.test.ts` until those numbers exist.
   - [x] **Lawrence — Ask Steps 7 and 8** (`lawrence/ask`) — Merged as pull request 25 on 2026-12-11T16:11:23Z, commit `006854eab4bd2001bfd273fa323cb27fea0ea2c7`. Xiaolong approved `7ba2aab`. The reservation cleanup is in that merge. He has not reviewed that last commit separately.
   - [ ] **Chloe — M-05 Extraction, M-07 Knowledge** (`chloe/extraction`) — Part 1 (plan) approved on 2026-12-07 by Lawrence and Xiaolong. Part 2 in progress: Steps 0–12, 14, 6a, 9a, 9b, and 11a of 0–14 done (Step 13, stretch, not built); Lawrence approved 9a and 9b and chose the Step 11a route (Decision 10); Lawrence approved Steps 11, 11a, and 12 on PR 20, merged into `construction/01-functional-design` on 2026-12-09 (`3e3f3b7`); Step 12 real-model smoke test recorded in `u-01/code/knowledge-smoke-test.md`; Step 14 code summary merged as pull request 22 on 2026-12-10 (`c9fcff76e303bfb9984d17ab6f9575e5d7f98b19`). Gate 1 accepted by Lawrence; Step 6a approved by Lawrence; merged into `construction/01-functional-design` through PR 17.
-  - [ ] **Safi — M-01 Capture, M-09 MCP** (`safi/capture`) — Part 1 (plan) approved by Lawrence on issue #14 on 2026-12-09. Part 2 in progress: Steps 0–2 in PR #24 with Lawrence's review fixes. Steps 1 (npm script), 3, 4, 5, 6 and 7 done on `safi/capture-steps-3-7` (Steps 3–4 checked by hand in Chrome, including Lawrence's 2026-12-11 rule 2 wording). Steps 8 and 9 (real LMS saves, Codex session) and the rest of Step 10 remain.
-- [ ] **Build and Test** — Library-slice instructions and this run's results are written. 21 passed, 2 todo, 0 failed. The other modules are not built. Approval is pending. Operations has not started.
+  - [x] **Iris — M-02 Library UI** — Steps 0–11, including Step 7a search and passage routes, are merged through [PR #26](https://github.com/lawrencegranda/INFO-5940-project/pull/26) and [PR #27](https://github.com/lawrencegranda/INFO-5940-project/pull/27). The audit catch-up merged through [PR #31](https://github.com/lawrencegranda/INFO-5940-project/pull/31).
+  - [ ] **Safi — M-01 Capture, M-09 MCP** — Steps 0–7 are merged through [PR #24](https://github.com/lawrencegranda/INFO-5940-project/pull/24) and [PR #28](https://github.com/lawrencegranda/INFO-5940-project/pull/28), including the approved Rule 2 download messages. Step 8 real LMS and ordinary-page saves, Step 9 real Codex CLI read-only validation, and Step 10 documentation closeout remain.
+  - [ ] **Xiaolong — M-06 Model Gateways, M-08 Index and Query** — Steps 1–10 are merged through [PR #18](https://github.com/lawrencegranda/INFO-5940-project/pull/18), [PR #19](https://github.com/lawrencegranda/INFO-5940-project/pull/19), [PR #21](https://github.com/lawrencegranda/INFO-5940-project/pull/21), and [PR #23](https://github.com/lawrencegranda/INFO-5940-project/pull/23). Step 11 real PDF/HTML search and source-location validation and Step 12 combined runtime and regression results remain.
+- [ ] **Build and Test** — The library-slice run is recorded. The integrated submission candidate still needs a shared run and team approval. The two X/Y threshold tests remain unmeasured.
 
 **The November 24 milestone stop is complete.** Construction has resumed. Lawrence accepted the twelve library steps on 2026-12-05. The measured X and Y database test is still open. Build and Test approval is pending. Operations has not started.
 
-**Construction status (2026-12-11T16:17:00Z):** The shared branch is `construction/01-functional-design` at `006854eab4bd2001bfd273fa323cb27fea0ea2c7`. Ask Steps 7 and 8 are merged there (pull request 25). Xiaolong approved `7ba2aab`; the reservation cleanup is in the merge and he has not reviewed that commit separately. Iris's library screens and the `/hits` and `/passages` routes are merged (pull request 26, `451881b14805d1d467ad617b572f811ed9180856`, 2026-12-11T05:19:07Z). X and Y stay unmeasured. Operations has not started.
+**Construction status (2026-12-12T11:38:45Z):** The shared branch contains the Ask backend, Iris’s UI, Safi’s capture and read-only MCP, and the audit catch-up. [Issue #29](https://github.com/lawrencegranda/INFO-5940-project/issues/29) is open. [PR #30](https://github.com/lawrencegranda/INFO-5940-project/pull/30) (Lawrence’s deadlines route, `get_deadlines`, and `list_course_documents`) is pending review and merge. Xiaolong’s keyword fallback remains open. [PR #32](https://github.com/lawrencegranda/INFO-5940-project/pull/32) is a separate Ask harness scope change pending review, a release-scope decision, and live validation. Operations has not started.
 
 ### OPERATIONS PHASE
 
@@ -90,8 +92,7 @@ The integration used PR #8 to bring in the earlier stage commits, followed by PR
 - **Completed selected stages**: Workspace Detection, Requirements Analysis, User Stories, Workflow Planning, Application Design, Units Generation, Functional Design, NFR Requirements, NFR Design, Infrastructure Design.
 - **Remaining milestone work**: Corrective Inception documentation and integration into `main` are complete. The final README is merged through PR #11; the team’s final verification/submission remain separate Issue #9 tasks.
 - **Skipped**: Reverse Engineering (Greenfield; no existing application).
-- **In review**: Library-slice Build and Test. The other modules and Operations are not started.
-- **Future only**: Build and Test.
+- **Pending**: Shared Build and Test for the integrated submission candidate.
 - **Placeholder**: Operations (production deployment excluded; local demo setup remains required).
 - **Risk**: High; real LMS/extraction/model/MCP integrations unverified.
 
