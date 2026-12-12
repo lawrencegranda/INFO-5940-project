@@ -6175,3 +6175,11 @@ make sure pushed."
 **Context**: Question about merge responsibility.
 
 ---
+
+## Teammate Question — Rule Path Names and Rebuild After Ollama
+**Timestamp**: 2026-12-12T23:09:25Z
+**User Input**: "@⁠⁨⁠C⁠h⁠l⁠o⁠e⁠⁩ Hi Chloe, I tested the deadline extraction with and without Ollama. With Ollama off, “Lab 4” is recognized, but “Lab report 4” is missed. Once Ollama is back, the missing deadline isn't automatically recovered unless the file is reprocessed. Is this expected behavior, or should we address it before the demo?"
+**AI Response**: "Confirmed both in code. (1) ruleFacts' ITEM_NAME accepts a fixed kind word directly before the number, so 'Lab 4' and 'Problem set 3' give facts but 'Lab report 4', 'Lab Report #4', 'Project proposal 2' and 'Reading response 5' give none without the model. (2) Facts are built once, after a read succeeds (Step 9b); with Ollama off only rule facts are saved, nothing re-drafts when the model returns, POST /jobs/:id/retry does nothing for a succeeded job, and the store does not record whether a document's facts were drafted with the model. Both are current design limits, not regressions. Drafted a reply proposing: a small rule-path fix (allow one word such as report/proposal/response between the item kind and its number) before the demo; and for the demo, start Ollama before importing, with a 'rebuild facts' step as a follow-up that needs a plan step and Lawrence's review (jobs/main/store). No code changed."
+**Context**: Teammate question about rule-path coverage and model recovery.
+
+---
