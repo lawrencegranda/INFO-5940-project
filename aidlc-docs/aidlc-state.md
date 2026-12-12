@@ -8,6 +8,7 @@
 - **Start Date**: 2026-11-19T17:28:00Z
 - **Current Phase**: CONSTRUCTION
 - **Current Stage**: Construction closeout. Code Generation follow-ups and shared Build and Test are pending.
+- **Ask course picker follow-up (2026-12-12, draft)**: `lawrence/ask-course-picker` targets PR #32's branch. [U-01 course picker plan](construction/plans/u-01-ask-course-picker-code-generation-plan.md) prepared; explicit Code Generation Part 1 approval pending. No code or tests changed for this follow-up.
 - **Historical Inception Completed At**: 2026-11-20T04:20:19Z
 - **Working Integration Branch**: `main` (candidate integrated through PR #10; local Construction branch is based on `main` at `642bd9e7d73d41c6587d4c6cb17b59f852a1b918`)
 - **Active Stage Branch**: `construction/01-functional-design`. The final integration into `main` is [PR #15](https://github.com/lawrencegranda/INFO-5940-project/pull/15).

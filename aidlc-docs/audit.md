@@ -6805,3 +6805,12 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction. lawrence/ask-harness. Rebase onto the shared audit catch-up.
 
 ---
+
+## Ask Course Picker — Follow-up Plan and Approval Gate
+
+**Timestamp**: 2026-12-12T21:35:10Z
+**User Input**: "can you make a PR into PR #32 with the changes? make sure to follow AI-DLC"
+**Context**: Construction / Code Generation Part 1, U-01 / US-26. Prior UI discussion and mockup replace primary-course selection with one symmetric multi-select control, including support for four to eight courses. PR #32 head verified at 5dd7530598edd1c7254bfaf818766319094c8b82. Read current project state, common rules, code-generation rules, screen and harness plans, business rule 36, story map, final-project checklist, applicable extension rules, source and example tests. Security and resiliency extensions are disabled; partial PBT applies. The request authorizes preparing the follow-up, but the written generation plan has not yet been explicitly approved.
+**AI Response**: "Prepare a separate draft PR targeting lawrence/ask-harness with the four-step plan in aidlc-docs/construction/plans/u-01-ask-course-picker-code-generation-plan.md. Review required: explicit approval of the written plan before implementing. No code generated and no tests run. Local Git access is blocked by DNS; repository inspection uses the GitHub connection. Shared Build and Test remains pending."
+
+---

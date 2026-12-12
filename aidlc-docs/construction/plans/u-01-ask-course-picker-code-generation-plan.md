@@ -1,0 +1,45 @@
+# U-01 Ask Course Picker Code Generation Plan
+
+**Stage:** Construction / Code Generation, Part 1 (follow-up to Ask harness Step 4)
+**Unit:** U-01 Local Course Copilot
+**Branch:** `lawrence/ask-course-picker`, targeting `lawrence/ask-harness` (PR #32 at `5dd7530`)
+**Status:** Proposed; explicit approval of this written plan is pending. No code generated.
+
+## Intent and scope
+
+Lawrence requested a symmetric selector because the current primary course dropdown plus adjacent checkboxes treats courses differently and does not scale to four to eight courses. The reviewed concept is a compact multi-select dropdown inside Iris's existing question box. The user asked for a stacked PR implementing that design and following AI-DLC. This plan does not authorize implementation until the Code Generation Part 1 gate is approved.
+
+This is a bounded U-01 Construction follow-up (M-02 Library UI, M-03 API and Workflow). US-26 / FR-16, US-08 course isolation, business rule 36, screen rules 6, 14–16 and 23 remain the governing contracts. No new unit, service, model, infrastructure, database, network call or backend capability is needed. Requirements are already established for this unit; the selector refines how an existing scope is chosen. Do not reopen Inception or advance shared Build and Test or Operations.
+
+## Proposed interaction
+
+- One trigger replaces the asymmetric dropdown and all inline secondary checkboxes. Its closed label is "All courses", the short course name for one, or "N courses selected" for multiple. No selected course has primary status. A single course can retain its existing colour dot; multiple or all use the existing course icon.
+- An anchored, compact popover has a select-all row and one equal checkbox row per course, using the existing colour dots and course short names. The all-courses checkbox shows a mixed state for a partial selection. Keep the list open while individual choices change, close on Escape, outside click, or the trigger, and restore trigger focus after Escape. Native checkbox semantics, labelled group, accessible name, visible focus, stable test IDs, keyboard and touch operation.
+- Keep the selected set non-empty while courses exist: the last remaining checked course cannot be unchecked; selecting all is always available. The all-courses row selects all rather than clearing all. Provide a short accessible explanation for the last-selection constraint. Do not turn an empty or invalid selection into an implicit all-courses request.
+- Keep the existing visual tokens, light/dark themes, 44 px controls, 10 px radius, and system fonts. The trigger must remain bounded for long labels; the list scrolls internally when needed, wraps or clearly displays names, and fits a 375 px viewport and the visible screen. With four to eight courses, the question box does not grow horizontally with course count.
+- First entry via `#/ask` defaults to all courses; later visits restore the valid last scope within the current session. Explicit single-course links retain their scope, and existing multi-course links remain accepted. Reload clears Ask state as today.
+- Changing selection keeps the existing per-scope draft, pending request, result and error isolation. Scope changes must not submit a question, overwrite another scope's draft, or attach a pending answer to the new scope. Preserve the existing one-question card, citations and "Not from a file" section.
+- Select-all sends `courses: null` through the existing harness client (omitted from request body as today); a non-empty subset sends only its selected IDs. Checking every individual course produces all-courses scope. A legacy explicit subset route remains readable even if it happens to contain every current course; do not silently broaden its read beyond those IDs.
+- The URL may retain the legacy first-path-segment plus `/with/` encoding for compatibility, but no course is primary in the UI or state identity. Stable set keys must be independent of choice order. Missing-course recovery must remain explicit and must not silently expand the requested set.
+
+## Files and numbered generation sequence
+
+- [ ] **Step 1 — Scope and navigation.** Modify `src/ui/screens/Ask.tsx` in place; keep the existing scope parser and URL compatibility where practical. Add or adjust pure scope helpers for symmetric selection, canonical set identity, all-courses default and restoration, and explicit missing-course handling. Keep `src/ui/ask-state.ts` and the API unchanged unless a narrowly necessary compatibility edit is documented. US-26/US-08, business rule 36 and screen rule 6.
+- [ ] **Step 2 — Picker and responsive styling.** Replace the existing `ScopeControl` and missing-course recovery control with the same accessible picker where applicable; edit `src/ui/styles.css` to fit the existing frame and tokens. No new dependencies. Preserve question submit, example typing, focus behavior, result rendering and themes. US-26, screen rules 14–16 and 23.
+- [ ] **Step 3 — UI examples and properties.** Update `tests/ui/ask.example.test.tsx` and `tests/ui/ask-library.ts` where necessary; add a focused `tests/ui/ask-scope.property.test.ts` for pure scope helpers. Test all/one/subset, four to eight courses, select-all mixed state, last-course protection, keyboard/outside dismissal, old links, initial default, session restoration and pending/draft/result isolation; verify exact API selection, no implicit submission or scope broadening. Keep existing answer, source, error and retrieval tests. Use the existing fast-check seed convention and reproducible valid course IDs; assert round-trip and set invariants including order independence and no unknown IDs. Document any intentionally lossy route normalization.
+- [ ] **Step 4 — Documentation and review.** After approval, update `aidlc-docs/construction/u-01/functional-design/frontend-components.md` and `aidlc-docs/construction/u-01/code/code-summary.md` to reflect the implemented selector, and update this plan, `aidlc-docs/audit.md`, and `aidlc-docs/aidlc-state.md` with actual outcomes. Keep existing history intact. Confirm `npm run typecheck` and `npm test` results; manually exercise the picker at 1440 px light and 375 px dark with eight courses, keyboard and touch, and verify an actual local answer if the environment supports it. Record any unavailable checks as pending. Do not claim shared Build and Test completion. Request Iris's UI review and Lawrence's integration review before merging into PR #32.
+
+## Extension compliance at planning
+
+- INFO5940-01: planning and audit recorded; approval gate open, generation prohibited until approved.
+- INFO5940-02: N/A; Construction has already been authorized for this project.
+- INFO5940-03: no new question file required for this bounded proposal; no unanswered question is treated as an approval.
+- INFO5940-04/05: existing local model and read-only route unchanged; all application code stays in root `src/` and `tests/`; no secrets.
+- INFO5940-06: N/A; this is a Construction follow-up, not a parallel Inception gate.
+- INFO5940-07: final-project checklist read; plan names files and tests, no model-calling change; actual integrated results and submission items remain pending/N/A at this gate.
+- PBT partial mode: PBT-02/03/07/08/09 covered in Step 3 (round-trip/invariants, valid generators, recorded results and repeatable seed); execution pending. Other PBT rules advisory. Security and resiliency extensions disabled per state.
+- Content validation: plain Markdown headings and numbered checklist, no embedded diagrams; no syntax-sensitive generated code at this gate.
+
+## Approval gate
+
+Review the complete four-step plan. No application code changes, test-pass claim or stage advancement before explicit plan approval. PR #32 remains open and untouched. The stacked PR is a draft until review and implementation checks are complete.
