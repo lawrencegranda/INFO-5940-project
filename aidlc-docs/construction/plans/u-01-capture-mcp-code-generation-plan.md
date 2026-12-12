@@ -117,7 +117,7 @@ Automatic saving, OCR, media capture, a hosted MCP, any write tool, ChatGPT plug
 
 ## Issue 29 — two more read tools
 
-Safi owns these. They call library routes and do not open SQLite. The file-list tool can be built now. The deadlines tool waits until `GET /deadlines` is on the shared branch. The tool list is then eight read tools, not six. Both return the library JSON unchanged. `get_deadlines` is the other tool that does not require a course id. An optional course list limits it.
+These tools call library routes and do not open SQLite. The file-list tool is still Safi's. `get_deadlines` is on this branch with the route. It does not require a course id. An optional course list limits it. The tool list is then seven read tools until the file-list tool is added. Both return the library JSON unchanged.
 
 - [ ] **Step 11. List the course's files.** `list_course_documents` calls `GET /courses/:courseId/documents`. An unknown course is `not_found`.
-- [ ] **Step 12. Read deadlines.** `get_deadlines` calls `GET /deadlines` with the same `start`, `end`, `include_past`, and optional course list. It does not parse dates itself. An unknown course is `not_found`. A library without the route is `not_available_yet`, never an empty list.
+- [x] **Step 12. Read deadlines.** `get_deadlines` calls `GET /deadlines` with the same `start`, `end`, `include_past`, and optional course list. It does not parse dates itself. An unknown course is `not_found`. A library without the route is `not_available_yet`, never an empty list. Added on `lawrence/deadlines` with the route, in pull request 30.

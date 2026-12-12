@@ -44,10 +44,10 @@ afterEach(async () => {
   fixture.cleanup();
 });
 
-it('has exactly the six read-only tools and no write tool', () => {
+it('has exactly the read-only tools and no write tool', () => {
   const handlers = tools();
   expect(Object.keys(handlers).sort()).toEqual([...TOOL_NAMES].sort());
-  expect(TOOL_NAMES).toHaveLength(6);
+  expect(TOOL_NAMES).toHaveLength(7);
   expect(Object.keys(TOOL_DESCRIPTIONS).sort()).toEqual([...TOOL_NAMES].sort());
   for (const name of TOOL_NAMES) expect(name).not.toMatch(/save|edit|update|move|file_|retry|delete|write|create/);
   expect(READ_ONLY_ANNOTATIONS).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
@@ -94,6 +94,23 @@ it('get_conflicts reads the conflicts route for a known course', async () => {
   expect(await tools().get_conflicts({ courseId: mine.id })).toEqual({
     ok: true, value: { courseId: mine.id, results: [], notBuilt: expect.any(Array) },
   });
+});
+
+it('get_deadlines reads every course, one course, and tells a missing route from an unknown course', async () => {
+  const t = tools();
+  const all = await t.get_deadlines({});
+  expect(all).toMatchObject({ ok: true, value: { items: [], unparsed: [], range: { includePast: false } } });
+  const one = await t.get_deadlines({ courses: [mine.id], includePast: true, end: '2026-12-31' });
+  expect(one).toMatchObject({ ok: true, value: { items: [], range: { end: '2026-12-31', includePast: true } } });
+  expect(calls.some((call) => call.url.includes('/deadlines?') && call.url.includes('course=synthetic-101') && call.url.includes('include_past=true'))).toBe(true);
+  expect(await t.get_deadlines({ courses: ['no-such-course'] })).toMatchObject({ ok: false, error: 'not_found' });
+  expect(await t.get_deadlines({ start: 1 })).toMatchObject({ ok: false, error: 'invalid_input' });
+  const oldLibrary = ((url: string, init: RequestInit) => url.includes('/deadlines')
+    ? Promise.resolve(Response.json({ found: false }, { status: 404 }))
+    : fetch(url, init)) as typeof fetch;
+  const stale = createTools(createLibraryClient({ baseUrl: `http://127.0.0.1:${library.port}`, send: oldLibrary }));
+  expect(await stale.get_deadlines({})).toMatchObject({ ok: false, error: 'not_available_yet' });
+  expect(await stale.get_deadlines({ courses: [mine.id] })).toMatchObject({ ok: false, error: 'not_available_yet' });
 });
 
 it('get_conflicts keeps an unknown course, a missing route and "no conflicts" apart', async () => {
@@ -186,6 +203,7 @@ it('only sends GET and the passages read, and leaves the library unchanged', asy
   await t.fetch_document({ courseId: mine.id, documentId });
   await t.get_document_history({ courseId: mine.id, documentId });
   await t.get_conflicts({ courseId: mine.id });
+  await t.get_deadlines({});
   await t.get_conflicts({ courseId: 'no-such-course' });
   const hits = await t.search_course({ courseId: mine.id, query: 'exam' });
   await t.fetch_passages({ courseId: mine.id, refs: [(hits as { value: { items: Hit[] } }).value.items[0].ref] });

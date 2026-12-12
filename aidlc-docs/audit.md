@@ -6005,3 +6005,12 @@ also, I am thinking that `GET /courses/:courseId/deadlines` is too restrictied. 
 **Context**: Construction. lawrence/deadlines. Operations has not started as real work.
 
 ---
+
+## Issue 29 — get_deadlines Tool
+
+**Timestamp**: 2026-12-12T10:29:00Z
+**User Input**: "go ahead. follow AI-DLC"
+**AI Response**: "Added get_deadlines on lawrence/deadlines. It calls GET /deadlines and returns that JSON. No course list means every course. An unknown course is not_found. A library without the route is not_available_yet. The suite is 691 passed and 2 todo, and the type check passed. The file-list tool stays Safi's."
+**Context**: Construction. MCP tool on the deadline-read branch, pull request 30.
+
+---
