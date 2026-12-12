@@ -5185,3 +5185,100 @@ merge commit: 006854eab4bd2001bfd273fa323cb27fea0ea2c7
 **Context**: Construction audit reconciliation on construction/01-functional-design.
 
 ---
+
+## Capture and MCP Code Generation — Session Start (Safi)
+**Timestamp**: 2026-12-07T18:05:00Z
+**User Input**: "ok can you login in my git and try to do all of them"
+**AI Response**: Safi is the driver for M-01 Capture and M-09 MCP (C-01, C-12; US-01, US-03, US-22), as assigned in issue 14. Created branch `safi/capture` from `construction/01-functional-design` at `7d470b1` through the GitHub web page. A first draft of `aidlc-docs/construction/plans/u-01-capture-mcp-code-generation-plan.md` was written in a chat assistant outside this repository's AI-DLC rules and committed at `dc9f3f5` through the GitHub web upload. That draft was not produced through the workflow and is not an approved artifact. It is replaced by the plan below. No comment was posted on issue 14.
+**Context**: Construction / Code Generation Part 1 for Safi's modules. Record correction: `dc9f3f5` was made outside the workflow.
+
+---
+
+## Capture and MCP Code Generation — Part 1 Planning
+**Timestamp**: 2026-12-07T18:20:00Z
+**User Input**: "ok what part assign for me can you continue and do it"
+**AI Response**: Resumed with the AI-DLC rules loaded from `CLAUDE.md` and `.aidlc-rule-details/construction/code-generation.md`. Read issue 14 (Safi's part, Lawrence's 2026-12-07 note that search and fetch use `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages`, and that Safi still owes his accept of Xiaolong's section 4.2), `infrastructure-design.md` (capture boundary, coding-assistant connection), `frontend-components.md` (extension save status), `business-rules.md` rules 1–5 and 19–22, `components.md` C-01 and C-12, stories US-01, US-03 and US-22, `src/library/server.ts` and `src/library/domain.ts` at `7d470b1`, and section 4.2 of Xiaolong's plan. Updated the plan: status set to Draft with questions open, a record note about `dc9f3f5`, decisions tied to the questions file, a seventh decision (the MCP process does not start the library), and checkboxes on Steps 0–10. Created `aidlc-docs/construction/plans/u-01-capture-mcp-questions.md` with seven questions for Safi. No application code was written.
+**Context**: Construction / Code Generation Part 1. Waiting for Safi's answers in the questions file, then team review on issue 14.
+
+---
+
+## Capture and MCP Plan Questions — Explanation Requested
+**Timestamp**: 2026-12-07T18:23:00Z
+**User Input**: "explain all the question then i will answer"
+**AI Response**: Explained the seven questions in `u-01-capture-mcp-questions.md` in plain language, with what each option means for the extension and the MCP process. No document was changed.
+**Context**: Construction / Code Generation Part 1, questions open.
+
+---
+
+## Capture and MCP Plan Questions — Team Record Requested
+**Timestamp**: 2026-12-07T18:25:00Z
+**User Input**: "ok which one my team want based on the past"
+**AI Response**: Checked the team record for each question. Q1: Lawrence's 2026-12-07 issue 14 note uses HTTP routes for search and fetch, while `components.md` C-12 describes store read ports (a mismatch to raise). Q2: the prototype extension had a course picker; US-01 allows the filing flow. Q3: US-03 and business rule 2 ("not selected"). Q4: no decision; Lawrence told Iris to keep Split disabled with "Not available yet", and the decision register keeps the six read-only tools. Q5: no decision; the library is TypeScript and Iris bundles with esbuild, while the prototype extension was plain JavaScript. Q6: Safi proposed Zod and the MCP SDK 1.x in PR #7 (`step2-review-package.md`). Q7: `infrastructure-design.md` says the coding-assistant connection cannot save or change files. No document was changed.
+**Context**: Construction / Code Generation Part 1, questions open.
+
+---
+
+## Capture and MCP Plan Questions — Answers
+**Timestamp**: 2026-12-07T18:28:00Z
+**User Input**: "just follow the group and do it"
+**AI Response**: Recorded answers that follow the team record: 1 A, 2 A, 3 A, 4 B, 5 B, 6 A, 7 A, each with its source, in `u-01-capture-mcp-questions.md`. Updated the plan: decisions table marked with each answer; `get_conflicts` is registered and returns `not_available_yet` until Chloe's route exists (Step 5 registers it, Step 7 connects it); the extension is TypeScript bundled by esbuild into gitignored `dist/extension/`, with `scripts/build-extension.mjs` and `npm run build:extension`; `esbuild` noted as shared with Iris's branch; the Q1 mismatch with `components.md` C-12 is flagged for the team. Status: Draft, waiting for team review on issue 14. No application code was written.
+**Context**: Construction / Code Generation Part 1. Next: request team review and approval of the plan on issue 14.
+
+---
+
+## Capture and MCP Plan — Team Approval Requested on Issue 14
+**Timestamp**: 2026-12-07T18:43:51Z
+**User Input**: "post it and draft a causal text here for my whatspp"
+**AI Response**: Posted https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7492453293 as safi902. It gives Safi's accept block for M-01 Capture and M-09 MCP (C-01, C-12) and the order with no change, accepts Xiaolong's section 4.2 (`search_course` and `fetch_passages` call `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` and return `SearchResult` / `FetchResult` unchanged), and asks the team to approve or request changes to the plan at `d6f2711`. It asks the team to confirm Q1 (HTTP routes, against the `components.md` C-12 wording) and Q4 (`get_conflicts` returns "Not available yet" until Chloe's precedence view has a route), asks Chloe for that route, and notes the `esbuild`, `@modelcontextprotocol/sdk` and `zod` additions to `package.json`. Drafted a group-chat message for Safi to send himself.
+**Context**: Construction / Code Generation Part 1, Step 6 (approval prompt logged). Waiting for team approval. No code.
+
+---
+
+## 2026-12-10 — U-01 Capture and MCP, Step 0
+
+**Timestamp**: 2026-12-09T23:29:37Z
+**User Input**: Lawrence's approval comment on issue #14, as posted (https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7569337532): "@safi902 your plan is approved. Please write the approval into `aidlc-docs/audit.md` as Step 0 and begin."
+**AI Response**: Recorded the approval on `safi/capture` as Step 0. The same comment sets the build order (0, 1, 2, 3, 4, 5, 7, then 10; 8 and 9 at the end), holds Step 6 until `searchCourse`, `fetchPassages`, `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` are on the shared branch, holds `package.json` until Iris's dependency merge, and moves every library call in Steps 3 and 4 into the extension's service worker or popup because the library sends no CORS headers.
+**Context**: Construction / Code Generation, U-01 Capture and MCP. Safi authorized Steps 0–2 with review before any commit or push. Package manifest and lockfile edits wait for Iris's dependency merge.
+
+---
+
+## Capture and MCP — Checkpoint Check Before Steps 3–10
+**Timestamp**: 2026-12-10T17:08:17Z
+**User Input**: "Continue my INFO 5940 assignment in lawrencegranda/INFO-5940-project. I own M-01 Capture (Chrome extension, C-01) and M-09 MCP (read-only adapter, C-12). My branch is safi/capture. The shared base is construction/01-functional-design, never main. Follow the repo's CLAUDE.md AI-DLC workflow and log my raw input in aidlc-docs/audit.md in the required format (Timestamp, User Input, AI Response, Context). Append only.
+
+Current state (checked 2026-12-10):
+- Steps 0–2 are done and pushed in commit 09eb801. PR #24 (https://github.com/lawrencegranda/INFO-5940-project/pull/24) is open for Lawrence's review, with no reviews yet. Do not redo Steps 0–2.
+- PR #24 is not mergeable. It conflicts only in aidlc-docs/audit.md and aidlc-docs/aidlc-state.md, because my branch was cut from 7d470b1 and teammates appended entries since. Code files merge cleanly. Don't resolve the shared-log conflicts until Lawrence says how.
+- The 2 failures in tests/library/knowledge/store-knowledge.example.test.ts also fail on the old base 7d470b1 and pass on the current shared base (323 passed, 2 todo). They come from the stale base, not my code. Don't modify teammates' code.
+- My 8 capture tests pass and typecheck is clean at 09eb801.
+- Small fixes I may want on PR #24 (ask me before doing them): my Safi line in aidlc-state.md still says "Waiting for team review… No code"; my Step 0 audit entry doesn't use the required audit format; transfer.ts retries on 4xx errors too.
+- Iris's dependency changes (esbuild, react, etc.) are NOT on the shared branch yet, so don't touch package.json or the lockfile.
+- A local-only branch safi/capture-local-backup-20261210 may exist. It's redundant; leave it alone.
+
+First:
+1. git fetch, then check git status, the active branch and the latest shared base. Preserve any local work.
+2. Check PR #24 for reviews, comments and mergeability.
+3. Read the newest comments on issue #14 (https://github.com/lawrencegranda/INFO-5940-project/issues/14), especially anything from Lawrence after Dec 9 23:33 UTC, and anything from Iris or Xiaolong saying searchCourse/fetchPassages and GET /courses/:courseId/hits + POST /courses/:courseId/passages are on the shared branch.
+4. Read the approved plan at aidlc-docs/construction/plans/u-01-capture-mcp-code-generation-plan.md.
+
+If Lawrence has NOT reviewed PR #24 or cleared the checkpoint, stop and report what changed and what I should do next.
+
+If he HAS cleared it, follow his instructions for the conflicts, then do the remaining steps in his order (3, 4, 5, 7, then 10; Step 6 only once the team confirms both dependencies are on the shared branch; 8 and 9 last):
+- Steps 3–4: popup, course picker from GET /courses, page save, and embedded-file selection. Fetch embedded files in the content script (same origin), pass the bytes to the background service worker, and call 127.0.0.1:4310 only from the worker or popup (the library has no CORS). No credentials or real student data in tests.
+- Step 5: read-only MCP server through the library's HTTP API only. Never open SQLite directly, no write tools, keep course isolation, use the plan's tests. After Iris's package.json changes merge, add @modelcontextprotocol/sdk and zod together in one commit.
+- Step 6: if the dependencies are missing, report exactly what's missing. The library answers unknown paths with 404 { found: false }, so never treat a missing route as "no results".
+- Step 7: wire GET /courses/:courseId/conflicts (returns { found: true, value: { courseId, results, notBuilt } } or 404 { found: false }). Keep "not available" distinct from "no conflicts".
+- Steps 8–10: run the capture and Codex MCP checks, record honestly what passed or couldn't be verified, and update the code summary and README.
+
+Tick plan checkboxes and update aidlc-state.md as steps finish. Run the focused tests, the full suite and the typecheck. Report what changed, what passed, what's blocked and what I should review. Do not push, force-push, open a PR or merge unless I explicitly ask."
+**AI Response**: Fresh clone; on `safi/capture` at `09eb801`, level with `origin/safi/capture`, no local work. Shared base `construction/01-functional-design` is at `c9fcff7` (PR #22, Chloe's extraction, merged); merge-base with this branch is still `7d470b1`. PR #24: open, 0 reviews, 0 comments, `CONFLICTING` / `DIRTY`, conflicts only in `aidlc-docs/audit.md` and `aidlc-docs/aidlc-state.md` (code merges cleanly). Issue 14: no comment after 2026-12-09T23:33:42Z; no post from Iris or Xiaolong that `searchCourse`/`fetchPassages` or `/hits` and `/passages` are on the shared branch, and none of them exist on the shared base. `GET /courses/:courseId/conflicts` is on the shared base (`src/library/server.ts`). `package.json` on the shared base still has no esbuild, react or MCP packages. Read the approved plan. Lawrence has not reviewed PR #24 or cleared the checkpoint, so Steps 3–10 were not started and no code, plan checkbox or `aidlc-state.md` line was changed.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Checkpoint after Steps 0–2 not cleared; waiting for Lawrence's review of PR #24.
+
+---
+
+## Capture and MCP — PR #24 Review Fixes
+**Timestamp**: 2026-12-10T17:31:09Z
+**User Input**: "yeah just fix" (in reply to the offer to make Lawrence's PR #24 review changes: https://github.com/lawrencegranda/INFO-5940-project/pull/24, comment posted 2026-12-10T17:18:53Z)
+**AI Response**: Merged `construction/01-functional-design` (`c9fcff7`) into `safi/capture`; kept the shared `audit.md` and `aidlc-state.md` exactly as on the shared branch and appended Safi's entries and state line. Rewrote the Step 0 entry to record Lawrence's approval comment as posted (2026-12-09T23:29:37Z, https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7569337532). `cleanUrl` now strips `jwt` (and any `*jwt` name) and copies every kept query parameter from the original text without re-encoding, so `file=a%20b`, `file=a+b` and `file='` stay as they arrived; new tests check this and that adding a credential anywhere in an address does not change the cleaned address. `transfer` gives each try a timeout (default 30 s) covering the request and the response body, aborts the stalled try, and runs the second try; new tests cover a pending request, a stalled body, and two stalled tries. 4xx responses other than 408 and 429 are not retried. Capture tests: 20 passed. Full suite: 290 passed, 2 todo; 2 test files (`tests/library/ollama-gateway.*`) could not load because `ajv` from the shared branch is not installed locally (no npm on this machine). Typecheck: only the same missing `ajv` module. Not committed or pushed; waiting for Safi's review.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP, Steps 0–2 review changes on PR #24.
