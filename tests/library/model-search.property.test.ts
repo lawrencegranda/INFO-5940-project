@@ -15,7 +15,7 @@ import {
 import { fetchPassages, queryWords, searchCourse } from "../../src/library/query/word-search.ts";
 import { openStore, type LibraryStore } from "../../src/library/store.ts";
 
-// Step 10 of the model and search plan: generated course libraries, read
+// Steps 10 and 13 of the model and search plan: generated course libraries, read
 // histories and queries. Shrinking stays on; FAST_CHECK_SEED replays a run.
 
 const seed = Number(process.env.FAST_CHECK_SEED ?? 20261209);
@@ -156,8 +156,53 @@ describe("property: course search and fetch", () => {
       return { words, text: (repeat ? [...spelled, spelled[0]] : spelled).join(gap) };
     });
 
+  it("preserves the original all-words hits, ordering, limit and references", () => {
+    const frequencies = fc.array(fc.integer({ min: 1, max: 5 }), { minLength: 2, maxLength: 5 });
+    fc.assert(
+      fc.property(query, frequencies, fc.integer({ min: 1, max: 5 }), (q, counts, limit) => {
+        const dir = libraryDir();
+        const store = openStore(dir);
+        const db = new DatabaseSync(join(dir, "library.sqlite"), { readOnly: true });
+        try {
+          const course = COURSES[0]!;
+          const terms = q.words.map((w) => VOCAB[w]!);
+          // Each full hit has one short passage. The last file lacks only
+          // "the", so filtering function words too early would include it.
+          const expected = new Map<string, SearchResult["items"][number]>();
+          for (const [i, count] of [...counts, 0].entries()) {
+            const text = (count ? "The " : "") + terms.join(" ") + (" " + terms[0]).repeat(count);
+            const saved = save(store, `https://canvas.example.edu/full/${i}`, `source ${i}`, course);
+            store.recordExtraction(saved.versionId, draftOf(text), "2026-12-08");
+            const doc = store.getDocument(saved.documentId)!;
+            const read = store.selectedRead(doc.id)!;
+            const passage = read.passages[0]!;
+            expected.set(doc.id, {
+              ref: { courseId: course.id, documentId: doc.id, versionId: saved.versionId,
+                textReadId: read.textReadId, passageId: passage.passageId },
+              title: doc.documentTitle, preview: text, location: passage.location,
+              firstSaved: doc.firstSaved ?? "", lastConfirmed: doc.lastConfirmed ?? "",
+            });
+          }
+          // Independent pre-fallback ordering on this single-course corpus.
+          const literal = ["the", ...terms].map((word) => `"${word}"`).join(" ");
+          const rows = db.prepare(`SELECT document_id FROM ${WORD_INDEX_TABLE}
+            WHERE ${WORD_INDEX_TABLE} MATCH ? ORDER BY rank, document_id LIMIT ?`)
+            .all(literal, limit) as { document_id: string }[];
+          expect(rows).toHaveLength(Math.min(limit, counts.length));
+          expect(searchCourse(store, { courseId: course.id, query: `the ${q.text}`, limit })).toEqual({
+            status: "ok", mode: "keyword", items: rows.map((row) => expected.get(row.document_id)),
+          });
+        } finally {
+          db.close();
+          store.close();
+        }
+      }),
+      runs(40),
+    );
+  }, TIMEOUT);
+
   it(
-    "finds exactly the documents now in the course whose selected read has every word, with exact fetchable refs",
+    "finds current full hits or, only if none exist, partial hits with exact fetchable refs",
     () => {
       fc.assert(
         fc.property(corpus, moves, query, fc.integer({ min: 1, max: 4 }), (docsSpec, moveSpec, q, limit) => {
@@ -206,8 +251,8 @@ describe("property: course search and fetch", () => {
             // An index that also returns stale and unknown rows must not change results.
             const stale: LibraryStore = {
               ...store,
-              matchWordIndex: (courseId, words) => {
-                const found = store.matchWordIndex(courseId, words);
+              matchWordIndex: (...args) => {
+                const found = store.matchWordIndex(...args);
                 if (found.status !== "ok") return found;
                 return {
                   status: "ok",
@@ -231,15 +276,22 @@ describe("property: course search and fetch", () => {
 
             const results: SearchResult[] = [];
             for (const course of COURSES) {
-              const expected = docs
-                .filter((d) => d.course === course.id && q.words.every((w) => d.tokens.has(w)))
-                .map((d) => d.documentId)
-                .sort();
+              // VOCAB contains only content words. A partial result must
+              // never supplement a full hit in the same course.
+              const eligible = docs.filter((d) => d.course === course.id);
+              const full = eligible.filter((d) => q.words.every((w) => d.tokens.has(w)));
+              const matching = full.length ? full : eligible.filter((d) => q.words.some((w) => d.tokens.has(w)));
+              const expected = matching.map((d) => d.documentId).sort();
               const result = searchCourse(stale, { courseId: course.id, query: q.text, limit: 50 });
               results.push(result);
               expect(result.status).toBe("ok");
               expect(result.mode).toBe("keyword");
               expect(result.items.map((h) => h.ref.documentId).sort()).toEqual(expected);
+              const coverage = result.items.map((hit) => {
+                const doc = matching.find((d) => d.documentId === hit.ref.documentId)!;
+                return q.words.filter((word) => doc.tokens.has(word)).length;
+              });
+              expect(coverage).toEqual([...coverage].sort((a, b) => b - a));
               expect(searchCourse(store, { courseId: course.id, query: q.text, limit: 50 })).toEqual(result);
               expect(searchCourse(store, { courseId: course.id, query: q.text, limit }).items).toEqual(
                 result.items.slice(0, limit),

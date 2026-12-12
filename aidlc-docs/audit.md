@@ -5936,46 +5936,6 @@ make sure pushed."
 
 ---
 
-## PR 27 Description Update Approved
-**Timestamp**: 2026-12-11T20:00:06Z
-**User Input**: "so basically nothing left to get fone for the team? yes update 27"
-**AI Response**: Updated PR 27's description: the Step 10 bullet now describes the grouped Ask layout (one question box, rotating example questions from the course's own items with Tab, grouped results, fading dots while waiting), a line records screen rule 23 and the two rule 21 exceptions, and the test plan says 616 tests and lists the new Ask tests; the four questions for Lawrence and the rest are unchanged, with no new @-mention. Answered that the team still has work left: Build and Test for the whole product, `aidlc-state.md`, the README overview and run section, a README trial on a fresh laptop, checking that the Inception documents match what was built, merging PRs 27, 24 and 15, the video, and the peer evaluations.
-**Context**: Construction, PR 27 ready for Lawrence's review; INFO5940-07 submission checklist.
-
----
-
-## Message to Teammates About Trying the Page
-**Timestamp**: 2026-12-11T20:02:29Z
-**User Input**: "can i text them and say they can try the fronend and see if anything breaks or something no tclear or stuff"
-**AI Response**: Said yes, and drafted a group-chat message for Iris to send herself: how to run the page from `iris/library-screens` (PR 27 is not merged yet), what to try on each screen, the known limits (Ask needs keyword questions, Split is disabled, colours still open), and where to report problems. Nothing was sent or posted.
-**Context**: Construction, M-02 Library UI, asking the team to try the page.
-
----
-
-## Status Check After PR 27 Merged
-**Timestamp**: 2026-12-12T10:20:00Z
-**User Input**: "看看现在什么状况"
-**AI Response**: Reported that PR 27 was merged by Lawrence at 2026-12-12T10:05:35Z (`0d730db`), with PRs 24 and 28 also merged; that two audit-only commits (`7246adb`, `8a5e36e`) on `iris/library-screens` were not pushed and are not on the shared branch; that `prototype/` holds only untracked `node_modules` and `.test-output`; that issue 29 splits deadlines (Lawrence, PR 30), the file-list and deadlines MCP tools (Safi) and the keyword fallback (Xiaolong), and gives Iris no new screen work; and the team items left before the 2026-12-16 deadline. Asked whether to move the two audit commits to the shared branch in a small PR.
-**Context**: Construction, status review after PR 27.
-
----
-
-## What the Small PR Is For and Iris's Part in Issue 29
-**Timestamp**: 2026-12-12T10:28:16Z
-**User Input**: "我没懂这个 PR 开的意义是什么，还有其他的，我目前的新开的 issue 我到底要做啥？"
-**AI Response**: Explained that the small PR would only carry audit-log entries to the shared branch and changes no code, so it is optional record keeping. Explained that issue 29 gives Iris no assigned work ("@irisli0926 has no new screen work"), and listed optional ways to help: reviewing PRs 30 and Xiaolong's search change, and trying a question-shaped Ask on the page after the fallback is merged.
-**Context**: Construction, issue 29 roles.
-
----
-
-## Audit Catch-Up After PR 27
-**Timestamp**: 2026-12-12T10:29:53Z
-**User Input**: "根据 rubric 我们是不是要补啊？要补的补呗"
-**AI Response**: Confirmed that rule INFO5940-01 and the final checklist require every team answer and approval in `audit.md`. Two entries made after PR 27's last push (PR 27 Description Update Approved, Message to Teammates About Trying the Page) and today's entries were missing from the shared branch. Appended them, with this entry, on `iris/audit-catch-up` from `construction/01-functional-design` and opened a pull request into the shared branch. Only `audit.md` changes; `aidlc-state.md` is left alone, as issue 29 asks.
-**Context**: Construction, audit record for PR 27 and issue 29.
-
----
-
 ## PR 22 — Merged
 **Timestamp**: 2026-12-10T00:15:05Z
 **User Input**: "(none; follows 'Yes, merge it')"
@@ -5997,6 +5957,112 @@ make sure pushed."
 **User Input**: "am i done on alll my parts"
 **AI Response**: "Yes for the required work: extraction plan Steps 0-12, 14, 6a, 9a, 9b and 11a are done and merged into construction/01-functional-design through PRs 17, 20 and 22. Left: Step 13 (stretch, optional); the state checkbox stays open while Step 13 is unbuilt; a few audit/state commits on chloe/extraction not yet on the shared branch; and the team-wide tasks after the app runs (shared Build and Test, README trial, video, peer evaluation; due 2026-12-16 23:59)."
 **Context**: Status check; Chloe's module work complete except the optional stretch.
+
+---
+
+## Model and Search - Approved Review Update Posted
+**Timestamp**: 2026-12-10T01:42:08Z
+**User Input**: Xiaolong approved posting the drafted English initialization-fix update to PR #23.
+**AI Response**: Confirmed no duplicate update existed and that PR #23 included 52a86d6 at head e417e75. Posted the approved English comment through the verified xiaolonglin1124-bit browser account, requesting Lawrence's review of Steps 7-10 and the follow-up, reporting the eight regressions and 400-pass/2-todo validation, and retaining the Step 11 and X/Y deferrals. Verified the rendered comment, its author, approved text and single occurrence through GitHub metadata: https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7571950183.
+**Context**: One authorized PR comment only. No WhatsApp message, code change, commit, push or merge was performed. All prior audit bytes are preserved; this record is appended locally without committing. The PR remains open pending Lawrence's broader review.
+
+---
+
+## Model and Search (Xiaolong) - PR #23 Approval and Merge
+**Timestamp**: 2026-12-10T18:05:57Z
+**User Input**: Xiaolong authorized merging PR #23 after Lawrence's approval.
+**AI Response**: Lawrence explicitly approved Steps 7–10 and fix 52a86d6 at 2026-12-10T16:34:30Z. PR #23 was merged through the verified xiaolonglin1124-bit account into construction/01-functional-design at 2026-12-10T17:49:53Z. The reviewed head was e417e75; the merge commit is b56240c1a1a3b21c985bba09c8a1d0646bfa0811.
+**Context**: This entry retrospectively records the approval and completed merge. Step 11 and combined runtime validation with Iris remain pending; X/Y remain unmeasured and unwired. The Iris handoff notification remains pending.
+**Evidence**:
+- Approval: https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7593044449
+- Merge: https://github.com/lawrencegranda/INFO-5940-project/commit/b56240c1a1a3b21c985bba09c8a1d0646bfa0811
+
+---
+
+## Model and Search (Xiaolong) - Shared Search Handoff Posted
+**Timestamp**: 2026-12-10T18:30:26Z
+**User Input**: Xiaolong approved posting the shared search handoff to Issue #14 for Iris and Safi.
+**AI Response**: Posted the approved English handoff as xiaolonglin1124-bit at 2026-12-10T18:29:06Z, tagging @irisli0926 and @safi902. Verified the published author, exact approved text and single occurrence.
+**Context**: The handoff identifies the shared searchCourse and fetchPassages exports at b56240c and the agreed routes for Iris. Safi's Step 6 still waits for both routes to merge. Step 11 and combined runtime validation with Iris remain pending; X/Y remain unmeasured and unwired.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7596258607
+
+---
+
+## Model and Search (Xiaolong) - Ask PR #25 Reviewed Locally
+**Timestamp**: 2026-12-10T21:00:49Z
+**User Input**: Xiaolong requested a review of Lawrence's Ask implementation in PR #25.
+**AI Response**: Reviewed head 56cd94649d237373259dd40e5b5ebd09b82ddb4b in an isolated temporary checkout. The existing suite passed 411 tests with 2 threshold todos, and typecheck passed on Node 22.23.3. Seven additional review cases reproduced three issues: evidence returned after a course move or unfiling during generation, generated factual answers accepted with no citations, and invalid request reservations losing the latest valid result.
+**Context**: Review findings only; implementation changes remain with Lawrence. Review regressions stay in the temporary checkout. No GitHub review or comment, code push or merge was performed. Existing audit entries are preserved.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/pull/25
+
+---
+
+## Model and Search (Xiaolong) - Ask PR #25 Review Feedback Posted
+**Timestamp**: 2026-12-10T22:57:25Z
+**User Input**: Xiaolong approved refining and publishing the English PR #25 review feedback for Lawrence.
+**AI Response**: Posted the approved comment as xiaolonglin1124-bit at 2026-12-10T22:56:37Z. The comment confirms the passing baseline and agreed Ask wiring, reports the three reproduced issues, and requests fixes with regression coverage. The wording explicitly covers retrieval-only membership revalidation and limits the reservation finding to in-process latest-result state. Verified the published author, exact text and single occurrence.
+**Context**: One PR comment only; no formal approval, code change, commit, push or merge. Earlier audit entries are preserved. Re-review waits for an updated commit from Lawrence.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7603324968
+
+---
+
+## Model and Search (Xiaolong) - Ask PR #25 Fixes Re-Reviewed
+**Timestamp**: 2026-12-11T02:01:20Z
+**User Input**: Xiaolong requested a re-review of the Ask fixes and an explanation of the applicable review criteria.
+**AI Response**: Reviewed 6cc7b752b2a81d29da3bad28eefbb2edab1aeb84 against the agreed query/gateway contracts and approved FR-16, US-26 and S-05 requirements. The existing suite passed 414 tests with 2 threshold todos; typecheck passed on Node 22.23.3. The seven independent review cases now have six passes and one failure. Post-generation membership checks and missing-citation rejection are fixed. One P2 remains: a valid question completing while a later invalid request holds the current reservation is still not retained, even after that reservation is released.
+**Context**: Re-review in the isolated temporary checkout with stand-in gateways. The remaining issue affects in-process latest-result state; the valid HTTP response can still return normally. No external feedback, approval, code push or merge was performed. Prior audit entries are preserved; Step 11, real-model acceptance and shared runtime integration are not claimed complete.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/pull/25
+
+---
+
+## Model and Search (Xiaolong) - Ask PR #25 Re-Review Feedback Posted
+**Timestamp**: 2026-12-11T03:07:26Z
+**User Input**: Xiaolong approved refining and publishing the PR #25 re-review feedback for Lawrence.
+**AI Response**: Posted the English follow-up as xiaolonglin1124-bit at 2026-12-11T03:06:31Z. It reports the 414-pass/2-threshold-todo baseline, clean typecheck and six passes out of seven independent review cases at 6cc7b75. The comment confirms fixes to post-generation citation membership and missing citations, identifies the remaining invalid-request timing failure in latest-result retention, and distinguishes token cleanup from a potential nonblocking evidence limitation. It requests a fix or an explicit decision to defer with the known limitation. Verified the author, approved text after newline normalization and single occurrence.
+**Context**: One authorized PR comment only; no formal approval, application change, commit, push or merge. All earlier audit bytes are preserved. This record is appended locally.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7608356608
+
+---
+
+## Model and Search (Xiaolong) - Audit Publication Review
+**Timestamp**: 2026-12-11T03:11:22Z
+**User Input**: Xiaolong asked to validate and publish the local audit records in line with the team's append-only requirements while leaving PR #25 unmerged.
+**AI Response**: Checked the seven local records against the shared history and GitHub evidence for the PR #23 approval and merge, the search handoff, and the PR #25 reviews. Confirmed professional English summaries, valid UTC timestamps, unique headings and accurate attribution of approvals and actions. Preserved historical statuses as recorded at each event. Fetched the remote and fast-forwarded xiaolong/model-search from e417e75 to shared b56240c without changing the existing audit bytes. Verified SSH authentication as xiaolonglin1124-bit and prepared an audit-only commit for the personal branch.
+**Context**: The shared audit prefix and all seven earlier local entries remain unchanged; this record is appended at the end. The update follows Lawrence's instructions to retain shared entries, append personal entries and preserve both sides of any audit conflict. PR #25 remains open and unmerged. No application files, plans, shared branch or main are changed by this audit update; Step 11 and combined runtime validation remain pending, and X/Y remain unmeasured and unwired.
+**Evidence**:
+- Audit order: https://github.com/lawrencegranda/INFO-5940-project/pull/18#discussion_r4829337416
+- Shared-prefix preservation: https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7537681754
+- Conflict handling: https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7569422348
+- Latest review feedback: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7608356608
+
+---
+
+## Model and Search (Xiaolong) - Ask PR #25 Reservation Fix Verified
+**Timestamp**: 2026-12-11T03:35:23Z
+**User Input**: Xiaolong requested a re-review of Lawrence's updated PR #25.
+**AI Response**: Reviewed 7ba2aabd8a5e6c4e12b8bad93f23ae4480686160 in the isolated temporary checkout. On Node 22.23.3, the existing suite passed 415 tests with 2 threshold todos; typecheck and whitespace checks passed. All seven original independent review cases passed. Four additional ordering cases also passed: two valid questions completing in either order while a later invalid request is pending, and a completed valid candidate surviving two invalid reservations released in either order. Code inspection confirmed completed requests leave the open set and settled state retains the latest completed result per course. The earlier membership and missing-citation fixes remain unchanged, and the plan explicitly accepts the uncited-passage limitation. No new blocking finding was identified.
+**Context**: Local re-review only, using stand-in gateways. Independent review cases remain in the temporary checkout. PR #25 was confirmed open and unmerged at the reviewed head. No GitHub feedback, formal approval, code change in the lasting checkout, commit, push or merge was performed. All existing audit bytes are preserved; Step 11, real-model acceptance and combined runtime validation are not claimed complete.
+**Evidence**:
+- Fix and re-review request: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7608701537
+- Reviewed commit: https://github.com/lawrencegranda/INFO-5940-project/commit/7ba2aabd8a5e6c4e12b8bad93f23ae4480686160
+
+---
+
+## Model and Search (Xiaolong) - Ask Exception Cleanup Follow-Up
+**Timestamp**: 2026-12-11T03:40:03Z
+**User Input**: Xiaolong requested an objective assessment of the PR #25 re-review summary and its exception-cleanup concern.
+**AI Response**: At 7ba2aab, two isolated fault-injection cases confirmed that a newer reserved request throwing from listCourses or getDocument leaves its token pending and prevents an older completed result from becoming latest. In both cases the older request still returned its answer, and a subsequent valid question restored latest-result publication. The HTTP handler catches such exceptions and returns an error response; no current HTTP route reads latest. Normal unavailable and invalid_output returns are separate paths. The original normal-path fixes remain verified. Corrected the evidence scope: the prior local run comprised seven original review cases plus four added ordering cases, all passing; the newly added two exception cases fail the expected cleanup assertion. Exception frequency was not measured.
+**Context**: Additional local review only. The earlier passing review did not cover storage exceptions. Cleanup should release failed reservations, including failures during the course lookup, while preserving successful candidates. No implementation change, external feedback, formal approval, commit, push or merge was performed. Earlier audit bytes are unchanged.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/commit/7ba2aabd8a5e6c4e12b8bad93f23ae4480686160
+
+---
+
+## Model and Search (Xiaolong) - Ask PR #25 Approval Comment Posted
+**Timestamp**: 2026-12-11T04:23:29Z
+**User Input**: Xiaolong approved publishing the concise English PR #25 re-review reply.
+**AI Response**: Confirmed PR #25 remained at 7ba2aab and no duplicate reply existed. Posted the approved text as xiaolonglin1124-bit at 2026-12-11T04:22:54Z. The comment reports 415 passing baseline tests with 2 threshold todos, clean typecheck and whitespace checks, confirms the previous fixes and documented limitation, and approves the reviewed commit with exception cleanup identified as a non-blocking follow-up. Verified the author, exact approved text after newline normalization and single occurrence.
+**Context**: One authorized PR conversation comment containing Xiaolong's approval; no formal GitHub Approve review was submitted. PR #25 remains open and unmerged. No code change, commit or push was performed. The existing published audit prefix and both earlier local review records are preserved.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/pull/25#issuecomment-7609753712
 
 ---
 
@@ -6029,6 +6095,192 @@ make sure pushed."
 **User Input**: "Yes, commit and push"
 **AI Response**: "Committed and pushed the Step 9c plan update and Question 5 on chloe/extraction. Step 9c code waits for Chloe's go-ahead."
 **Context**: Construction / Code Generation Part 1 update, Step 9c.
+
+---
+
+## Model and Search (Xiaolong) - Synthetic Search and UI Integration Checked
+**Timestamp**: 2026-12-11T17:06:23Z
+**User Input**: Xiaolong requested checking the integrated course search, original-file view and course isolation on the shared branch.
+**AI Response**: Checked shared 6ff3d220edf80051171c91ce58faae03df9e0efb in a disposable checkout, including the merged PR #25 and PR #26 code. The combined suite passed 580 tests with 2 threshold todos; typecheck and whitespace checks passed. Seven live-browser checks passed for body and filename matches, preview-to-original consistency, independent course results, foreign-document refusal, no-match disclosure, unavailable-index disclosure and return to the full file list. Nineteen separate HTTP smoke checks passed for search/fetch contracts, exact quote and location, stable references, cross-course and unfiled exclusions, malformed bodies, literal query handling, move/unfile updates, old-route preservation and unavailable status. The unavailable-index browser case used explicit test-only fault injection.
+**Context**: Synthetic text was processed by a stand-in extractor through successful text-read jobs; no real PDF/HTML extraction, live LMS capture or local model was exercised. The current page calls /hits and opens the whole saved original; it does not yet call /passages or jump to a passage location. The passage route was verified separately over HTTP. No new blocking finding was identified within this scope. Step 11 and broader acceptance remain pending. Temporary test servers and the browser test tab were closed. No application source, commit, push, merge or external message was changed or sent; all earlier audit bytes are preserved.
+**Evidence**:
+- Shared snapshot: https://github.com/lawrencegranda/INFO-5940-project/commit/6ff3d220edf80051171c91ce58faae03df9e0efb
+- Baseline commands: npm test; npm run typecheck
+- Isolated HTTP probe: node --experimental-strip-types --disable-warning=ExperimentalWarning /tmp/info5940-search-api-smoke.mts
+
+---
+
+## PR 27 Description Update Approved
+**Timestamp**: 2026-12-11T20:00:06Z
+**User Input**: "so basically nothing left to get fone for the team? yes update 27"
+**AI Response**: Updated PR 27's description: the Step 10 bullet now describes the grouped Ask layout (one question box, rotating example questions from the course's own items with Tab, grouped results, fading dots while waiting), a line records screen rule 23 and the two rule 21 exceptions, and the test plan says 616 tests and lists the new Ask tests; the four questions for Lawrence and the rest are unchanged, with no new @-mention. Answered that the team still has work left: Build and Test for the whole product, `aidlc-state.md`, the README overview and run section, a README trial on a fresh laptop, checking that the Inception documents match what was built, merging PRs 27, 24 and 15, the video, and the peer evaluations.
+**Context**: Construction, PR 27 ready for Lawrence's review; INFO5940-07 submission checklist.
+
+---
+
+## Message to Teammates About Trying the Page
+**Timestamp**: 2026-12-11T20:02:29Z
+**User Input**: "can i text them and say they can try the fronend and see if anything breaks or something no tclear or stuff"
+**AI Response**: Said yes, and drafted a group-chat message for Iris to send herself: how to run the page from `iris/library-screens` (PR 27 is not merged yet), what to try on each screen, the known limits (Ask needs keyword questions, Split is disabled, colours still open), and where to report problems. Nothing was sent or posted.
+**Context**: Construction, M-02 Library UI, asking the team to try the page.
+
+---
+
+## Model and Search (Xiaolong) - Ask Query and FTS Test Compatibility Investigated
+**Timestamp**: 2026-12-12T05:15:12Z
+**User Input**: Xiaolong requested a practical way to address the search and test-compatibility observations in PRs #27 and #28.
+**AI Response**: Confirmed no new decision was posted in those PR comments or Issue #14. In the isolated shared 6ff3d22 checkout, a synthetic source saying Assignment 2 is due December 16, 2026 returned no hits and no model call for When is Assignment 2 due, while Assignment 2 due returned one hit and a cited answer through the stand-in gateway. The 23 tests in word-index-failures and word-index-recovery passed on Node 22.23.3. The reported Node 24 failure occurs in tests creating triggers on FTS shadow tables; Node 24 documentation describes defensive mode being enabled by default from 24.14.0. This is consistent with a test-harness compatibility explanation, but no local Node 24 comparison was run.
+**Context**: Proposed coordination is to keep the agreed searchCourse all-word contract and separate question interpretation from retrieval keywords in Lawrence's Ask layer. Safi should compare the FTS tests on the team runtime before treating them as a product-index failure; any Node 24 adaptation needs targeted verification. Findings and proposals only: no application or test changes in the lasting checkout, external messages, commits, pushes or merges. Existing audit bytes are preserved.
+**Evidence**:
+- Ask question: https://github.com/lawrencegranda/INFO-5940-project/pull/27
+- Runtime report: https://github.com/lawrencegranda/INFO-5940-project/pull/28
+- Node 24 defensive defaults: https://nodejs.org/download/release/v24.14.0/docs/api/sqlite.html
+
+---
+
+## Model and Search (Xiaolong) - Search Matching Proposal Posted
+**Timestamp**: 2026-12-12T05:32:06Z
+**User Input**: Xiaolong approved posting the search-matching proposal to Lawrence on PR #27.
+**AI Response**: Confirmed PR #27 remained open at 3faa3b3 and no duplicate proposal existed. Posted the approved English comment as xiaolonglin1124-bit at 2026-12-12T05:31:30Z. It describes the current all-word requirement and proposes trying all-word matches first, then relevance-ranked partial matches only when none are found. The comment explicitly states that /hits, Ask and MCP search would all receive broader matches despite an unchanged SearchResult shape, and asks Lawrence whether to accept that change or handle the question only in Ask. Verified the author, approved text after newline normalization and single occurrence.
+**Context**: One authorized PR conversation comment only. The proposal remains pending Lawrence's decision; no search-contract or implementation change, formal PR review, commit, push or merge was performed. All published audit bytes and the five earlier local records remain unchanged.
+**Evidence**: https://github.com/lawrencegranda/INFO-5940-project/pull/27#issuecomment-7645452512
+
+---
+
+## Issue 29 — Functional Design and Code Plans
+
+**Timestamp**: 2026-12-12T10:09:00Z
+**User Input**: "now, we are gonna start the work for the issue. new branch. make sure to follow AI-DLC. we need to start with the planning, if needed."
+**AI Response**: "Opened lawrence/deadlines from construction/01-functional-design at 2f08b77. Issue 29 already approves the behavior, so no new questions were asked. Added rules 33–35, the deadline item, and the deadlines-by-date and keyword-fallback sections. Added unchecked Steps 9 and 10 to the metadata-ask plan for the GET route and its tests. Added Safi's unchecked Steps 11 and 12 for the two MCP tools, and Xiaolong's unchecked Step 13 for the keyword fallback. No application code. aidlc-state.md was not edited."
+**Context**: Construction. Functional design for issue 29, before code. Branch lawrence/deadlines.
+
+---
+
+## Issue 29 — Deadline Window and Course Scope
+
+**Timestamp**: 2026-12-12T10:17:00Z
+**User Input**: "for the
+```diff
+--- a/aidlc-docs/construction/plans/u-01-metadata-ask-code-generation-plan.md
++++ b/aidlc-docs/construction/plans/u-01-metadata-ask-code-generation-plan.md
+@@ -176,0 +176,1 @@
++| `all=true` | Every deadline and exam date, including past days. `start` or `end` with `all` is 400. |
+```
+
+
+this is not correct.
+
+i am thinking
+start=
+end=
+if both then clip both
+if none, then from now to end/future
+and then a include_past flag (default false) / only applicable if start is not provided (if start it provided, then all from start to end, even if start in the past).
+
+if include_past=true, then: if no start nor end, then ALL deadlines, if no estart, but yes end, then all deadline until end.
+
+Does this make sense?
+
+also, I am thinking that `GET /courses/:courseId/deadlines` is too restrictied. maybe we want to be global over ALL courses (a student might want to know all deadlines), and might want to also filter by courses (or maybe a list of courses?). what is better?"
+**AI Response**: "Replaced all=true with include_past. The route is GET /deadlines. With no course list it covers every course. A course list limits it, and an unknown course is 404. include_past is ignored when start is set. Rules 19 and 33, the deadline item, the flow, the metadata-ask steps, and Safi's deadlines tool step are updated. No application code."
+**Context**: Construction. Functional design change on lawrence/deadlines before code.
+
+---
+
+## Status Check After PR 27 Merged
+**Timestamp**: 2026-12-12T10:20:00Z
+**User Input**: "看看现在什么状况"
+**AI Response**: Reported that PR 27 was merged by Lawrence at 2026-12-12T10:05:35Z (`0d730db`), with PRs 24 and 28 also merged; that two audit-only commits (`7246adb`, `8a5e36e`) on `iris/library-screens` were not pushed and are not on the shared branch; that `prototype/` holds only untracked `node_modules` and `.test-output`; that issue 29 splits deadlines (Lawrence, PR 30), the file-list and deadlines MCP tools (Safi) and the keyword fallback (Xiaolong), and gives Iris no new screen work; and the team items left before the 2026-12-16 deadline. Asked whether to move the two audit commits to the shared branch in a small PR.
+**Context**: Construction, status review after PR 27.
+
+---
+
+## Issue 29 — Deadline Route
+
+**Timestamp**: 2026-12-12T10:20:00Z
+**User Input**: "1. note the change in the issue as a comment
+2. go ahead and build, then review.
+3. make sure we test the awkard edge cases, and multiple / single / empty courses"
+**AI Response**: "Posted the window and GET /deadlines change on issue 29. Implemented the read and nine example tests: today versus yesterday, include_past with and without an end, a past start, both bounds, a reversed window, an unparsed value, an exam place, a month-name date, every course, one course, a course with no deadlines, a library with no courses, an unknown course, and a bad query. The suite is 690 passed and 2 todo, and the type check passed. Steps 9 and 10 are checked. The MCP tool is still Safi's."
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7649857232
+**Context**: Construction. Code generation on lawrence/deadlines. No fact-drafting change.
+
+---
+
+## Issue 29 — Deadline Read Approved
+
+**Timestamp**: 2026-12-12T10:24:00Z
+**User Input**: "looks good to me. continue"
+**AI Response**: "Recorded the approval of the deadline route. Added the 2026-12-12 run to the build and test instructions: typecheck passed, 690 passed and 2 todo, nine deadline cases including every course, one course, a course with no deadlines, a library with no courses, and an unknown course. The December 5 library-slice record stays. Build and Test for the whole product stays open. aidlc-state.md was not marked complete. Operations has not started."
+**Context**: Construction. Build and Test for the deadline read on lawrence/deadlines. Xiaolong's fallback and Safi's MCP tools are not in this run.
+
+---
+
+## Build and Test Approved — Operations Placeholder
+
+**Timestamp**: 2026-12-12T10:26:00Z
+**User Input**: "perfect. yes, continue"
+**AI Response**: "Recorded approval of the deadline-read build and test. Operations was opened only as the placeholder in .aidlc-rule-details/operations/operations.md. The workflow ends after Build and Test. No deployment, monitoring, or production checklist was written. The whole-product Build and Test stays open because Xiaolong's keyword fallback and Safi's MCP tools are not in this run. aidlc-state.md was not edited on this branch."
+**Context**: Construction. lawrence/deadlines. Operations has not started as real work.
+
+---
+
+## What the Small PR Is For and Iris's Part in Issue 29
+**Timestamp**: 2026-12-12T10:28:16Z
+**User Input**: "我没懂这个 PR 开的意义是什么，还有其他的，我目前的新开的 issue 我到底要做啥？"
+**AI Response**: Explained that the small PR would only carry audit-log entries to the shared branch and changes no code, so it is optional record keeping. Explained that issue 29 gives Iris no assigned work ("@irisli0926 has no new screen work"), and listed optional ways to help: reviewing PRs 30 and Xiaolong's search change, and trying a question-shaped Ask on the page after the fallback is merged.
+**Context**: Construction, issue 29 roles.
+
+---
+
+## Issue 29 — get_deadlines Tool
+
+**Timestamp**: 2026-12-12T10:29:00Z
+**User Input**: "go ahead. follow AI-DLC"
+**AI Response**: "Added get_deadlines on lawrence/deadlines. It calls GET /deadlines and returns that JSON. No course list means every course. An unknown course is not_found. A library without the route is not_available_yet. The suite is 691 passed and 2 todo, and the type check passed. The file-list tool stays Safi's."
+**Context**: Construction. MCP tool on the deadline-read branch, pull request 30.
+
+---
+
+## Audit Catch-Up After PR 27
+**Timestamp**: 2026-12-12T10:29:53Z
+**User Input**: "根据 rubric 我们是不是要补啊？要补的补呗"
+**AI Response**: Confirmed that rule INFO5940-01 and the final checklist require every team answer and approval in `audit.md`. Two entries made after PR 27's last push (PR 27 Description Update Approved, Message to Teammates About Trying the Page) and today's entries were missing from the shared branch. Appended them, with this entry, on `iris/audit-catch-up` from `construction/01-functional-design` and opened a pull request into the shared branch. Only `audit.md` changes; `aidlc-state.md` is left alone, as issue 29 asks.
+**Context**: Construction, audit record for PR 27 and issue 29.
+
+---
+
+## Issue 29 — list_course_documents
+
+**Timestamp**: 2026-12-12T10:34:00Z
+**User Input**: "can we also do the file list, even though it was safi's?
+
+we can update the issue, and update the comment, and then build, in the same branch"
+**AI Response**: "Updated issue 29 so Lawrence owns the file-list tool, and updated the review comment. Added list_course_documents on lawrence/deadlines. It calls GET /courses/:courseId/documents and returns that JSON. An unknown course is not_found. A library without the route is not_available_yet. The suite is 692 passed and 2 todo, and the type check passed. Safi has no new tool on this issue."
+**Context**: Construction. Pull request 30. Issue https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7650012363
+
+---
+
+## Issue 29 — File List Course Argument
+
+**Timestamp**: 2026-12-12T10:37:00Z
+**User Input**: "make sure it is tested and reviewed.
+
+we might want to be consistent in signature. maybe allow no courses (and does all), and single or multiple courses?"
+**AI Response**: "list_course_documents now takes the same optional courses list as get_deadlines. Omit it, or pass an empty list, for every course. One id or several limit it. Each course is returned, including one with no files. An unknown course fails the whole call. Tests cover every course, one course, two courses, an empty course, an unknown course, a mix of known and unknown, and a missing route. The suite is 692 passed and 2 todo, and the type check passed. Issue 29 and the review comment were updated."
+**Context**: Construction. Pull request 30. https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7650012363
+
+---
+
+## Pull Requests 30 and 32 Brought Up to Date
+
+**Timestamp**: 2026-12-12T11:49:44Z
+**User Input**: "1. we updated the construction branch with AI-DLC stuff, we need to make sure our branches/PRs are up to date and clean. we can update both #30 and #32 if possible and no conflicts, so that reviews are clean
+2. for the times, decide on one, but make sure to follow audit/AI-DLC guidelines, and organized and clean.
+3. we can record this in the audit (make sure we ALWAYS keep audit updated)
+4. in #32 we can to tag iris and chloe and ask for their reivew. especially Iris on the UI stuff. make sure we record this in the audit."
+**AI Response**: "Updated both pull requests by merge. Did not merge the pull requests themselves into construction. Pull request 30: https://github.com/lawrencegranda/INFO-5940-project/pull/30. Pull request 32: https://github.com/lawrencegranda/INFO-5940-project/pull/32. Tie-break at 2026-12-12T10:20:00Z: Iris's Status Check After PR 27 Merged, already published on construction via pull request 31, comes before Lawrence's Issue 29 — Deadline Route. Requested review on pull request 32 from irisli0926 for the Ask screen UI and from chloeshixuanwang-bit."
+**Context**: Construction. Merge of origin/construction/01-functional-design into lawrence/deadlines. Audit only. The shared prefix through 2f08b77 stays byte for byte, including its 22 carriage returns.
 
 ---
 
@@ -6096,11 +6348,28 @@ make sure pushed."
 
 ---
 
+## Model and Search (Xiaolong) - Keyword Fallback Scope
+**Timestamp**: 2026-12-12T16:52:21Z
+**User Input**: Xiaolong requested a local implementation and verification of the approved keyword fallback for course search.
+**AI Response**: Reviewed [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29) and its [planning decision](https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7649684057), then checked rule 35 and Step 13 in [PR #30](https://github.com/lawrencegranda/INFO-5940-project/pull/30) at `f291196`. Created `xiaolong/keyword-fallback` in a separate worktree from shared `ac18ed6`. The existing personal checkout and its pending audit entries remain separate.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08. Issue #29 records approval. PR #30 is open, so its design and plan stay on that branch. Step 11 and shared state updates are outside this change. The optional security and resiliency extensions remain disabled. Partial property testing applies.
+
+---
+
 ## Step 9c — Issue 14 Reply Draft
 **Timestamp**: 2026-12-12T16:52:23Z
 **User Input**: "Yes, draft it"
 **AI Response**: "Drafted a reply to Iris on issue 14 in the scratchpad: Step 9c fixed at 77bfa7c with a before/after table; notes the effect on Lawrence's deadline read (PR 30); asks Lawrence and Iris Question 5, proposing to keep the passage as a fact's quote for this build. Not posted."
 **Context**: Construction / Code Generation, after Step 9c.
+
+---
+
+## Model and Search (Xiaolong) - Step 13 Local Verification
+**Timestamp**: 2026-12-12T16:59:12Z
+**User Input**: Xiaolong requested local verification that Step 13 preserves existing full matches and ranks partial matches only after an empty search.
+**AI Response**: Implemented [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29) in the course query and word index. The store only exposes the optional match mode. A successful empty search can retry with distinct content words, ordered by coverage, FTS5 rank and document ID. The index still rejects inconsistent bodies. Updated the module summary and the two Monday expectations and generated search oracle affected by the new rule.
+**Verification**: Node 22.23.3 and npm 10.9.9. Clean install, 689 tests passed with two existing threshold todos, typecheck and whitespace checks passed. All 56 property tests passed for each additional seed 1, 42, 777 and 20261212. No test timed out. Full-hit results matched shared `ac18ed6` in 196 comparisons. The local HTTP test retrieved the same assignment evidence through hits and Ask with the model disconnected.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08. [PR #30](https://github.com/lawrencegranda/INFO-5940-project/pull/30) remains open, so the Step 13 checkbox is pending integration. Step 11 and threshold calibration remain separate. Local review only.
 
 ---
 
@@ -6133,6 +6402,15 @@ make sure pushed."
 **User Input**: "did you do these for me" (with two screenshots of Lawrence's messages in the team group chat: asking Chloe to be the reviewer for issue 29 work; a task summary listing for Chloe '#14 follow-up, Step 9c: Fix the date-extraction bug Iris reported and bring the pending audit and state updates into construction. Step 13 is optional. #29: No assigned work.'; and 'could you open a quick PR for your audit updates and Step 9c plan? Also, can you fix the date bug? If timing's tight, the docs PR can go in first.')
 **AI Response**: "Checked against GitHub. Done: the date bug is fixed and the Step 9c plan, code, tests and audit updates are in PR 33 (open, waiting on review); state updates follow Lawrence's once-per-merge rule. Issue 29 review: PR 30 reviewed with a comment, but GitHub still lists Chloe as a requested reviewer because no formal review was submitted; PR 32 (also requests Chloe) is not reviewed yet. No other issue 29 PRs are open."
 **Context**: Status check against Lawrence's requests.
+
+---
+
+## Model and Search (Xiaolong) - Step 13 Contraction Fix
+**Timestamp**: 2026-12-12T17:10:11Z
+**User Input**: Xiaolong requested a correction for contraction fragments in keyword fallback, regression coverage and updated documentation before publication.
+**AI Response**: Reproduced all five unrelated hits on `afbfbbc`. The retry now removes attached suffixes and whole negative contractions with either apostrophe style before filtering function words. Standalone letters remain searchable. The first pass, queryWords, stop list, word limit and literal quoting are unchanged. Updated the Ask search note and Step 13 summary and supplied the missing input line in the unpublished verification entry.
+**Verification**: On Node 22.23.3, 699 tests passed with two existing threshold todos, including ten new regression cases. Typecheck and whitespace checks passed. All 56 property tests passed for each seed 1, 42, 777 and 20261212. No test timed out.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29). Local follow-up for review. The shared audit prefix remains byte-for-byte intact.
 
 ---
 
@@ -6173,6 +6451,187 @@ make sure pushed."
 **User Input**: "can i review and merge for lawrence?"
 **AI Response**: "Explained: Chloe has write access and could press merge, but recommended against merging Lawrence's PRs without his say. PR 30 is approved but PR 32 contains it and has open review points, so Lawrence should choose the order; PR 32 should wait for his reply. Chloe cannot approve her own PR 33; team approvals are team decisions, so it needs Lawrence or another teammate. Suggested asking Lawrence in the group chat whether to merge #30, and asking another teammate to review #33 if he is busy. Nothing merged."
 **Context**: Question about merge responsibility.
+
+---
+
+## Model and Search (Xiaolong) - Step 11 Real Text Search Check
+**Timestamp**: 2026-12-12T18:52:17Z
+**User Input**: Xiaolong asked to start Step 11, the search check over real extracted PDF and HTML text.
+**AI Response**: Created `xiaolong/step-11-real-text-search` from shared `ac18ed6` in a separate worktree. Added 12 automated cases that run saved PDF and HTML bytes through the real extractor, job runner, `/hits`, `/passages` and Ask without a model, a synthetic browser-printed PDF fixture, and a local check script. Rendered the two `course-materials/` documents as PDF and HTML and searched every distinct word. Recorded the times, the words lost in two PDF layouts, and three findings in the module summary: function words can outvote content words when the passage is chosen, hyphenated line ends split words, and a heading can be separated from its text. Updated the README and the Step 11 checklist. No application source changed.
+**Verification**: Node 22.23.3. 693 tests passed with two existing threshold todos, and typecheck passed. Deliberate errors in the page number, hidden-text rule and character range each made the new tests fail.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08. [Issue #29](https://github.com/lawrencegranda/INFO-5940-project/issues/29) keeps Step 11 with Xiaolong. Files from a live Canvas course are not checked yet, so Step 11 stays open. No personal file was opened. Local work only; nothing was committed, pushed or posted.
+
+---
+
+## Model and Search (Xiaolong) - Step 11 Branch Publication
+**Timestamp**: 2026-12-12T18:53:18Z
+**User Input**: Xiaolong approved committing the Step 11 work and pushing its branch.
+**AI Response**: Committed the Step 11 tests, fixture, check script and documentation, and pushed `xiaolong/step-11-real-text-search`. No pull request was opened and no comment was posted.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08. Step 11 stays open until files from a live Canvas course are checked.
+
+---
+
+## Is Chloe Waiting for Review
+**Timestamp**: 2026-12-12T18:55:56Z
+**User Input**: "Is Chloe waiting for review"
+**AI Response**: Checked open pull requests and Chloe's comments. Chloe's PR 33 (Step 9c, the rule-path date fix for the bug Iris reported on issue 14) is open with no reviewer requested and no review yet. On issue 14 Chloe asked Iris and Lawrence whether a fact's quote can stay the whole passage for this build; neither has answered. Chloe already approved Lawrence's PR 30 and reviewed PR 32. Lawrence's PR 32 (Ask harness, which changes Iris's Ask screen to post to `POST /ask` with a course control) requests Iris's review.
+**Context**: Construction, review status for PRs 30, 32 and 33 and issue 14 Question 5.
+
+---
+
+## Review PRs 32 and 33
+**Timestamp**: 2026-12-12T18:57:25Z
+**User Input**: "Go both"
+**AI Response**: Took this as reviewing Chloe's PR 33 (Step 9c date fix) and Lawrence's PR 32 (Ask harness and scoped Ask screen). Reviewing both locally (diff, typecheck, tests, and the Ask screen in a browser) and drafting review comments. Nothing will be posted to GitHub until Iris approves the text.
+**Context**: Construction, code review of PRs 32 and 33.
+
+---
+
+## PR 32 and 33 Review Findings Drafted
+**Timestamp**: 2026-12-12T19:00:35Z
+**User Input**: "(none; this entry records the work on the Review PRs 32 and 33 entry above)"
+**AI Response**: Checked out both branches with a clean `npm ci` on Node 22.22.3. PR 33 (`5be8985`): typecheck clean, 688 passed, 2 todo. Probes found that "Homework 3 is no longer due Oct 5." and "Assignment 5 is not due January 8." still store the ruled-out date, because the ruled-out check needs the negation directly before the date. PR 32 (`e7cb906`): typecheck clean, 697 passed, 2 todo. Found that deadline results carry a passage index rather than a retrieved passage id, so a deadline answer cannot be cited without another read; that an answer with text and no citations is shown like a grounded answer with no "Not from a file" label; that the `passages` read returns every passage of a file with no cap; and that all-course and multi-course questions do not appear under "Also asked". Both branches carry `ac18ed6` (openbotgit[bot]), which rewrites `aidlc-state.md` and says PR 31 is merged while it is still open. The browser check of the Ask screen did not run: the review server stayed at "starting" while a macOS pop-up waited for Iris. Drafted both reviews for Iris; nothing was posted.
+**Context**: Construction, code review of PRs 32 and 33.
+
+---
+
+## Reviews Posted on PRs 32 and 33
+**Timestamp**: 2026-12-12T19:15:38Z
+**User Input**: "Yes if I can reply then" (with a screenshot of the team chat: Lawrence is boarding a plane and asked someone else to review and merge; Chloe said her PR needs another person's review before merging; Iris answered that she can)
+**AI Response**: Posted both drafted reviews unchanged as comment reviews from Iris's account: PR 33 at 2026-12-12T19:15:27Z and PR 32 at 2026-12-12T19:15:31Z. Neither is an approval, so PR 33 still has no approving review. Asked Iris whether to approve and merge PR 33.
+**Context**: Construction, code review of PRs 32 and 33.
+
+---
+
+## Can Iris Merge PR 33
+**Timestamp**: 2026-12-12T19:16:54Z
+**User Input**: "Is it ready to merge can I merge?"
+**AI Response**: Checked PR 33: head still `5be8985` (the commit reviewed and tested), mergeable with no conflicts, no branch protection on `construction/01-functional-design`, and Iris has push access, so GitHub allows her to merge. The only review is Iris's comment; there is no approval yet. Recommended approving first, so the record shows the second-person review the team rule asks for, then merging with a merge commit as earlier PRs did. Noted that the bot's `aidlc-state.md` commit on that branch says PR 31 is merged, which is not yet true. Asked whether to approve and merge.
+**Context**: Construction, merging PR 33 for Chloe while Lawrence is travelling.
+
+---
+
+## PR 33 Approved and Merged
+**Timestamp**: 2026-12-12T19:17:27Z
+**User Input**: "yes approve and merge it"
+**AI Response**: Confirmed PR 33's head was still `5be8985`, the tested commit. Approved it from Iris's account (typecheck clean, 688 passed, 2 todo; the "no longer due" note left as a follow-up), then merged it with a merge commit at 2026-12-12T19:17:18Z (`e4ea0e8`, merged by irisli0926). The merge brings in the bot's `aidlc-state.md` commit `ac18ed6`, which says PR 31 is merged; PR 31 is still open.
+**Context**: Construction, PR 33 (Chloe, Step 9c) merged into `construction/01-functional-design`.
+
+---
+
+## Lawrence Asks Whether the Merge Worked
+**Timestamp**: 2026-12-12T19:18:39Z
+**User Input**: "(screenshot of the team chat, no text: Lawrence wrote that he had just landed and asked whether it worked)"
+**AI Response**: Checked the shared branch at `e4ea0e8` (the PR 33 merge): typecheck clean, 688 passed, 2 todo. Drafted a chat reply for Iris to send herself: PR 33 reviewed, approved and merged, the shared branch passes, four comments are waiting on PR 32, and PR 31 needs a second reviewer. Nothing was sent.
+**Context**: Construction, team update after merging PR 33.
+
+---
+
+## PR 31 Description Updated
+**Timestamp**: 2026-12-12T19:18:56Z
+**User Input**: "update PR 31's description too"
+**AI Response**: Rewrote PR 31's description: the shared branch already has the first five catch-up entries (they arrived with PR 33), so PR 31 now adds only the entries from the review of PRs 32 and 33, the PR 33 approval and merge, the post-merge check, and this one. Only `audit.md` changes.
+**Context**: Construction, PR 31 audit catch-up.
+
+---
+
+## Model and Search (Xiaolong) - Shared Branch Merged Into PRs 34, 35 and 36
+**Timestamp**: 2026-12-12T19:21:31Z
+**User Input**: Xiaolong asked to resolve the audit conflicts in the three open pull requests and push the updated branches.
+**AI Response**: Merged shared `e4ea0e8` into the branches of [PR #34](https://github.com/lawrencegranda/INFO-5940-project/pull/34), [PR #35](https://github.com/lawrencegranda/INFO-5940-project/pull/35) and [PR #36](https://github.com/lawrencegranda/INFO-5940-project/pull/36). Only `audit.md` conflicted. The shared history was kept unchanged, followed by the entries from each branch.
+**Verification**: 700 tests passed on the PR #34 tree and 706 on the PR #36 tree, each with two existing threshold todos. Typecheck passed on both. PR #35 changes only `audit.md`.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08. All three pull requests still await review.
+
+---
+
+## Model and Search (Xiaolong) - Commit Message Cleanup and Step 13 README Update
+**Timestamp**: 2026-12-12T19:35:10Z
+**User Input**: Xiaolong asked to remove the AI co-author lines from the commits in the three open pull requests, approved the force push, and asked to correct the README for the keyword fallback and publish it.
+**AI Response**: Rewrote five commit messages on the branches of [PR #34](https://github.com/lawrencegranda/INFO-5940-project/pull/34), [PR #35](https://github.com/lawrencegranda/INFO-5940-project/pull/35) and [PR #36](https://github.com/lawrencegranda/INFO-5940-project/pull/36) and force-pushed them with a check that nobody else had updated them. File contents, authors and dates did not change. Commits already on the shared branch were not touched. The README search section now describes the all-words search followed by the partial-match retry.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, Step 13. Documentation only in this update. The pull requests still await review.
+
+---
+
+## Model and Search (Xiaolong) - Step 11 README Limit Corrected
+**Timestamp**: 2026-12-12T19:37:19Z
+**User Input**: Xiaolong asked to correct the outdated search limit in the README on the Step 11 branch and push the change.
+**AI Response**: The limits section still said that search over real extracted PDF and HTML text had not been checked. It now says that files saved from a live Canvas course have not been checked, and notes that words hyphenated at a PDF line break may not be found.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, [PR #34](https://github.com/lawrencegranda/INFO-5940-project/pull/34). Documentation only; tests were not rerun.
+
+---
+
+## Model and Search (Xiaolong) - Step 11 Live Canvas File Check
+**Timestamp**: 2026-12-12T19:52:51Z
+**User Input**: Xiaolong signed in to Canvas, approved downloading three class-wide course files and asked to run the Step 11 search check on them.
+**AI Response**: Downloaded two PDFs and one assignment page from a live course, checked them through the real extractor, job runner, index, search and fetch, and deleted them. All 31 PDF pages were read, and every word checked in them (779 and 851 distinct words) was found on a page that contains it. The page was read and searched correctly. Two new findings belong to the HTML reader and the read message: Canvas menu text is searchable, and the message can show a token from an embedded address. Updated the README, plan and module summary.
+**Verification**: PDF text and pages were compared with macOS PDFKit, and the page with `textutil`. Documentation only in this update; no file name or course content is recorded.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, [PR #34](https://github.com/lawrencegranda/INFO-5940-project/pull/34). All Step 11 checks are done. The step stays unchecked until review. Saving through the Chrome extension remains with Safi.
+
+---
+
+## Pull Request 30 Reconciled and Merged
+
+**Timestamp**: 2026-12-12T20:29:49Z
+**User Input**: "Chloe’s date fix is merged. Reconcile and merge #30"
+**AI Response**: "Merged origin/construction/01-functional-design into lawrence/deadlines. That brings in pull request 33, Chloe's rule-path date fix. The only conflict was aidlc-docs/audit.md. Entries after the shared prefix are in timestamp order. At 2026-12-12T10:20:00Z, Iris's Status Check After PR 27 Merged stays before Lawrence's Issue 29 — Deadline Route. The prefix through 2f08b77 is unchanged, including its 22 carriage returns. Merged pull request 30 into construction/01-functional-design. Pull request 32 was not merged. https://github.com/lawrencegranda/INFO-5940-project/pull/30"
+**Context**: Construction. lawrence/deadlines. Audit conflict only. Pull request 30 merged into the shared branch.
+
+---
+
+## Xiaolong's Pull Requests Reviewed
+
+**Timestamp**: 2026-12-12T20:41:34Z
+**User Input**: "review xiaolong's PRs. make sure aligned to the idea/plan
+
+the idea is to review, then, if clean, merge them and reconcile the audit, then work on #32 / fix"
+**AI Response**: "Reviewed pull requests 34, 35 and 36 against the model-search plan. All three match, and each conflicts with construction only in aidlc-docs/audit.md. Pull request 35 appends 14 model and search audit entries with their original timestamps and changes no code. Those entries are placed by timestamp. At 2026-12-12T10:20:00Z, Iris's Status Check After PR 27 Merged stays before Lawrence's Issue 29 — Deadline Route. The prefix through 2f08b77 is unchanged, including its 22 carriage returns. Merging 35 first, then 34 (Step 11) and 36 (Step 13, rule 35). Pull request 32 is not merged yet. https://github.com/lawrencegranda/INFO-5940-project/pull/35"
+**Context**: Construction. xiaolong/audit-catch-up. Audit only.
+
+---
+
+## Step 11 Real Text Search Accepted
+
+**Timestamp**: 2026-12-12T20:42:38Z
+**User Input**: "review xiaolong's PRs. make sure aligned to the idea/plan
+
+the idea is to review, then, if clean, merge them and reconcile the audit, then work on #32 / fix"
+**AI Response**: "Pull request 34 matches Step 11. It searches real extracted PDF and HTML text through the extractor, the job runner, /hits, /passages and Ask with no model, and it records omissions. No application source changes, and it does not call keyword search hybrid search. Live saves through the extension stay with Safi. Step 11 is checked. The audit conflict was aidlc-docs/audit.md only; entries are in timestamp order, and the 10:20 tie is unchanged. The prefix through 2f08b77 still has its 22 carriage returns. Merging pull request 34. https://github.com/lawrencegranda/INFO-5940-project/pull/34"
+**Context**: Construction. xiaolong/step-11-real-text-search. Step 11 accepted.
+
+---
+
+## Step 13 Keyword Fallback Accepted
+
+**Timestamp**: 2026-12-12T20:44:22Z
+**User Input**: "review xiaolong's PRs. make sure aligned to the idea/plan
+
+the idea is to review, then, if clean, merge them and reconcile the audit, then work on #32 / fix"
+**AI Response**: "Pull request 36 matches rule 35 and Step 13. searchCourse keeps the all-words search first and returns those hits in the original order. A ranked partial match runs only when that search succeeds and finds nothing, and only when the query has at least two distinct words. Common English function words and contraction fragments are dropped only on that retry. The SearchResult shape is unchanged, so /hits, Ask and search_course follow it, and server.ts is not edited. matchWordIndex still requires every word unless the retry asks for any. A property test locks the all-words hits and order. This is not semantic search. The focused search tests passed: 68 tests. Step 13 is checked. The audit conflict was aidlc-docs/audit.md only. Merging pull request 36. Pull request 32 is next. https://github.com/lawrencegranda/INFO-5940-project/pull/36"
+**Context**: Construction. xiaolong/keyword-fallback. Step 13 accepted.
+
+---
+
+## Iris's Later Audit Entries Brought to the Shared Branch
+
+**Timestamp**: 2026-12-12T21:12:42Z
+**User Input**: "read this:
+
+```
+Deleted all 11 approved branches and verified they’re gone from GitHub. iris/audit-catch-up is still there. Remaining branches
+
+Iris did open a PR. PR #31 merged five audit entries about PR #27. Iris later added eight entries to the same branch and updated the title of the already-merged PR to mention #32 and #33. The title change made it look like those entries had landed. I checked the actual merge and found no follow-up PR for them.
+
+The eight entries cover Iris’s review request, findings, and posted feedback on #32 and #33, her approval and merge of #33, and the follow-up checks. The code from #33 is already merged. What’s left here is the audit record in aidlc-docs/audit.md. A fresh audit-only PR can append those eight entries to the shared file, then the branch can be deleted. Compare Iris’s branch with construction
+```
+
+
+1. Can you review these things and create a new branch to merge?
+2. then you review this branch and merge it
+3. then rebase #32 on top and update
+4. make sure clean
+5. then review outstading iris branch and other branches?"
+**AI Response**: "Compared origin/iris/audit-catch-up with construction. Pull request 31 had already merged. Eight later entries were only on that branch: Is Chloe Waiting for Review, Review PRs 32 and 33, PR 32 and 33 Review Findings Drafted, Reviews Posted on PRs 32 and 33, Can Iris Merge PR 33, PR 33 Approved and Merged, Lawrence Asks Whether the Merge Worked, and PR 31 Description Updated. No code differs. Placed those eight entries by their original timestamps. The prefix through 2f08b77 is unchanged, including its 22 carriage returns. At 2026-12-12T10:20:00Z, Iris's Status Check After PR 27 Merged stays before Lawrence's Issue 29 — Deadline Route. Opening an audit-only pull request from lawrence/iris-audit-follow-up into construction. iris/audit-catch-up stays until this lands."
+**Context**: Construction. Audit catch-up for Iris's reviews of pull requests 32 and 33. No application code.
 
 ---
 
@@ -6221,5 +6680,13 @@ make sure pushed."
 **User Input**: "Yes, commit and push"
 **AI Response**: "Committed and pushed Step 9d (claims.ts, its tests, the plan checkbox and notes, and audit entries) on chloe/extraction."
 **Context**: Construction / Code Generation Part 2, Step 9d.
+
+---
+
+## Step 9d — Shared Branch Merge and Pull Request
+**Timestamp**: 2026-12-12T23:16:22Z
+**User Input**: "Yes, open the PR"
+**AI Response**: "Merged origin/construction/01-functional-design (32301a1) into chloe/extraction. audit.md conflicted because team merges on the shared branch had reordered earlier entries; checked that all 476 entries at the merge base (5be8985) are still on the shared branch, then kept the shared file byte for byte (22 carriage-return bytes) and appended this branch's 6 new entries. No other conflicts. Typecheck clean; 733 tests pass, 2 todo (Node 22.21); tests/ui/ask.example.test.tsx failed 2 tests once in a full run, then passed three times alone and in a full rerun. Opening a pull request with Step 9d."
+**Context**: Construction / Code Generation, after Step 9d.
 
 ---
