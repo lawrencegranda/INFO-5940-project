@@ -6104,3 +6104,14 @@ are we ready to start the full e2e implementation of the Ask harness? are we unb
 **Context**: Construction planning. lawrence/ask-harness. No application code.
 
 ---
+
+## Ask Harness — Passage Read and Bounded Loop
+
+**Timestamp**: 2026-12-12T11:08:00Z
+**User Input**: "1. make sure we keep following AI-DLC and updating the audit.md
+2. go ahead and continue with the steps.
+3. if needed, make sure we follow correct harness engineering techniques"
+**AI Response**: "Wrote the harness plan and rule 36. Added readDocumentPassages, GET /courses/:courseId/documents/:documentId/passages, and the MCP tool read_document_passages. Added runAskHarness and POST /ask. The model chooses deadlines, documents, passages, search, or answer. The active course set is the only scope. The loop stops at four reads. A citation must have been retrieved in that turn. notes are sentences no file said. The one-course Ask route is unchanged. Tests use fakeGateway. No new package. The suite is 696 passed and 2 todo, and the type check passed. The screen selector is still not built."
+**Context**: Construction. lawrence/ask-harness. Summaries stay unused.
+
+---

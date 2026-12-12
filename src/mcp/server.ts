@@ -81,5 +81,11 @@ export function createMcpServer(tools: Tools): McpServer {
     annotations,
   }, async (args) => reply(await tools.list_course_documents(args)));
 
+  server.registerTool('read_document_passages', {
+    description: TOOL_DESCRIPTIONS.read_document_passages,
+    inputSchema: { courseId, documentId },
+    annotations,
+  }, async (args) => reply(await tools.read_document_passages(args)));
+
   return server;
 }
