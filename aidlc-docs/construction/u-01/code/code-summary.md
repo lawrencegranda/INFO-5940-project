@@ -164,3 +164,12 @@ After `npm start`, the page is at `http://127.0.0.1:4310/`. `npm start` builds i
 - Name search on the files page matches part of a word in any script ("期中" finds "期中复习.txt"). Text search through `/hits` is the library's word index, which reads a run of Chinese or Japanese characters with no spaces as one word, so "期中" does not find "期中复习在周四" in a file's text. That is for the index (Xiaolong's), not the page.
 - Course colours and the theme are kept per browser, not in the library.
 - Exam places appear only when facts come from the model; the rule path does not find them.
+
+
+## Ask symmetric course picker follow-up (PR #38)
+
+- `src/ui/screens/Ask.tsx`: canonical scope parsing/key helpers, symmetric picker, explicit missing-course recovery, and per-scope state continuity; no primary-course UI.
+- `src/ui/App.tsx`: scope changes no longer reset page scroll or heading focus.
+- `src/ui/styles.css`: bounded scrollable popover, existing theme tokens and compact mobile toolbar.
+- `tests/ui/ask.example.test.tsx`, `tests/ui/ask-library.ts`: expanded real-library fixture and regression coverage. `tests/ui/ask-scope.property.test.ts`: seed-logged round-trip and set invariants.
+- Isolated extracted scope checks: 255 subsets / 2,040 toggles pass; isolated Chromium preview at desktop light/dark and mobile dark/touch passes interaction and layout assertions. Full repository typecheck, Vitest/fast-check, integrated UI and live local answer not run (DNS blocked checkout). See the [plan](../../plans/u-01-ask-course-picker-code-generation-plan.md) for precise limitations. PR remains draft pending verification and review.

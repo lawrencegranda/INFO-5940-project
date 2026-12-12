@@ -3,7 +3,7 @@
 **Stage:** Construction / Code Generation, Part 1 (follow-up to Ask harness Step 4)
 **Unit:** U-01 Local Course Copilot
 **Branch:** `lawrence/ask-course-picker`, targeting `lawrence/ask-harness` (PR #32 at `5dd7530`)
-**Status:** Explicitly approved by Lawrence: "Approved, implement the plan". Steps 1–3 implemented/authored; test execution and documentation review remain.
+**Status:** Explicitly approved by Lawrence: "Approved, implement the plan". Steps 1–3 implemented/authored; Step 4 documentation recorded and isolated checks passed; integrated execution and review pending.
 
 ## Intent and scope
 
@@ -39,6 +39,15 @@ This is a bounded U-01 Construction follow-up (M-02 Library UI, M-03 API and Wor
 - INFO5940-07: final-project checklist read; plan names files and tests, no model-calling change; actual integrated results and submission items remain pending/N/A at this gate.
 - PBT partial mode: PBT-02/03/07/08/09 covered in Step 3 (round-trip/invariants, valid generators, recorded results and repeatable seed); execution pending. Other PBT rules advisory. Security and resiliency extensions disabled per state.
 - Content validation: plain Markdown headings and numbered checklist, no embedded diagrams; no syntax-sensitive generated code at this gate.
+
+## Verification record (2026-12-12)
+
+- Steps 1–3 implemented on the stacked branch. Existing harness API and Ask reducer unchanged. The frame now keeps focus and scroll when changing scopes.
+- Scope keys are canonical JSON sets; duplicate IDs and order are intentionally normalized. Legacy links retain explicit scope even when they name all current courses; the reserved `every` path has a separate encoding for a real course ID.
+- Isolated check: the scope functions were copied from the committed source into a local TypeScript harness. Strict TypeScript compilation passed (local TypeScript 5.8.3). Exhaustive eight-course checks covered all 255 non-empty subsets and 2,040 single-course toggles, URL/key round-trips, order and duplicate invariance, special IDs and missing-course rejection. This is not execution of the repository's fast-check suite.
+- Chromium isolated preview: source-based markup/CSS and the extracted scope helpers, not the full React application. Eight sample courses at 1440 × 900 light/dark and 375 × 812 dark/touch. Assertions passed for mixed state, last-course lock, Escape/trigger focus restoration, outside dismissal, selecting all, internal scrolling, no horizontal overflow, no growth of the question box, mobile Ask alignment and no implicit submission. Four screenshots captured.
+- Full repository checkout was blocked by GitHub DNS resolution; project dependencies unavailable. `npm run typecheck`, `npm test` (including new example/property regressions), live React UI verification and actual local-model answer remain pending. No integrated pass claim.
+- Code Generation review and Iris UI / Lawrence integration review remain pending. PR #38 remains draft, stacked onto #32. Shared Build and Test has not advanced.
 
 ## Approval gate
 

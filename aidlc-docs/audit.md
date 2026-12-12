@@ -6832,3 +6832,12 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **AI Response**: Implemented Steps 1–2 on the stacked branch. Proceed with regression and property test authoring. Local checkout still fails DNS resolution, so no build or runtime success claimed.
 
 ---
+
+## Ask Course Picker — Steps 3–4 and Isolated Verification
+
+**Timestamp**: 2026-12-12T21:59:50Z
+**User Input**: "show me images of it. screenshots. test"
+**Context**: U-01 Construction / Code Generation, Part 2. Source, example tests and property tests authored on draft PR #38, targeting PR #32. No changes to the backend or Ask reducer. Local clone unavailable due to DNS; full project dependencies cannot be installed. 
+**AI Response**: Ran strict TypeScript compilation of extracted scope helpers and exhaustive 255 non-empty subsets / 2,040 toggle cases, URL/key round trips and special/missing IDs. Used Chromium with an isolated source-based picker preview (not the React application), taking screenshots at 1440 × 900 dark collapsed/expanded, light expanded, and 375 × 812 dark mobile. Browser assertions passed for eight rows, mixed state, last-course protection, Escape/focus, outside dismissal, select-all, internal scroll, no horizontal overflow, same question-box height and same-row Ask, and no implicit submit. Full typecheck/Vitest/fast-check and live application/model remain unverified. Documented the follow-up in the plan, functional design, code summary and state. Code Generation review and integrated verification are pending; no merge or shared Build and Test advancement.
+
+---
