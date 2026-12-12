@@ -29,6 +29,7 @@ export const SCENARIOS = [
   "search-unavailable",
   "error",
   "held",
+  "scope",
 ] as const;
 export type Scenario = (typeof SCENARIOS)[number];
 
@@ -42,6 +43,25 @@ const idle: TextExtractor = {
 };
 
 let count = 0;
+
+function promptLine(prompt: string, prefix: string): string {
+  return prompt.split("\n").find((row) => row.startsWith(prefix))?.slice(prefix.length) ?? "";
+}
+
+function sawTool(prompt: string): boolean {
+  return prompt.includes("Tool results:\n");
+}
+
+// The screen calls the harness. The first model step searches the question in
+// the first selected course. The next step is the scripted answer.
+function harnessSearch(prompt: string) {
+  const courseId = promptLine(prompt, "Selected courses: ").split(", ").filter(Boolean)[0] ?? INFO.id;
+  return { action: "search", courseId, query: promptLine(prompt, "Question: ") };
+}
+
+function searchThen(answer: Record<string, unknown>) {
+  return fakeGateway.ok((req) => (sawTool(req.prompt) ? answer : harnessSearch(req.prompt)));
+}
 
 // A file saved in a course with one read passage, as the route tests do.
 function addFile(
@@ -96,9 +116,11 @@ async function main(scenario: Scenario): Promise<void> {
         start: 0,
         end: 37,
       });
-      gateway = fakeGateway.ok({
+      gateway = searchThen({
+        action: "answer",
         text: "The Ed post moves Assignment 2 to November 22. The syllabus says November 20.",
         passageIds: [files.ed.passageId, files.syllabus.passageId],
+        notes: [],
       });
       break;
     case "differ":
@@ -109,20 +131,34 @@ async function main(scenario: Scenario): Promise<void> {
       // A second item, later, so the example questions have two to rotate.
       files.quiz = addFile(store, INFO, "Quiz 5 moved.html", "Quiz 5 moved to 2026-12-20.");
       deadline(store, files.quiz, "2026-12-20", "quiz-5:exam-date");
-      gateway = fakeGateway.ok({ text: "December 16.", passageIds: [files.syllabus.passageId] });
+      gateway = searchThen({
+        action: "answer",
+        text: "December 16.",
+        passageIds: [files.syllabus.passageId],
+        notes: [],
+      });
       break;
     case "retrieval-only":
       files.syllabus = addFile(store, INFO, "Syllabus.pdf", "The final exam is in Barton Hall.", { kind: "page", page: 2 });
-      gateway = fakeGateway.unavailable();
+      gateway = fakeGateway.from((req) =>
+        sawTool(req.prompt)
+          ? { status: "unavailable", reason: "fake: the model is not connected" }
+          : { status: "ok", data: harnessSearch(req.prompt), model: "fake-model" },
+      );
       break;
     case "no-evidence":
       files.syllabus = addFile(store, INFO, "Syllabus.pdf", "The draft is due Monday.");
-      gateway = fakeGateway.ok({ text: "Invented answer", passageIds: [] });
+      gateway = searchThen({ action: "answer", text: "", passageIds: [], notes: [] });
       break;
     case "search-unavailable":
       files.syllabus = addFile(store, INFO, "Syllabus.pdf", "The draft is due Monday.");
       served = { ...store, matchWordIndex: () => ({ status: "unavailable", reason: "no FTS5" }) };
-      gateway = fakeGateway.ok({ text: "x", passageIds: [] });
+      gateway = searchThen({
+        action: "answer",
+        text: "",
+        passageIds: [],
+        notes: ["Search can't be read right now."],
+      });
       break;
     case "error":
       files.syllabus = addFile(store, INFO, "Syllabus.pdf", "The draft is due Monday.");
@@ -131,18 +167,39 @@ async function main(scenario: Scenario): Promise<void> {
     case "held": {
       files.syllabus = addFile(store, INFO, "Syllabus.pdf", "The final exam is in Barton Hall 200.");
       files.essay = addFile(store, HIST, "Essay prompt.pdf", "The essay is due January 8.");
-      const fake = fakeGateway.ok({ text: "Barton Hall 200.", passageIds: [files.syllabus.passageId] });
       const held = new Promise<void>((resolve) => {
         release = resolve;
       });
       gateway = {
         async generate<T>(req: GatewayRequest): Promise<GatewayResult<T>> {
-          await held;
-          return fake.generate<T>(req);
+          if (!sawTool(req.prompt)) {
+            await held;
+            return { status: "ok", data: harnessSearch(req.prompt), model: "fake-model" } as GatewayResult<T>;
+          }
+          return {
+            status: "ok",
+            data: {
+              action: "answer",
+              text: "Barton Hall 200.",
+              passageIds: [files.syllabus.passageId],
+              notes: [],
+            },
+            model: "fake-model",
+          } as GatewayResult<T>;
         },
       };
       break;
     }
+    case "scope":
+      files.syllabus = addFile(store, INFO, "Syllabus.pdf", "Assignment 2 is due November 20.");
+      files.essay = addFile(store, HIST, "Essay prompt.pdf", "The essay is due January 8.");
+      gateway = fakeGateway.ok((req) => ({
+        action: "answer",
+        text: promptLine(req.prompt, "Selected courses: "),
+        passageIds: [],
+        notes: ["Start with the draft."],
+      }));
+      break;
   }
 
   const server = await startLibraryServer(

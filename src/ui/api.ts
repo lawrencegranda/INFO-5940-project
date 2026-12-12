@@ -13,6 +13,7 @@ import type {
 import type { CourseConflicts } from "../library/knowledge/conflicts.ts";
 import type { FilingResult } from "../library/knowledge/filing.ts";
 import type { AskResult } from "../library/ask.ts";
+import type { HarnessResult } from "../library/ask-harness.ts";
 import type {
   EvidenceRef,
   FetchedPassage,
@@ -31,6 +32,7 @@ import type {
 
 export type {
   AskResult,
+  HarnessResult,
   Course,
   CourseConflicts,
   EvidenceRef,
@@ -99,6 +101,7 @@ export const paths = {
   conflicts: (courseId: string) => `/courses/${seg(courseId)}/conflicts`,
   passages: (courseId: string) => `/courses/${seg(courseId)}/passages`,
   ask: (courseId: string) => `/courses/${seg(courseId)}/ask`,
+  askHarness: () => "/ask",
   hits: (courseId: string, query: string, limit: number) =>
     `/courses/${seg(courseId)}/hits?q=${encodeURIComponent(query)}&limit=${limit}`,
   job: (jobId: string) => `/jobs/${seg(jobId)}`,
@@ -236,6 +239,12 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
     // request id. A course the library does not have is `not-found`.
     ask(courseId: string, questionId: string, text: string) {
       return call<AskResult>(paths.ask(courseId), post({ questionId, text }), json);
+    },
+    // The harness. `courses` null omits the field, which reads every course.
+    // One id or several is the set the screen selected.
+    askHarness(questionId: string, text: string, courses: string[] | null) {
+      const body = courses === null ? { questionId, text } : { questionId, text, courses };
+      return call<HarnessResult>(paths.askHarness(), post(body), json);
     },
     getJob(jobId: string) {
       return call<LibraryJob>(paths.job(jobId), undefined, json);
