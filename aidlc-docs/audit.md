@@ -2387,3 +2387,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Review of PR 30; posting blocked by missing gh.
 
 ---
+
+## Tooling — Homebrew Missing
+**Timestamp**: 2026-12-12T16:17:02Z
+**User Input**: "(ran in terminal) brew install gh -> bash: brew: command not found"
+**AI Response**: "Homebrew is not installed either. Proposed installing gh without Homebrew from the official GitHub CLI release (cli/cli v2.107.0, gh_2.107.0_macOS_arm64.zip, 14.3 MB) into ~/.local/bin, which is already on PATH. Asked Chloe for permission before downloading; sign-in (gh auth login) stays hers."
+**Context**: Tooling needed to post the PR 30 review.
+
+---
