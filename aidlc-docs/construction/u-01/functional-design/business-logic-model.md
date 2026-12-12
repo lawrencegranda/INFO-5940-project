@@ -71,27 +71,32 @@ Issue 29. The read uses facts the library already stored. It does not draft new 
 
 ```mermaid
 flowchart TD
-    Read["Deadline read for one course"]
-    Known{"Course exists"}
+    Read["Deadline read"]
+    Courses{"Named courses exist"}
     Missing["Not found"]
-    All{"All dates requested"}
+    Start{"start is set"}
+    FromStart["From that day, ignore include_past"]
+    Past{"include_past and no end"}
     Every["Every deadline and exam date"]
-    Window["Inclusive day window"]
+    FromToday["From today, or through end when include_past"]
     Split{"Value is exactly one date"}
     Keep["Item in the result"]
     Aside["Unparsed item, original text kept"]
-    Read --> Known
-    Known -->|no| Missing
-    Known -->|yes| All
-    All -->|yes| Every
-    All -->|no| Window
+    Read --> Courses
+    Courses -->|no| Missing
+    Courses -->|yes| Start
+    Start -->|yes| FromStart
+    Start -->|no| Past
+    Past -->|yes| Every
+    Past -->|no| FromToday
+    FromStart --> Split
     Every --> Split
-    Window --> Split
+    FromToday --> Split
     Split -->|yes| Keep
     Split -->|no| Aside
 ```
 
-**Text alternative:** An unknown course is not found. All dates returns every deadline and exam date, including past days. Otherwise the window is inclusive calendar days: today through the future when no bound is given, today through the end day when only an end is given, the start day onward when only a start is given, and both bounds when both are given. Today is not past. A value that is exactly one date is kept when that day is inside the window. A value that is not exactly one date is returned with its original text and is not dropped. Exam places stay on the conflicts read. Documents whose facts are not built yet stay on the result.
+**Text alternative:** With no course list, the read covers every course. A named list covers only those courses, and an unknown course is not found. `include_past` defaults to false and matters only when no start is given. No bounds means today through the future. An end alone means today through that day, or every date through that day when `include_past` is true. No bounds and `include_past` true means every deadline and exam date. A start runs from that day and ignores `include_past`. Both bounds clip to that window. Today is not past. A value that is exactly one date is kept when that day is inside the window. A value that is not exactly one date is returned with its original text and is not dropped. Exam places stay on the conflicts read. Documents whose facts are not built yet stay on the result.
 
 The quote on the item is the passage. Opening more of the file is a separate keyword search for the assignment's name, then a fetch of those hits. The passage number on the fact is not that fetch reference.
 

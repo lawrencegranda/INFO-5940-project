@@ -165,17 +165,20 @@ Chloe's text read, `searchCourse`, `fetchPassages`, and the model gateway are on
 
 Issue 29. Lawrence owns this read. It uses the facts Chloe already stores and does not change `draftFacts`. The rules are 33 and 34 in `business-rules.md`. The MCP tool that calls the route is Safi's, in the capture plan, and is not a step here.
 
-`GET /courses/:courseId/deadlines`
+`GET /deadlines`
 
-| Query | Window |
-| --- | --- |
-| none | Today through the future. |
-| `end=YYYY-MM-DD` | Today through that day, inclusive. |
-| `start=YYYY-MM-DD` | That day onward. |
-| `start` and `end` | That inclusive window. |
-| `all=true` | Every deadline and exam date, including past days. `start` or `end` with `all` is 400. |
+Optional repeated `course`. With none, the read covers every course. An unknown course id is 404 `{ "found": false }`.
 
-A bound that is not `YYYY-MM-DD` is 400. An unknown course is 404 `{ "found": false }`. The body is `{ "found": true, "value": { "courseId", "range", "items", "unparsed", "notBuilt" } }`. Each item has the subject, the stored date text, the parsed day, the quote, `applies` or `conflict`, and the document, version, and passage number. `exam-place` is absent. `notBuilt` is the same list as the conflicts read. Today is the server's local calendar day.
+| `start` | `end` | `include_past` | Window |
+| --- | --- | --- | --- |
+| absent | absent | false, the default | Today through the future. |
+| absent | set | false | Today through that day, inclusive. |
+| absent | absent | true | Every deadline and exam date. |
+| absent | set | true | Every such date through that day. |
+| set | absent | ignored | That day onward, even when the day is past. |
+| set | set | ignored | That inclusive window, even when the start is past. |
+
+`include_past` applies only when `start` is absent. A bound that is not `YYYY-MM-DD` is 400. The body is `{ "found": true, "value": { "range", "items", "unparsed", "notBuilt" } }`. `range` records `start`, `end`, and `includePast`. Each item has its course, the subject, the stored date text, the parsed day, the quote, `applies` or `conflict`, and the document, version, and passage number. `exam-place` is absent. `notBuilt` lists the document, version, and course, as the conflicts read does. Today is the server's local calendar day.
 
 - [ ] **Step 9. Deadline route.** Implement the read above. Do not change how facts are drafted, and do not add the MCP tool.
-- [ ] **Step 10. Deadline tests.** Default window includes today and excludes yesterday. An end day is included. A past start is included. All includes a past day. An unparsed value is returned on a narrow window. An exam place is absent. An unknown course is 404. Another course's fact is absent.
+- [ ] **Step 10. Deadline tests.** The default includes today and excludes yesterday. An end alone stops at that day. `include_past` with no bounds includes a past day. `include_past` with an end and no start includes a past day on or before that end. A past start is included even when `include_past` is false. Both bounds clip. An unparsed value is returned on a narrow window. An exam place is absent. No course parameter returns facts from two courses. A course parameter returns only that course. An unknown course is 404.

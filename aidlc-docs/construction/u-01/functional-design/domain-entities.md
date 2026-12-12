@@ -53,10 +53,11 @@ A course reference is the course plus the document, version, text read, and pass
 
 ## Deadline item
 
-A deadline item is one current claim about a deadline or an exam date, read for issue 29. It is not a new stored object. It is a view of a fact the library already saved.
+A deadline item is one current claim about a deadline or an exam date, read for issue 29. It is not a new stored object. It is a view of a fact the library already saved. The read covers every course unless the request names a course list. Each item names its course.
 
 | Field | Meaning |
 | --- | --- |
+| Course | The course the fact belongs to. |
 | Subject | The fact's subject, such as `assignment-2:deadline` or `midterm:exam-date`. |
 | Date text | The value as stored. |
 | Parsed day | `YYYY-MM-DD` when the value is exactly one date. Otherwise the item is unparsed. |

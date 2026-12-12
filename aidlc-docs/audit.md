@@ -5944,3 +5944,12 @@ make sure pushed."
 **Context**: Construction. Functional design for issue 29, before code. Branch lawrence/deadlines.
 
 ---
+
+## Issue 29 — Deadline Window and Course Scope
+
+**Timestamp**: 2026-12-12T10:17:00Z
+**User Input**: "for the all=true row, this is not correct. start and end clip when both are set. If neither is set, the window is from now through the future. include_past defaults to false and applies only when start is absent. include_past true with no start and no end returns every deadline. include_past true with an end and no start returns every deadline through that end. When start is set, the window runs from that start even if it is in the past. Also, GET /courses/:courseId/deadlines is too restricted. Should the read be global across all courses, with an optional course filter?"
+**AI Response**: "Replaced all=true with include_past. The route is GET /deadlines. With no course list it covers every course. A course list limits it, and an unknown course is 404. include_past is ignored when start is set. Rules 19 and 33, the deadline item, the flow, the metadata-ask steps, and Safi's deadlines tool step are updated. No application code."
+**Context**: Construction. Functional design change on lawrence/deadlines before code.
+
+---

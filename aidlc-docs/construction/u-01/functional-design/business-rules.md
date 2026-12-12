@@ -33,7 +33,7 @@
 
 ## Reading
 
-19. Course listing is the only read that is not limited to one course.
+19. Course listing and the deadline read are the reads that are not limited to one course. A deadline read with a course list returns only those courses. Every other read stays inside one course.
 20. A document, its history, its passages, its original file, and search require the course where the document is currently filed.
 21. An unfiled file is visible on its save status screen and in the library inbox. It is absent from course reading, search, answers, and the assistant until the student files it.
 22. A reference into another course returns no file and does not reveal that the other course has it.
@@ -57,7 +57,7 @@ Added on 2026-12-07 by Step 0 of `aidlc-docs/construction/plans/u-01-extraction-
 
 Added for [issue 29](https://github.com/lawrencegranda/INFO-5940-project/issues/29). These rules do not change how a fact is drafted.
 
-33. A deadline read returns one course's `deadline` and `exam-date` claims. `exam-place` stays on the conflicts read. The window is inclusive calendar days, and the library has no time of day. Today is not past. With no bounds, the window is today through the future. An end alone means today through that day. A start alone means that day onward, including earlier days when the start is in the past. Both bounds mean that window. All means every saved deadline and exam date, including past days. A request that sets all and also sets a bound is rejected.
+33. A deadline read returns `deadline` and `exam-date` claims for every course the student has, or for the courses named in the request. `exam-place` stays on the conflicts read. The window is inclusive calendar days, and the library has no time of day. Today is not past. `include_past` defaults to false and applies only when `start` is absent. With no bounds, the window is today through the future. An end alone, with `include_past` false, is today through that day. `include_past` true and no bounds returns every saved deadline and exam date. `include_past` true and an end, with no start, returns every such date through that end. A start, with or without an end, runs from that day and ignores `include_past`, even when the start is in the past. Both bounds clip to that window.
 34. A claim value that is not exactly one date is returned with the original text on every deadline read. It is not dropped, and it is not forced into the window. The parsed day uses the same date reading as the rule facts (`YYYY-MM-DD`, or one month-name date).
 35. Keyword search tries every word first. A partial match is used only when that search finds nothing. A query whose words all match still returns those same hits. This is not semantic search, and it does not rank an embedding beside the keyword hits.
 
@@ -73,7 +73,7 @@ Partial property-based testing applies to these properties when tests are writte
 | Search follows the latest successful text read    | Invariant   | A failed or partial read is not searchable. A later success replaces it.                                                                                                                                        |
 | Course boundary holds                             | Invariant   | A file filed in one course is not returned for another course. An unfiled file is not returned as course evidence.                                                                                              |
 | Both thresholds gate a merge                      | Invariant   | Inside one course, overlap below X stays separate. Overlap of at least X merges only when semantic similarity is also at least Y. A missing or unconfident semantic score flags the pair and does not merge it. |
-| A deadline window keeps today and drops yesterday | Invariant   | The default read includes today and excludes yesterday. An explicit end day is included. An unparsed value is still returned.                                                                                     |
+| A deadline window keeps today and drops yesterday | Invariant   | The default read includes today and excludes yesterday. `include_past` includes earlier days only when no start is set. A start day is kept even when it is in the past. An unparsed value is still returned. |
 | An all-words hit is stable                        | Invariant   | A query whose words all match returns the same hits after the partial-match fallback exists. The fallback runs only when the all-words search is empty.                                                            |
 
 The pure threshold table is tested. The database path is not, because X and Y are still unmeasured and the running library does not take it. When X and Y are measured, add the store tests named in `tests/library/thresholds.later.test.ts`. Do not drop that file.
