@@ -60,3 +60,15 @@ A live save from Canvas, Gradescope, or Ed was not run. The Chrome extension is 
 
 - The summary above is this run, including the SQLite warning and the two todo tests.
 - README setup on a fresh laptop, the video, and the peer evaluation are later submission items. They were not part of this run.
+
+## Deadline read, 2026-12-12
+
+**Scope:** `GET /deadlines` on `lawrence/deadlines`. Not a full-product Build and Test. Xiaolong's keyword fallback and Safi's MCP tools for this issue are not in this run.
+
+- **Tools:** Node.js 22.23.3, npm 10.9.9, `tsc --noEmit`, Vitest 4.0.15.
+- **Typecheck:** exited 0.
+- **`npm test`:** 690 passed, 2 todo, 0 failed. The two todo tests are still the unmeasured X and Y thresholds.
+- **Deadline cases:** 9 passed, including every course, one course, a course with no deadlines, a library with no courses, and an unknown course.
+- **Warning:** `ExperimentalWarning: SQLite is an experimental feature`.
+- **Performance, security, and end-to-end:** Not run. The security baseline stays off.
+- **Ready for Operations:** No. Operations has not started.

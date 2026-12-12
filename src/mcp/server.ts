@@ -1,4 +1,4 @@
-// Registers the six read-only tools with the MCP SDK (C-12, US-22, plan Step 5).
+// Registers the read-only tools with the MCP SDK (C-12, US-22, plan Step 5).
 // Input schemas are zod; the handlers in tools.ts still check every argument,
 // so the rules hold whichever way a tool is called. Every tool carries the
 // read-only annotations, and there is no write tool to register (rule 6).
@@ -61,6 +61,25 @@ export function createMcpServer(tools: Tools): McpServer {
 
   server.registerTool('get_conflicts', { description: TOOL_DESCRIPTIONS.get_conflicts, inputSchema: { courseId }, annotations },
     async (args) => reply(await tools.get_conflicts(args)));
+
+  server.registerTool('get_deadlines', {
+    description: TOOL_DESCRIPTIONS.get_deadlines,
+    inputSchema: {
+      courses: z.array(z.string().min(1)).optional().describe('Course ids to include. Omit this for every course.'),
+      start: z.string().optional().describe('First day, YYYY-MM-DD. When set, includePast is ignored.'),
+      end: z.string().optional().describe('Last day, YYYY-MM-DD, inclusive.'),
+      includePast: z.boolean().optional().describe('Default false. Applies only when start is omitted.'),
+    },
+    annotations,
+  }, async (args) => reply(await tools.get_deadlines(args)));
+
+  server.registerTool('list_course_documents', {
+    description: TOOL_DESCRIPTIONS.list_course_documents,
+    inputSchema: {
+      courses: z.array(z.string().min(1)).optional().describe('Course ids to include. Omit this for every course.'),
+    },
+    annotations,
+  }, async (args) => reply(await tools.list_course_documents(args)));
 
   return server;
 }

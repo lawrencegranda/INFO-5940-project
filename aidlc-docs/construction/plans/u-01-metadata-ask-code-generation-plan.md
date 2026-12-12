@@ -160,3 +160,25 @@ Chloe's text read, `searchCourse`, `fetchPassages`, and the model gateway are on
 ## Later test that stays open
 
 `tests/library/thresholds.later.test.ts` stays todo until X and Y are measured. This plan does not choose those numbers.
+
+## Deadlines by date
+
+Issue 29. Lawrence owns this read. It uses the facts Chloe already stores and does not change `draftFacts`. The rules are 33 and 34 in `business-rules.md`. The MCP tool that calls the route is Safi's, in the capture plan, and is not a step here.
+
+`GET /deadlines`
+
+Optional repeated `course`. With none, the read covers every course. An unknown course id is 404 `{ "found": false }`.
+
+| `start` | `end` | `include_past` | Window |
+| --- | --- | --- | --- |
+| absent | absent | false, the default | Today through the future. |
+| absent | set | false | Today through that day, inclusive. |
+| absent | absent | true | Every deadline and exam date. |
+| absent | set | true | Every such date through that day. |
+| set | absent | ignored | That day onward, even when the day is past. |
+| set | set | ignored | That inclusive window, even when the start is past. |
+
+`include_past` applies only when `start` is absent. A bound that is not `YYYY-MM-DD` is 400. The body is `{ "found": true, "value": { "range", "items", "unparsed", "notBuilt" } }`. `range` records `start`, `end`, and `includePast`. Each item has its course, the subject, the stored date text, the parsed day, the quote, `applies` or `conflict`, and the document, version, and passage number. `exam-place` is absent. `notBuilt` lists the document, version, and course, as the conflicts read does. Today is the server's local calendar day.
+
+- [x] **Step 9. Deadline route.** Implement the read above. Do not change how facts are drafted, and do not add the MCP tool.
+- [x] **Step 10. Deadline tests.** The default includes today and excludes yesterday. An end alone stops at that day. `include_past` with no bounds includes a past day. `include_past` with an end and no start includes a past day on or before that end. A past start is included even when `include_past` is false. Both bounds clip. An unparsed value is returned on a narrow window. An exam place is absent. No course parameter returns facts from two courses. A course parameter returns only that course. An unknown course is 404.

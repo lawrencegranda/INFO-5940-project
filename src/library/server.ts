@@ -10,6 +10,7 @@ import type { ModelGateway } from "./gateways/contracts.ts";
 import type { JobRunner } from "./jobs.ts";
 import { modelNotConnected } from "./knowledge/build.ts";
 import { readConflicts } from "./knowledge/conflicts.ts";
+import { deadlineQuery, readDeadlines } from "./knowledge/deadlines.ts";
 import { readFilingSuggestion } from "./knowledge/filing.ts";
 import { fetchPassages, searchCourse } from "./query/word-search.ts";
 import type { LibraryStore } from "./store.ts";
@@ -92,7 +93,10 @@ async function handle(
     }
     const courseDocuments = path.match(/^\/courses\/([^/]+)\/documents$/);
     if (request.method === "GET" && courseDocuments) {
-      sendRead(response, app.gate.listCourseDocuments(decode(courseDocuments[1])));
+      sendRead(
+        response,
+        app.gate.listCourseDocuments(decode(courseDocuments[1])),
+      );
       return;
     }
     const history = path.match(
@@ -139,6 +143,15 @@ async function handle(
       );
       return;
     }
+    if (request.method === "GET" && path === "/deadlines") {
+      const parsed = deadlineQuery(url.searchParams);
+      if (!parsed.ok) {
+        sendJson(response, 400, { error: parsed.error });
+        return;
+      }
+      sendRead(response, readDeadlines(app.store, parsed.query));
+      return;
+    }
     const conflicts = path.match(/^\/courses\/([^/]+)\/conflicts$/);
     if (request.method === "GET" && conflicts) {
       sendRead(response, readConflicts(app.store, decode(conflicts[1])));
@@ -180,7 +193,10 @@ async function handle(
       sendJson(
         response,
         200,
-        fetchPassages(app.store, { courseId: decode(passages[1]), refs: body.refs }),
+        fetchPassages(app.store, {
+          courseId: decode(passages[1]),
+          refs: body.refs,
+        }),
       );
       return;
     }

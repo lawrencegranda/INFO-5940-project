@@ -1,19 +1,21 @@
-// The six read-only MCP tools (C-12, US-22). Every tool except list_courses
-// needs a courseId (rule 7), and a document in another course gets the same
-// not_found as a missing one (rule 22). No tool saves, edits, files, retries or
-// deletes anything (rule 6).
+// The read-only MCP tools (C-12, US-22). list_courses and get_deadlines do not
+// need a courseId. Every other tool does (rule 7), and a document in another
+// course gets the same not_found as a missing one (rule 22). No tool saves,
+// edits, files, retries or deletes anything (rule 6).
 //
 // src/mcp/main.ts registers these handlers with the MCP SDK.
 
 import { LibraryUnreachable, libraryNotRunning, type LibraryClient, type ToolResult } from './library-client.ts';
 
-export const TOOL_NAMES = ['list_courses', 'search_course', 'fetch_document', 'fetch_passages', 'get_document_history', 'get_conflicts'] as const;
+export const TOOL_NAMES = ['list_courses', 'search_course', 'fetch_document', 'fetch_passages', 'get_document_history', 'get_conflicts', 'get_deadlines', 'list_course_documents'] as const;
 export type ToolName = (typeof TOOL_NAMES)[number];
 
 export const READ_ONLY_ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
 export const TOOL_DESCRIPTIONS: Record<ToolName, string> = {
-  list_courses: 'List the courses in the local library. The only tool that does not need a courseId.',
+  list_courses: 'List the courses in the local library. This tool does not need a courseId.',
+  get_deadlines: 'Read deadlines and exam dates across every course, or the courses named in courses. includePast defaults to false and applies only when start is absent. A value that is not one date is returned in unparsed, not dropped. An empty items list means nothing is due in the window, not that the route is missing.',
+  list_course_documents: 'List saved files for every course, or the courses named in courses. Same course argument as get_deadlines: omit it for every course, or pass one or more ids. Each course is returned even when it has no files. An empty documents list means that course has no files, not that the route is missing.',
   search_course: 'Keyword search inside one course (at most 50 hits). Each hit has a ref to pass to fetch_passages and a short preview. status "ok" with no items means no match; status "index_unavailable" means the search index could not be read, not that nothing matched.',
   fetch_document: 'Read one saved document in a course: its metadata, current version and read status.',
   fetch_passages: 'Fetch the exact quoted passages for refs returned by search_course, in the same course (at most 50 refs). A ref that is not in this course comes back in missing. complete: false means the quote was shortened.',
@@ -36,6 +38,16 @@ const isFetchResult = (body: unknown): body is FetchResult =>
   isRecord(body) && Array.isArray(body.items) && Array.isArray(body.missing);
 const notFound = (what: string): ToolResult<never> => ({ ok: false, error: 'not_found', message: `No ${what} with that id in this course.` });
 const invalid = (message: string): ToolResult<never> => ({ ok: false, error: 'invalid_input', message });
+
+// null means every course. An empty list also means every course, matching
+// get_deadlines. A bad list is invalid_input.
+function courseIds(value: unknown): string[] | null | ToolResult<never> {
+  if (value === undefined) return null;
+  if (!Array.isArray(value) || value.some((id) => typeof id !== 'string' || id.trim() === '')) {
+    return invalid('courses must be a list of course ids.');
+  }
+  return value.length === 0 ? null : [...new Set(value)];
+}
 
 function text(value: unknown, name: string): string | ToolResult<never> {
   return typeof value === 'string' && value.trim() !== '' ? value : invalid(`${name} must be a non-empty string.`);
@@ -76,6 +88,8 @@ export type ToolArgs = {
   fetch_passages: { courseId: unknown; refs: unknown };
   get_document_history: { courseId: unknown; documentId: unknown };
   get_conflicts: { courseId: unknown };
+  get_deadlines: { courses?: unknown; start?: unknown; end?: unknown; includePast?: unknown };
+  list_course_documents: { courses?: unknown };
 };
 
 export function createTools(client: LibraryClient): { [K in ToolName]: (args: ToolArgs[K]) => Promise<ToolResult<unknown>> } {
@@ -95,6 +109,32 @@ export function createTools(client: LibraryClient): { [K in ToolName]: (args: To
     }),
 
     fetch_document: documentRead(''),
+    // Issue 29. One GET /courses/:courseId/documents per course. Omit courses,
+    // or pass an empty list, for every course. A course with no files is still
+    // returned. A 404 for a course that exists means the route is missing.
+    list_course_documents: (args) => guarded(async () => {
+      const requested = courseIds(args.courses);
+      if (requested !== null && !Array.isArray(requested)) return requested;
+      const listed = await client.get('/courses');
+      if (listed.status !== 200 || !Array.isArray(listed.body)) return libraryError(listed.status, listed.body);
+      const known = listed.body.flatMap((course) => {
+        const id = (course as { id?: unknown }).id;
+        return typeof id === 'string' ? [id] : [];
+      });
+      const ids = requested === null ? known : requested;
+      if (requested && ids.some((id) => !known.includes(id))) return notFound('course');
+      const courses: Array<{ courseId: string; documents: unknown }> = [];
+      for (const id of ids) {
+        const read = await courseRead(client, `/courses/${encode(id)}/documents`, 'course');
+        if (!read.ok) {
+          return read.error === 'not_found'
+            ? { ok: false, error: 'not_available_yet', message: 'Not available yet: this library has no documents route.' }
+            : read;
+        }
+        courses.push({ courseId: id, documents: read.value });
+      }
+      return { ok: true, value: { courses } };
+    }),
     get_document_history: documentRead('/history'),
 
     // Step 7. GET /courses/:courseId/conflicts answers 404 { found: false }
@@ -134,6 +174,42 @@ export function createTools(client: LibraryClient): { [K in ToolName]: (args: To
         if (!exists) return notFound('course');
       }
       return { ok: true, value: body };
+    }),
+    // Issue 29. GET /deadlines. No course list means every course. A 404 with
+    // no course list, or with courses that all exist, means the route is
+    // missing. A 404 for a course the library does not have is not_found.
+    get_deadlines: (args) => guarded(async () => {
+      const params = new URLSearchParams();
+      const requested = courseIds(args.courses);
+      if (requested !== null && !Array.isArray(requested)) return requested;
+      for (const id of requested ?? []) params.append('course', id);
+      if (args.start !== undefined) {
+        if (typeof args.start !== 'string') return invalid('start must be a YYYY-MM-DD day.');
+        params.set('start', args.start);
+      }
+      if (args.end !== undefined) {
+        if (typeof args.end !== 'string') return invalid('end must be a YYYY-MM-DD day.');
+        params.set('end', args.end);
+      }
+      if (args.includePast !== undefined) {
+        if (typeof args.includePast !== 'boolean') return invalid('includePast must be true or false.');
+        params.set('include_past', String(args.includePast));
+      }
+      const { status, body } = await client.get(`/deadlines${params.size ? `?${params}` : ''}`);
+      if (status === 200 && isRecord(body) && body.found === true) return { ok: true, value: body.value };
+      if (status === 400 && isRecord(body) && typeof body.error === 'string') return invalid(body.error);
+      if (status === 404 && isRecord(body) && body.found === false) {
+        if (!requested || requested.length === 0) {
+          return { ok: false, error: 'not_available_yet', message: 'Not available yet: this library has no deadlines route.' };
+        }
+        const listed = await client.get('/courses');
+        if (listed.status !== 200 || !Array.isArray(listed.body)) return libraryError(listed.status, listed.body);
+        const known = new Set(listed.body.map((course) => (course as { id?: unknown }).id));
+        return requested.every((id) => known.has(id))
+          ? { ok: false, error: 'not_available_yet', message: 'Not available yet: this library has no deadlines route.' }
+          : notFound('course');
+      }
+      return libraryError(status, body);
     }),
     fetch_passages: (args) => guarded(async () => {
       const courseId = text(args.courseId, 'courseId');

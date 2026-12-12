@@ -5952,11 +5952,81 @@ make sure pushed."
 
 ---
 
+## Issue 29 — Functional Design and Code Plans
+
+**Timestamp**: 2026-12-12T10:09:00Z
+**User Input**: "now, we are gonna start the work for the issue. new branch. make sure to follow AI-DLC. we need to start with the planning, if needed."
+**AI Response**: "Opened lawrence/deadlines from construction/01-functional-design at 2f08b77. Issue 29 already approves the behavior, so no new questions were asked. Added rules 33–35, the deadline item, and the deadlines-by-date and keyword-fallback sections. Added unchecked Steps 9 and 10 to the metadata-ask plan for the GET route and its tests. Added Safi's unchecked Steps 11 and 12 for the two MCP tools, and Xiaolong's unchecked Step 13 for the keyword fallback. No application code. aidlc-state.md was not edited."
+**Context**: Construction. Functional design for issue 29, before code. Branch lawrence/deadlines.
+
+---
+
+## Issue 29 — Deadline Window and Course Scope
+
+**Timestamp**: 2026-12-12T10:17:00Z
+**User Input**: "for the
+```diff
+--- a/aidlc-docs/construction/plans/u-01-metadata-ask-code-generation-plan.md
++++ b/aidlc-docs/construction/plans/u-01-metadata-ask-code-generation-plan.md
+@@ -176,0 +176,1 @@
++| `all=true` | Every deadline and exam date, including past days. `start` or `end` with `all` is 400. |
+```
+
+
+this is not correct.
+
+i am thinking
+start=
+end=
+if both then clip both
+if none, then from now to end/future
+and then a include_past flag (default false) / only applicable if start is not provided (if start it provided, then all from start to end, even if start in the past).
+
+if include_past=true, then: if no start nor end, then ALL deadlines, if no estart, but yes end, then all deadline until end.
+
+Does this make sense?
+
+also, I am thinking that `GET /courses/:courseId/deadlines` is too restrictied. maybe we want to be global over ALL courses (a student might want to know all deadlines), and might want to also filter by courses (or maybe a list of courses?). what is better?"
+**AI Response**: "Replaced all=true with include_past. The route is GET /deadlines. With no course list it covers every course. A course list limits it, and an unknown course is 404. include_past is ignored when start is set. Rules 19 and 33, the deadline item, the flow, the metadata-ask steps, and Safi's deadlines tool step are updated. No application code."
+**Context**: Construction. Functional design change on lawrence/deadlines before code.
+
+---
+
 ## Status Check After PR 27 Merged
 **Timestamp**: 2026-12-12T10:20:00Z
 **User Input**: "看看现在什么状况"
 **AI Response**: Reported that PR 27 was merged by Lawrence at 2026-12-12T10:05:35Z (`0d730db`), with PRs 24 and 28 also merged; that two audit-only commits (`7246adb`, `8a5e36e`) on `iris/library-screens` were not pushed and are not on the shared branch; that `prototype/` holds only untracked `node_modules` and `.test-output`; that issue 29 splits deadlines (Lawrence, PR 30), the file-list and deadlines MCP tools (Safi) and the keyword fallback (Xiaolong), and gives Iris no new screen work; and the team items left before the 2026-12-16 deadline. Asked whether to move the two audit commits to the shared branch in a small PR.
 **Context**: Construction, status review after PR 27.
+
+---
+
+## Issue 29 — Deadline Route
+
+**Timestamp**: 2026-12-12T10:20:00Z
+**User Input**: "1. note the change in the issue as a comment
+2. go ahead and build, then review.
+3. make sure we test the awkard edge cases, and multiple / single / empty courses"
+**AI Response**: "Posted the window and GET /deadlines change on issue 29. Implemented the read and nine example tests: today versus yesterday, include_past with and without an end, a past start, both bounds, a reversed window, an unparsed value, an exam place, a month-name date, every course, one course, a course with no deadlines, a library with no courses, an unknown course, and a bad query. The suite is 690 passed and 2 todo, and the type check passed. Steps 9 and 10 are checked. The MCP tool is still Safi's."
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7649857232
+**Context**: Construction. Code generation on lawrence/deadlines. No fact-drafting change.
+
+---
+
+## Issue 29 — Deadline Read Approved
+
+**Timestamp**: 2026-12-12T10:24:00Z
+**User Input**: "looks good to me. continue"
+**AI Response**: "Recorded the approval of the deadline route. Added the 2026-12-12 run to the build and test instructions: typecheck passed, 690 passed and 2 todo, nine deadline cases including every course, one course, a course with no deadlines, a library with no courses, and an unknown course. The December 5 library-slice record stays. Build and Test for the whole product stays open. aidlc-state.md was not marked complete. Operations has not started."
+**Context**: Construction. Build and Test for the deadline read on lawrence/deadlines. Xiaolong's fallback and Safi's MCP tools are not in this run.
+
+---
+
+## Build and Test Approved — Operations Placeholder
+
+**Timestamp**: 2026-12-12T10:26:00Z
+**User Input**: "perfect. yes, continue"
+**AI Response**: "Recorded approval of the deadline-read build and test. Operations was opened only as the placeholder in .aidlc-rule-details/operations/operations.md. The workflow ends after Build and Test. No deployment, monitoring, or production checklist was written. The whole-product Build and Test stays open because Xiaolong's keyword fallback and Safi's MCP tools are not in this run. aidlc-state.md was not edited on this branch."
+**Context**: Construction. lawrence/deadlines. Operations has not started as real work.
 
 ---
 
@@ -5968,10 +6038,53 @@ make sure pushed."
 
 ---
 
+## Issue 29 — get_deadlines Tool
+
+**Timestamp**: 2026-12-12T10:29:00Z
+**User Input**: "go ahead. follow AI-DLC"
+**AI Response**: "Added get_deadlines on lawrence/deadlines. It calls GET /deadlines and returns that JSON. No course list means every course. An unknown course is not_found. A library without the route is not_available_yet. The suite is 691 passed and 2 todo, and the type check passed. The file-list tool stays Safi's."
+**Context**: Construction. MCP tool on the deadline-read branch, pull request 30.
+
+---
+
 ## Audit Catch-Up After PR 27
 **Timestamp**: 2026-12-12T10:29:53Z
 **User Input**: "根据 rubric 我们是不是要补啊？要补的补呗"
 **AI Response**: Confirmed that rule INFO5940-01 and the final checklist require every team answer and approval in `audit.md`. Two entries made after PR 27's last push (PR 27 Description Update Approved, Message to Teammates About Trying the Page) and today's entries were missing from the shared branch. Appended them, with this entry, on `iris/audit-catch-up` from `construction/01-functional-design` and opened a pull request into the shared branch. Only `audit.md` changes; `aidlc-state.md` is left alone, as issue 29 asks.
 **Context**: Construction, audit record for PR 27 and issue 29.
+
+---
+
+## Issue 29 — list_course_documents
+
+**Timestamp**: 2026-12-12T10:34:00Z
+**User Input**: "can we also do the file list, even though it was safi's?
+
+we can update the issue, and update the comment, and then build, in the same branch"
+**AI Response**: "Updated issue 29 so Lawrence owns the file-list tool, and updated the review comment. Added list_course_documents on lawrence/deadlines. It calls GET /courses/:courseId/documents and returns that JSON. An unknown course is not_found. A library without the route is not_available_yet. The suite is 692 passed and 2 todo, and the type check passed. Safi has no new tool on this issue."
+**Context**: Construction. Pull request 30. Issue https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7650012363
+
+---
+
+## Issue 29 — File List Course Argument
+
+**Timestamp**: 2026-12-12T10:37:00Z
+**User Input**: "make sure it is tested and reviewed.
+
+we might want to be consistent in signature. maybe allow no courses (and does all), and single or multiple courses?"
+**AI Response**: "list_course_documents now takes the same optional courses list as get_deadlines. Omit it, or pass an empty list, for every course. One id or several limit it. Each course is returned, including one with no files. An unknown course fails the whole call. Tests cover every course, one course, two courses, an empty course, an unknown course, a mix of known and unknown, and a missing route. The suite is 692 passed and 2 todo, and the type check passed. Issue 29 and the review comment were updated."
+**Context**: Construction. Pull request 30. https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7650012363
+
+---
+
+## Pull Requests 30 and 32 Brought Up to Date
+
+**Timestamp**: 2026-12-12T11:49:44Z
+**User Input**: "1. we updated the construction branch with AI-DLC stuff, we need to make sure our branches/PRs are up to date and clean. we can update both #30 and #32 if possible and no conflicts, so that reviews are clean
+2. for the times, decide on one, but make sure to follow audit/AI-DLC guidelines, and organized and clean.
+3. we can record this in the audit (make sure we ALWAYS keep audit updated)
+4. in #32 we can to tag iris and chloe and ask for their reivew. especially Iris on the UI stuff. make sure we record this in the audit."
+**AI Response**: "Updated both pull requests by merge. Did not merge the pull requests themselves into construction. Pull request 30: https://github.com/lawrencegranda/INFO-5940-project/pull/30. Pull request 32: https://github.com/lawrencegranda/INFO-5940-project/pull/32. Tie-break at 2026-12-12T10:20:00Z: Iris's Status Check After PR 27 Merged, already published on construction via pull request 31, comes before Lawrence's Issue 29 — Deadline Route. Requested review on pull request 32 from irisli0926 for the Ask screen UI and from chloeshixuanwang-bit."
+**Context**: Construction. Merge of origin/construction/01-functional-design into lawrence/deadlines. Audit only. The shared prefix through 2f08b77 stays byte for byte, including its 22 carriage returns.
 
 ---
