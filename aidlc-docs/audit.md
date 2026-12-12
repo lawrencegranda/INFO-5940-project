@@ -2363,3 +2363,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Construction / Code Generation Part 1 update, Step 9c.
 
 ---
+
+## Status Check — 2026-12-12
+**Timestamp**: 2026-12-12T16:13:27Z
+**User Input**: "abtrhing i need to do now?"
+**AI Response**: "The gh command is no longer installed on this machine (not in PATH, /opt/homebrew missing), so GitHub was read through the public REST API, with every new comment read in full. For Chloe: (1) Lawrence requested her review of PR 30 (GET /deadlines over stored facts, new src/library/knowledge/deadlines.ts, two MCP tools; issue 29 comments 7649927257 and 7650012363) and PR 32 (Ask harness, which includes PR 30; comment 7651074616). (2) Lawrence's issue 14 comment 7649449644 lists Chloe's remaining work before PR 15 goes to main: Step 9c and a pull request for the audit/state commits on chloe/extraction. (3) Issue 29 comment 7649684057 says aidlc-state.md is updated once per merge onto the shared branch, not on each branch. Merged since last check: PRs 24, 28 (Safi), 27, 31 (Iris). Question 5 (Iris's quote suggestion) is still unanswered. Posting reviews or comments needs gh reinstalled and signed in by Chloe."
+**Context**: Status check; review requests and remaining work found for Chloe.
+
+---
