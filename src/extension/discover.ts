@@ -12,9 +12,21 @@ export type Embed = {
 };
 
 // Links to other web pages are not files; only frames and these extensions are.
-const FILE_EXTENSION = /\.(pdf|docx?|pptx?|xlsx?|txt|csv|md|rtf|odt|odp|ods)$/i;
+export const FILE_EXTENSION = /\.(pdf|docx?|pptx?|xlsx?|txt|csv|md|rtf|odt|odp|ods)$/i;
 // LMS download routes that do not end in a file extension.
-const FILE_ROUTE = /\/files\/\d+(?:\/download)?$|\/download$|\/attachments?\/[^/]+$/i;
+export const FILE_ROUTE = /\/files\/\d+(?:\/download)?$|\/download$|\/attachments?\/[^/]+$/i;
+// A numbered LMS file: its preview (/files/N) and its download
+// (/files/N/download) are two links to one file.
+const NUMBERED_FILE = /^(.*\/files\/\d+)(\/download)?$/;
+
+// A frame the student cannot see (such as Canvas's post_message_forwarding)
+// is page plumbing, not something to save.
+function hiddenFrame(element: Element): boolean {
+  if (element.hasAttribute('hidden')) return true;
+  const style = (element.getAttribute('style') ?? '').toLowerCase().replace(/\s+/g, '');
+  if (/(^|;)display:none/.test(style) || /(^|;)visibility:hidden/.test(style)) return true;
+  return element.getAttribute('width') === '0' || element.getAttribute('height') === '0';
+}
 
 function absolute(raw: string | null, base: string): URL | null {
   if (!raw) return null;
@@ -41,6 +53,8 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
   const page = new URL(pageAddress);
   const pageKey = cleanUrl(pageAddress);
   const found = new Map<string, Embed>();
+  // For a numbered file, which row it has and whether that row is the download.
+  const numbered = new Map<string, { key: string; download: boolean }>();
   const add = (raw: string | null, text: string | null | undefined, media: boolean, framed: boolean) => {
     const url = absolute(raw, pageAddress);
     if (!url) return;
@@ -51,11 +65,32 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
     const key = cleanUrl(address);
     if (key === pageKey || found.has(key)) return;
     const kind: Embed['kind'] = media ? 'media' : url.origin === page.origin ? 'file' : 'blocked';
-    found.set(key, { address, label: labelFor(url, text), kind });
+    const embed = { address, label: labelFor(url, text), kind };
+    const match = !media && !framed && kind === 'file' ? NUMBERED_FILE.exec(url.pathname) : null;
+    if (match) {
+      const fileId = url.origin + match[1];
+      const download = Boolean(match[2]);
+      const seen = numbered.get(fileId);
+      if (seen) {
+        // One row per file: fetch the download (the file itself, not the HTML
+        // preview) and keep the preview link's name, which is the file name.
+        const row = found.get(seen.key)!;
+        if (download && !seen.download) found.set(seen.key, { ...row, address });
+        if (!download && seen.download) found.set(seen.key, { ...row, label: embed.label });
+        numbered.set(fileId, { key: seen.key, download: seen.download || download });
+        return;
+      }
+      numbered.set(fileId, { key, download });
+    }
+    found.set(key, embed);
   };
   for (const link of doc.querySelectorAll('a[href]')) add(link.getAttribute('href'), link.textContent, false, false);
-  for (const frame of doc.querySelectorAll('iframe[src], embed[src]')) add(frame.getAttribute('src'), frame.getAttribute('title'), false, true);
-  for (const object of doc.querySelectorAll('object[data]')) add(object.getAttribute('data'), object.getAttribute('title'), false, true);
+  for (const frame of doc.querySelectorAll('iframe[src], embed[src]')) {
+    if (!hiddenFrame(frame)) add(frame.getAttribute('src'), frame.getAttribute('title'), false, true);
+  }
+  for (const object of doc.querySelectorAll('object[data]')) {
+    if (!hiddenFrame(object)) add(object.getAttribute('data'), object.getAttribute('title'), false, true);
+  }
   for (const media of doc.querySelectorAll('video[src], audio[src], video source[src], audio source[src]')) {
     add(media.getAttribute('src'), media.getAttribute('title'), true, false);
   }

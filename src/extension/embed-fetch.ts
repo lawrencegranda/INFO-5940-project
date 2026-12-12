@@ -1,3 +1,5 @@
+import { FILE_EXTENSION, FILE_ROUTE } from './discover.ts';
+
 // Reads one selected embed inside the page (content script), so the request
 // is same-origin and the student's own LMS session applies. The bytes go back
 // to the extension worker; this code never contacts the library.
@@ -44,12 +46,21 @@ export async function readEmbed(address: string, pageOrigin: string, send: typeo
   if (response.status === 403) return { failureReason: 'access denied' };
   if (response.status === 404) return { failureReason: 'file not found' };
   if (!response.ok) return { failureReason: `couldn't download the file (HTTP ${response.status})` };
-  // A file link that lands on another site, or on an HTML page when the link
-  // was not to a page, is a sign-in redirect rather than the file.
   const landed = response.url ? new URL(response.url) : url;
   const askedForPage = /\.html?$/i.test(url.pathname);
-  const isHtml = (response.headers.get('content-type') ?? '').toLowerCase().includes('text/html');
-  if (landed.origin !== pageOrigin || (response.redirected && isHtml && !askedForPage)) return { failureReason: 'login wall' };
+  const type = (response.headers.get('content-type') ?? '').toLowerCase();
+  const isHtml = type.includes('text/html');
+  // A redirect to an HTML page (here or on another site) when the link was not
+  // to a page is a sign-in page rather than the file.
+  if (response.redirected && isHtml && !askedForPage) return { failureReason: 'login wall' };
+  // Landing on another site is accepted only when the site handed a same-site
+  // download to its file host and the browser shared a typed, non-HTML file
+  // (Canvas does this). Anything else there is treated as a sign-in page.
+  if (landed.origin !== pageOrigin && (isHtml || type === '')) return { failureReason: 'login wall' };
+  // A file link that answers with an HTML page (Canvas's preview page) is not
+  // the file, so nothing is saved in its place (Step 8 finding).
+  const fileLink = (FILE_EXTENSION.test(url.pathname) || FILE_ROUTE.test(url.pathname)) && !askedForPage;
+  if (fileLink && isHtml) return { failureReason: "couldn't download the file" };
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.byteLength === 0) return { failureReason: 'empty file' };
   return { bytesBase64: toBase64(bytes) };

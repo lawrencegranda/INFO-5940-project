@@ -27,7 +27,8 @@ it.each([
   ['a 401', () => new Response('no', { status: 401 }), 'login wall'],
   ['a 403', () => new Response('no', { status: 403 }), 'access denied'],
   ['a redirect to a sign-in page', () => ok('<html>Sign in</html>', { redirected: true, type: 'text/html', url: origin + '/login' }), 'login wall'],
-  ['a redirect to another site', () => ok('x', { redirected: true, url: 'https://sso.example.edu/start' }), 'login wall'],
+  ['a redirect to a sign-in page on another site', () => ok('<html>Sign in</html>', { redirected: true, type: 'text/html', url: 'https://sso.example.edu/start' }), 'login wall'],
+  ['a redirect to another site with no content type', () => ok('x', { redirected: true, type: '', url: 'https://sso.example.edu/start' }), 'login wall'],
   ['an empty file', () => ok(new Uint8Array()), 'empty file'],
   ['a same-site 404', () => new Response('gone', { status: 404 }), 'file not found'],
   ['a same-site 410', () => new Response('gone', { status: 410 }), "couldn't download the file (HTTP 410)"],
@@ -52,4 +53,27 @@ it('encodes any bytes as standard base64, including large files', () => {
   fc.assert(fc.property(fc.uint8Array({ maxLength: 70_000 }), (bytes) => {
     expect(toBase64(bytes)).toBe(Buffer.from(bytes).toString('base64'));
   }), { numRuns: 30 });
+});
+
+// Step 8 Canvas finding: a file link that answers with an HTML page (Canvas's
+// preview) must not be saved as the file.
+it('does not save an HTML page in place of a file', async () => {
+  const preview = origin + '/courses/1/files/42?wrap=1';
+  const html = () => vi.fn().mockResolvedValue(ok('<html>preview</html>', { type: 'text/html; charset=utf-8', url: preview }));
+  expect(await readEmbed(preview, origin, html())).toEqual({ failureReason: "couldn't download the file" });
+  expect(await readEmbed(origin + '/files/notes.pdf', origin, html())).toEqual({ failureReason: "couldn't download the file" });
+});
+
+it('still saves a same-site page shown in a frame, which is not a file link', async () => {
+  const frame = origin + '/courses/1/pages/reading';
+  const send = vi.fn().mockResolvedValue(ok('<html>reading</html>', { type: 'text/html', url: frame }));
+  expect(await readEmbed(frame, origin, send)).toEqual({ bytesBase64: Buffer.from('<html>reading</html>').toString('base64') });
+});
+
+it('a same-site download that the site hands to its file host is saved when the browser shares the file', async () => {
+  const send = vi.fn().mockResolvedValue(ok(new Uint8Array([37, 80, 68, 70]), { redirected: true, url: 'https://files.example-host.com/abc?Expires=1&Signature=s' }));
+  expect(await readEmbed(file, origin, send)).toEqual({ bytesBase64: Buffer.from('%PDF').toString('base64') });
+  // An HTML page on another host after a redirect is still a sign-in page.
+  const login = vi.fn().mockResolvedValue(ok('<html>Sign in</html>', { redirected: true, type: 'text/html', url: 'https://sso.example.edu/start' }));
+  expect(await readEmbed(file, origin, login)).toEqual({ failureReason: 'login wall' });
 });
