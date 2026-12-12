@@ -6231,3 +6231,11 @@ make sure pushed."
 **Context**: Construction, team update after merging PR 33.
 
 ---
+
+## PR 31 Description Updated
+**Timestamp**: 2026-12-12T19:18:56Z
+**User Input**: "update PR 31's description too"
+**AI Response**: Rewrote PR 31's description: the shared branch already has the first five catch-up entries (they arrived with PR 33), so PR 31 now adds only the entries from the review of PRs 32 and 33, the PR 33 approval and merge, the post-merge check, and this one. Only `audit.md` changes.
+**Context**: Construction, PR 31 audit catch-up.
+
+---
