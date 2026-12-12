@@ -6786,3 +6786,19 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Review of a teammate's pull request on request.
 
 ---
+
+## Correction — Retry, Re-import, and PR 39 Point 1
+**Timestamp**: 2026-12-12T23:54:37Z
+**User Input**: "(none; found after 'Yes, approve it' on PR 39)"
+**AI Response**: "After approving PR 39, found Lawrence's earlier CHANGES_REQUESTED review (2026-12-12T23:02:56Z), missed because only comments had been read. Points 2-6 are fixed at 3018457; High point 1 is only partly fixed (entries split, but User Input still paraphrased; Xiaolong says he prefers that). Also found Xiaolong's question to Chloe on issue 29 (comment 7660928611), which corrects two earlier claims made in this session: POST /jobs/:id/retry does recover facts (store.resetJob sets any job back to pending, and the read reruns the facts hook), and re-importing identical bytes does not add a version. Earlier entries in this log, the plan's Question 6, and the PR 39 approval text said the opposite. Fixed Question 6 in the plan; drafted a correction comment for PR 39 and a reply to Xiaolong on issue 29. Not posted."
+**Context**: Correction of earlier statements.
+
+---
+
+## Corrections Posted and Plan Fix Pushed
+**Timestamp**: 2026-12-12T23:55:06Z
+**User Input**: "Yes, post and push"
+**AI Response**: "Posted the PR 39 correction (https://github.com/lawrencegranda/INFO-5940-project/pull/39#issuecomment-7662359855) and the reply to Xiaolong on issue 29 (https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7662360065). Committed and pushed the Question 6 correction in the extraction plan on chloe/extraction, which joins PR 43."
+**Context**: Correction of earlier statements.
+
+---
