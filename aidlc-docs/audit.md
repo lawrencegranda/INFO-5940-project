@@ -6191,3 +6191,19 @@ make sure pushed."
 **Context**: PR 33 merged; follow-up found.
 
 ---
+
+## Step 9d — Plan Update
+**Timestamp**: 2026-12-12T23:10:38Z
+**User Input**: "Yes, plan Step 9d"
+**AI Response**: "Added Step 9d to u-01-extraction-code-generation-plan.md after Step 9c, in claims.ts only: RULED_OUT accepts up to three of be/due/held/on/by/the between the ruling-out words and the date (Iris's PR 33 follow-up); ITEM_NAME accepts one optional word from a fixed list (report, proposal, response, write-up, draft, reflection, memo, essay, checkpoint, milestone, presentation, part) and adds 'reading' as an item word (the teammate's 'Lab report 4' report); the subject key keeps the middle word. Added Question 6 (rebuilding facts when the model returns needs jobs/main/store, a team question; demo workaround is starting Ollama before importing). No code changed. Showed the diff and asked before committing."
+**Context**: Construction / Code Generation Part 1 update, Step 9d.
+
+---
+
+## Step 9d — Plan Commit and Start
+**Timestamp**: 2026-12-12T23:10:55Z
+**User Input**: "Yes, commit and build"
+**AI Response**: "Committed and pushed the Step 9d plan and Question 6, then started building Step 9d (tests first)."
+**Context**: Construction / Code Generation, Step 9d.
+
+---
