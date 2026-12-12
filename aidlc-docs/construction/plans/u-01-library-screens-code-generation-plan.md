@@ -192,3 +192,6 @@ Lawrence reported the right sidebar ending partway down the WRIT 1380 course pag
 - [ ] Verify the actual built library UI on desktop and phone, run the repository test suite/typecheck, and obtain code review before merging. Direct GitHub checkout was blocked by DNS in this environment; browser checks are isolated layout evidence, not integrated React test results.
 
 No new pure transformation or serialization contract; partial PBT is not applicable to this CSS-only correction. INFO5940 workflow record retained, no secrets, application code at root, no shared Build and Test advancement. Security and resiliency extensions are disabled per state.
+
+
+The full-height rail correction above was integrated into consolidated UI PR #38 by merge commit `93c94a2e01019d220b17284a7e5f7ccdfbc8ed71`, preserving #40's original commit and audit history. #40 is closed as superseded. Iris assigned/requested to review #38; actual integrated UI checks remain pending.

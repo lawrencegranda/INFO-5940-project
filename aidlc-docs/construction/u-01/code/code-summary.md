@@ -173,3 +173,12 @@ After `npm start`, the page is at `http://127.0.0.1:4310/`. `npm start` builds i
 - `src/ui/styles.css`: bounded scrollable popover, existing theme tokens and compact mobile toolbar.
 - `tests/ui/ask.example.test.tsx`, `tests/ui/ask-library.ts`: expanded real-library fixture and regression coverage. `tests/ui/ask-scope.property.test.ts`: seed-logged round-trip and set invariants.
 - Isolated extracted scope checks: 255 subsets / 2,040 toggles pass; isolated Chromium preview at desktop light/dark and mobile dark/touch passes interaction and layout assertions. Full repository typecheck, Vitest/fast-check, integrated UI and live local answer not run (DNS blocked checkout). See the [plan](../../plans/u-01-ask-course-picker-code-generation-plan.md) for precise limitations. PR remains draft pending verification and review.
+
+
+## Consolidated UI follow-up (PR #38, includes #40)
+
+- `src/ui/styles.css`: desktop rail-height correction; preserve narrow stacked and single-column layout. `src/ui/tokens.css`: extracted original theme tokens shared by popup and library. `scripts/build-ui.ts`: bundle shared CSS import into existing allowlisted stylesheet. `scripts/build-extension.mjs`: copy shared tokens locally.
+- `src/extension/popup.html`, `popup.css`, `popup.ts`: consistent compact light/dark presentation, scrollable lists, accessible native controls, distinct outcomes, busy lock and truthful save summary. No backend, capture/download or manifest change.
+- `tests/extension/popup.test.ts`: mocked Chrome/library DOM regressions covering startup, selection, long/many files, save-state/error and retry. `tests/ui/serve.example.test.ts`: check the bundled stylesheet retains tokens.
+- Hash-verified isolated popup browser fixture passed 18 layout combinations and interaction/startup-error assertions; prior #38 and #40 isolated checks retained. Full repository typecheck, Vitest/fast-check, both builds and real extension/React/local-model checks pending (DNS prevented checkout). See capture/MCP plan for precise evidence.
+- #40 integrated by merge commit, closed as superseded. #38 remains stacked on #32; Iris assigned and requested for review and handoff. No merge to Construction or stage advancement.

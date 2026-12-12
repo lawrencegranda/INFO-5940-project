@@ -6859,3 +6859,12 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **AI Response**: Record the bounded four-step corrective plan in the existing capture/MCP code-generation plan. Integrate #40's CSS and exact audit delta, then implement popup presentation and regression tests, verify what is executable, and request Iris's review/ownership. Do not claim integrated tests or handoff acceptance without evidence.
 
 ---
+
+## Consolidated UI — Implementation, Isolated Verification and Iris Handoff
+
+**Timestamp**: 2026-12-12T22:45:00Z
+**User Input**: Continued authorized UI consolidation request recorded in the preceding entry.
+**Context**: U-01 Construction corrective follow-up. #38 at the approved Ask picker branch, #40 merged into it preserving original parent and exact audit delta. Popup design shares existing library tokens, preserves all capture/storage contracts, and adds regression tests. No new permissions or backend changes. No change to shared workflow stage or original module ownership.
+**AI Response**: Implemented shared token extraction/build wiring, popup styling, busy-state and accurate results presentation. Authored popup and stylesheet-serving regression tests. Hash-verified copies of committed popup HTML, CSS, tokens and TS were transpiled locally, then tested in isolated Chromium with mocked Chrome and imported dependencies: 18 layout cases across three widths, two themes and zero/one/60 files; busy guard, request body, partial/all failures, empty/nothing stored, retry, skipped and unsupported states, long and markup-like names, and four startup failure cases passed. Full repository build/typecheck/test and real React/extension/LMS checks were not run because DNS blocks checkout/dependency access. Prior #38/#40 isolated evidence preserved. PR #38 renamed to consolidated UI polish, remains draft stacked on #32. Requested Iris as reviewer, assigned her, and tagged her in PR description and handoff comment 7661387094; acceptance not yet received. #40 closed as superseded after confirming ancestry; comment 7661387373 points to #38. No direct merge into PR #32, Construction or main. Integrated verification and code review remain pending. Updated plan, design, code summary and state.
+
+---

@@ -52,3 +52,8 @@ This is a bounded U-01 Construction follow-up (M-02 Library UI, M-03 API and Wor
 ## Approval gate
 
 Lawrence explicitly approved the complete plan: "Approved, implement the plan". The approval is recorded in the audit. No test-pass claim or shared stage advancement without evidence. PR #32 remains open and untouched. The stacked PR is a draft until review and implementation checks are complete.
+
+
+## Consolidation note (2026-12-12)
+
+PR #38 is now the single UI follow-up, including the #40 right rail correction and the approved popup presentation refinement. Base remains PR #32. Iris has been requested as reviewer and assigned the UI handoff; she has not yet accepted. This plan's Ask-specific checks and pending integrated review are unchanged. See [capture plan](u-01-capture-mcp-code-generation-plan.md) for additional verification and handoff details.
