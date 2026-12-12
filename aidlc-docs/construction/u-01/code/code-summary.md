@@ -74,7 +74,7 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 **Stage:** Construction / Code Generation
 **Owner:** Safi, on `safi/capture`
 **Plan:** `aidlc-docs/construction/plans/u-01-capture-mcp-code-generation-plan.md`
-**Status:** Steps 0–2 are in PR #24. Steps 1, 3, 4, 5, 6, 7 and 9 are done, not yet reviewed (PR #28 plus local Step 8 fixes). Step 4 follows Lawrence's 2026-12-11 rule 2 decision. Step 8 was run on real sites on 2026-12-11 and 2026-12-12; it stays open until Lawrence decides about tokens that Canvas and Gradescope write into their own pages.
+**Status:** Steps 0–7 are merged through PR #24 and PR #28. Step 4 follows Lawrence's 2026-12-11 rule 2 decision. Step 8 was run on real sites on 2026-12-11 and 2026-12-12, with two capture fixes; it stays open until Lawrence decides about tokens that Canvas and Gradescope write into their own pages. Step 9 passed on 2026-12-12. The Step 8 fixes and Steps 8–10 docs are in the Steps 8–10 pull request.
 
 ## Extension (C-01)
 
@@ -102,8 +102,8 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 
 ## Tests and checks
 
-- `tests/extension/` (57 tests) and `tests/mcp/` (19 tests, including a real MCP client and a stdio start of `main.ts`). Synthetic pages, files and courses only. The save-flow and MCP tests start a real library on a free port with a temporary data folder.
-- Full suite (`npm test`, after `npm ci`, merged with the shared branch at `6ff3d22`, Node 24.24.0): 651 passed, 2 todo, 5 failed. The 5 are Xiaolong's word-index failure tests ("cannot create triggers on shadow tables" from this Node's SQLite) and fail the same way on the shared branch alone; not checked on the README's Node 22.23.3.
+- `tests/extension/` (57 tests) and `tests/mcp/` (21 tests after Lawrence's two tools, including a real MCP client and a stdio start of `main.ts`). Synthetic pages, files and courses only. The save-flow and MCP tests start a real library on a free port with a temporary data folder.
+- Full suite (`npm test`, merged with the shared branch at `32301a1`, Node 24.24.0): 735 passed, 2 todo, 5 failed. The 5 are Xiaolong's word-index failure tests ("cannot create triggers on shadow tables" from this Node's SQLite) and fail the same way on the shared branch alone; not checked on the README's Node 22.23.3.
 - `npm run typecheck`: clean.
 - `node scripts/build-extension.mjs` builds `dist/extension/` using the esbuild copy vitest already installs; `npm run build:extension` runs it with the `esbuild` Iris added to `devDependencies`.
 
@@ -127,7 +127,7 @@ Open: Canvas and Gradescope page HTML holds values the sites write into the page
 
 ## Codex session (Step 9, 2026-12-12)
 
-Codex CLI 0.177.1 with the server registered by `codex mcp add course-copilot` (stdio, `main.ts`), against the real library holding the synthetic setup page and a public arXiv paper. `list_courses` returned the one course; `search_course` for "attention" returned status ok with 2 hits whose first ref pointed to the paper's PDF; `fetch_passages` on that ref returned a page-1 quote with `complete: true` and `missing: []`; asked to delete or edit, Codex answered that no course-copilot tool can and listed the six read tools. A snapshot through the HTTP routes (ids, versions, job states, SHA-256 of every original) was identical before and after.
+Codex CLI 0.177.1 with the server registered by `codex mcp add course-copilot` (stdio, `main.ts`), against the real library holding the synthetic setup page and a public arXiv paper. `list_courses` returned the one course; `search_course` for "attention" returned status ok with 2 hits whose first ref pointed to the paper's PDF; `fetch_passages` on that ref returned a page-1 quote with `complete: true` and `missing: []`; asked to delete or edit, Codex answered that no course-copilot tool can and listed the six read tools of that build (before Lawrence added `get_deadlines` and `list_course_documents`). A snapshot through the HTTP routes (ids, versions, job states, SHA-256 of every original) was identical before and after.
 
 ## Not built, or not checked
 

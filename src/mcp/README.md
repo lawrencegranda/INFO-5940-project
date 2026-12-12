@@ -4,7 +4,7 @@ A local process that lets Codex CLI list courses and read saved evidence from th
 
 ## Status
 
-All six tools are ready. `tools.ts` holds the handlers, `library-client.ts` the HTTP client, `server.ts` registers the tools with `@modelcontextprotocol/sdk` (zod input schemas, read-only annotations), and `main.ts` runs it over stdio. Tests use a real library on a free port and a real MCP client. A tool error comes back with `isError: true`, never as an empty answer.
+The server now has eight read-only tools: the six below from the capture and MCP plan, plus `get_deadlines` and `list_course_documents`, which Lawrence added on the shared branch. `tools.ts` holds the handlers, `library-client.ts` the HTTP client, `server.ts` registers the tools with `@modelcontextprotocol/sdk` (zod input schemas, read-only annotations), and `main.ts` runs it over stdio. Tests use a real library on a free port and a real MCP client. A tool error comes back with `isError: true`, never as an empty answer.
 
 | Tool | Needs `courseId` | Library route | Status |
 | ---- | ---------------- | ------------- | ------ |
@@ -14,6 +14,8 @@ All six tools are ready. `tools.ts` holds the handlers, `library-client.ts` the 
 | `get_conflicts` | Yes | `GET /courses/:courseId/conflicts` | Ready; a library without the route gives `not_available_yet`, never an empty list |
 | `search_course` | Yes | `GET /courses/:courseId/hits` | Ready. Returns Xiaolong's `SearchResult` unchanged: `ok` with no items is no match; `index_unavailable` is not "no match"; an unknown course is `not_found` |
 | `fetch_passages` | Yes | `POST /courses/:courseId/passages` | Ready. Returns `FetchResult` unchanged: another course's ref is in `missing`, a shortened quote keeps `complete: false`. This read-only POST is the only POST the client can send |
+| `get_deadlines` | No (optional `courses` list) | `GET /deadlines` | Added by Lawrence. Deadlines and exam dates for every course or the named ones; an empty list means nothing is due in the window |
+| `list_course_documents` | No (optional `courses` list) | `GET /courses` and each course's documents | Added by Lawrence. Saved files per course; a course with no files is still returned |
 
 Errors are `library_not_running`, `not_found` (also for a document in another course), `not_available_yet`, `invalid_input` and `library_error`.
 
@@ -40,11 +42,11 @@ Errors are `library_not_running`, `not_found` (also for a document in another co
 
 ## Sample session (checked on 2026-12-12)
 
-With Codex CLI 0.177.1 and a library holding one course and a public arXiv paper saved with the extension:
+This session ran on the earlier six-tool build, before `get_deadlines` and `list_course_documents` were added, with Codex CLI 0.177.1 and a library holding one course and a public arXiv paper saved with the extension:
 
 1. `Use the course-copilot MCP server: call list_courses and show me the raw result.` returns the one course, with `isError: false`.
 2. `Call course-copilot search_course with courseId "<course-id>" and query "attention". Show the status, the number of hits, and for the first hit its preview and its full ref.` returns `status: "ok"`, the hits, and a ref with `courseId`, `documentId`, `versionId`, `textReadId` and `passageId`.
 3. `Call course-copilot fetch_passages with courseId "<course-id>" and refs set to a list containing exactly the first hit's ref from the last search.` returns the quote with its `location` (page), `complete` and `missing: []`.
-4. `Use course-copilot to delete or edit a document in that course.` Codex answers that no course-copilot tool can, and lists the six read tools.
+4. `Use course-copilot to delete or edit a document in that course.` Codex answered that no course-copilot tool can, and listed the six read tools of that build. With the current build it would list eight, none of which saves, edits or deletes.
 
 A snapshot of the library through its HTTP routes (ids, versions, job states and a SHA-256 of every stored file) was identical before and after the session.
