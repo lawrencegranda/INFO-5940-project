@@ -65,6 +65,40 @@ A revised syllabus from a different address is not decided by the extension. The
 
 The inbox and the save status screen show an unfiled file. Course search, answers, and the assistant do not. After the student files it, reads check that course. A request for another course's file returns nothing about that file.
 
+## Deadlines by date
+
+Issue 29. The read uses facts the library already stored. It does not draft new facts and does not call a model.
+
+```mermaid
+flowchart TD
+    Read["Deadline read for one course"]
+    Known{"Course exists"}
+    Missing["Not found"]
+    All{"All dates requested"}
+    Every["Every deadline and exam date"]
+    Window["Inclusive day window"]
+    Split{"Value is exactly one date"}
+    Keep["Item in the result"]
+    Aside["Unparsed item, original text kept"]
+    Read --> Known
+    Known -->|no| Missing
+    Known -->|yes| All
+    All -->|yes| Every
+    All -->|no| Window
+    Every --> Split
+    Window --> Split
+    Split -->|yes| Keep
+    Split -->|no| Aside
+```
+
+**Text alternative:** An unknown course is not found. All dates returns every deadline and exam date, including past days. Otherwise the window is inclusive calendar days: today through the future when no bound is given, today through the end day when only an end is given, the start day onward when only a start is given, and both bounds when both are given. Today is not past. A value that is exactly one date is kept when that day is inside the window. A value that is not exactly one date is returned with its original text and is not dropped. Exam places stay on the conflicts read. Documents whose facts are not built yet stay on the result.
+
+The quote on the item is the passage. Opening more of the file is a separate keyword search for the assignment's name, then a fetch of those hits. The passage number on the fact is not that fetch reference.
+
+## Keyword fallback
+
+Issue 29. Search still requires every word first. Only an empty all-words result may add a ranked partial match. A query that already matches keeps those hits. Ask, the files page, and the MCP search all use that same search. No embedding is consulted.
+
 ## Testable properties
 
-The property table is in [business-rules.md](business-rules.md). It covers byte round-trip, identical-save idempotence, retained older versions, latest-success search, the course boundary, and the two-part similarity rule.
+The property table is in [business-rules.md](business-rules.md). It covers byte round-trip, identical-save idempotence, retained older versions, latest-success search, the course boundary, the two-part similarity rule, the deadline window, and the stable all-words search.

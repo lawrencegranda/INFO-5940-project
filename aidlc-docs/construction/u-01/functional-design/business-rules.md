@@ -53,6 +53,14 @@ Added on 2026-12-07 by Step 0 of `aidlc-docs/construction/plans/u-01-extraction-
 31. The authority note on a document is a student label. The precedence view does not treat it as instructor authority.
 32. A course move through the metadata route marks the moved document's facts and summary for rebuilding in the new course and removes them from the old course's view.
 
+## Deadlines by date and keyword fallback
+
+Added for [issue 29](https://github.com/lawrencegranda/INFO-5940-project/issues/29). These rules do not change how a fact is drafted.
+
+33. A deadline read returns one course's `deadline` and `exam-date` claims. `exam-place` stays on the conflicts read. The window is inclusive calendar days, and the library has no time of day. Today is not past. With no bounds, the window is today through the future. An end alone means today through that day. A start alone means that day onward, including earlier days when the start is in the past. Both bounds mean that window. All means every saved deadline and exam date, including past days. A request that sets all and also sets a bound is rejected.
+34. A claim value that is not exactly one date is returned with the original text on every deadline read. It is not dropped, and it is not forced into the window. The parsed day uses the same date reading as the rule facts (`YYYY-MM-DD`, or one month-name date).
+35. Keyword search tries every word first. A partial match is used only when that search finds nothing. A query whose words all match still returns those same hits. This is not semantic search, and it does not rank an embedding beside the keyword hits.
+
 ## Testable properties
 
 Partial property-based testing applies to these properties when tests are written. Vitest and fast-check are the tools named in the NFR tech stack.
@@ -65,6 +73,8 @@ Partial property-based testing applies to these properties when tests are writte
 | Search follows the latest successful text read    | Invariant   | A failed or partial read is not searchable. A later success replaces it.                                                                                                                                        |
 | Course boundary holds                             | Invariant   | A file filed in one course is not returned for another course. An unfiled file is not returned as course evidence.                                                                                              |
 | Both thresholds gate a merge                      | Invariant   | Inside one course, overlap below X stays separate. Overlap of at least X merges only when semantic similarity is also at least Y. A missing or unconfident semantic score flags the pair and does not merge it. |
+| A deadline window keeps today and drops yesterday | Invariant   | The default read includes today and excludes yesterday. An explicit end day is included. An unparsed value is still returned.                                                                                     |
+| An all-words hit is stable                        | Invariant   | A query whose words all match returns the same hits after the partial-match fallback exists. The fallback runs only when the all-words search is empty.                                                            |
 
 The pure threshold table is tested. The database path is not, because X and Y are still unmeasured and the running library does not take it. When X and Y are measured, add the store tests named in `tests/library/thresholds.later.test.ts`. Do not drop that file.
 

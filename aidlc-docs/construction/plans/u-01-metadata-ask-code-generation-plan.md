@@ -160,3 +160,22 @@ Chloe's text read, `searchCourse`, `fetchPassages`, and the model gateway are on
 ## Later test that stays open
 
 `tests/library/thresholds.later.test.ts` stays todo until X and Y are measured. This plan does not choose those numbers.
+
+## Deadlines by date
+
+Issue 29. Lawrence owns this read. It uses the facts Chloe already stores and does not change `draftFacts`. The rules are 33 and 34 in `business-rules.md`. The MCP tool that calls the route is Safi's, in the capture plan, and is not a step here.
+
+`GET /courses/:courseId/deadlines`
+
+| Query | Window |
+| --- | --- |
+| none | Today through the future. |
+| `end=YYYY-MM-DD` | Today through that day, inclusive. |
+| `start=YYYY-MM-DD` | That day onward. |
+| `start` and `end` | That inclusive window. |
+| `all=true` | Every deadline and exam date, including past days. `start` or `end` with `all` is 400. |
+
+A bound that is not `YYYY-MM-DD` is 400. An unknown course is 404 `{ "found": false }`. The body is `{ "found": true, "value": { "courseId", "range", "items", "unparsed", "notBuilt" } }`. Each item has the subject, the stored date text, the parsed day, the quote, `applies` or `conflict`, and the document, version, and passage number. `exam-place` is absent. `notBuilt` is the same list as the conflicts read. Today is the server's local calendar day.
+
+- [ ] **Step 9. Deadline route.** Implement the read above. Do not change how facts are drafted, and do not add the MCP tool.
+- [ ] **Step 10. Deadline tests.** Default window includes today and excludes yesterday. An end day is included. A past start is included. All includes a past day. An unparsed value is returned on a narrow window. An exam place is absent. An unknown course is 404. Another course's fact is absent.

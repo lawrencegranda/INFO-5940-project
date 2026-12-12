@@ -114,3 +114,10 @@ Each step is marked [x] in the same session it is finished. Steps run in order i
 ## Not in this plan
 
 Automatic saving, OCR, media capture, a hosted MCP, any write tool, ChatGPT plugin support, and changes to `src/library/`.
+
+## Issue 29 — two more read tools
+
+Safi owns these. They call library routes and do not open SQLite. The file-list tool can be built now. The deadlines tool waits until `GET /courses/:courseId/deadlines` is on the shared branch. The tool list is then eight read tools, not six. Both return the library JSON unchanged.
+
+- [ ] **Step 11. List the course's files.** `list_course_documents` calls `GET /courses/:courseId/documents`. An unknown course is `not_found`.
+- [ ] **Step 12. Read deadlines.** `get_deadlines` calls the deadlines route with the same window query. It does not parse dates itself. An unknown course is `not_found`. A library without the route is `not_available_yet`, never an empty list.

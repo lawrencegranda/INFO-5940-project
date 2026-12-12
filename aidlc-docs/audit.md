@@ -5935,3 +5935,12 @@ make sure pushed."
 **Context**: Construction. Issue 29 planning order. No application code.
 
 ---
+
+## Issue 29 — Functional Design and Code Plans
+
+**Timestamp**: 2026-12-12T10:09:00Z
+**User Input**: "now, we are gonna start the work for the issue. new branch. make sure to follow AI-DLC. we need to start with the planning, if needed."
+**AI Response**: "Opened lawrence/deadlines from construction/01-functional-design at 2f08b77. Issue 29 already approves the behavior, so no new questions were asked. Added rules 33–35, the deadline item, and the deadlines-by-date and keyword-fallback sections. Added unchecked Steps 9 and 10 to the metadata-ask plan for the GET route and its tests. Added Safi's unchecked Steps 11 and 12 for the two MCP tools, and Xiaolong's unchecked Step 13 for the keyword fallback. No application code. aidlc-state.md was not edited."
+**Context**: Construction. Functional design for issue 29, before code. Branch lawrence/deadlines.
+
+---
