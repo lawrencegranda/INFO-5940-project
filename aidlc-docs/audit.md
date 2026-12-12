@@ -5986,8 +5986,18 @@ make sure pushed."
 
 ## Model and Search (Xiaolong) - Step 13 Local Verification
 **Timestamp**: 2026-12-12T16:59:12Z
+**User Input**: Xiaolong requested local verification that Step 13 preserves existing full matches and ranks partial matches only after an empty search.
 **AI Response**: Implemented [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29) in the course query and word index. The store only exposes the optional match mode. A successful empty search can retry with distinct content words, ordered by coverage, FTS5 rank and document ID. The index still rejects inconsistent bodies. Updated the module summary and the two Monday expectations and generated search oracle affected by the new rule.
 **Verification**: Node 22.23.3 and npm 10.9.9. Clean install, 689 tests passed with two existing threshold todos, typecheck and whitespace checks passed. All 56 property tests passed for each additional seed 1, 42, 777 and 20261212. No test timed out. Full-hit results matched shared `ac18ed6` in 196 comparisons. The local HTTP test retrieved the same assignment evidence through hits and Ask with the model disconnected.
 **Context**: Construction / U-01 / Code Generation Part 2, M-08. [PR #30](https://github.com/lawrencegranda/INFO-5940-project/pull/30) remains open, so the Step 13 checkbox is pending integration. Step 11 and threshold calibration remain separate. Local review only.
+
+---
+
+## Model and Search (Xiaolong) - Step 13 Contraction Fix
+**Timestamp**: 2026-12-12T17:10:11Z
+**User Input**: Xiaolong requested a correction for contraction fragments in keyword fallback, regression coverage and updated documentation before publication.
+**AI Response**: Reproduced all five unrelated hits on `afbfbbc`. The retry now removes attached suffixes and whole negative contractions with either apostrophe style before filtering function words. Standalone letters remain searchable. The first pass, queryWords, stop list, word limit and literal quoting are unchanged. Updated the Ask search note and Step 13 summary and supplied the missing input line in the unpublished verification entry.
+**Verification**: On Node 22.23.3, 699 tests passed with two existing threshold todos, including ten new regression cases. Typecheck and whitespace checks passed. All 56 property tests passed for each seed 1, 42, 777 and 20261212. No test timed out.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29). Local follow-up for review. The shared audit prefix remains byte-for-byte intact.
 
 ---

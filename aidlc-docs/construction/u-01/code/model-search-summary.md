@@ -4,6 +4,8 @@
 
 Under [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29), `searchCourse` first searches for all query words, including common English words. It returns any hits in their original order. Only a successful search with zero valid hits and at least two distinct words can retry. The retry ignores common English function and question words, counts ASCII case variants once and skips the query if no words remain. An unavailable index never triggers a retry.
 
+Before filtering function words, the retry strips attached English suffixes (`'s`, `'m`, `'d`, `'ll`, `'re`, `'ve`) and removes whole negative contractions such as `don't`, `can't` and `isn't`. It accepts both straight and curly apostrophes. A suffix cannot supply a second distinct word. Standalone letters such as the D in "Section D" remain searchable. The retry stays within the original 32-word limit.
+
 Partial matches are ordered by the number of distinct remaining words found across the document, highest first, then by FTS5 rank and document ID. Both passes use quoted literal words, current course membership, the selected read, and the same limits and evidence references. A missing word is normal during the retry. A mismatch between the indexed body and the selected read still makes the affected course unavailable.
 
 The Step 13 property compares complete all-words results with the original FTS5 ordering on generated course files. A route test checks that `/hits` and Ask return the same evidence for the assignment due-date question with the model disconnected.

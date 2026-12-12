@@ -57,7 +57,16 @@ export function queryWords(query: unknown): string[] {
   return words;
 }
 
-function fallbackWords(words: string[]): string[] {
+function fallbackWords(query: string, original: string[]): string[] {
+  // Only the raw query distinguishes "I'd" from a standalone "D". Strip
+  // attached suffixes first so even "wouldn't've" loses the whole negative.
+  const cleaned = query
+    .replace(/(?<=[\p{L}\p{N}\p{M}])['’](?:s|m|d|ll|re|ve)(?![\p{L}\p{N}\p{M}])/giu, "")
+    .replace(/(?<![\p{L}\p{N}\p{M}])[a-z]+n['’]t(?![\p{L}\p{N}\p{M}])/giu, " ");
+  // Removing a fragment must not admit terms beyond the original 32-word cap.
+  const words = cleaned === query
+    ? original
+    : queryWords(cleaned).filter((word) => original.includes(word));
   const seen = new Set<string>();
   const content: string[] = [];
   for (const word of words) {
@@ -130,7 +139,7 @@ export function searchCourse(
   if (first.status !== "ok" || first.items.length || words.length < 2) {
     return first;
   }
-  const content = fallbackWords(words);
+  const content = fallbackWords(request.query, words);
   if (!content.length) return first;
   return searchResult(store, request, store.matchWordIndex(request.courseId, content, "any"));
 }

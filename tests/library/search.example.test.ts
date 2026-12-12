@@ -184,6 +184,96 @@ describe("searchCourse", () => {
     }
   });
 
+  it.each([
+    "When's the midterm?",
+    "What's on the quiz?",
+    "What’s on the quiz?",
+    "I'm lost, where's the lecture?",
+    "I don't know when the midterm is",
+  ])("does not retrieve unrelated apostrophe fragments for %s", (query) => {
+    const { store, cleanup } = tempStore();
+    try {
+      const text = "Each student's laptop must stay closed. It's the instructor's rule and you can't or don't argue.";
+      addDocument(store, [page(text, 1)]);
+      expect(searchCourse(store, { courseId: info.id, query })).toEqual({
+        status: "ok", mode: "keyword", items: [],
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it.each(["'", "’"])("uses only content words for contracted questions with %s", (apostrophe) => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(store, [page("Assignment 2 is due December 16", 1)]);
+      addDocument(store, [page("Each student's laptop must stay closed.", 1)]);
+      const match = vi.spyOn(store, "matchWordIndex");
+      const query = `When${apostrophe}s Assignment 2 due?`;
+      const result = searchCourse(store, { courseId: info.id, query });
+      expect(result.items.map((item) => item.ref.documentId)).toEqual([saved.documentId]);
+      expect(match).toHaveBeenLastCalledWith(info.id, ["Assignment", "2", "due"], "any");
+
+      const contractions = "I'm lost, I'd know you'll see they're here, we've tried, don't can't isn't wouldn't've"
+        .replaceAll("'", apostrophe);
+      searchCourse(store, { courseId: info.id, query: contractions });
+      expect(match).toHaveBeenLastCalledWith(info.id, ["lost", "know", "see", "here", "tried"], "any");
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("keeps standalone letters even when the same letter is also a suffix", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(store, [page("Group D meets upstairs.", 1)]);
+      for (const query of ["Section D room", "I'd like section d room"]) {
+        const result = searchCourse(store, { courseId: info.id, query });
+        expect(result.items.map((hit) => hit.ref.documentId)).toEqual([saved.documentId]);
+      }
+      const match = vi.spyOn(store, "matchWordIndex");
+      searchCourse(store, { courseId: info.id, query: "I'm T D S M room" });
+      expect(match).toHaveBeenLastCalledWith(info.id, ["T", "D", "S", "M", "room"], "any");
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("preserves the original all-words pass and never counts a suffix as a second word", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const exact = addDocument(store, [page("When's the midterm?", 1)]);
+      addDocument(store, [page("When the midterm starts. Lab hours.", 1)]);
+      const match = vi.spyOn(store, "matchWordIndex");
+      const result = searchCourse(store, { courseId: info.id, query: "When’s the midterm?" });
+      expect(result.items.map((hit) => hit.ref.documentId)).toEqual([exact.documentId]);
+      expect(match).toHaveBeenCalledWith(info.id, ["When", "s", "the", "midterm"]);
+      expect(searchCourse(store, { courseId: info.id, query: "lab's LAB" }).items).toEqual([]);
+      expect(match).toHaveBeenCalledTimes(2);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("keeps the original word limit and the base word of a possessive on retry", () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = addDocument(store, [page("Instructor guidance.", 1)]);
+      const result = searchCourse(store, { courseId: info.id, query: "instructor’s materials" });
+      expect(result.items.map((hit) => hit.ref.documentId)).toEqual([saved.documentId]);
+
+      // The suffix occupies a slot on the first pass. Removing it must
+      // not bring the 33rd word into scope on the second pass.
+      const filler = Array.from({ length: 30 }, (_, index) => `term${index}`).join(" ");
+      const query = `What's ${filler} instructor`;
+      expect(searchCourse(store, { courseId: info.id, query })).toEqual({
+        status: "ok", mode: "keyword", items: [],
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
   it("orders partial hits by distinct words across passages, then FTS rank and document ID", () => {
     const { store, cleanup } = tempStore();
     try {

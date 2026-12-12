@@ -159,7 +159,7 @@ After `npm start`, the page is at `http://127.0.0.1:4310/`. `npm start` builds i
 
 - Ask, open questions for Lawrence: inline citation markers would need per-sentence passage ids from the model and a route check; `AskResult` has no status for cited passages that belong to a known date conflict, so the page links to the check page instead; and each answer needs two more requests (`/passages` for the quoted words, the course's file list for names), which the route could return itself.
 - "Open your saved copy" opens the saved file page at its top, not at the cited page or passage; that would change rule 22.
-- Ask finds passages with the course's word search, which needs every word of the question in the file. A question such as "When is Assignment 2 due?" finds nothing unless the file also has "when" and "is"; "Assignment 2 due" works. That is the search (Xiaolong's) and the Ask route (Lawrence's), not the page.
+- Ask uses the course's keyword search. If no file matches every word, a ranked partial match can find "Assignment 2 is due December 16" for "When is Assignment 2 due?" or "When's Assignment 2 due?" A partial match can still point to a different assignment, so check the quoted passage.
 - The Split button on a same-document notice stays disabled until a split route exists (rule 9).
 - Name search on the files page matches part of a word in any script ("期中" finds "期中复习.txt"). Text search through `/hits` is the library's word index, which reads a run of Chinese or Japanese characters with no spaces as one word, so "期中" does not find "期中复习在周四" in a file's text. That is for the index (Xiaolong's), not the page.
 - Course colours and the theme are kept per browser, not in the library.
