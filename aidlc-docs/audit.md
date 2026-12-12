@@ -2411,3 +2411,19 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Review of PR 30.
 
 ---
+
+## Step 9c — Code Generation
+**Timestamp**: 2026-12-12T16:20:27Z
+**User Input**: "Yes, start Step 9c"
+**AI Response**: "Built Step 9c in src/library/knowledge/claims.ts only: ruleFacts now reads a sentence's dates with sentenceDates; a date without a year takes the nearest dated date's year (adjusted one year either way to the closest), else the save year; a date after not / instead of / rather than / no longer is ruled out; a change sentence keeps the last remaining date as value and the first date as replaces; any other sentence gives a rule fact only with exactly one remaining date. findDates and the model path are unchanged. Tests written first: six example tests (five failed before the fix) and one property test. Typecheck clean; 330 tests pass, 2 todo, on chloe/extraction; 688 pass, 2 todo, on construction/01-functional-design with the change applied; property test also passes with FAST_CHECK_SEED=42. Tests run on Node 22.21 (Node 22.14 lacks FTS5). Step 9c checked in the plan with design notes. Showed the diff and asked before committing."
+**Context**: Construction / Code Generation Part 2, Step 9c.
+
+---
+
+## Step 9c — Commit
+**Timestamp**: 2026-12-12T16:23:41Z
+**User Input**: "Yes, commit and push"
+**AI Response**: "Committed and pushed Step 9c (claims.ts, its tests, the plan checkbox and design notes, and audit entries) on chloe/extraction."
+**Context**: Construction / Code Generation Part 2, Step 9c.
+
+---
