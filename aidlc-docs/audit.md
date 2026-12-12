@@ -6207,3 +6207,19 @@ make sure pushed."
 **Context**: Construction / Code Generation, Step 9d.
 
 ---
+
+## Step 9d — Code Generation
+**Timestamp**: 2026-12-12T23:12:56Z
+**User Input**: "(none; continues 'Yes, commit and build')"
+**AI Response**: "Built Step 9d in src/library/knowledge/claims.ts only: RULED_OUT accepts up to three of be/due/held/on/by/the after the ruling-out words; ITEM_NAME accepts one listed middle word and 'reading' as an item word. Tests first: four example tests and the property test extended with 'not due' and 'no longer due'; three failed before the change, two guards already passed. Typecheck clean; 692 tests pass, 2 todo, on chloe/extraction; 733 pass, 2 todo, on construction/01-functional-design at 32301a1 with the change applied; property test also passes with FAST_CHECK_SEED=42 (Node 22.21). Step 9d checked in the plan. Showed the diff and asked before committing."
+**Context**: Construction / Code Generation Part 2, Step 9d.
+
+---
+
+## Step 9d — Commit
+**Timestamp**: 2026-12-12T23:13:17Z
+**User Input**: "Yes, commit and push"
+**AI Response**: "Committed and pushed Step 9d (claims.ts, its tests, the plan checkbox and notes, and audit entries) on chloe/extraction."
+**Context**: Construction / Code Generation Part 2, Step 9d.
+
+---
