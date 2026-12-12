@@ -6814,3 +6814,12 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **AI Response**: "Prepare a separate draft PR targeting lawrence/ask-harness with the four-step plan in aidlc-docs/construction/plans/u-01-ask-course-picker-code-generation-plan.md. Review required: explicit approval of the written plan before implementing. No code generated and no tests run. Local Git access is blocked by DNS; repository inspection uses the GitHub connection. Shared Build and Test remains pending."
 
 ---
+
+## Ask Course Picker — Plan Approval and Generation Start
+
+**Timestamp**: 2026-12-12T21:47:00Z
+**User Input**: "mine shows like this: \n\ncan you fix?" (attached screenshot shows eight courses spread across the old primary dropdown and inline checkbox rows).
+**Context**: Construction / U-01 Code Generation Part 1 review. The previous turn reviewed the mockup against the written four-step plan in PR #38 and found no changes necessary. The user now requests the fix; interpreted as explicit implementation authorization for that reviewed, bounded plan. No new scope. PR #32 remains unchanged. PR #38 head verified at 7c4fcd97f4c200c47bd12ee8b1284a4bd105ce8a. The local checkout attempt failed to resolve github.com; use the GitHub connection and record unrun checks.
+**AI Response**: Implement the approved symmetric course selector on the stacked draft PR, preserve scope isolation, add example and property tests, and record actual verification limitations. No shared Build and Test advancement.
+
+---

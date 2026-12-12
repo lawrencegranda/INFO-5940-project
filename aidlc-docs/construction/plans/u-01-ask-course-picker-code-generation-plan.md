@@ -3,7 +3,7 @@
 **Stage:** Construction / Code Generation, Part 1 (follow-up to Ask harness Step 4)
 **Unit:** U-01 Local Course Copilot
 **Branch:** `lawrence/ask-course-picker`, targeting `lawrence/ask-harness` (PR #32 at `5dd7530`)
-**Status:** Proposed; explicit approval of this written plan is pending. No code generated.
+**Status:** Approved for generation following Lawrence's request to fix the old selector after reviewing the plan and mockup. Generation in progress.
 
 ## Intent and scope
 
@@ -42,4 +42,4 @@ This is a bounded U-01 Construction follow-up (M-02 Library UI, M-03 API and Wor
 
 ## Approval gate
 
-Review the complete four-step plan. No application code changes, test-pass claim or stage advancement before explicit plan approval. PR #32 remains open and untouched. The stacked PR is a draft until review and implementation checks are complete.
+Lawrence reviewed the design against this plan and then asked to fix the old selector. The request to implement the reviewed design is treated as approval of this bounded plan; recorded in the audit. No test-pass claim or shared stage advancement without evidence. PR #32 remains open and untouched. The stacked PR is a draft until review and implementation checks are complete.
