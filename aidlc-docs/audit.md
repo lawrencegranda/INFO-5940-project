@@ -2371,3 +2371,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Status check; review requests and remaining work found for Chloe.
 
 ---
+
+## PR 30 — Review
+**Timestamp**: 2026-12-12T16:16:11Z
+**User Input**: "Review PR 30"
+**AI Response**: "Reviewed PR 30 (lawrence/deadlines at f291196): deadlines.ts reads stored facts through precedenceView, uses findDates unchanged, does not touch draftFacts. Typecheck clean; 692 tests pass, 2 todo, on Node 22.21 (Node 22.14, now first in this shell's PATH, lacks FTS5 and fails 83 search tests; not from the PR). Probes with a stand-in store found three non-blocking points: a conflicting subject can show only its in-window claim; items sort by course and subject, not date; start after end returns 200 with no items. Drafted a review comment in the scratchpad; not posted (gh is not installed)."
+**Context**: Review of a teammate's pull request on request.
+
+---
