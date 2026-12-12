@@ -2379,3 +2379,11 @@ Correction: the timestamps of this session's earlier entries from "Status Check 
 **Context**: Review of a teammate's pull request on request.
 
 ---
+
+## PR 30 — Review Post Attempt
+**Timestamp**: 2026-12-12T16:16:42Z
+**User Input**: "Yes, post it"
+**AI Response**: "Not posted: gh is still not installed on this machine (not in PATH, /opt/homebrew/bin and /usr/local/bin have no gh). The draft stays at the scratchpad path for Chloe to paste on PR 30, or to post once gh is reinstalled and signed in."
+**Context**: Review of PR 30; posting blocked by missing gh.
+
+---
