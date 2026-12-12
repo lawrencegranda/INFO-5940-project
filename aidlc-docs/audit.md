@@ -5912,3 +5912,26 @@ An all-words search that matches today must return the same hits after this chan
 **Context**: Construction. audit.md on construction/01-functional-design.
 
 ---
+
+## Construction — Planning Order for Issue 29
+
+**Timestamp**: 2026-12-12T10:08:00Z
+**User Input**: "now, in the audit we might want to add/note the correct planning order.
+
+| Artifact | Location | What changes |
+| --- | --- | --- |
+| Change plan | Issue #29 | Already written. Edit section 1's owner if you take deadlines; this is the approval record. |
+| Functional design | `aidlc-docs/construction/u-01/functional-design/` | `business-rules.md`: new rules 33–35 for inclusive windows ("today is not past"), unparsable dates returned not dropped, and fallback never changing an all-words result. `domain-entities.md`: the deadline item/result shape. `business-logic-model.md`: one "deadlines by date" section and the fallback order. |
+| Code-generation plans | `aidlc-docs/construction/plans/` | `u-01-extraction-code-generation-plan.md` (deadline query + GET route), `u-01-capture-mcp-code-generation-plan.md` (file-list tool, then deadline tool; update "six tools"), `u-01-model-search-code-generation-plan.md` (fallback step and its property test). |
+| Audit and state | `aidlc-docs/audit.md`, `aidlc-docs/aidlc-state.md` | Each branch appends its own audit entries; `aidlc-state.md` is touched once per merge, not per branch, per the issue. |
+
+or similar. to make sure we follow AI-DLC.
+
+we might want to add to audit and maybe comment in the issue too.
+
+make sure pushed."
+**AI Response**: "Recorded the planning order and posted it on issue 29. Functional design comes before the code plans. Rules 33–35 are the next rules after rule 32. The deadline query and GET route go in u-01-metadata-ask-code-generation-plan.md, because Lawrence owns that work and Chloe's extraction plan stays hers. Safi's capture plan gains the file-list tool and then the deadlines tool. Xiaolong's model-search plan gains the fallback step and its property test. Each branch appends audit.md. aidlc-state.md is updated once per merge onto the shared branch."
+**Source**: https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7649684057
+**Context**: Construction. Issue 29 planning order. No application code.
+
+---
