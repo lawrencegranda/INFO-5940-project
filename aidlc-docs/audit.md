@@ -6690,3 +6690,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction / Code Generation, after Step 9d.
 
 ---
+
+## Step 9d — Pull Request Opened
+**Timestamp**: 2026-12-12T23:16:42Z
+**User Input**: "(none; follows 'Yes, open the PR')"
+**AI Response**: "Opened https://github.com/lawrencegranda/INFO-5940-project/pull/43 from chloe/extraction into construction/01-functional-design with Step 9d and this branch's audit entries; the description asks Lawrence about Question 6. Waiting on review."
+**Context**: Construction / Code Generation, after Step 9d.
+
+---
