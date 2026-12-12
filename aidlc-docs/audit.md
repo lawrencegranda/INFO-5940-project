@@ -6201,3 +6201,11 @@ make sure pushed."
 **Context**: Construction / U-01 / Code Generation Part 2, M-08. All three pull requests still await review.
 
 ---
+
+## Model and Search (Xiaolong) - Step 11 README Limit Corrected
+**Timestamp**: 2026-12-12T19:37:19Z
+**User Input**: Xiaolong asked to correct the outdated search limit in the README on the Step 11 branch and push the change.
+**AI Response**: The limits section still said that search over real extracted PDF and HTML text had not been checked. It now says that files saved from a live Canvas course have not been checked, and notes that words hyphenated at a PDF line break may not be found.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, [PR #34](https://github.com/lawrencegranda/INFO-5940-project/pull/34). Documentation only; tests were not rerun.
+
+---
