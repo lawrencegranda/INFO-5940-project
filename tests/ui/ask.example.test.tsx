@@ -200,8 +200,10 @@ describe("Ask screen (Step 10)", () => {
     renderAsk(library);
     await ask("draft Monday");
     const result = await screen.findByTestId("ask-result-region");
-    expect(within(result).getByTestId("ask-status-text").textContent).toBe("Search can't be read right now");
+    expect(within(result).getByTestId("ask-uncited-text").textContent).toBe("Search can't be read right now.");
+    expect(within(result).getByTestId("ask-uncited-region").textContent).toContain("Not from a file");
     expect(within(result).getByTestId("ask-files-link").textContent).toBe("Show all files");
+    expect(within(result).queryByTestId("ask-answer-text")).toBeNull();
   });
 
   it("shows the route's error and puts the question back in the box, with no Retry button (rule 7)", async () => {
@@ -332,5 +334,31 @@ describe("Ask screen (Step 10)", () => {
     expect(screen.queryByTestId("ask-result-region")).toBeNull();
     expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
     expect(within(await screen.findByTestId("ask-result-region")).getByTestId("ask-question-text").textContent).toBe("期中");
+  });
+
+  it("reads one course, every course, or a few, and marks a sentence no file said", async () => {
+    renderAsk(await startLibrary("scope"));
+    await ask("what is due");
+    let result = await screen.findByTestId("ask-result-region");
+    expect(within(result).getByTestId("ask-answer-text").textContent).toBe("info-5940");
+    expect(within(result).getByTestId("ask-uncited-text").textContent).toBe("Start with the draft.");
+    expect(within(result).getByTestId("ask-uncited-region").textContent).toContain("Not from a file");
+
+    fireEvent.change(courseSelect(), { target: { value: "" } });
+    go("#/ask/every");
+    await waitFor(() => expect(courseSelect().value).toBe(""));
+    await ask("what is due");
+    await waitFor(() => expect(screen.getByTestId("ask-answer-text").textContent).toBe("hist-2000, info-5940"));
+
+    fireEvent.change(courseSelect(), { target: { value: INFO } });
+    go(`#/ask/${INFO}`);
+    await waitFor(() => expect(courseSelect().value).toBe(INFO));
+    fireEvent.click(screen.getByRole("checkbox", { name: "HIST 2000" }));
+    go(window.location.hash);
+    await waitFor(() => expect(window.location.hash).toBe(`#/ask/${INFO}/with/${HIST}`));
+    await ask("what is due");
+    await waitFor(() =>
+      expect(screen.getByTestId("ask-answer-text").textContent).toBe("info-5940, hist-2000"),
+    );
   });
 });

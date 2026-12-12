@@ -6115,3 +6115,42 @@ are we ready to start the full e2e implementation of the Ask harness? are we unb
 **Context**: Construction. lawrence/ask-harness. Summaries stay unused.
 
 ---
+
+## Ask Harness — Screen and Pull Request
+
+**Timestamp**: 2026-12-12T11:36:00Z
+**User Input**: "what is next?
+
+can we add the screen? we need to make sure it is clean, following the UI of Iris, if possible.
+
+and make sure we open a PR, explaining the motivation for this, including some of the brainstorming we did"
+**AI Response**: "Wired the Ask screen to POST /ask with a course control for all courses, one course, or a few, using Iris's question box, card, and sources layout. Hash routes are #/ask/every and #/ask/<id>/with/<other>. Uncited sentences appear under Not from a file. Fixed a remount bug by not keying CourseAskView on scope.key. Updated api askHarness, harness screen tests and ask-library scenarios, rule 36, the code plan step 4, and the brainstorm ready-to-build note. The suite is 697 passed and 2 todo, and the type check passed. Opened a pull request to construction/01-functional-design."
+**Context**: Construction. lawrence/ask-harness. Summaries stay unused. POST /courses/:courseId/ask unchanged.
+
+---
+
+## Ask Harness — Screen and Pull Request Requested
+
+**Timestamp**: 2026-12-12T11:18:00Z
+**User Input**: "what is next?
+
+can we add the screen? we need to make sure it is clean, following the UI of Iris, if possible.
+
+and make sure we open a PR, explaining the motivation for this, including some of the brainstorming we did"
+**AI Response**: "Next is the course selector on Iris's Ask screen, then a pull request. The screen keeps her question box, card, and sources. The control is all courses, one course, or a few. The page posts to POST /ask. One course stays at #/ask/<courseId>. All courses is #/ask/every. A few is #/ask/<courseId>/with/<other>. A question mark inside the hash was tried and dropped: the extra courses did not stay on the address. A sentence no file said is labeled Not from a file. The one-course Ask route stays. Summaries stay unused. The pull request is not open yet. The screen test for a few courses is still failing, and debug logging is still in the working tree."
+**Context**: Construction. lawrence/ask-harness. Uncommitted. The audit entry for this request was missed until 2026-12-12T11:35:00Z.
+
+---
+
+## Audit Gap — Screen Work Not Logged
+
+**Timestamp**: 2026-12-12T11:35:00Z
+**User Input**: "have you been updataing our audit file? why not?
+
+we need to make sure our decisions, pushbacks, revisions, etc. are in it. 
+
+when did we stop updating?"
+**AI Response**: "The last entry before this one was Ask Harness — Passage Read and Bounded Loop, committed at caef7b7, timestamp 2026-12-12T11:08:00Z. Updates stopped there. The screen request at 11:18 was not logged while the screen was being written. That was a miss, not a decision to stop. The screen request, the address revision, and the unfinished test are now in the entry above. Decisions still in force: summaries unused and not removed; old one-course Ask route unchanged; no new model package; keyword fallback stays Xiaolong's; exam place was not added; the pull request is not open."
+**Context**: Construction. lawrence/ask-harness. Audit append only. Carriage returns in the shared prefix stay at 22.
+
+---

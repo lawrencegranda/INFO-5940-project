@@ -3,11 +3,11 @@
 **Stage:** Construction / Code Generation
 **Unit:** U-01
 **Branch:** `lawrence/ask-harness`
-**Status:** In progress. The one-course Ask route stays as it is.
+**Status:** Steps 1–4 are done. The one-course Ask route stays as it is. The screen posts to `POST /ask`.
 
 The harness and an MCP agent call the same library reads. `ModelGateway.generate` returns one JSON object. There is no tool-calling package. The loop allows four reads, then an answer. Tool results are data. A passage id in the answer must have been retrieved in that turn. `notes` are sentences no file said.
 
 - [x] **Step 1. Passages of one file.** `readDocumentPassages` and `GET /courses/:courseId/documents/:documentId/passages`. A file in another course is not found. An unread file returns no passages. References match `fetchPassages`.
 - [x] **Step 2. MCP tool.** `read_document_passages` calls that route.
 - [x] **Step 3. Harness.** `runAskHarness` and `POST /ask` with `{ questionId, text, courses }`. Actions are `deadlines`, `documents`, `passages`, `search`, and `answer`. A course outside `courses` is not read. Omit `courses` for every course.
-- [ ] **Step 4. Screen.** The Ask screen's course selector is not in this step. It still calls `POST /courses/:courseId/ask`.
+- [x] **Step 4. Screen.** The Ask screen keeps the question box, the card, and the sources list. The course control is all courses, one course, or a few. The page posts `{ questionId, text, courses }` to `POST /ask`. One course stays at `#/ask/<courseId>`. A sentence no file said is labeled "Not from a file."

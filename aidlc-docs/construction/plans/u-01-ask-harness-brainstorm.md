@@ -3,7 +3,7 @@
 **Stage:** Construction planning. No code.
 **Branch:** `lawrence/ask-harness`, from pull request 30 (`lawrence/deadlines`).
 **Date:** 2026-12-12
-**Status:** Brainstorm for review. Not a build plan.
+**Status:** Brainstorm for review. The harness, the passage read, and the Ask screen are built on `lawrence/ask-harness`.
 
 Ask, the screen, and an agent using the MCP tools are the same walk. Neither one gets a private read. If a step is missing for Ask, it is missing for Codex too.
 
@@ -176,9 +176,9 @@ On 2026-12-12 Lawrence chose to leave document summaries unused for this deliver
 
 ## Ready to build the harness?
 
-Not yet. The question list, the active course set, and the cited-versus-uncited rule are decided. The code plan is not. `ModelGateway.generate` is one JSON answer for a schema. It has no tool-calling library. The harness loop is ours: the model returns either the next read or the final answer, and we call the same functions the MCP tools call. Tests use `fakeGateway`. No new package.
+Done on `lawrence/ask-harness` (2026-12-12). The question list, the active course set, and the cited-versus-uncited rule were decided before code. `ModelGateway.generate` returns one JSON object per step; there is no tool-calling library. The harness calls the same library functions the MCP tools call. Tests use `fakeGateway`. No new package.
 
-The read that is still unspecified is the passages of one known file, with stable references `fetch_passages` already accepts. Exam place can be added beside exam date on the deadlines read. It is not a separate product. Xiaolong's keyword fallback is his change to `search_course`. The harness can be built on `lawrence/ask-harness`, which already has pull request 30, after that passage read is written into the plan.
+Built: `readDocumentPassages`, `read_document_passages`, `runAskHarness`, `POST /ask`, and the Ask screen course control (all, one, or a few). The one-course `POST /courses/:courseId/ask` route remains for compatibility. Exam place on deadlines is not added. Xiaolong's keyword fallback is still his change to `search_course`.
 
 Not worth a new tool yet:
 
