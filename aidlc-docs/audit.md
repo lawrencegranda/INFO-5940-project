@@ -6730,3 +6730,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Decision to defer Question 6.
 
 ---
+
+## Teammate Reply Wording
+**Timestamp**: 2026-12-12T23:20:24Z
+**User Input**: "so i'll just reply sating for the demo, we will just use ollama??"
+**AI Response**: "Yes, with two additions: PR 43 fixes 'Lab report 4' for the no-model case, and files imported before Ollama was on (or before PR 43 merges) need re-importing. Gave a short reply for the group chat."
+**Context**: Wording of Chloe's reply to a teammate.
+
+---
