@@ -5996,3 +5996,12 @@ also, I am thinking that `GET /courses/:courseId/deadlines` is too restrictied. 
 **Context**: Construction. Build and Test for the deadline read on lawrence/deadlines. Xiaolong's fallback and Safi's MCP tools are not in this run.
 
 ---
+
+## Build and Test Approved — Operations Placeholder
+
+**Timestamp**: 2026-12-12T10:26:00Z
+**User Input**: "perfect. yes, continue"
+**AI Response**: "Recorded approval of the deadline-read build and test. Operations was opened only as the placeholder in .aidlc-rule-details/operations/operations.md. The workflow ends after Build and Test. No deployment, monitoring, or production checklist was written. The whole-product Build and Test stays open because Xiaolong's keyword fallback and Safi's MCP tools are not in this run. aidlc-state.md was not edited on this branch."
+**Context**: Construction. lawrence/deadlines. Operations has not started as real work.
+
+---
