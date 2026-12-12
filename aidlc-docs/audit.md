@@ -6634,3 +6634,12 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction. Audit catch-up for Iris's reviews of pull requests 32 and 33. No application code.
 
 ---
+
+## Shared Frame — Right Sidebar Height Correction
+
+**Timestamp**: 2026-12-12T22:13:38Z
+**User Input**: "now, new PR. look at this:\n\nfollow AI-DLC. we want to fix the UI. look the right sidebar. it looks cutoff. small fix. go for it" (attached WRIT 1380 screenshot shows a short right rail while the page continues below it).
+**Context**: U-01 Construction, corrective maintenance of already-approved library screen plan Step 7, rules 14 and 22. User authorized the bounded defect correction, not new design or scope. Shared branch verified at 32301a17267352c27e994c7435402a8cf517e177; open #32, #38 and #39 kept separate. Loaded current state, AGENTS, common/code-generation rules, approved plan and design, applicable course/partial-PBT rules and final checklist. Security and resiliency disabled. No new pure transformation, PBT N/A.
+**AI Response**: Corrected the shared CSS grid's desktop row alignment while preserving single-column and existing stacked mobile behavior. Isolated Chromium reproduced old rail height 336px vs 900px page; 48 corrected layout cases passed (six widths, both palettes, four content states). Local checkout unavailable because GitHub DNS did not resolve; full app UI, test suite and typecheck remain pending. Record correction in approved plan, state and audit. Open separate draft PR targeting construction/01-functional-design; do not merge or advance shared Build and Test without review.
+
+---

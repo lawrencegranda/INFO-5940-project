@@ -279,12 +279,14 @@ h3 {
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 20rem;
-  align-content: start;
+  /* Fill the frame on wide pages, even when both columns have little content. */
+  align-content: stretch;
   min-width: 0;
 }
 
 .page.single {
   grid-template-columns: minmax(0, 1fr);
+  align-content: start;
 }
 
 .main {
@@ -1950,6 +1952,8 @@ h3 {
 @media (max-width: 60rem) {
   .page {
     grid-template-columns: minmax(0, 1fr);
+    /* Stacked rows remain content-height; no extra gap above the side panel. */
+    align-content: start;
   }
   .rail {
     min-height: 0;

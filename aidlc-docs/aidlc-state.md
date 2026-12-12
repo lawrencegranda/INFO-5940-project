@@ -8,6 +8,7 @@
 - **Start Date**: 2026-11-19T17:28:00Z
 - **Current Phase**: CONSTRUCTION
 - **Current Stage**: Construction closeout. Code Generation follow-ups and shared Build and Test are pending.
+- **Shared-frame rail height correction (2026-12-12)**: Approved Step 7 defect correction on `lawrence/rail-height-fix`, targeting the shared Construction branch. CSS corrected; 48 isolated Chromium layout checks passed. Integrated UI verification and review pending; no stage advancement.
 - **Historical Inception Completed At**: 2026-11-20T04:20:19Z
 - **Working Integration Branch**: `main` (candidate integrated through PR #10; local Construction branch is based on `main` at `642bd9e7d73d41c6587d4c6cb17b59f852a1b918`)
 - **Active Stage Branch**: `construction/01-functional-design`. The final integration into `main` is [PR #15](https://github.com/lawrencegranda/INFO-5940-project/pull/15).
