@@ -134,7 +134,7 @@ The existing `CourseGate.search` and `/search` payload remain `{ documentId, tex
 
 ## Capture extension and read-only MCP
 
-The Chrome extension in `src/extension/` saves the page you are viewing, and the files you pick, to the library; see `src/extension/README.md` to build and load it. The read-only MCP in `src/mcp/` lets Codex CLI list courses and read saved evidence through the library's HTTP routes; see `src/mcp/README.md` to connect it to Codex CLI.
+The Chrome extension in `src/extension/` saves the page you are viewing, and the files you pick, to the library; see `src/extension/README.md` to build and load it, which sites it was checked on, and its known limits. The read-only MCP in `src/mcp/` lets Codex CLI list courses, search a course and fetch passages through the library's HTTP routes, with no tool that saves, edits or deletes; see `src/mcp/README.md` to connect it to Codex CLI and for a sample session.
 
 ## Repository Quickstart & Layout
 

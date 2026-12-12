@@ -1,16 +1,43 @@
 # Course Copilot capture extension
 
-Saves the page you are viewing, and the files on it that you pick, to the local Course Copilot library. Nothing is saved until you click Save. The extension never reads or sends cookies, tokens or passwords.
+Saves the page you are viewing, and the files on it that you pick, to the local Course Copilot library. Nothing is saved until you click Save. The extension never reads or sends cookies or passwords, and it removes login and session parameters from addresses before saving. See "Known limits" for tokens that some sites write into their own pages.
 
 ## Build and load
 
 1. Start the library: `npm start` (it listens on `http://127.0.0.1:4310`).
 2. Build the extension: `npm run build:extension`. The output is `dist/extension/`, which is gitignored.
-3. In Chrome, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked**, and pick `dist/extension/`.
+3. In Chrome, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked**, and pick `dist/extension/` in your copy of the repository.
+
+After every rebuild, click the reload button on the extension's card in `chrome://extensions`, then reload the tab you want to save. A tab that was open before the reload can still be running the old page script.
 
 ## Use
 
-Open the popup on a page. Choose a course, or "Leave unfiled" to send the save to the library inbox. Tick any files you want saved; all start unticked. Click Save. Each item gets its own row: saved, nothing stored, not saved with the browser's reason, or failed after two tries.
+Open the popup on a page. Choose a course, or "Leave unfiled" to send the save to the library inbox. Tick any files you want saved; all start unticked. Click Save. Each item gets its own row: saved, nothing stored, not saved with the reason, or failed after two tries.
+
+Which links are listed as files:
+
+- Links ending in a document extension (`.pdf`, `.docx`, `.pptx`, `.xlsx`, `.txt`, `.csv`, `.md`, `.rtf`, OpenDocument) and LMS file routes such as Canvas's `/files/N`.
+- A Canvas file's name link (its preview page) and its download icon are one row; the save fetches the download, so the real file is stored.
+- A same-site link with no extension whose text says "PDF" or whose path has a `/pdf/` part (for example "View PDF" on arXiv). It is saved only if the download really is a PDF; otherwise the row says "Not saved: Couldn't download the file."
+- Visible frames and embeds. Hidden frames (such as Canvas's message frame) are not listed. Images are not listed. Audio and video are listed as not supported.
+- A file on another site is listed as a blocked embed and is not downloaded.
+
+Reasons shown for a file that was not saved: "File not found." (404), "Sign in to the site, then save again." (401 or a sign-in page), "Access denied." (403), "Couldn't download the file (HTTP n)." (other errors), "Couldn't download the file." (no response, or an HTML page where a file was expected), blocked embed, empty file, cancelled capture, and not selected.
+
+## Checked on real sites (2026-12-12)
+
+| Site | Address saved without login or session parameters | File saved | Page HTML free of the site's own tokens |
+| ---- | ---- | ---- | ---- |
+| Canvas | Yes | Yes (PDF through the download link) | No: see Known limits |
+| Gradescope (opened in its own tab) | Yes | Yes (graded copy PDF) | No: see Known limits |
+| Ed Discussion | Yes | No attached file was available to test | Yes |
+| A public page (arXiv) | Yes | Yes ("View PDF") | Yes |
+
+## Known limits
+
+- **Tokens inside some sites' pages.** Canvas and Gradescope write short-lived values into their own page HTML: CSRF form tokens, session tokens and signed file links. Saving the page saves them too. The extension does not add them, and they stay on your computer, but they are stored. Whether to blank them out before saving is an open question for the team.
+- **Gradescope inside Canvas.** When Canvas shows Gradescope (or another tool) in a frame, the extension sees only the Canvas page. Open the tool in its own tab to save it.
+- **Files the site serves from another domain** are blocked embeds and are not saved.
 
 ## How it is split
 
