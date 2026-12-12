@@ -6746,3 +6746,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Status check.
 
 ---
+
+## PR 32 — Re-review
+**Timestamp**: 2026-12-12T23:25:59Z
+**User Input**: "Re-review PR 32"
+**AI Response**: "Re-reviewed PR 32 at 5dd7530: typecheck clean; 734 tests pass, 2 todo (Node 22.21). Probes: no-model now retrieval-only or no-evidence (fixed); uncited answer moved to notes (fixed); deadline item carries passageId and can be cited (fixed). Context size still open: a 12-page syllabus opened with passages gives a 41,652-character prompt (9,952 tokens measured with the local gemma3:4b on Ollama 0.40.22); without num_ctx Ollama returns HTTP 400 (prompt longer than the available context), the gateway maps it to unavailable, and Ask returns retrieval-only saying no generated answer is available; with num_ctx 16384 the prompt is read and answered in 33 s. Drafted a re-review recommending a fix for point 3 before the demo; not posted."
+**Context**: Issue 29 review, second round.
+
+---
