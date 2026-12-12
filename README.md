@@ -9,13 +9,13 @@ Cornell University · **INFO 5940: Special Topics in Information Science (AI Cha
 
 ## Team Members & Tooling
 
-| Name | NetID | GitHub | Coding Agent(s) |
-| --- | --- | --- | --- |
-| Lawrence Granda Zarzuela | `lg626` | [`lawrencegranda`](https://github.com/lawrencegranda) | Claude Code, Codex, Cursor, Antigravity (`agy`) |
-| Jiaxin (Iris) Li | `jl2726` | [`irisli0926`](https://github.com/irisli0926) | Claude Code, Codex |
-| Xiaolong Lin | `xl2333` | [`xiaolonglin1124-bit`](https://github.com/xiaolonglin1124-bit) | Claude Code, Codex |
-| Safiullah Safdariyan | `ss3322` | [`safi902`](https://github.com/safi902) | Claude Code, Codex |
-| Chloe Wang | `sw2322` | [`chloeshixuanwang-bit`](https://github.com/chloeshixuanwang-bit) | Claude Code, Codex |
+| Name                     | NetID    | GitHub                                                            | Coding Agent(s)                                 |
+| ------------------------ | -------- | ----------------------------------------------------------------- | ----------------------------------------------- |
+| Lawrence Granda Zarzuela | `lg626`  | [`lawrencegranda`](https://github.com/lawrencegranda)             | Claude Code, Codex, Cursor, Antigravity (`agy`) |
+| Jiaxin (Iris) Li         | `jl2726` | [`irisli0926`](https://github.com/irisli0926)                     | Claude Code, Codex                              |
+| Xiaolong Lin             | `xl2333` | [`xiaolonglin1124-bit`](https://github.com/xiaolonglin1124-bit)   | Claude Code, Codex                              |
+| Safiullah Safdariyan     | `ss3322` | [`safi902`](https://github.com/safi902)                           | Claude Code, Codex                              |
+| Chloe Wang               | `sw2322` | [`chloeshixuanwang-bit`](https://github.com/chloeshixuanwang-bit) | Claude Code, Codex                              |
 
 ---
 
@@ -43,11 +43,106 @@ We schedule Zoom meetings as needed based on project needs and team availability
 
 ---
 
+## Library slice
+
+The original library slice stores saved files on the laptop and provides the existing local HTTP interface. The model adapters and course keyword-search additions are described below; capture, screens and extraction remain with their owning modules.
+
+```bash
+npm install
+npm test
+npm start
+```
+
+The library listens on `http://127.0.0.1:4310`. Saved courses are in `data/`. Deleting `data/` resets the library. If port 4310 is already taken, the library does not start.
+
+After `npm start`, open `http://127.0.0.1:4310/` in a browser for the library page: Import, Inbox, Courses and Ask.
+
+## Local model gateway (Gate 2)
+
+Use Node 22.23.3 and npm 10.9.9. Install dependencies with `npm ci`, run Ollama locally, and install the candidate model with `ollama pull gemma3:4b` if it is not already installed. Then run:
+
+```bash
+npm run smoke:gateway
+npx vitest run tests/library/model-gateway.example.test.ts tests/library/ollama-gateway.example.test.ts tests/library/ollama-gateway.property.test.ts
+```
+
+The smoke command uses synthetic evidence through the actual application adapter. It checks a course deadline and passage reference, an unfiled filing suggestion, and a missing-model response. `OLLAMA_MODEL` selects another installed local generation model for the smoke test. No model is downloaded by the adapter.
+
+```ts
+import { createOllamaGateway } from "./src/library/gateways/ollama.ts";
+import type { ModelGateway } from "./src/library/gateways/contracts.ts";
+
+const gateway: ModelGateway = createOllamaGateway({ model: "gemma3:4b" });
+// await gateway.generate<YourAnswer>({ scope, prompt, passages, schema });
+```
+
+The published contract and `fakeGateway` are unchanged. `generate` returns `ok`, `unavailable` or `invalid_output`, without throwing. Transport failures, missing models, cancellation and timeouts are `unavailable`; malformed/incomplete model answers or schema mismatches are `invalid_output`. Invalid caller requests and unsupported schemas also return `invalid_output` so configuration errors stay visible. Invalid adapter settings return `unavailable`. Reasons do not include source text, model output or exception details.
+
+The adapter sends one non-streaming [`/api/generate`](https://docs.ollama.com/api/generate) request, supplies the [JSON Schema as `format`](https://docs.ollama.com/capabilities/structured-outputs), and validates the answer locally with [Ajv](https://ajv.js.org/guide/getting-started.html) 8.20.0. It supports synchronous draft-07 schemas and local references. Unsupported dialects, unknown keywords/formats, remote references and asynchronous schemas fail visibly. Validation does not coerce types, add defaults or remove fields. The gateway checks JSON shape; callers still check factual support, course membership, citations and the existing-course allowlist.
+
+Defaults are `http://127.0.0.1:11434`, `gemma3:4b`, a 60,000 ms deadline covering headers and body, a 256 KiB UTF-8 request-body cap, a 1 MiB UTF-8 response-envelope cap, and 2,048 generated tokens. These are configurable protective limits, not latency promises. `createOllamaGateway` accepts `baseUrl`, `model`, `timeoutMs`, `maxRequestBytes`, `maxResponseBytes`, `maxOutputTokens`, an injected `fetch`, and a factory-level cancellation `signal`. Only HTTP literal loopback origins (`127.0.0.1` or `[::1]`) are accepted; redirects are rejected. A transport override is trusted test/application code. There is no retry or provider fallback inside the gateway.
+
+This delivery is an importable model adapter. Facts/summaries/job wiring remains with the owning modules. The separate [semantic pair scorer](#local-semantic-pair-score-step-5) and [persistent keyword index](#course-keyword-search-steps-6-10) have their own boundaries and validation; the generation adapter does not provide hybrid retrieval.
+
+## Local semantic pair score (Step 5)
+
+With local Ollama and `nomic-embed-text:latest` installed, run:
+
+```bash
+npm run smoke:semantic
+npx vitest run tests/library/semantic-score.example.test.ts tests/library/semantic-score.property.test.ts
+```
+
+Import `createOllamaSemanticScorer` from `src/library/gateways/semantic-score.ts`. It implements the existing `score(left, right): Promise<SemanticScore>` port and returns `{ kind: "score", value }`, `{ kind: "missing" }`, or `{ kind: "unconfident" }`, without throwing. Cosine uses its raw [-1, 1] scale. It is not a probability or a confidence rating.
+
+Both texts receive the same `clustering: ` task prefix, following the [Nomic model card's deduplication guidance](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5#task-instruction-prefixes). One local [`/api/embed`](https://docs.ollama.com/api/embed) call embeds the pair, with `truncate: false`. Inputs are never silently shortened or chunked. A model context-window refusal yields `missing`; this candidate may therefore provide no score for a long document. The adapter does not substitute a partial-text score.
+
+The response must identify the configured model and contain exactly two finite, nonzero vectors of the expected length. Invalid inputs or successful-but-unusable responses return `unconfident`. Connection/HTTP/model/configuration failures, timeouts and cancellation return `missing`. Defaults: `http://127.0.0.1:11434`, `nomic-embed-text:latest`, 768 expected dimensions, a 60-second full network deadline, 256 KiB UTF-8 request and 1 MiB response limits. Options expose those settings plus injected `fetch` and cancellation `signal`; `dimensions` validates response length and does not request dimensionality reduction. Vectors are bounded at 4,096 dimensions. Only literal HTTP loopback origins are accepted; redirects, retries and model/provider fallback are absent.
+
+The smoke records model identity/digest, identical/paraphrased/unrelated/reversed pair scores, missing-model fallback and over-context refusal using synthetic text. `OLLAMA_EMBED_MODEL` selects another installed compatible Nomic tag. The normal tests need no running model. X/Y remain unmeasured, and this scorer is not connected to the job runner yet. Hybrid retrieval and automatic document merging are not enabled by this delivery.
+
+## Course keyword search (Steps 6-10)
+
+PR [#23](https://github.com/lawrencegranda/INFO-5940-project/pull/23) contains Steps 6-10 and Step 12 review preparation. Lawrence approved Step 6 at `c0e9174` and permitted the expanded scope; Steps 7-10 still await his review. Step 11, including real extracted PDF/HTML search, remains pending. The pushed baseline `e69b761` includes the review corrections validated by 392 passing tests, 2 threshold todos, typecheck and whitespace checks. The schema-isolation follow-up in `52a86d6` is included in PR #23 and passes 400 tests with 2 threshold todos, typecheck and whitespace checks. This work is not merged into the shared branch.
+
+Search needs no model. Run its tests with:
+
+```bash
+npx vitest run tests/library/search.example.test.ts tests/library/model-search.property.test.ts tests/library/word-index*.test.ts tests/library/selected-read.example.test.ts tests/library/latest-success.example.test.ts
+```
+
+`FAST_CHECK_SEED` replays a property run; the default seed is 20261209.
+
+```ts
+import { searchCourse, fetchPassages } from "./src/library/query/word-search.ts";
+
+const found = searchCourse(store, { courseId: "info-5940", query: "final exam room", limit: 10 });
+// found: { status: "ok" | "index_unavailable", mode: "keyword", items: SearchHit[] }
+const quotes = fetchPassages(store, { courseId: "info-5940", refs: found.items.map((hit) => hit.ref) });
+// quotes: { items: FetchedPassage[], missing: EvidenceRef[] }
+```
+
+The library keeps one local SQLite FTS5 row for each document's current successful read. Store hooks update it after a new version, a completed read or a document merge. Derived metadata tracks the index revision, completed backfill and failed document updates. Startup checks freshness and repairs incomplete or stale entries; a healthy index is not rewritten. Stored passages are never written by the index: a very old successful read saved before passages existed (before December 6) has no passages and is not searchable until its text is read again. Original text and locations are retained, while derived index bodies and queries use NFC normalization. Search and fetch only read.
+
+**Search.** Every query word must appear in the document. Case and accent matching follow SQLite's `unicode61` tokenizer; query words retain their case instead of using a separate JavaScript folding rule. Punctuation and FTS operators such as `OR`, `*` and quotes are treated as plain text. SQLite also selects the representative passage, including matches spanning passage boundaries, while previews use the unchanged original text. Only documents now in the requested course are returned. Each result names one exact passage (`courseId`, `documentId`, `versionId`, `textReadId`, `passageId`), its page or character range, the document title and dates, and a preview of at most 320 Unicode code points. Results default to 10, with at most 50. `status: "index_unavailable"` means the index could not be used; it is not an empty result.
+
+**Recovery.** Index updates receive at most two automatic attempts. A failed document update preserves the successful text read and original file; its dirty-document state returns `index_unavailable` for that document's current course without changing document reads. True global FTS/schema failures or an incomplete whole-index fill can affect all courses. The schema-check latch reported on baseline `e69b761` is fixed by `52a86d6`, with eight passing initialization regressions. Previously confirmed readiness now survives inconclusive lookup errors, while positively missing required tables or state rows invalidate it immediately. A failed search read answers only that query; the next query tries again. A save or merge updates one document's entry and never refills the whole index; a refill of an incomplete index runs at startup, from the background text-read job, or from an explicit `refreshWordIndex`/`rebuildWordIndex`. The existing text-read retry repairs a failed document. Startup retries incomplete builds and failed or stale entries; queries never trigger repairs.
+
+**Fetch.** Up to 50 references come back in request order. A quote longer than 8,000 characters is cut, marked `complete: false`, and reports `returnedRange` and `totalCharacters`. A reference from another course, an unfiled or moved document, or one that does not resolve is listed in `missing`, with no reason given. Older successful reads stay fetchable by their exact reference.
+
+**Limits.** This is keyword search, not hybrid search: there is no vector index. There is no stemming, so `exam` does not find `Exams`. Chinese and Japanese text is not split into words, so a search must match a whole run of characters: `考试` does not find `期末考试在周五`. A preview shows one passage, even when the query words are spread across several. Fetch has no request for text beyond the first 8,000 characters. Search over real extracted PDF and HTML text has not been checked yet. The HTTP routes for search and fetch are not part of this delivery.
+
+The existing `CourseGate.search` and `/search` payload remain `{ documentId, text }[]`; richer bounded results are exported through `searchCourse` and `fetchPassages`. This PR leaves `course-gate.ts`, `jobs.ts`, `main.ts`, `server.ts`, `package.json` and the lockfile unchanged, does not merge Iris's branch, and keeps the semantic scorer unwired with X/Y unmeasured. Iris owns the future `/hits` and `/passages` routes.
+
+## Capture extension and read-only MCP
+
+The Chrome extension in `src/extension/` saves the page you are viewing, and the files you pick, to the library; see `src/extension/README.md` to build and load it. The read-only MCP in `src/mcp/` lets Codex CLI list courses and read saved evidence through the library's HTTP routes; see `src/mcp/README.md` to connect it to Codex CLI.
+
 ## Repository Quickstart & Layout
 
 - **Verify your agent loaded AI-DLC `v1.0.1`**:
-  - **Claude Code**: `CLAUDE.md` is at repo root (`/config` or ask *"What instructions are currently active in this project?"*)
-  - **Codex**: `AGENTS.md` is at repo root (ask *"Using AI-DLC, what workflow do you see?"*)
+  - **Claude Code**: `CLAUDE.md` is at repo root (`/config` or ask _"What instructions are currently active in this project?"_)
+  - **Codex**: `AGENTS.md` is at repo root (ask _"Using AI-DLC, what workflow do you see?"_)
   - **Cursor**: `.cursor/rules/ai-dlc-workflow.mdc` (check **Settings → Rules, Commands**)
   - **Antigravity**: `.agent/rules/ai-dlc.md` (and `GEMINI.md` for `agy` CLI)
 - **Shared rule details & rubric enforcement**: `.aidlc-rule-details/` (includes always-enforced [`extensions/course/info5940-rubric.md`](.aidlc-rule-details/extensions/course/info5940-rubric.md))

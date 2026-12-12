@@ -1,0 +1,254 @@
+import { describe, expect, it } from "vitest";
+import type { PassageDraft } from "../../../src/library/domain.ts";
+import { textExtractor } from "../../../src/library/extraction/extractor.ts";
+import { fakeGateway } from "../../../src/library/gateways/fake.ts";
+import { createJobRunner } from "../../../src/library/jobs.ts";
+import {
+  draftFacts,
+  FACT_SCHEMA,
+  type FactsInput,
+  findDates,
+  ruleFacts,
+  subjectName,
+} from "../../../src/library/knowledge/claims.ts";
+import { precedenceView } from "../../../src/library/knowledge/precedence.ts";
+import { tempStore } from "../helpers.ts";
+
+function passages(...texts: string[]): PassageDraft[] {
+  let start = 0;
+  return texts.map((text) => {
+    const passage: PassageDraft = {
+      text,
+      location: { kind: "range", start, end: start + text.length },
+    };
+    start += text.length;
+    return passage;
+  });
+}
+
+function input(...texts: string[]): FactsInput {
+  return {
+    courseId: "info-5940",
+    passages: passages(...texts),
+    role: "unknown",
+    capturedAt: "2026-11-19",
+  };
+}
+
+const syllabus = "Assignment 2 is due November 20, 2026.\n\n";
+const announcement =
+  "The final project deadline has been moved from November 20, 2026 to November 22, 2026.\n";
+const exam = "The midterm is held in Statler Hall 185 on October 22.\n";
+
+describe("dates and subject names", () => {
+  it("reads ISO and month-name dates, with the capture year when none is given", () => {
+    expect(findDates("Due 2026-12-11, or Dec. 12th, or Jan 3, 2027.", 2026)).toEqual([
+      "2026-12-11",
+      "2026-12-12",
+      "2027-01-03",
+    ]);
+    expect(findDates("February 30 is not a day.", 2026)).toEqual([]);
+  });
+
+  it("gives one key for the same item written differently", () => {
+    expect(subjectName("HW #3")).toBe("homework-3");
+    expect(subjectName("Homework 3")).toBe("homework-3");
+    expect(subjectName("Midterm Exam")).toBe("midterm");
+    expect(subjectName("Final  Project")).toBe("final-project");
+  });
+});
+
+describe("course facts without a model", () => {
+  it("finds a deadline sentence with an item and a date, citing its passage", () => {
+    expect(ruleFacts(input("Welcome to the course.\n", syllabus))).toEqual([
+      {
+        subject: "assignment-2:deadline",
+        value: "2026-11-20",
+        role: "unknown",
+        passage: 1,
+        capturedAt: "2026-11-19",
+        origin: "rule",
+      },
+    ]);
+  });
+
+  it("records the earlier date when a sentence moves a deadline", () => {
+    expect(ruleFacts(input(announcement))).toEqual([
+      expect.objectContaining({
+        subject: "final-project:deadline",
+        value: "2026-11-22",
+        replaces: "2026-11-20",
+      }),
+    ]);
+  });
+
+  it("names an exam date as exam-date and ignores sentences without an item or a date", () => {
+    const facts = ruleFacts(
+      input("The midterm was moved to Oct 24.\nThe reading is due soon.\nOffice hours moved to Friday.\n"),
+    );
+    expect(facts.map((fact) => [fact.subject, fact.value])).toEqual([
+      ["midterm:exam-date", "2026-10-24"],
+    ]);
+  });
+
+  it("passes the caller's role through and never reads it from the text", () => {
+    const facts = ruleFacts({ ...input("Instructor note: HW 3 is due Dec 11.\n"), role: "student" });
+    expect(facts).toEqual([expect.objectContaining({ subject: "homework-3:deadline", role: "student" })]);
+  });
+});
+
+describe("course facts with the model", () => {
+  it("asks the gateway in the course scope with numbered passages and keeps checked facts", async () => {
+    const gateway = fakeGateway.ok({
+      facts: [
+        { subject: "Midterm", kind: "exam-place", value: "Statler Hall 185", replaces: null, passageId: "0" },
+        { subject: "Midterm", kind: "deadline", value: "2026-10-22", replaces: null, passageId: "0" },
+      ],
+    });
+    const result = await draftFacts(input(exam), gateway);
+
+    expect(gateway.calls).toHaveLength(1);
+    expect(gateway.calls[0]).toMatchObject({
+      scope: { kind: "course", courseId: "info-5940" },
+      passages: [{ passageId: "0", text: exam }],
+      schema: FACT_SCHEMA,
+    });
+    expect(result.error).toBeNull();
+    expect(result.model).toBe("fake-model");
+    expect(result.rejected).toEqual([]);
+    expect(result.facts.map((fact) => [fact.subject, fact.value, fact.origin])).toEqual([
+      ["midterm:exam-place", "Statler Hall 185", "model"],
+      // The model said "deadline"; a midterm date is an exam date on both paths.
+      ["midterm:exam-date", "2026-10-22", "model"],
+    ]);
+  });
+
+  it("rejects a model fact whose date is not in its passage and keeps the rest", async () => {
+    // A wrong but well-formed answer that depends on the request.
+    const gateway = fakeGateway.ok((req) => ({
+      facts: [
+        { subject: "Assignment 2", kind: "deadline", value: "2026-11-21", replaces: null, passageId: req.passages[0].passageId },
+      ],
+    }));
+    const result = await draftFacts(input(syllabus), gateway);
+
+    expect(result.rejected).toEqual([
+      { fact: expect.objectContaining({ value: "2026-11-21" }), reason: "The date 2026-11-21 is not in passage 0." },
+    ]);
+    expect(result.facts).toEqual([expect.objectContaining({ value: "2026-11-20", origin: "rule" })]);
+  });
+
+  it("rejects a missing passage, a place not in the passage, an earlier date not in it, and a non-fact", async () => {
+    const gateway = fakeGateway.ok({
+      facts: [
+        { subject: "Assignment 2", kind: "deadline", value: "2026-11-20", replaces: null, passageId: "7" },
+        { subject: "Midterm", kind: "exam-place", value: "Gates Hall G01", replaces: null, passageId: "0" },
+        { subject: "Assignment 2", kind: "deadline", value: "2026-11-20", replaces: "2026-11-18", passageId: "1" },
+        "Assignment 2 is due soon",
+      ],
+    });
+    const result = await draftFacts(input(exam, syllabus), gateway);
+
+    expect(result.rejected.map((entry) => entry.reason)).toEqual([
+      "Passage 7 is not one of this document's passages.",
+      '"Gates Hall G01" is not in passage 0.',
+      'The earlier date "2026-11-18" is not in passage 1.',
+      "The answer is not a fact.",
+    ]);
+  });
+
+  it("keeps a model fact that repeats a rule fact once, as the rule fact", async () => {
+    const gateway = fakeGateway.ok({
+      facts: [
+        { subject: "Final project", kind: "deadline", value: "November 22, 2026", replaces: "November 20, 2026", passageId: "0" },
+      ],
+    });
+    const result = await draftFacts(input(announcement), gateway);
+    expect(result.facts).toEqual([
+      expect.objectContaining({ subject: "final-project:deadline", value: "2026-11-22", origin: "rule" }),
+    ]);
+  });
+
+  it("keeps only the rule facts, with no error, when the model is unavailable", async () => {
+    const result = await draftFacts(input(syllabus), fakeGateway.unavailable());
+    expect(result).toEqual({
+      facts: [expect.objectContaining({ subject: "assignment-2:deadline", origin: "rule" })],
+      rejected: [],
+      error: null,
+      model: null,
+    });
+  });
+
+  it("rejects the model draft, shows the error, and keeps the rule facts on invalid output", async () => {
+    const result = await draftFacts(input(syllabus), fakeGateway.invalidOutput("not JSON"));
+    expect(result.facts).toEqual([expect.objectContaining({ origin: "rule" })]);
+    expect(result.model).toBeNull();
+    expect(result.error).toBe(
+      "The model's course facts could not be used: not JSON. Facts found without the model are kept.",
+    );
+  });
+
+  it("treats an answer without a list of facts as unusable", async () => {
+    const result = await draftFacts(input(syllabus), fakeGateway.ok({ facts: "none" }));
+    expect(result.error).toContain("the answer has no list of facts");
+    expect(result.facts).toEqual([expect.objectContaining({ origin: "rule" })]);
+  });
+
+  it("does not call the model when there are no passages", async () => {
+    const gateway = fakeGateway.ok({ facts: [] });
+    const result = await draftFacts(input(), gateway);
+    expect(gateway.calls).toHaveLength(0);
+    expect(result).toEqual({ facts: [], rejected: [], error: null, model: null });
+  });
+});
+
+describe("course facts end to end", () => {
+  it("drafts facts from a saved file's passages, saves them, and the precedence view uses them", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const course = { id: "info-5940", title: "INFO 5940" };
+      const runner = createJobRunner(store, textExtractor);
+      const ids: { documentId: string; versionId: string }[] = [];
+      for (const [name, text] of [["syllabus.txt", syllabus], ["announcement.txt", announcement]]) {
+        const saved = store.save({
+          place: { kind: "web", address: `https://canvas.example.edu/files/${name}` },
+          bytes: Buffer.from(text),
+          course,
+          failureReason: null,
+          day: "2026-11-19",
+        });
+        if (!saved.stored || !saved.jobId) throw new Error("expected a stored file with a job");
+        await runner.schedule(saved.jobId);
+        ids.push({ documentId: saved.documentId, versionId: saved.versionId });
+      }
+
+      for (const { documentId, versionId } of ids) {
+        const drafted = await draftFacts(
+          {
+            courseId: course.id,
+            passages: store.listCitablePassages(versionId),
+            role: "instructor",
+            capturedAt: "2026-11-19",
+          },
+          fakeGateway.unavailable(),
+        );
+        expect(store.saveFacts(documentId, versionId, drafted.facts, "2026-11-19")).toEqual({ saved: true });
+      }
+
+      const facts = store.listFacts(course.id);
+      expect(facts.map((fact) => [fact.subject, fact.value, fact.quote.trim()])).toEqual(
+        expect.arrayContaining([
+          ["assignment-2:deadline", "2026-11-20", syllabus.trim()],
+          ["final-project:deadline", "2026-11-22", announcement.trim()],
+        ]),
+      );
+      // Different items never conflict; each one applies on its own.
+      expect(precedenceView(course.id, facts).map((result) => result.kind)).toEqual([
+        "applies",
+        "applies",
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+});

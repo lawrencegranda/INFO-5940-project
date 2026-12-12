@@ -1,0 +1,465 @@
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
+import { createAsk } from "./ask.ts";
+import type { CourseGate } from "./course-gate.ts";
+import type { Course, DocumentMetadata, SourcePlace } from "./domain.ts";
+import type { ModelGateway } from "./gateways/contracts.ts";
+import type { JobRunner } from "./jobs.ts";
+import { modelNotConnected } from "./knowledge/build.ts";
+import { readConflicts } from "./knowledge/conflicts.ts";
+import { readFilingSuggestion } from "./knowledge/filing.ts";
+import { fetchPassages, searchCourse } from "./query/word-search.ts";
+import type { LibraryStore } from "./store.ts";
+import { serveUi } from "../ui/serve.ts";
+
+export const LIBRARY_HOST = "127.0.0.1";
+export const LIBRARY_PORT = 4310;
+
+export function portTakenMessage(port: number): string {
+  return `Port ${port} is already in use. The library did not start.`;
+}
+
+type LibraryApp = {
+  store: LibraryStore;
+  gate: CourseGate;
+  jobs: JobRunner;
+  // The local model for filing suggestions (Step 11a). Without one the
+  // suggestion route answers `no-model`.
+  gateway?: ModelGateway;
+};
+
+export function startLibraryServer(
+  app: LibraryApp,
+  port: number,
+  host = LIBRARY_HOST,
+): Promise<{ port: number; close(): Promise<void> }> {
+  const ask = createAsk(app.store, app.gateway ?? modelNotConnected);
+  const server = createServer((request, response) => {
+    void handle(app, ask, request, response);
+  });
+  return new Promise((resolve, reject) => {
+    server.once("error", (error: NodeJS.ErrnoException) => {
+      if (error.code === "EADDRINUSE") {
+        reject(new Error(portTakenMessage(port)));
+        return;
+      }
+      reject(error);
+    });
+    server.listen(port, host, () => {
+      const address = server.address();
+      const bound =
+        typeof address === "object" && address ? address.port : port;
+      resolve({
+        port: bound,
+        close: () =>
+          new Promise((done, fail) => {
+            server.close((error) => (error ? fail(error) : done()));
+          }),
+      });
+    });
+  });
+}
+
+async function handle(
+  app: LibraryApp,
+  ask: ReturnType<typeof createAsk>,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  try {
+    const url = new URL(request.url ?? "/", "http://127.0.0.1");
+    const path = url.pathname;
+    if (request.method === "GET" && (await serveUi(path, response))) return;
+    if (request.method === "POST" && path === "/saves") {
+      await save(app, request, response);
+      return;
+    }
+    const metadata = path.match(/^\/documents\/([^/]+)\/metadata$/);
+    if (request.method === "POST" && metadata) {
+      await editMetadata(app, decode(metadata[1]), request, response);
+      return;
+    }
+    if (request.method === "GET" && path === "/inbox") {
+      sendJson(response, 200, app.gate.listInbox());
+      return;
+    }
+    if (request.method === "GET" && path === "/courses") {
+      sendJson(response, 200, app.gate.listCourses());
+      return;
+    }
+    const courseDocuments = path.match(/^\/courses\/([^/]+)\/documents$/);
+    if (request.method === "GET" && courseDocuments) {
+      sendRead(response, app.gate.listCourseDocuments(decode(courseDocuments[1])));
+      return;
+    }
+    const history = path.match(
+      /^\/courses\/([^/]+)\/documents\/([^/]+)\/history$/,
+    );
+    if (request.method === "GET" && history) {
+      sendRead(
+        response,
+        app.gate.readHistory(decode(history[1]), decode(history[2])),
+      );
+      return;
+    }
+    const original = path.match(
+      /^\/courses\/([^/]+)\/documents\/([^/]+)\/original$/,
+    );
+    if (request.method === "GET" && original) {
+      const result = app.gate.readOriginal(
+        decode(original[1]),
+        decode(original[2]),
+        url.searchParams.get("version") ?? "",
+      );
+      if (!result.found) {
+        sendJson(response, 404, { found: false });
+        return;
+      }
+      response.writeHead(200, { "content-type": "application/octet-stream" });
+      response.end(Buffer.from(result.value));
+      return;
+    }
+    const asked = path.match(/^\/courses\/([^/]+)\/ask$/);
+    if (request.method === "POST" && asked) {
+      await postAsk(ask, decode(asked[1]), request, response);
+      return;
+    }
+    const filing = path.match(/^\/documents\/([^/]+)\/filing-suggestion$/);
+    if (request.method === "GET" && filing) {
+      sendRead(
+        response,
+        await readFilingSuggestion(
+          app.store,
+          app.gateway ?? modelNotConnected,
+          decode(filing[1]),
+        ),
+      );
+      return;
+    }
+    const conflicts = path.match(/^\/courses\/([^/]+)\/conflicts$/);
+    if (request.method === "GET" && conflicts) {
+      sendRead(response, readConflicts(app.store, decode(conflicts[1])));
+      return;
+    }
+    const search = path.match(/^\/courses\/([^/]+)\/search$/);
+    if (request.method === "GET" && search) {
+      sendJson(
+        response,
+        200,
+        app.gate.search(decode(search[1]), url.searchParams.get("q") ?? ""),
+      );
+      return;
+    }
+    // Keyword search and exact passage fetch (plan Step 7a). Both return
+    // Xiaolong's `SearchResult` and `FetchResult` unchanged, with no wrapper:
+    // Safi's MCP tools and the page read them as they are.
+    const hits = path.match(/^\/courses\/([^/]+)\/hits$/);
+    if (request.method === "GET" && hits) {
+      const limit = url.searchParams.get("limit");
+      sendJson(
+        response,
+        200,
+        searchCourse(app.store, {
+          courseId: decode(hits[1]),
+          query: url.searchParams.get("q") ?? "",
+          limit: limit ? Number(limit) : undefined,
+        }),
+      );
+      return;
+    }
+    const passages = path.match(/^\/courses\/([^/]+)\/passages$/);
+    if (request.method === "POST" && passages) {
+      const body: unknown = JSON.parse(await readBody(request));
+      if (!isRecord(body) || !Array.isArray(body.refs)) {
+        sendJson(response, 400, { error: "The fetch needs a list of refs." });
+        return;
+      }
+      sendJson(
+        response,
+        200,
+        fetchPassages(app.store, { courseId: decode(passages[1]), refs: body.refs }),
+      );
+      return;
+    }
+    const document = path.match(/^\/courses\/([^/]+)\/documents\/([^/]+)$/);
+    if (request.method === "GET" && document) {
+      sendRead(
+        response,
+        app.gate.readDocument(decode(document[1]), decode(document[2])),
+      );
+      return;
+    }
+    const retry = path.match(/^\/jobs\/([^/]+)\/retry$/);
+    if (request.method === "POST" && retry) {
+      const jobId = decode(retry[1]);
+      if (!app.store.getJob(jobId)) {
+        sendJson(response, 404, { found: false });
+        return;
+      }
+      await app.jobs.retry(jobId);
+      sendJson(response, 200, app.store.getJob(jobId));
+      return;
+    }
+    const job = path.match(/^\/jobs\/([^/]+)$/);
+    if (request.method === "GET" && job) {
+      const found = app.store.getJob(decode(job[1]));
+      sendJson(response, found ? 200 : 404, found ?? { found: false });
+      return;
+    }
+    sendJson(response, 404, { found: false });
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "The library could not complete that request.";
+    sendJson(response, 400, { error: message });
+  }
+}
+
+async function editMetadata(
+  app: LibraryApp,
+  documentId: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const parsed = parseMetadata(JSON.parse(await readBody(request)));
+  if (!parsed.ok) {
+    sendJson(response, 400, { error: parsed.error });
+    return;
+  }
+  const result = app.store.updateMetadata(documentId, parsed.value);
+  if (result.kind === "missing") {
+    sendJson(response, 404, { found: false });
+    return;
+  }
+  if (result.kind === "conflict") {
+    sendJson(response, 409, {
+      error: "revision-conflict",
+      revision: result.revision,
+    });
+    return;
+  }
+  if (result.kind === "invalid") {
+    sendJson(response, 400, {
+      error: "An inbox document cannot have a folder.",
+    });
+    return;
+  }
+  sendJson(response, 200, {
+    documentId: result.document.id,
+    revision: result.document.revision,
+    courseId: result.document.courseId,
+    title: result.document.documentTitle,
+    folder: result.document.folder,
+    tags: result.document.tags,
+    authorityNote: result.document.authorityNote,
+  });
+}
+
+function parseMetadata(
+  body: unknown,
+): { ok: true; value: DocumentMetadata } | { ok: false; error: string } {
+  if (
+    !isRecord(body) ||
+    !("title" in body) ||
+    !("folder" in body) ||
+    !("tags" in body) ||
+    !("authorityNote" in body) ||
+    !("course" in body) ||
+    !("expectedRevision" in body)
+  ) {
+    return {
+      ok: false,
+      error:
+        "The metadata edit must include title, folder, tags, authorityNote, course, and expectedRevision.",
+    };
+  }
+  if (
+    typeof body.title !== "string" ||
+    typeof body.folder !== "string" ||
+    typeof body.authorityNote !== "string" ||
+    typeof body.expectedRevision !== "number"
+  ) {
+    return {
+      ok: false,
+      error: "Title, folder, and authority note must be strings.",
+    };
+  }
+  if (
+    !Array.isArray(body.tags) ||
+    body.tags.some((tag) => typeof tag !== "string")
+  ) {
+    return { ok: false, error: "Tags must be a list of strings." };
+  }
+  const course = parseCourse(body.course);
+  if (course === undefined) {
+    return { ok: false, error: "Course must be null or an id and a title." };
+  }
+  if (course === null && body.folder !== "") {
+    return { ok: false, error: "An inbox document cannot have a folder." };
+  }
+  return {
+    ok: true,
+    value: {
+      title: body.title,
+      folder: body.folder,
+      tags: body.tags,
+      authorityNote: body.authorityNote,
+      course,
+      expectedRevision: body.expectedRevision,
+    },
+  };
+}
+
+function parseCourse(value: unknown): Course | null | undefined {
+  if (value === null) {
+    return null;
+  }
+  if (
+    !isRecord(value) ||
+    typeof value.id !== "string" ||
+    typeof value.title !== "string" ||
+    value.id === "" ||
+    value.title === ""
+  ) {
+    return undefined;
+  }
+  return { id: value.id, title: value.title };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+async function save(
+  app: LibraryApp,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const body = JSON.parse(await readBody(request)) as {
+    place?: SourcePlace;
+    bytesBase64?: string;
+    course?: Course | null;
+    failureReason?: string | null;
+  };
+  if (
+    !body.place ||
+    (body.place.kind !== "web" && body.place.kind !== "local")
+  ) {
+    sendJson(response, 400, {
+      error: "The save needs a web address or a remembered local file.",
+    });
+    return;
+  }
+  const result = app.store.save({
+    place: body.place,
+    bytes: decodeBytes(body.bytesBase64 ?? ""),
+    course: body.course ?? null,
+    failureReason: body.failureReason ?? null,
+    day: new Date().toISOString().slice(0, 10),
+  });
+  sendJson(response, result.stored ? 201 : 200, result);
+  if (result.stored && result.jobId) {
+    void app.jobs.schedule(result.jobId);
+  }
+}
+
+async function postAsk(
+  ask: ReturnType<typeof createAsk>,
+  courseId: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const reserved = ask.begin(courseId);
+  let body: unknown;
+  try {
+    body = JSON.parse(await readBody(request));
+  } catch {
+    ask.release(courseId, reserved.token);
+    sendJson(response, 400, {
+      error: "The question needs a questionId and text.",
+    });
+    return;
+  }
+  if (
+    !isRecord(body) ||
+    typeof body.questionId !== "string" ||
+    body.questionId === "" ||
+    typeof body.text !== "string"
+  ) {
+    ask.release(courseId, reserved.token);
+    sendJson(response, 400, {
+      error: "The question needs a questionId and text.",
+    });
+    return;
+  }
+  const result = await ask.ask(
+    courseId,
+    body.questionId,
+    body.text,
+    reserved.token,
+  );
+  if ("found" in result) {
+    ask.release(courseId, reserved.token);
+    sendJson(response, 404, { found: false });
+    return;
+  }
+  sendJson(response, 200, result);
+}
+
+function sendRead(
+  response: ServerResponse,
+  result: { found: boolean; value?: unknown },
+): void {
+  if (!result.found) {
+    sendJson(response, 404, { found: false });
+    return;
+  }
+  sendJson(response, 200, result);
+}
+
+function sendJson(
+  response: ServerResponse,
+  status: number,
+  body: unknown,
+): void {
+  response.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+  });
+  response.end(JSON.stringify(body));
+}
+
+function decode(value: string): string {
+  return decodeURIComponent(value);
+}
+
+function decodeBytes(value: string): Uint8Array {
+  if (value === "") {
+    return new Uint8Array();
+  }
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(value) || value.length % 4 !== 0) {
+    throw new Error("The file bytes are not valid base64.");
+  }
+  return new Uint8Array(Buffer.from(value, "base64"));
+}
+
+function readBody(request: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    request.on("data", (chunk: Buffer) => {
+      size += chunk.byteLength;
+      if (size > 16_000_000) {
+        reject(new Error("The save is larger than 16 MB."));
+        request.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    request.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    request.on("error", reject);
+  });
+}
