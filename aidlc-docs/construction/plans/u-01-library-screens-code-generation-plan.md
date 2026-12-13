@@ -198,3 +198,27 @@ The full-height rail correction above was integrated into consolidated UI PR #38
 
 Integrated check of the rail correction (2026-12-13, Iris, scratch worktree at the PR #38 head after `npm ci`, real library): at 1440 × 900 the right panel is 900 px tall on a short course page and grows with 2,400 px of added main content; at 375 px it stacks directly under the content at content height with no horizontal overflow. Typecheck, the full test suite and both builds pass after the PR #38 review fixes. Lawrence's integration review is still pending before merging.
 
+## Step 12 — UI polish after the PR #38 review (proposed 2026-12-13, awaiting Iris's approval)
+
+Iris decided to stay on the UI: finish polishing it in PR #38, and hand capture and backend issues to their owners as one list for review. This addendum changes only Iris's screens (`src/ui/`, `tests/ui/`). It adds no route, no library change, no dependency and no extension logic. Each item comes from Iris's own use of the real library and extension on 2026-12-13, or from the screen sweep that followed (Import, Inbox, Courses, course and file pages at 1440 px light and 375 px dark).
+
+- [ ] **12a. "Imported before" on the Import page.** Below the drop area, list files imported from this computer, newest first. Each row shows the file name, where it went (the course, with its colour, or "Inbox"), the day it was first saved, and a link to its file page. Built from routes that already exist (`GET /inbox`, `GET /courses/:courseId/documents`), keeping documents with a `local` place. At most 20 rows show at first, with "Show all" after that. If the library is off, the list says the library isn't answering, as the rest of the page does. This history comes from the library, so it survives a reload, unlike the current results list for one visit. Example tests: rows for an inbox import and a course import in that order; a web save is not listed; empty state.
+- [ ] **12b. Plain text-read messages.** The job panels (inbox details, file page) show the extractor's message as written, for example "45 embedded files were not read: https://…, https://… and 42 more." Show "Ready to search. 45 images or files inside this page weren't read." instead, with the addresses behind a closed "Show which" line. Any message that does not match this pattern is shown unchanged (screen rule 2: never claim more than the job says). Example and property tests: the count is kept for any N; other messages pass through unchanged.
+- [ ] **12c. One name for "no course".** The Import page says "Inbox (no course)" and the popup says "Inbox (choose a course later)". Use "Inbox (choose a course later)" in the Import "Add to" picker and in the details form's course picker, so every screen names it the same way. Tests that read the old wording are updated.
+- [ ] **12d. Checks and records.** Run `npm run typecheck`, `npm test`, `npm run build:ui` and `npm run build:extension`; check in the real library at 1440 px light and 375 px dark; update screen rules 12 and 13 in `frontend-components.md`, this plan, `code-summary.md` and `audit.md`. Commit locally; push only with Iris's approval.
+
+Not in this step, and why: deleting from the inbox needs a library route (Lawrence). Readable names for saved web pages need the page title stored at save (backend). Showing the saved day in local time needs the library to record the local day: `server.ts` uses `new Date().toISOString().slice(0, 10)`, a UTC day, so a save at 19:00 EST shows the next day. These are listed for the owners below.
+
+### For the owners to review together (no change in PR #38)
+
+| Owner | Issue | Seen |
+| --- | --- | --- |
+| Safi | `findEmbeds` lists one Canvas file twice: the page link `/files/<id>` is not recognised as the page itself because the page address keeps `module_item_id`, and `/files/<id>/download` is a second address for the same file. Prefer the download address and drop "Download " from its label. | Canvas file page |
+| Safi | Every `iframe[src]` is a candidate, so Canvas's PDF viewer frame (`canvadoc_session`) and hidden helper frame (`post_message_forwarding`) are listed. Skip viewer, hidden and zero-size frames. | Canvas file and discussion pages |
+| Safi | The popup no longer offers other-site items as checkboxes (they are never downloaded), so a ticked one no longer logs a `blocked embed` save in the library. Confirm, and confirm capture acceptance (Step 8). | Popup review |
+| Lawrence | No way to remove a file from the inbox. Needs a route (for example "remove from library" or "dismiss") before the inbox can offer it. | Inbox |
+| Lawrence | Saved days are UTC: `server.ts` records `new Date().toISOString().slice(0, 10)`, so a save at 19:00 EST on Dec 12 shows "Saved Dec 13". | Ask sources, Inbox, file page |
+| Lawrence or Chloe | Saved web pages have no readable name. The page's `<title>` is not stored, so lists show the address (for example a Canvas discussion shows as `canvas.cornell.edu/courses/87794/discussion_topics/1124595`). Storing the page title at save would let the screens show it. | Inbox, course pages |
+| Lawrence | Ask (PR #32 harness, with `qwen3:8b` standing in for `gemma3:4b`) answers specific questions with citations but returns "Not from a file" for general ones such as "When is the final exam?" in one- and two-course scopes. | Ask |
+| Lawrence | PR #38 adds two lines to `aidlc-state.md`, while issue 29 says each branch leaves that file until its merge. | PR #38 diff |
+

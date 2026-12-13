@@ -7001,3 +7001,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, PR 38 consolidated UI follow-up; library screens plan (Iris, M-02).
 
 ---
+
+## Step 12 UI Polish Plan Proposed for Approval
+**Timestamp**: 2026-12-13T00:50:00Z
+**User Input**: (no new input; follows "UI First: Polish the UI, Then Hand Logic Issues Over Together")
+**AI Response**: Swept Import, Inbox, Courses, a course page and a file page at 1440 px light and 375 px dark in the real library. Tapping an inbox file on a phone already scrolls to its details. Found that the saved-day error is in the library, not the screens (`server.ts` records a UTC day), so the separate `view.ts` task card was withdrawn. Wrote Step 12 in the library screens plan: 12a an "Imported before" list on Import from existing routes; 12b plain text-read messages ("45 images or files inside this page weren't read", addresses folded); 12c one wording for no course, "Inbox (choose a course later)"; 12d checks and records. Also wrote the owners' list: Safi (Canvas duplicate file links, viewer and hidden frames, other-site items no longer tickable, capture acceptance); Lawrence (inbox remove route, UTC saved day, Ask on general questions, `aidlc-state.md` in PR 38); Lawrence or Chloe (store page titles). Asked Iris to approve Step 12 before any code.
+**Context**: Construction, Code Generation Part 1 for library screens Step 12 (approval gate); PR 38.
+
+---
