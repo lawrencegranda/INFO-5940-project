@@ -7145,3 +7145,39 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, Code Generation Part 2, Step 8.
 
 ---
+
+## Canvas Chrome Acceptance — Capture Boundary Review
+**Timestamp**: 2026-12-13T02:04:54Z
+**User Input**: "你做修复要根据我们的team contract来做，你不能随便做哦。"
+**AI Response**: Checked the team ownership and pre-code plan approval in Issue #14, Rule 2's approved sign-in wording, the infrastructure capture boundary and the PR #38 UI handoff. The real Chrome diagnostic showed one spreadsheet row, the page already saved, and an HTTP 200 spreadsheet response from another origin for the selected Canvas download. The current extension discarded the response. Reverted my uncommitted capture and test experiment before building it. Recorded the browser evidence and proposed decision in the follow-up plan. The existing 0.1.2 local diagnostic reports the response without changing capture permissions or saving the file. No source change was built, committed or published. No GitHub comment or review request was sent.
+**Context**: Construction, Code Generation Part 2, Step 8. Capture behavior awaits a plan decision with Safi and Lawrence. Security Baseline and Resiliency Baseline are disabled in the project configuration. The partial property-based testing extension adds no check to this documentation-only update.
+
+---
+
+## Team Updates, Chrome Results from the Codex Session, and Finishing Our Part
+**Timestamp**: 2026-12-13T04:53:31Z
+**User Input**: "check all updates from the team
+下面是我和 Codex 这次聊天里实际做过和观察到的事。
+
+实际观察到什么
+
+1. 第一次 Chrome 测试跑的是旧 build。 Chrome 指向原来的 PR #38 构建目录，两个 build 又都显示 `0.1.0`，所以我点 Reload 仍在测试旧版。Wikipedia 页面保存和文本读取成功。Canvas 同一个 `.xlsx` 显示两行，还把 `canvadoc_session` 列成文件。弹窗显示保存成功的那一项实际是 HTML 预览，真正的 `.xlsx` 没存进去。
+2. 换成新版后，去重和重复保存提示通过了。 Codex 把新版放到 Chrome 已在使用的目录，本地标为 `0.1.1`。重新加载后，Canvas 只显示一条 `.xlsx`，预览组件消失，重复保存页面显示 `Already saved, nothing changed`。当前保存的 Canvas 页面未检出 JWT 格式的 token，早期存档仍有带 token 的版本。
+3. 真实 Excel 附件仍然保存失败，原因已定位。 本地诊断版 `0.1.2` 显示，用户选中的 Canvas 下载请求跳转到另一个域名，返回了 HTTP 200 的 spreadsheet 响应，扩展随后把它丢弃。之前的 `Sign in` 是误报，这次请求没有返回 401 或登录页。library 里仍没有真正的 `.xlsx`。诊断只报告了响应类型和状态，没有记录跳转地址或 token。
+4. 清理与移除的验收要分开记。 你之前已经删除并验证了最初误存成 PDF 的两个副本。这次新发现的旧 HTML 存档还在。新版在普通网页和 Canvas 上的完整「保存 → 再保存 → 移除」流程还没全部验收。
+
+当前留下的改动和请你确认的事
+Codex 一度试写了接受 Canvas 跨域下载响应的修复。我提醒按 team contract 来做后，它撤回了代码和测试改动。仓库里现在只有两处未提交的文档修改：follow-up 计划和 `audit.md`，记录了实测结果与待决定的下载边界。Chrome 使用目录里仍是本地诊断版。
+请你独立确认三件事：
+
+* 哪些 Chrome 验收项可以据实勾掉，第 8 步还缺哪些证据。
+* Canvas 这条从同源下载链接跳转、浏览器已返回文件的情况，按现有 capture contract 应该怎么处理，是否需要先由 Safi 确认或补计划。
+* 原有 PR #38 更新文案、follow-up PR 描述，以及给 Lawrence 和 Safi 的 review 草稿，分别应补哪些实测结果。请先给我结论和建议发布内容。
+
+
+finish what we need to do from our end pls
+I hit my usage limit while you were working, but it has reset now. Please continue from where you left off."
+**AI Response**: Kept the Codex session's two uncommitted records (its audit entry and the plan note) as written. Checked the team's GitHub activity: Safi's PR #41 (capture Steps 8–10, merged into `construction/01-functional-design` at `b32ad42`, Lawrence "lgtm") already makes a Canvas preview and download one row, hides hidden frames, and saves a same-site download that Canvas hands to its file host when the browser returns a typed, non-HTML file. On the same PR Lawrence decided to keep saved pages as served ("for now, for simplicity"), which conflicts with this plan's step 6. The PR 38 stack (`lawrence/ask-harness`) does not contain #41 yet, which is why Iris's `.xlsx` was dropped. Started reconciling this branch with #41 locally and preparing a clean extension build; nothing pushed or posted.
+**Context**: Construction, Code Generation Part 2, Step 8 (Chrome acceptance) and PR 38 wrap-up.
+
+---
