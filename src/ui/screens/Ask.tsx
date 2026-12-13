@@ -3,7 +3,7 @@
 // One question and one result, not a chat: the route answers once and keeps
 // no conversation, so the page shows what was asked and what came back, and
 // nothing earlier. The state lives in `ask-state.ts` and is held by the frame
-// (`useAsk` in App.tsx), so each course's draft, waiting question and last
+// (`useAsk` in App.tsx), so each course set's draft, waiting question and last
 // result stay while the student moves between screens, and a reload clears
 // them (rule 6).
 //
@@ -97,26 +97,27 @@ export type AskApi = Pick<
   "listCourses" | "listCourseDocuments" | "readPassages" | "readConflicts"
 >;
 
-export const askHref = (courseId?: string | null) =>
-  courseId ? `#/ask/${encodeURIComponent(courseId)}` : "#/ask";
+// The unescaped route segment "every" is reserved for all courses.
+// Escape its first letter when an actual course has that ID.
+const coursePathPart = (id: string) => id === "every" ? "%65very" : encodeURIComponent(id);
 
-// `#/ask/<courseId>` names one course. `#/ask/every` names every course.
-// `#/ask/<courseId>/with/<other>` adds courses. `#/ask` names none yet.
-// The extra courses stay in the path. A `?` in the hash is not reliable.
+export const askHref = (courseId?: string | null) =>
+  courseId ? `#/ask/${coursePathPart(courseId)}` : "#/ask";
+
+// Keep the original one-course and multi-course deep links. The first
+// segment is only an encoding detail, never a primary course.
 export function askCourseFromHash(hash: string): string | null {
   const parts = hash.replace(/^#\/?/, "").split("?")[0].split("/");
   if (parts[0] !== "ask" || !parts[1]) return null;
-  try {
-    return decodeURIComponent(parts[1]);
-  } catch {
-    return parts[1];
-  }
+  return decodePart(parts[1]);
 }
 
-export type AskScope =
-  | { kind: "all"; key: "*"; courses: null; primaryId: null; also: readonly string[] }
-  | { kind: "some"; key: string; courses: string[]; primaryId: string; also: readonly string[] }
-  | { kind: "missing"; id: string };
+export type ActiveAskScope =
+  | { kind: "all"; key: "*"; courses: null }
+  | { kind: "some"; key: string; courses: string[] };
+export type AskScope = ActiveAskScope | { kind: "missing"; id: string };
+
+const ALL_COURSES: ActiveAskScope = { kind: "all", key: "*", courses: null };
 
 function decodePart(part: string): string {
   try {
@@ -126,32 +127,64 @@ function decodePart(part: string): string {
   }
 }
 
+// JSON avoids collisions between course IDs, commas and the all-courses
+// sentinel. State is session-only, so old in-memory keys need no migration.
+export function askScopeFromIds(ids: readonly string[], known: readonly string[]): AskScope {
+  if (ids.length === 0) return { kind: "missing", id: "" };
+  const missing = ids.find((id) => !known.includes(id));
+  if (missing !== undefined) return { kind: "missing", id: missing };
+  const courses = [...new Set(ids)].sort();
+  return { kind: "some", key: JSON.stringify(courses), courses };
+}
+
 export function askScopeFromHash(hash: string, known: readonly string[]): AskScope | null {
   const parts = hash.replace(/^#\/?/, "").split("?")[0].split("/");
   if (parts[0] !== "ask" || !parts[1]) return null;
   if (parts[1] === "every") {
-    return { kind: "all", key: "*", courses: null, primaryId: null, also: [] };
+    return parts.length === 2 ? ALL_COURSES : { kind: "missing", id: parts.slice(2).join("/") };
   }
   const id = decodePart(parts[1]);
-  if (!known.includes(id)) return { kind: "missing", id };
-  const also =
-    parts[2] === "with"
-      ? parts
-          .slice(3)
-          .map(decodePart)
-          .filter((courseId, index, all) => known.includes(courseId) && courseId !== id && all.indexOf(courseId) === index)
-      : [];
-  const courses = [id, ...also];
-  const key = courses.length === 1 ? id : [...courses].sort().join(",");
-  return { kind: "some", key, courses, primaryId: id, also };
+  if (parts.length === 2) return askScopeFromIds([id], known);
+  if (parts[2] !== "with" || parts.length < 4) return { kind: "missing", id };
+  return askScopeFromIds([id, ...parts.slice(3).map(decodePart)], known);
 }
 
-export function askScopeHref(primaryId: string | null, also: readonly string[] = []): string {
-  if (primaryId === null) return "#/ask/every";
-  const extra = also.filter((id) => id !== primaryId);
-  const base = askHref(primaryId);
-  if (extra.length === 0) return base;
-  return `${base}/with/${extra.map((id) => encodeURIComponent(id)).join("/")}`;
+export function askScopeHref(firstId: string | null, also: readonly string[] = []): string {
+  if (firstId === null) return "#/ask/every";
+  const extra = [...new Set(also)].filter((id) => id !== firstId);
+  const base = askHref(firstId);
+  return extra.length === 0 ? base : `${base}/with/${extra.map(encodeURIComponent).join("/")}`;
+}
+
+export function askHrefForScope(scope: ActiveAskScope): string {
+  return scope.kind === "all" ? askScopeHref(null) : askScopeHref(scope.courses[0], scope.courses.slice(1));
+}
+
+export function askScopeFromKey(key: string | null, known: readonly string[]): AskScope {
+  if (key === null || key === "*") return ALL_COURSES;
+  try {
+    const ids: unknown = JSON.parse(key);
+    if (Array.isArray(ids) && ids.every((id): id is string => typeof id === "string")) {
+      return askScopeFromIds(ids, known);
+    }
+  } catch {
+    // An invalid remembered selection must never silently become all courses.
+  }
+  return { kind: "missing", id: key };
+}
+
+export function toggleAskCourse(
+  scope: ActiveAskScope | null,
+  id: string,
+  known: readonly string[],
+): ActiveAskScope | null {
+  if (!known.includes(id)) return scope;
+  const selected = scope?.kind === "all" ? known : scope?.courses ?? [];
+  if (selected.length === 1 && selected.includes(id)) return scope;
+  const next = selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id];
+  if (next.length === known.length) return ALL_COURSES;
+  const result = askScopeFromIds(next, known);
+  return result.kind === "some" ? result : scope;
 }
 
 // ---- State held by the frame ----------------------------------------------------
@@ -262,19 +295,13 @@ export function Ask(props: {
   const list = useMemo(() => (courses.state === "ready" ? courses.value : []), [courses]);
   const known = useMemo(() => list.map((entry) => entry.id), [list]);
   const parsed = askScopeFromHash(props.hash, known);
-  const fallbackId =
-    ask.state.current && known.includes(ask.state.current) ? ask.state.current : (known[0] ?? null);
-  const scope: AskScope | null =
-    parsed ??
-    (fallbackId
-      ? { kind: "some", key: fallbackId, courses: [fallbackId], primaryId: fallbackId, also: [] }
-      : null);
+  const scope = parsed ?? askScopeFromKey(ask.state.current, known);
   const colours = useMemo(() => courseColours(known), [known]);
   const heading = useHeadingFocus(props.focusHeading, courses.state !== "loading");
 
   // The screen shows one selection's entry; switching never touches the others.
   const { switchTo } = ask;
-  const scopeKey = scope && scope.kind !== "missing" ? scope.key : null;
+  const scopeKey = list.length > 0 && scope.kind !== "missing" ? scope.key : null;
   useEffect(() => {
     if (scopeKey) switchTo(scopeKey);
   }, [scopeKey, switchTo]);
@@ -310,7 +337,7 @@ export function Ask(props: {
             Import files
           </a>
         </div>
-      ) : scope && scope.kind !== "missing" ? (
+      ) : scope.kind !== "missing" ? (
         <CourseAskView
           api={api}
           ask={ask}
@@ -324,48 +351,12 @@ export function Ask(props: {
       ) : (
         <div className="ask-missing">
           <p role="alert" data-testid="ask-missing-text">
-            This course is not in your library. Choose one of your courses.
+            A selected course is not in your library. Choose courses to continue.
           </p>
-          <CourseSelect courses={list} courseId={null} colours={colours} />
+          <ScopeControl courses={list} scope={null} colours={colours} />
         </div>
       )}
     </Page>
-  );
-}
-
-// The course is chosen in the question box, with its colour mark (rule 16).
-function CourseSelect(props: {
-  courses: readonly Course[];
-  courseId: string | null;
-  colours: ReadonlyMap<string, string>;
-}) {
-  return (
-    <span className="ask-course">
-      <span
-        className="dot"
-        style={{ "--c": props.courseId ? props.colours.get(props.courseId) : "transparent" } as CSSProperties}
-        aria-hidden="true"
-      />
-      <label htmlFor="ask-course" className="visually-hidden">
-        Course
-      </label>
-      <select
-        id="ask-course"
-        value={props.courseId ?? ""}
-        onChange={(event) => {
-          window.location.hash = askHref(event.target.value);
-        }}
-        data-testid="ask-course-select"
-      >
-        {props.courseId === null ? <option value="">Choose a course</option> : null}
-        {props.courses.map((course) => (
-          <option key={course.id} value={course.id}>
-            {courseShortName(course.title)}
-          </option>
-        ))}
-      </select>
-      <ChevronDownIcon />
-    </span>
   );
 }
 
@@ -383,77 +374,72 @@ function OtherCourses(props: {
     return entry.pending ? "Waiting" : entry.asked !== null ? "Answered" : null;
   };
   const others: { key: string; href: string; label: string; colour: string | undefined }[] = [];
-  for (const course of props.courses) {
-    if (course.id === props.currentKey) continue;
-    const status = statusOf(course.id);
-    if (!status) continue;
-    others.push({
-      key: course.id,
-      href: askHref(course.id),
-      label: `${courseShortName(course.title)}, ${status}`,
-      colour: props.colours.get(course.id),
-    });
-  }
-  if (props.currentKey !== "*") {
-    const status = statusOf("*");
-    if (status) {
-      others.push({
-        key: "*",
-        href: askScopeHref(null),
-        label: `All courses, ${status}`,
-        colour: undefined,
-      });
-    }
-  }
+  const known = props.courses.map((course) => course.id);
   for (const key of Object.keys(props.state.courses)) {
-    if (!key.includes(",") || key === props.currentKey) continue;
+    if (key === props.currentKey) continue;
     const status = statusOf(key);
     if (!status) continue;
-    const ids = key.split(",");
-    const courses = ids.flatMap((id) => {
-      const course = named.get(id);
-      return course ? [course] : [];
-    });
-    if (courses.length !== ids.length) continue;
+    const scope = askScopeFromKey(key, known);
+    if (scope.kind === "missing") continue;
+    if (scope.kind === "all") {
+      others.push({ key, href: askHrefForScope(scope), label: `All courses, ${status}`, colour: undefined });
+      continue;
+    }
+    const names = scope.courses.map((id) => courseShortName(named.get(id)!.title));
     others.push({
       key,
-      href: askScopeHref(ids[0] ?? null, ids.slice(1)),
-      label: `${courses.map((course) => courseShortName(course.title)).join(", ")}, ${status}`,
-      colour: props.colours.get(ids[0] ?? ""),
+      href: askHrefForScope(scope),
+      label: `${names.join(", ")}, ${status}`,
+      colour: scope.courses.length === 1 ? props.colours.get(scope.courses[0]) : undefined,
     });
   }
   if (others.length === 0) return null;
+  const links = others.map((other) => (
+    <a key={other.key} href={other.href} data-testid="ask-other-link">
+      {other.colour ? <span className="dot" style={{ "--c": other.colour } as CSSProperties} aria-hidden="true" /> : <CoursesIcon />}
+      {other.label}
+    </a>
+  ));
+  // One or two fit on a line. More would push the answer down, most of all on
+  // a phone, so they wait behind one line that still says how many are waiting.
+  if (others.length <= 2) {
+    return (
+      <p className="ask-others" data-testid="ask-others-text">
+        <span>Also asked:</span>
+        {links}
+      </p>
+    );
+  }
+  const waiting = others.filter((other) => other.label.endsWith(", Waiting")).length;
   return (
-    <p className="ask-others" data-testid="ask-others-text">
-      <span>Also asked:</span>
-      {others.map((other) => (
-        <a key={other.key} href={other.href} data-testid="ask-other-link">
-          <span className="dot" style={{ "--c": other.colour } as CSSProperties} aria-hidden="true" />
-          {other.label}
-        </a>
-      ))}
-    </p>
+    <details className="ask-others ask-others-more" data-testid="ask-others-text">
+      <summary data-testid="ask-others-summary">
+        Also asked: {others.length} other questions{waiting > 0 ? `, ${waiting} waiting` : ""}
+        <span className="ask-picker-chevron" aria-hidden="true"><ChevronDownIcon /></span>
+      </summary>
+      <div className="ask-others-list">{links}</div>
+    </details>
   );
 }
 
 // The course's assignments and exams, read once per course: they give the
 // example questions and the "dates differ" line.
+const NO_ITEMS: CourseItem[] = [];
+
 function useCourseItems(api: AskApi, courseId: string | null): CourseItem[] {
-  const [items, setItems] = useState<CourseItem[]>([]);
+  const [loaded, setLoaded] = useState<{ id: string; items: CourseItem[] } | null>(null);
   useEffect(() => {
-    if (!courseId) {
-      setItems([]);
-      return;
-    }
+    if (!courseId) return;
     let live = true;
     void api.readConflicts(courseId).then((result) => {
-      if (live && result.kind === "ok") setItems(courseItems(result.value.results));
+      if (live && result.kind === "ok") setLoaded({ id: courseId, items: courseItems(result.value.results) });
     });
     return () => {
       live = false;
     };
   }, [api, courseId]);
-  return items;
+  // Never show a previous course's examples while the new course is loading.
+  return loaded && loaded.id === courseId ? loaded.items : NO_ITEMS;
 }
 
 function reducedMotion(): boolean {
@@ -496,64 +482,181 @@ function useTypedExample(examples: readonly string[], active: boolean, typingMs:
   return { example, text };
 }
 
+// Tall enough for the select-all row, eight courses and the hint without
+// scrolling; a shorter window still limits it to the space available.
+const PICKER_MAX_HEIGHT = 480;
+
+// The words of a course title after its code ("Applied Generative AI" for
+// "INFO 5940 Applied Generative AI"), shown muted beside the code.
+function courseTitleRest(title: string): string {
+  const short = courseShortName(title);
+  if (short === title.trim()) return "";
+  const match = /^([A-Za-z]{2,6})\s*-?\s*(\d{3,5}[A-Za-z]?)\b[\s:\u2013\u2014-]*/.exec(title.trim());
+  return match ? title.trim().slice(match[0].length) : "";
+}
+
+// The local model's notes may name a course by its id ("cs-4780"). Shown to
+// the student, a known course id becomes its short name ("CS 4780"). Display
+// only: the answer text and quotes from files are never rewritten.
+export function withCourseNames(text: string, courses: readonly Course[]): string {
+  let shown = text;
+  for (const course of [...courses].sort((a, b) => b.id.length - a.id.length)) {
+    if (course.id === "") continue;
+    const id = course.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const name = courseShortName(course.title);
+    shown = shown.replace(new RegExp(`(?<![\\p{L}\\p{N}_-])${id}(?![\\p{L}\\p{N}_-])`, "gu"), () => name);
+  }
+  return shown;
+}
+
+// A compact disclosure with native checkboxes; unlike a select or menu,
+// every course has the same role and more than one can be checked.
 function ScopeControl(props: {
   courses: readonly Course[];
-  scope: Exclude<AskScope, { kind: "missing" }>;
+  scope: ActiveAskScope | null;
   colours: ReadonlyMap<string, string>;
 }) {
-  const primaryId = props.scope.primaryId;
-  function choose(value: string) {
-    window.location.hash = value === "" ? askScopeHref(null) : askScopeHref(value);
+  const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState({ above: false, height: PICKER_MAX_HEIGHT });
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const selectAll = useRef<HTMLInputElement>(null);
+  const known = props.courses.map((course) => course.id);
+  const selected = props.scope?.kind === "all" ? known : props.scope?.courses ?? [];
+  const allChecked = known.length > 0 && selected.length === known.length;
+  const mixed = selected.length > 0 && !allChecked;
+  const single = props.scope?.kind === "some" && selected.length === 1
+    ? props.courses.find((course) => course.id === selected[0])
+    : undefined;
+  const label = props.scope?.kind === "all" ? "All courses"
+    : single ? courseShortName(single.title)
+    : selected.length ? `${selected.length} courses selected` : "Choose courses";
+
+  useEffect(() => {
+    if (selectAll.current) selectAll.current.indeterminate = mixed;
+  }, [open, mixed, props.scope]);
+
+  useEffect(() => {
+    if (!open) return;
+    function fit() {
+      const rect = trigger.current?.getBoundingClientRect();
+      if (!rect) return;
+      const below = window.innerHeight - rect.bottom - 12;
+      const above = rect.top - 12;
+      const useAbove = below < 240 && above > below;
+      const height = Math.min(PICKER_MAX_HEIGHT, Math.max(44, useAbove ? above : below));
+      setPlacement((old) => old.above === useAbove && old.height === height ? old : { above: useAbove, height });
+    }
+    // A click outside, or keyboard focus arriving anywhere outside (Tab past
+    // the list, including after focus wraps round the page), closes the list.
+    function outside(event: Event) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    }
+    function escape(event: globalThis.KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setOpen(false);
+      trigger.current?.focus({ preventScroll: true });
+    }
+    fit();
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
+    window.addEventListener("resize", fit);
+    window.addEventListener("scroll", fit, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("scroll", fit, true);
+    };
+  }, [open]);
+
+  function choose(scope: ActiveAskScope) {
+    window.location.hash = askHrefForScope(scope);
   }
-  function toggle(courseId: string) {
-    if (!primaryId) return;
-    const also = props.scope.also.includes(courseId)
-      ? props.scope.also.filter((id) => id !== courseId)
-      : [...props.scope.also, courseId];
-    window.location.hash = askScopeHref(primaryId, also);
+
+  function toggle(id: string) {
+    // Hash changes are asynchronous. Read the latest explicit selection
+    // so two quick checkbox clicks cannot discard each other.
+    const parsed = askScopeFromHash(window.location.hash, known);
+    const current = parsed === null ? props.scope : parsed.kind === "missing" ? null : parsed;
+    const next = toggleAskCourse(current, id, known);
+    if (next !== null && next !== current) choose(next);
   }
-  const others = primaryId ? props.courses.filter((course) => course.id !== primaryId) : [];
+
   return (
-    <>
-      <span className="ask-course">
-        <span
-          className="dot"
-          style={{ "--c": primaryId ? props.colours.get(primaryId) : "transparent" } as CSSProperties}
-          aria-hidden="true"
-        />
-        <label htmlFor="ask-course" className="visually-hidden">
-          Courses to read
-        </label>
-        <select id="ask-course" value={primaryId ?? ""} onChange={(event) => choose(event.target.value)} data-testid="ask-course-select">
-          <option value="">All courses</option>
-          {props.courses.map((course) => (
-            <option key={course.id} value={course.id}>
-              {courseShortName(course.title)}
-            </option>
-          ))}
-        </select>
-        <ChevronDownIcon />
-      </span>
-      {others.map((course) => (
-        <label key={course.id} className="ask-also">
-          <input
-            type="checkbox"
-            checked={props.scope.also.includes(course.id)}
-            onChange={() => toggle(course.id)}
-            data-testid="ask-course-also"
-          />
-          <span className="dot" style={{ "--c": props.colours.get(course.id) } as CSSProperties} aria-hidden="true" />
-          {courseShortName(course.title)}
-        </label>
-      ))}
-    </>
+    <div className="ask-picker" ref={root}>
+      <button
+        type="button"
+        ref={trigger}
+        className="ask-course"
+        aria-label={`Courses to read: ${label}`}
+        aria-expanded={open}
+        aria-controls={open ? "ask-course-options" : undefined}
+        onClick={() => setOpen((value) => !value)}
+        data-testid="ask-course-select"
+      >
+        {single ? <span className="dot" style={{ "--c": props.colours.get(single.id) } as CSSProperties} aria-hidden="true" /> : <CoursesIcon />}
+        <span className="ask-course-label">{label}</span>
+        <span className="ask-picker-chevron" aria-hidden="true"><ChevronDownIcon /></span>
+      </button>
+      {open ? (
+        <div
+          id="ask-course-options"
+          className={`ask-picker-popover${placement.above ? " above" : ""}`}
+          style={{ maxHeight: placement.height }}
+          role="group"
+          aria-label="Courses to read"
+          data-testid="ask-course-options"
+        >
+          <label className="ask-picker-row ask-picker-all">
+            <input
+              ref={selectAll}
+              type="checkbox"
+              checked={allChecked}
+              aria-checked={mixed ? "mixed" : allChecked}
+              onChange={() => choose(ALL_COURSES)}
+              data-testid="ask-course-all"
+            />
+            <span>All courses ({known.length})</span>
+          </label>
+          {props.courses.map((course) => {
+            const checked = selected.includes(course.id);
+            // The last checked course stays in the Tab order and is read out
+            // with the reason it cannot be cleared; toggleAskCourse ignores it.
+            const locked = checked && selected.length === 1;
+            const rest = courseTitleRest(course.title);
+            return (
+              <label className="ask-picker-row" key={course.id} title={course.title}>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  aria-disabled={locked ? true : undefined}
+                  aria-describedby={locked ? "ask-course-minimum" : undefined}
+                  onChange={() => toggle(course.id)}
+                  data-testid="ask-course-option"
+                />
+                <span className="dot" style={{ "--c": props.colours.get(course.id) } as CSSProperties} aria-hidden="true" />
+                <span className="ask-picker-name">
+                  <span className="ask-picker-code">{courseShortName(course.title)}</span>
+                  {rest ? <>{" "}<span className="ask-picker-title">{rest}</span></> : null}
+                </span>
+              </label>
+            );
+          })}
+          <p className="ask-picker-hint" id="ask-course-minimum">Choose at least one course.</p>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
 function CourseAskView(props: {
   api: AskApi;
   ask: AskController;
-  scope: Exclude<AskScope, { kind: "missing" }>;
+  scope: ActiveAskScope;
   courses: readonly Course[];
   colours: ReadonlyMap<string, string>;
   today: string;
@@ -562,11 +665,11 @@ function CourseAskView(props: {
 }) {
   const { ask, scope, today } = props;
   const one = scope.kind === "some" && scope.courses.length === 1;
-  const primary = one ? (props.courses.find((course) => course.id === scope.primaryId) ?? null) : null;
-  const name = primary ? courseShortName(primary.title) : "the selected courses";
+  const single = scope.kind === "some" && one ? (props.courses.find((course) => course.id === scope.courses[0]) ?? null) : null;
+  const name = single ? courseShortName(single.title) : "the selected courses";
   const entry = courseAsk(ask.state, scope.key);
   const box = useRef<HTMLTextAreaElement>(null);
-  const items = useCourseItems(props.api, one ? scope.primaryId : null);
+  const items = useCourseItems(props.api, single?.id ?? null);
   const examples = useMemo(() => (one ? askExamples(items, today) : []), [one, items, today]);
   const empty = entry.draft === "";
   const typed = useTypedExample(examples, empty, props.typingMs);
@@ -654,7 +757,7 @@ function CourseAskView(props: {
         <Result
           api={props.api}
           courses={props.courses}
-          course={primary}
+          course={single}
           name={name}
           entry={entry}
           items={items}
@@ -779,7 +882,7 @@ function Result(props: {
             <ul>
               {result.notes.map((note, index) => (
                 <li key={`${index}:${note}`} data-testid="ask-uncited-text">
-                  {note}
+                  {withCourseNames(note, props.courses)}
                 </li>
               ))}
             </ul>
@@ -1015,7 +1118,7 @@ function FileList(props: {
         <ul className="ask-files">
           {groups.map((group) => {
             const doc = files.get(group.documentId);
-            const saved = doc ? savedDates(doc)[0] : null;
+            const saved = doc ? savedDates(doc, todayDay())[0] : null;
             const web = doc?.places?.[0]?.kind === "web";
             return (
               <li key={group.documentId} className="ask-file" data-testid="ask-file-region">

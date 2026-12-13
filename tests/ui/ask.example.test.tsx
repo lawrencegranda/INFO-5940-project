@@ -79,7 +79,26 @@ function renderAsk(library: Library, hash = `#/ask/${INFO}`, askTypingMs = 0) {
 }
 
 const box = () => screen.getByTestId("ask-question-input") as HTMLTextAreaElement;
-const courseSelect = () => screen.getByTestId("ask-course-select") as HTMLSelectElement;
+const courseSelect = () => screen.getByTestId("ask-course-select") as HTMLButtonElement;
+const scopeLabel = () => courseSelect().textContent;
+// A course row is named by its code and then the rest of its title.
+const option = (name: string) =>
+  screen.getByRole("checkbox", {
+    name: (accessible) => accessible === name || accessible.startsWith(`${name} `),
+  }) as HTMLInputElement;
+function openPicker() {
+  if (courseSelect().getAttribute("aria-expanded") !== "true") fireEvent.click(courseSelect());
+}
+function clickCourse(name: string) {
+  openPicker();
+  fireEvent.click(option(name));
+  go(window.location.hash);
+}
+function selectAll() {
+  openPicker();
+  fireEvent.click(screen.getByTestId("ask-course-all"));
+  go(window.location.hash);
+}
 
 async function ask(question: string) {
   const input = await screen.findByTestId("ask-question-input");
@@ -110,7 +129,7 @@ describe("Ask screen (Step 10)", () => {
     renderAsk(library);
 
     expect((await screen.findByTestId("ask-title-text")).textContent).toBe("Ask");
-    expect(courseSelect().value).toBe(INFO);
+    expect(scopeLabel()).toBe("INFO 5940");
     await ask("  Assignment 2 due  ");
 
     const result = await screen.findByTestId("ask-result-region");
@@ -237,9 +256,10 @@ describe("Ask screen (Step 10)", () => {
     expect(waiting.textContent).not.toMatch(/Searching|Reading/);
 
     // HIST has its own empty box, and names INFO as waiting.
-    fireEvent.change(courseSelect(), { target: { value: HIST } });
-    go(`#/ask/${HIST}`);
-    await waitFor(() => expect(courseSelect().value).toBe(HIST));
+    clickCourse("HIST 2000");
+    await waitFor(() => expect(scopeLabel()).toBe("All courses"));
+    clickCourse("INFO 5940");
+    await waitFor(() => expect(scopeLabel()).toBe("HIST 2000"));
     expect(screen.queryByTestId("ask-waiting-region")).toBeNull();
     expect(box().value).toBe("");
     expect(screen.getByTestId("ask-other-link").textContent).toBe("INFO 5940, Waiting");
@@ -341,28 +361,102 @@ describe("Ask screen (Step 10)", () => {
     await ask("what is due");
     let result = await screen.findByTestId("ask-result-region");
     const uncited = () => screen.getAllByTestId("ask-uncited-text").map((item) => item.textContent);
-    expect(uncited()).toEqual(["info-5940", "Start with the draft."]);
+    // Step 12e: course ids in the model's notes are shown as course names.
+    expect(uncited()).toEqual(["INFO 5940", "Start with the draft."]);
     expect(within(result).queryByTestId("ask-answer-text")).toBeNull();
     expect(within(result).getByTestId("ask-uncited-region").textContent).toContain("Not from a file");
 
-    fireEvent.change(courseSelect(), { target: { value: "" } });
-    go("#/ask/every");
-    await waitFor(() => expect(courseSelect().value).toBe(""));
+    selectAll();
+    await waitFor(() => expect(scopeLabel()).toBe("All courses"));
     await ask("what is due");
-    await waitFor(() => expect(uncited()).toEqual(["hist-2000, info-5940", "Start with the draft."]));
+    await waitFor(() => expect(uncited()).toEqual(["BIO 230, HIST 2000, INFO 5940", "Start with the draft."]));
 
-    fireEvent.change(courseSelect(), { target: { value: INFO } });
     go(`#/ask/${INFO}`);
-    await waitFor(() => expect(courseSelect().value).toBe(INFO));
+    await waitFor(() => expect(scopeLabel()).toBe("INFO 5940"));
     expect(screen.getByTestId("ask-other-link").textContent).toContain("All courses, Answered");
-    fireEvent.click(screen.getByRole("checkbox", { name: "HIST 2000" }));
-    go(window.location.hash);
-    await waitFor(() => expect(window.location.hash).toBe(`#/ask/${INFO}/with/${HIST}`));
+    clickCourse("HIST 2000");
+    await waitFor(() => expect(scopeLabel()).toBe("2 courses selected"));
+    expect(window.location.hash).toBe(`#/ask/${HIST}/with/${INFO}`);
     await ask("what is due");
-    await waitFor(() => expect(uncited()).toEqual(["info-5940, hist-2000", "Start with the draft."]));
+    await waitFor(() => expect(uncited()).toEqual(["HIST 2000, INFO 5940", "Start with the draft."]));
     go(`#/ask/${HIST}`);
     await waitFor(() =>
       expect(screen.getAllByTestId("ask-other-link").some((link) => link.textContent?.includes("HIST 2000, INFO 5940"))).toBe(true),
     );
+    // Three other selections wait behind one closed line instead of pushing
+    // the answer down.
+    expect(screen.getByTestId("ask-others-text").tagName).toBe("DETAILS");
+    expect((screen.getByTestId("ask-others-text") as HTMLDetailsElement).open).toBe(false);
+    expect(screen.getByTestId("ask-others-summary").textContent).toBe("Also asked: 3 other questions");
   });
+  it("uses one picker for eight courses, with mixed state and a non-empty selection", async () => {
+    renderAsk(await startLibrary("many-courses"), "#/ask");
+    await screen.findByTestId("ask-course-select");
+    expect(scopeLabel()).toBe("All courses");
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    openPicker();
+    expect(screen.getAllByTestId("ask-course-option")).toHaveLength(8);
+    expect(screen.getByTestId("ask-course-all").getAttribute("aria-checked")).toBe("true");
+    for (const name of ["ARCH 210", "BIO 230", "CS 3110", "ECON 3020"]) {
+      clickCourse(name);
+      await waitFor(() => expect(option(name).checked).toBe(false));
+      expect(courseSelect().getAttribute("aria-expanded")).toBe("true");
+    }
+    expect(scopeLabel()).toBe("4 courses selected");
+    expect((screen.getByTestId("ask-course-all") as HTMLInputElement).indeterminate).toBe(true);
+    expect(screen.getByTestId("ask-course-all").getAttribute("aria-checked")).toBe("mixed");
+    for (const name of ["HIST 2000", "MATH 2940", "WRIT 1380"]) {
+      clickCourse(name);
+      await waitFor(() => expect(option(name).checked).toBe(false));
+    }
+    expect(scopeLabel()).toBe("INFO 5940");
+    // The last course stays focusable and says why it cannot be cleared.
+    expect(option("INFO 5940").disabled).toBe(false);
+    expect(option("INFO 5940").getAttribute("aria-disabled")).toBe("true");
+    expect(option("INFO 5940").getAttribute("aria-describedby")).toBe("ask-course-minimum");
+    clickCourse("INFO 5940");
+    expect(option("INFO 5940").checked).toBe(true);
+    expect(scopeLabel()).toBe("INFO 5940");
+    expect(screen.getByRole("checkbox", { name: "ARCH 210 Architecture" })).toBeTruthy();
+    expect(screen.queryByTestId("ask-result-region")).toBeNull();
+    fireEvent.keyDown(option("ARCH 210"), { key: "Escape" });
+    expect(screen.queryByTestId("ask-course-options")).toBeNull();
+    expect(document.activeElement).toBe(courseSelect());
+    openPicker();
+    fireEvent.pointerDown(box());
+    expect(screen.queryByTestId("ask-course-options")).toBeNull();
+    // Tabbing out of the list closes it; moving between its rows does not.
+    openPicker();
+    fireEvent.focusIn(option("ARCH 210"));
+    expect(screen.getByTestId("ask-course-options")).toBeTruthy();
+    fireEvent.focusIn(box());
+    expect(screen.queryByTestId("ask-course-options")).toBeNull();
+    openPicker();
+    selectAll();
+    await waitFor(() => expect(scopeLabel()).toBe("All courses"));
+    expect(screen.getAllByTestId("ask-course-option").every((node) => (node as HTMLInputElement).checked)).toBe(true);
+    expect(screen.getByTestId("ask-course-all").getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("restores the same unordered scope and draft on returning to Ask", async () => {
+    renderAsk(await startLibrary("scope"), `#/ask/${INFO}/with/${HIST}`);
+    await screen.findByTestId("ask-question-input");
+    expect(scopeLabel()).toBe("2 courses selected");
+    fireEvent.change(box(), { target: { value: "my two-course draft" } });
+    go(`#/ask/${HIST}/with/${INFO}`);
+    await waitFor(() => expect(box().value).toBe("my two-course draft"));
+    go("#/inbox");
+    await screen.findByTestId("inbox-screen-region");
+    go("#/ask");
+    await screen.findByTestId("ask-question-input");
+    expect(scopeLabel()).toBe("2 courses selected");
+    expect(box().value).toBe("my two-course draft");
+    go(`#/ask/${INFO}/with/not-in-library`);
+    await screen.findByTestId("ask-missing-text");
+    expect(screen.queryByTestId("ask-submit-button")).toBeNull();
+    clickCourse("INFO 5940");
+    await screen.findByTestId("ask-question-input");
+    expect(scopeLabel()).toBe("INFO 5940");
+  });
+
 });

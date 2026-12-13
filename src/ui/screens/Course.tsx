@@ -937,7 +937,7 @@ function CoursePage(props: PageProps & { courseId: string }) {
               >
                 <span className="rail-name">{documentName(document)}</span>
                 <span className="sub">
-                  {fileSource(document)}, {dayLabel(document.lastConfirmed ?? document.firstSaved)}
+                  {fileSource(document)}, {dayLabel(document.lastConfirmed ?? document.firstSaved, todayDay())}
                 </span>
               </a>
             </li>
@@ -983,7 +983,7 @@ function CoursePage(props: PageProps & { courseId: string }) {
         {title}
         <p className="head-sub">
           <span>Dates from {plural(data.documents.length, "saved file", "saved files")}</span>
-          {last ? <span>Last saved {dayLabel(last)}</span> : null}
+          {last ? <span>Last saved {dayLabel(last, todayDay())}</span> : null}
         </p>
       </div>
       <Callouts list={differing([data], today)} across={false} today={today} />
@@ -1157,7 +1157,7 @@ function ClaimEntry(props: {
     <article className="entry" data-testid="check-file-entry">
       <p className="entry-name">{document ? documentName(document) : "A saved file"}</p>
       <p className="entry-where">
-        {document ? fileSource(document) : "Saved file"}, saved {dayLabel(savedOn)}
+        {document ? fileSource(document) : "Saved file"}, saved {dayLabel(savedOn, todayDay())}
       </p>
       {quotes.map((quote) => (
         <blockquote key={quote}>{quote}</blockquote>
@@ -1470,7 +1470,7 @@ function FileRow(props: {
             </span>
           ) : null}
         </span>
-        <span className="side">Saved {dayLabel(document.lastConfirmed ?? document.firstSaved)}</span>
+        <span className="side">Saved {dayLabel(document.lastConfirmed ?? document.firstSaved, todayDay())}</span>
         <ChevronRight />
       </a>
     </li>

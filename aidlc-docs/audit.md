@@ -7597,3 +7597,263 @@ then, go ahead and implement the whole plan"
 
 ---
 
+## Ask Course Picker — Follow-up Plan and Approval Gate
+
+**Timestamp**: 2026-12-12T21:35:10Z
+**User Input**: "can you make a PR into PR #32 with the changes? make sure to follow AI-DLC"
+**Context**: Construction / Code Generation Part 1, U-01 / US-26. Prior UI discussion and mockup replace primary-course selection with one symmetric multi-select control, including support for four to eight courses. PR #32 head verified at 5dd7530598edd1c7254bfaf818766319094c8b82. Read current project state, common rules, code-generation rules, screen and harness plans, business rule 36, story map, final-project checklist, applicable extension rules, source and example tests. Security and resiliency extensions are disabled; partial PBT applies. The request authorizes preparing the follow-up, but the written generation plan has not yet been explicitly approved.
+**AI Response**: "Prepare a separate draft PR targeting lawrence/ask-harness with the four-step plan in aidlc-docs/construction/plans/u-01-ask-course-picker-code-generation-plan.md. Review required: explicit approval of the written plan before implementing. No code generated and no tests run. Local Git access is blocked by DNS; repository inspection uses the GitHub connection. Shared Build and Test remains pending."
+
+---
+
+## Ask Course Picker — Plan Approval and Generation Start
+
+**Timestamp**: 2026-12-12T21:47:00Z
+**User Input**: "mine shows like this: \n\ncan you fix?" (attached screenshot shows eight courses spread across the old primary dropdown and inline checkbox rows).
+**Context**: Construction / U-01 Code Generation Part 1 review. The previous turn reviewed the mockup against the written four-step plan in PR #38 and found no changes necessary. The user now requests the fix; interpreted as explicit implementation authorization for that reviewed, bounded plan. No new scope. PR #32 remains unchanged. PR #38 head verified at 7c4fcd97f4c200c47bd12ee8b1284a4bd105ce8a. The local checkout attempt failed to resolve github.com; use the GitHub connection and record unrun checks.
+**AI Response**: Implement the approved symmetric course selector on the stacked draft PR, preserve scope isolation, add example and property tests, and record actual verification limitations. No shared Build and Test advancement.
+
+---
+
+## Ask Course Picker — Explicit Plan Approval and Steps 1–2
+
+**Timestamp**: 2026-12-12T21:51:26Z
+**User Input**: "**Approved, implement the plan**"
+**Context**: U-01 Construction / Code Generation, Part 1 approved; Part 2 Steps 1–2. Explicit approval supersedes the earlier interpretation of the screenshot fix request. The scope picker uses a compact disclosure with equal course checkboxes; retains legacy deep links and session scope identity using canonical JSON set keys; defaults to all courses on first entry and rejects missing selections. The one-course model route and harness API are unchanged. Existing CSS tokens and native controls retained.
+**AI Response**: Implemented Steps 1–2 on the stacked branch. Proceed with regression and property test authoring. Local checkout still fails DNS resolution, so no build or runtime success claimed.
+
+---
+
+## Ask Course Picker — Steps 3–4 and Isolated Verification
+
+**Timestamp**: 2026-12-12T21:59:50Z
+**User Input**: "show me images of it. screenshots. test"
+**Context**: U-01 Construction / Code Generation, Part 2. Source, example tests and property tests authored on draft PR #38, targeting PR #32. No changes to the backend or Ask reducer. Local clone unavailable due to DNS; full project dependencies cannot be installed. 
+**AI Response**: Ran strict TypeScript compilation of extracted scope helpers and exhaustive 255 non-empty subsets / 2,040 toggle cases, URL/key round trips and special/missing IDs. Used Chromium with an isolated source-based picker preview (not the React application), taking screenshots at 1440 × 900 dark collapsed/expanded, light expanded, and 375 × 812 dark mobile. Browser assertions passed for eight rows, mixed state, last-course protection, Escape/focus, outside dismissal, select-all, internal scroll, no horizontal overflow, same question-box height and same-row Ask, and no implicit submit. Full typecheck/Vitest/fast-check and live application/model remain unverified. Documented the follow-up in the plan, functional design, code summary and state. Code Generation review and integrated verification are pending; no merge or shared Build and Test advancement.
+
+---
+
+## Shared Frame — Right Sidebar Height Correction
+
+**Timestamp**: 2026-12-12T22:13:38Z
+**User Input**: "now, new PR. look at this:\n\nfollow AI-DLC. we want to fix the UI. look the right sidebar. it looks cutoff. small fix. go for it" (attached WRIT 1380 screenshot shows a short right rail while the page continues below it).
+**Context**: U-01 Construction, corrective maintenance of already-approved library screen plan Step 7, rules 14 and 22. User authorized the bounded defect correction, not new design or scope. Shared branch verified at 32301a17267352c27e994c7435402a8cf517e177; open #32, #38 and #39 kept separate. Loaded current state, AGENTS, common/code-generation rules, approved plan and design, applicable course/partial-PBT rules and final checklist. Security and resiliency disabled. No new pure transformation, PBT N/A.
+**AI Response**: Corrected the shared CSS grid's desktop row alignment while preserving single-column and existing stacked mobile behavior. Isolated Chromium reproduced old rail height 336px vs 900px page; 48 corrected layout cases passed (six widths, both palettes, four content states). Local checkout unavailable because GitHub DNS did not resolve; full app UI, test suite and typecheck remain pending. Record correction in approved plan, state and audit. Open separate draft PR targeting construction/01-functional-design; do not merge or advance shared Build and Test without review.
+
+---
+
+## Consolidated UI — Popup Refinement Authorization and Plan
+
+**Timestamp**: 2026-12-12T22:35:00+00:00
+**User Input**: "go ahead. do it. follow AI-DLC. check edge cases, and make sure the UI design is clean.\n\non the PR, tag iris as a reviewer. tell her to take over it.\n\nthis will be with PR #38 and with PR#40. we want to merge all to be a signle branch/PR, and have correct audit. this will be a UI(mostly) PR that Iris can take over"
+**Context**: U-01 Construction, approved capture/MCP plan Steps 3–4; approved Ask picker follow-up; approved library Step 7 rail correction. User explicitly authorized the previously reviewed presentation design and consolidation. Existing requirements and backend contracts unchanged. Read current state, capture plan, frontend rules, story map, popup/manifest/build sources, PR heads and merge base. Shared Construction is ancestor of #38 and #40. Iris's GitHub identity verified from her merged library UI PRs. Keep #38 stacked on #32; preserve #40's actual commit as second parent and both audit histories. No new workflow stage.
+**AI Response**: Record the bounded four-step corrective plan in the existing capture/MCP code-generation plan. Integrate #40's CSS and exact audit delta, then implement popup presentation and regression tests, verify what is executable, and request Iris's review/ownership. Do not claim integrated tests or handoff acceptance without evidence.
+
+---
+
+## Consolidated UI — Implementation, Isolated Verification and Iris Handoff
+
+**Timestamp**: 2026-12-12T22:45:00Z
+**User Input**: Continued authorized UI consolidation request recorded in the preceding entry.
+**Context**: U-01 Construction corrective follow-up. #38 at the approved Ask picker branch, #40 merged into it preserving original parent and exact audit delta. Popup design shares existing library tokens, preserves all capture/storage contracts, and adds regression tests. No new permissions or backend changes. No change to shared workflow stage or original module ownership.
+**AI Response**: Implemented shared token extraction/build wiring, popup styling, busy-state and accurate results presentation. Authored popup and stylesheet-serving regression tests. Hash-verified copies of committed popup HTML, CSS, tokens and TS were transpiled locally, then tested in isolated Chromium with mocked Chrome and imported dependencies: 18 layout cases across three widths, two themes and zero/one/60 files; busy guard, request body, partial/all failures, empty/nothing stored, retry, skipped and unsupported states, long and markup-like names, and four startup failure cases passed. Full repository build/typecheck/test and real React/extension/LMS checks were not run because DNS blocks checkout/dependency access. Prior #38/#40 isolated evidence preserved. PR #38 renamed to consolidated UI polish, remains draft stacked on #32. Requested Iris as reviewer, assigned her, and tagged her in PR description and handoff comment 7661387094; acceptance not yet received. #40 closed as superseded after confirming ancestry; comment 7661387373 points to #38. No direct merge into PR #32, Construction or main. Integrated verification and code review remain pending. Updated plan, design, code summary and state.
+
+---
+
+## What Is Left for Iris
+**Timestamp**: 2026-12-13T00:01:34Z
+**User Input**: "Anything else I need to do"
+**AI Response**: Checked the open pull requests. PR 37 (Lawrence) already put PR 31's eight audit entries on the shared branch word for word, so PR 31 adds nothing and can be closed. Open asks for Iris: Lawrence handed her the UI follow-up PR 38 (Ask course picker, full-height sidebar, extension popup); PR 32 re-requests her review, and Chloe asks her to fix point 3 (a 12-page syllabus overflows the local model's default context, so Ask reports the model as off); PR 43 (Step 9d, fixes her "not due" finding) requests her review, and Chloe asks to settle extraction Question 5 (whole passage or only the date sentence as a fact's quote); on PR 39 Chloe asks her to decide whether `**User Input**` must quote the message word for word. Housekeeping: run `npm ci` in the main folder; the PR 32 review server was already stopped and its launch file was removed.
+**Context**: Construction, status check after PRs 37 and 39 to 43.
+
+---
+
+## Draft Replies for PR 39, Question 5 and PR 31
+**Timestamp**: 2026-12-13T00:03:09Z
+**User Input**: "Yes, draft them"
+**AI Response**: Drafted three comments for Iris to post herself; nothing was posted. PR 39: as Lawrence's stand-in on his point 1, `**User Input**` must quote each message word for word (CLAUDE.md audit rules; INFO5940-01), so Xiaolong quotes the Step 12 messages before merging; private details may be redacted with a note; the entries already merged in PR 35 stay as they are (append-only). Question 5 (PR 43): keep the whole passage as a fact's quote for this build, because the check page already shows only the matching sentences, a model fact cites a passage, and `StoredFact.quote` is in Lawrence's `store.ts`; the sentence-only quote is logged as a later improvement. PR 31: close it, because PR 37 put its eight entries on the shared branch word for word.
+**Context**: Construction, Iris standing in for Lawrence on PR 39 and extraction Question 5.
+
+---
+
+## Replies Posted on PRs 39 and 43; PR 31 Was Already Merged
+**Timestamp**: 2026-12-13T00:05:14Z
+**User Input**: "Yes, post all three"
+**AI Response**: Posted Iris's comment on PR 39 (`**User Input**` must quote each message word for word; Xiaolong quotes the two Step 12 messages before merging) and on PR 43 (Question 5: keep the whole passage as a fact's quote for this build; the sentence-only quote is a later improvement). Closing PR 31 failed because it was already merged: openbotgit merged it into `construction/01-functional-design` at 2026-12-12T11:36:20Z (`e675ca8`, head `e3e4281`) with the first five catch-up entries. No comment was posted on PR 31. Correction to earlier entries: "PR 31 is still open" in the PR 33 merge entry was wrong, and the bot's `aidlc-state.md` line saying PR 31 is merged was right. The later commits on `iris/audit-catch-up` and the PR 31 description edit came after that merge; the eight entries reached the shared branch through PR 37.
+**Context**: Construction, Iris standing in for Lawrence on PR 39 and extraction Question 5; correction about PR 31.
+
+---
+
+## PR 31 Description Corrected
+**Timestamp**: 2026-12-13T00:06:11Z
+**User Input**: "Yes, fix it"
+**AI Response**: Rewrote PR 31's title ("Add Iris's audit catch-up entries after PR 27") and description to match what it merged: five entries (40 lines) at `e675ca8` on 2026-12-12T11:36:20Z. The description notes that the eight later entries were pushed after the merge and reached the shared branch through PR 37.
+**Context**: Construction, correcting the PR 31 record.
+
+---
+
+## What Iris Does Next
+**Timestamp**: 2026-12-13T00:06:40Z
+**User Input**: "接下来我要做啥"
+**AI Response**: No new replies on PRs 32, 38, 39 or 43 since Iris's comments. Suggested order: review PR 43 (Chloe, +231 -4, 5 files); fix PR 32 point 3 (a long syllabus overflows the local model's context and Ask reports the model as off), checking first whether Xiaolong takes the `num_ctx` change in his gateway; then take over PR 38 (21 files on `lawrence/ask-course-picker`, based on PR 32) and run its checks. Run `npm ci` in the main folder first. The four local audit commits go in with Iris's next PR.
+**Context**: Construction, Iris's next steps.
+
+---
+
+## Xiaolong Takes PR 32 Point 3, PR 43 Approved, PR 38 Moves to a New Thread
+**Timestamp**: 2026-12-13T00:09:33Z
+**User Input**: "我觉得你就直接让小龙去改吧然后四十三做掉，三十二交给别人。然后三十八，我们新开一个 thread，你给我一个 prompt，我去新开一个 thread 做。"
+**AI Response**: Posted on PR 32: asked Xiaolong to add `num_ctx: 16384` to the request options in `src/library/gateways/ollama.ts` (Chloe's point 3), said Iris is stepping back from reviewing PR 32 to take PR 38, and asked Chloe to carry the review or hand it to Safi. Reviewed PR 43 at `8a11340` in a clean worktree: typecheck clean, 733 passed, 2 todo; `audit.md` +184 -0; code change in `claims.ts` only. Probes: "no longer due Oct 5" and "not due January 8" give no fact; "not due until January 8" keeps its date; "Lab report 4" is `lab-report-4`. Approved with three non-blocking notes ("Reading 2 chapters" read as an item; "Final project part 2" keyed as `final-project`; a no-year January date in a November capture takes the capture year, which predates this PR) and left the merge to Chloe. Wrote a prompt for a new thread to take over PR 38.
+**Context**: Construction, handoffs for PRs 32 and 38; PR 43 (Step 9d) review.
+
+---
+
+## Iris Takes Over PR 38: Integrated Checks and Review Findings
+**Timestamp**: 2026-12-13T00:21:35Z
+**User Input**: "我是 Iris（GitHub irisli0926），在做 INFO 5940 小组项目 Course Copilot，仓库是 lawrencegranda/INFO-5940-project，本地路径 /Users/irisli0926/Desktop/INFO-5940-project。项目按 CLAUDE.md 里的 AI-DLC 流程走：每条用户输入都要原文追加到 aidlc-docs/audit.md（只追加，不改不删），aidlc-state.md 归 Lawrence 管，我不动。12 月 16 日 23:59 截止。
+
+任务：接手 PR 38（https://github.com/lawrencegranda/INFO-5940-project/pull/38）。Lawrence 把这个 UI 收尾交给了我，他现在联系不上。
+- 分支 lawrence/ask-course-picker，base 是 lawrence/ask-harness（PR 32），不是 construction 分支。
+- 内容：Ask 页的课程选择器（全部/一门/多门）、Library 右侧栏撑满高度、Chrome 插件弹窗改样式，共用 src/ui/tokens.css。
+- Safi 负责抓取和 MCP 的逻辑，这个 PR 只改样式和弹窗状态，不能动抓取、传输、API 和权限。
+- PR 描述里明确写了：仓库测试、插件构建、真实抓取都还没跑过，不能当作已通过。
+
+请按顺序做：
+1. 先读 PR 38 的描述、评论，以及三份计划：aidlc-docs/construction/plans/u-01-ask-course-picker-code-generation-plan.md、u-01-library-screens-code-generation-plan.md、u-01-capture-mcp-code-generation-plan.md。
+2. 在 scratchpad 里给 PR 38 的最新 commit 建一个 worktree，跑 npm ci（我主文件夹的依赖是旧的，别用），然后跑 npm run typecheck、npm test、npm run build:ui、npm run build:extension，记下真实结果。
+3. 启动真实的 library（npm start，127.0.0.1:4310），用浏览器看桌面和手机宽度、亮色和暗色。检查 Ask 的课程范围对不对，以及本地模型（Ollama）回答是否正常。
+4. 插件那部分：告诉我怎么重新加载 unpacked 插件，在普通网页和 LMS 页面上实测抓取，由我来点。抓取是否算通过要和 Safi 确认。
+5. 做 design、accessibility 和边界情况的 review（UI 相关请用 ui-ux-pro-max 和 frontend-design 这两个 skill）。发现问题先列给我，我同意了再改。
+6. 这个 PR 改了 aidlc-state.md，但 issue 29 说各分支不动这个文件，请指出来，问我怎么处理。
+7. 把实际的集成测试结果记进 AI-DLC 记录，再更新 PR 描述里的 checklist。最后还要 Lawrence 批准集成，帮我起草给他的评论。
+
+另外：我本地分支 iris/audit-catch-up 上有 6 个没推的 audit commit（8de6b92 到 5c4d594，都只是往 audit.md 末尾追加的条目）。PR 31 已经合并了，这些条目要跟着下一个 PR 走。请把它们按原文、按时间顺序追加到 PR 38 分支的 audit.md 末尾，和这个 thread 的新条目放在一起。
+
+任何对外操作（发评论、push、approve、merge）都先给我看草稿，等我同意再做。
+
+ use any skills u need"
+**AI Response**: Read the PR 38 description, Lawrence's handoff comment (no reviews or inline comments) and the three plans. Created a scratch worktree at the PR head `e3f374d` (local branch `iris/pr38-integration`, tracking `origin/lawrence/ask-course-picker`), ran `npm ci` there (193 packages; npm audit reports 2 existing vulnerabilities; Node 22.22.3, npm 10.9.8, while the README names Node 22.23.3). Results: `npm run typecheck` passed; `npm run build:ui` passed; `npm run build:extension` passed (`dist/extension/` has background.js, capture.js, manifest.json, popup.css, popup.html, popup.js, tokens.css); `npm test` failed: 70 files and 739 tests passed (2 todo, 1 file skipped), but `tests/extension/popup.test.ts` does not load. Two test-harness causes: under happy-dom `new URL('../../src/extension/popup.html', import.meta.url)` is not a file URL, and happy-dom has no global `Option`, which `popup.ts` uses ("Option is not a constructor"). In a throwaway copy with both fixed, all 13 popup tests passed; the copy was deleted and nothing was committed. Started the real library from the worktree (`OLLAMA_MODEL=qwen3:8b npm start`, because `gemma3:4b` is not installed) with eight synthetic courses saved into the worktree's own `data/` folder. Browser checks at 1440 px and 375 px, light and dark: picker mixed state, last-course lock, select-all, Escape and focus return, keyboard toggling, 44 px controls, no horizontal overflow; the right rail fills the desktop frame and grows with long content, and stacks at content height on a phone. The page sent the exact scope: all courses omits `courses`, a subset sends its ids, one course sends one id; three questions waiting at once each kept their own result. Local-model answers: specific questions were answered with citations from the right course (INFO 5940 demo date; WRIT 1380 reflection essay under all courses); a CS 4780 question asked in INFO 5940 alone was refused; general questions such as "When is the final exam?" came back as "Not from a file" in one- and two-course scopes, which is the PR 32 harness or the stand-in model, not this UI. The popup was viewed in a mocked harness only (light and dark, long names, partial failure); real capture waits for Iris. Review findings listed for Iris's decision before any change. Pointed out that PR 38 adds two lines to `aidlc-state.md` while issue 29 says each branch leaves that file alone until its merge, and asked how to handle it. Appended the six unpushed audit entries from `iris/audit-catch-up` (`8de6b92` to `5c4d594`) word for word and in order, as six local commits on the worktree branch. Nothing was pushed, posted or approved.
+**Context**: Construction, PR 38 consolidated UI follow-up, Iris's integrated verification and review (Code Generation review for the Ask picker plan, library Step 7 correction and capture Steps 3–4 presentation addendum).
+
+---
+
+## Popup Opens Squeezed to One Letter Wide in Chrome
+**Timestamp**: 2026-12-13T00:24:37Z
+**User Input**: "这个是我负责的部分嘛，就是 extension 的 UI，因为我现在打开它是这样，这也太糟糕了，what the fuck！" (with a screenshot of the unpacked extension's popup on a Wikipedia page: the popup is about 125 px wide and every word wraps one letter per line)
+**AI Response**: Confirmed the popup presentation is Iris's part now: Lawrence styled it in PR 38 (`b3f182c`) and handed the whole UI PR to Iris; Safi keeps the capture and MCP logic. Cause: PR 38's `popup.css` gives `body` `width: 384px` with `max-width: 100vw`. Chrome sizes a popup to the page's preferred width while the popup window is still tiny, so `100vw` caps the body at that tiny width, and `overflow-wrap: anywhere` lets every word break between letters. The popup before PR 38 had a fixed `width: 340px` and no `max-width`, so this is a regression from PR 38. Reproduced with the built popup at a 120 px window: body 120 px wide, preferred width 120 px; with `max-width` removed in the page only, body and preferred width become 384 px, which Chrome would open at. The earlier isolated checks, Lawrence's and this session's mocked harness, used a 320 to 384 px window, where `100vw` is already wide enough, so neither caught it. Proposed fix: remove `max-width: 100vw` from `body` in `src/extension/popup.css` and add a regression test. Nothing changed yet; waiting for Iris's approval.
+**Context**: Construction, PR 38 popup presentation (capture plan Steps 3–4 addendum), Iris's review.
+
+---
+
+## PR 38 Review Fixes: Popup Width and Every Finding
+**Timestamp**: 2026-12-13T00:31:18Z
+**User Input**: "如果还有什么其他问题，一并修掉。你可以用 Front End Design，还有 UI UX Pro Max。"
+**AI Response**: Used the ui-ux-pro-max (disabled states; move focus to a summary after submit, as an error summary does) and frontend-design guidance. Fixed, in the PR 38 worktree, presentation and popup state only (no capture, transfer, API, manifest or permission change): (1) popup width: fixed 384 px body with no viewport-relative cap, `overflow-wrap: break-word` on the body and `anywhere` only on file names; checked with the built popup in a 120 px window (body 384 px, was 120 px); (2) only the file list scrolls; after a save the results scroll into view and their heading takes focus; a partial failure uses the problem colour; (3) long unbroken file names wrap inside result rows (found while checking the width fix); (4) the popup test loads under happy-dom: files read from the repository root, `popup.ts` builds options with `document.createElement`, script tag left out of the test DOM, plus sizing, scrolling and focus regressions (the width regression fails on the previous CSS); (5) the last selected course is `aria-disabled`, focusable, stays checked and is described by the hint; (6) the course popover is up to 480 px tall, so eight courses and the hint fit; (7) rows show the course code and the rest of the title, and the checkbox name is the whole title; (8) the popover closes when keyboard focus arrives outside it, including Tab past the end of the page (a first onBlur version missed that case in the browser); (9) "Also asked" collapses into one closed line at three or more other selections. Results: `npm run typecheck` passed; `npm test` 71 files and 755 tests passed (2 todo, 1 skipped file); `npm run build:ui` and `npm run build:extension` passed. Browser: Ask at 1440 px light and 375 px dark; popup harness with mocked Chrome in light and dark at 120 and 384 px. Updated screen rules 24 and 26, the Ask picker, capture and library plans, and the code summary. Left out: the Ask answers to general questions (PR 32 harness or the stand-in model) and the UTC "Saved" date in `view.ts` (not part of PR 38). The real unpacked extension check is Iris's, and capture acceptance is Safi's. Two local commits; nothing pushed or posted.
+**Context**: Construction, PR 38 consolidated UI follow-up, Iris's review fixes (Ask picker plan, capture plan Steps 3–4 addendum).
+
+---
+
+## Popup Width Confirmed in Chrome; Canvas "post_message_forwarding" Row; Popup or Side Panel
+**Timestamp**: 2026-12-13T00:35:48Z
+**User Input**: "我觉得对于 user 来说，这个 post message forwarding, like what does it even mean? I'm like very confused what these means. 我尝试了，现在大小是合适了吧？应该。然后我在想，这个为什么是 pop up？为什么不做 side by side bar 呢？Or like I guess side by side can have more functionalities if you know what I mean. Or is that unnecessary? I'm just thinking what needs to be done when it's side by side. Like what needs to be done on the page, if any. 因为我感觉现在就是，如果说我们存的话，意思就是说我们还要，我们不能。我其实我也可以当下选。I don't know." (with two screenshots of the reloaded popup at full width: a Canvas discussion page listing one file row "post_message_forwarding / On another site: the browser will not share it (blocked embed)." before saving, and a Wikipedia article after saving: "This page / Saved")
+**AI Response**: Confirmed the reloaded popup opens at full width in Iris's Chrome (her screenshots). Checked the library: the Wikipedia article is in the inbox, unfiled, its address saved as https://en.wikipedia.org/wiki/Signs_of_AI_writing with no query or token, and its text read succeeded; the Canvas page was not saved yet. Explained "post_message_forwarding": `findEmbeds` in `src/extension/discover.ts` (Safi's capture logic) lists every `iframe[src]`, including Canvas's hidden helper frame on another site, and names it by the last part of its path; it is not a course file. Proposed asking Safi to skip hidden or zero-size frames rather than changing discovery in PR 38. Recommended keeping the popup for December 16: saving is one click; a side panel would need the `sidePanel` permission and a manifest change (outside PR 38), and anything it shows about the page as the student moves between tabs would need access beyond `activeTab`, against the "save starts from the student's click" rule. Listed what a side panel could add later (already saved or changed since the last save, the course guessed from the Canvas address, Ask beside the page). Suggested remembering the last library course chosen for a Canvas course id and preselecting it, as a question for Safi. Nothing changed, pushed or posted.
+**Context**: Construction, PR 38 real extension check (capture plan Steps 3–4 addendum; Step 8 remains Safi's).
+
+---
+
+## Keep the Popup; Make It Plain and Short
+**Timestamp**: 2026-12-13T00:38:42Z
+**User Input**: "OK，那我觉得就是还是做弹窗嘛。我觉得就完全摒弃掉侧边栏，我觉得就是现在我们该做啥就做啥。就是那还是刚刚那个问题，我觉得这个 it's a lot of tax。首先是这个，然后这个 files on this page，这个 post message forwarding，like it's not informing。就是无论我们读到什么样的东西，主要是要 parse 成用户能看懂的东西吧。I don't know what the hell is happening right now."
+**AI Response**: Decision recorded: keep the popup, no side panel. Started a presentation-only rewrite of the popup (outcome recorded in the next entry).
+**Context**: Construction, PR 38 popup presentation (capture plan Steps 3–4 addendum).
+
+---
+
+## Plain Popup Wording Done
+**Timestamp**: 2026-12-13T00:41:12Z
+**User Input**: (no new input; outcome of the request logged in "Keep the Popup; Make It Plain and Short")
+**AI Response**: Rewrote the popup's presentation in `popup.html`, `popup.ts` and `popup.css`, following the ui-ux-pro-max and frontend-design guidance (plain language, less text, progressive disclosure). The header names the page being saved (its title, else its site). The course option reads "Inbox (choose a course later)" and its separate hint is gone. Only files the browser can download are offered, under "Also save files", each with a type tag (PDF, Word, Slides, Sheet, Image, Zip, Text, File); the empty "no files" box is gone. Media and other-site items, such as Canvas's hidden `post_message_forwarding` frame, are folded into one closed line, "N items on this page can't be saved", with a chevron; opened, it lists each with "Video or audio" or "On another site (site)". Save reads "Save page" or "Save page and N files". Results list only the page and the chosen files. Status lines are plain ("Saved. The library is reading it now.", "Saved, but some files weren't. See below.", "Nothing new: this is already in your library."). After a save, "Open … in the library" opens the course or the inbox. Capture logic, the worker, transfer, the API, the manifest and permissions are unchanged. One consequence for Safi: other-site items can no longer be ticked; they were never downloaded, but a ticked one used to log a `blocked embed` save in the library. Results: `npm run typecheck` passed; `npm test` 756 passed (2 todo, 1 skipped file); both builds passed. Viewed in the mocked harness in dark and light with a Canvas-like page. Updated screen rule 26, the capture plan and the code summary. Local commits only.
+**Context**: Construction, PR 38 popup presentation (capture plan Steps 3–4 addendum).
+
+---
+
+## Canvas File Page Lists the Same PDF Twice and a Viewer Frame; Inbox Delete and Import History
+**Timestamp**: 2026-12-13T00:46:15Z
+**User Input**: "现在 work 了，但是你看一下，我怎么感觉它这个该就是识别到的文件好像不太完整，或者不太对，或者说是太完整，或者重复了呢？然后我就有个问题是我之前给你截图截的不是那个什么 announcement，那 announcement 有时候我也想保存，这个不能保存的话，是不是也是有有问题存在呢？然后我发现 inbox 里面是没有办法删除，就是我 ready to add 的文件的。然后就是 courses 也是 import 我不是很确定，然后但是我觉得 import 也要有一个 list，就是 a list of things that I imported before，然后 where they go to or stuff like that。" (with a screenshot of the plain popup on a Canvas file page, https://canvas.cornell.edu/courses/87794/files/16272113?module_item_id=3961447, listing "9_22 On-Campus Teams Presentation Feedback.pdf" (PDF), "Download 9_22 On-Campus Teams Presentation Feedback.pdf" (PDF), "canvadoc_session" (File), and "1 item on this page can't be saved")
+**AI Response**: Diagnosed from `src/extension/discover.ts` and `clean-url.ts` (Safi's capture logic, not changed): the first two rows are one Canvas file. The page link `/files/16272113` is not recognised as the page itself because the page address keeps `module_item_id`. The download link `/files/16272113/download` is a second address for the same file. `canvadoc_session` is Canvas's same-site PDF viewer frame, listed because every `iframe[src]` is a candidate. The folded item is a hidden helper frame. On a discussion or announcement page, "Save page" saves the announcement itself; the folded item never was the announcement, so announcements can be saved. Checked the library: no Canvas page has been saved yet (the Wikipedia save was filed into a course Iris created, `test-0000`). Inbox delete has no library route (it would be a new route from Lawrence plus a screen change). A list of earlier imports and where each went can be built from routes that already exist. Both are new library-screen features outside PR 38, needing a plan addendum and approval. Asked Iris whether the discovery fix goes to Safi or into PR 38 with his review, and whether delete and import history become a separate planned change. Nothing changed, pushed or posted.
+**Context**: Construction, PR 38 real Canvas check (capture plan Steps 3–4 and Step 8, Safi's); proposed library-screen follow-ups (library screens plan, Iris's M-02).
+
+---
+
+## UI First: Polish the UI, Then Hand Logic Issues Over Together
+**Timestamp**: 2026-12-13T00:48:11Z
+**User Input**: "呃，因为我们负责的是 UI，所以我在想，要不然我们把 UI 都打磨完了，把这些在一起给他们 review 或者怎么样。我们还是先从 UI 出发吧。"
+**AI Response**: Read as: Iris's work stays on the UI; capture and backend issues (Canvas file discovery for Safi, an inbox delete route for Lawrence, Ask answers on general questions) are collected into one list for the owners to review together, not changed here. Started a sweep of the remaining library screens (Import, Inbox, Courses, course and file pages) at desktop and phone widths in both themes, to propose one UI polish plan, including the import history list, for Iris's approval before any code.
+**Context**: Construction, PR 38 consolidated UI follow-up; library screens plan (Iris, M-02).
+
+---
+
+## Step 12 UI Polish Plan Proposed for Approval
+**Timestamp**: 2026-12-13T00:50:00Z
+**User Input**: (no new input; follows "UI First: Polish the UI, Then Hand Logic Issues Over Together")
+**AI Response**: Swept Import, Inbox, Courses, a course page and a file page at 1440 px light and 375 px dark in the real library. Tapping an inbox file on a phone already scrolls to its details. Found that the saved-day error is in the library, not the screens (`server.ts` records a UTC day), so the separate `view.ts` task card was withdrawn. Wrote Step 12 in the library screens plan: 12a an "Imported before" list on Import from existing routes; 12b plain text-read messages ("45 images or files inside this page weren't read", addresses folded); 12c one wording for no course, "Inbox (choose a course later)"; 12d checks and records. Also wrote the owners' list: Safi (Canvas duplicate file links, viewer and hidden frames, other-site items no longer tickable, capture acceptance); Lawrence (inbox remove route, UTC saved day, Ask on general questions, `aidlc-state.md` in PR 38); Lawrence or Chloe (store page titles). Asked Iris to approve Step 12 before any code.
+**Context**: Construction, Code Generation Part 1 for library screens Step 12 (approval gate); PR 38.
+
+---
+
+## Full UI Audit Against Every Screen
+**Timestamp**: 2026-12-13T00:56:16Z
+**User Input**: "/ui-ux-pro-max 人你能不能就是 check against our pages，然后看一下还有没有类似的问题？我相信一定是还有的。然后我们除了实用性，我们还要检查 visibility，if it's good looking，if it's gonna um if it is consistent with what students want."
+**AI Response**: Started a review-only audit of every library screen and the popup, using ui-ux-pro-max: text a student cannot read (addresses, ids, technical words), contrast and visibility, touch targets, overflow, looks and consistency. Findings will go into the Step 12 plan for Iris's approval before any change.
+**Context**: Construction, library screens Step 12 (Code Generation Part 1, approval gate); PR 38.
+
+---
+
+## Full UI Audit Results; Step 12 Extended for Approval
+**Timestamp**: 2026-12-13T00:59:11Z
+**User Input**: (no new input; result of "Full UI Audit Against Every Screen")
+**AI Response**: Audited every screen at 1440 px light and 375 px dark in the real library, plus the popup. Mechanical checks passed on every screen: contrast, text size of 12 px or more, control size, control names, no horizontal overflow, hover limited to fine pointers. The ui-ux-pro-max knowledge-base guidance (minimal, accessible, clear hierarchy) matches the current design; its first, playful children's-app style suggestion was judged off-target and not used. The issues found are wording and naming, similar to the popup's. Extended Step 12: 12d readable names for saved web pages (Canvas, Ed and Gradescope page kinds; site plus path words otherwise) until titles are stored; 12e course names instead of ids in Ask notes ("cs-4780 or info-5940"); 12f one date style, with no year for this year; 12g text and HTML views fit short files; checks moved to 12h. A warmer palette stays a separate decision. Asked Iris to approve Step 12 (12a to 12h) before any code.
+**Context**: Construction, library screens Step 12 (Code Generation Part 1, approval gate); PR 38.
+
+---
+
+## Step 12 Approved: Fix All UI Issues First
+**Timestamp**: 2026-12-13T01:05:31Z
+**User Input**: "you first double check and then 就是我之前提到的那些问题，就比如说很多页面每一个 item 都不能删除，类似于这种问题都解决一下好吗？ 先把所有的ui问题解决"
+**AI Response**: Took this as approval of Step 12 (12a to 12h), UI first. Double-checked deletion: the library has no delete or remove route, and the requirements never included deletion. The only `DELETE FROM documents` in `store.ts` merges a duplicate into the same document. So removing items needs a new library capability (Lawrence's store and routes, plus the related tables for passages, facts and the index) and cannot be done in the screens alone. It is kept as the next step after the UI items, not faked in the browser. Started implementing 12a to 12g.
+**Context**: Construction, library screens Step 12 (Code Generation Part 2, approved); PR 38.
+
+---
+
+## Step 12 UI Polish Done
+**Timestamp**: 2026-12-13T01:11:46Z
+**User Input**: (no new input; outcome of "Step 12 Approved: Fix All UI Issues First")
+**AI Response**: Implemented Step 12 in the PR 38 worktree, UI only. 12a: "Imported before" on Import (`ImportHistory.tsx`, `importedBefore`), newest first, course or Inbox, day and link; reloads when an import finishes; says when the library is off. 12b: plain reader notes (`plainReason`), addresses behind "Show which", unknown notes unchanged. 12c: "Inbox (choose a course later)" on Import and in the details form. 12d: readable web page names (`placeName`): Canvas, Ed and Gradescope page kinds, else site and path words; a student title wins. 12e: course names instead of ids in Ask notes (`withCourseNames`). 12f: no year for this year's days. 12g: text files are as tall as their text (HTML stays fixed, since the sandboxed frame cannot be measured). 12h: `npm run typecheck` passed; `npm test` 72 files and 765 tests passed (2 todo, 1 skipped file); both builds passed; checked in the real library at 1440 px light and 375 px dark (a two-line text file is now 86 px tall on a phone, about 1,000 px before; new parts meet contrast and control size). Updated the plan, screen rule 27 and the code summary. Removing files is still not possible: there is no library route, so it is the next step for Iris to decide with Lawrence. Local commits only.
+**Context**: Construction, library screens Step 12 (Code Generation Part 2); PR 38.
+
+---
+
+## Iris Asks to See the Changes First
+**Timestamp**: 2026-12-13T01:13:11Z
+**User Input**: "我觉得你先给我看一眼嘛，现在到底有啥问题是修改了的？我都还没看过"
+**AI Response**: Prepared a before/after view: the UI as it was at the PR 38 head (`e3f374d`) and as it is now, on the same library data, at desktop and phone widths, plus the popup.
+**Context**: Construction, PR 38 review of UI changes (Step 12 and the popup fixes).
+
+---
+
+## Live Library Opened Beside the Chat
+**Timestamp**: 2026-12-13T01:15:40Z
+**User Input**: "can u also put it to the side so i can play around"
+**AI Response**: Sent the before/after page earlier. Now opened the running library (new build, `127.0.0.1:4310`) in a new tab of the browser pane beside the chat, so Iris can try it. The comparison page stays in the other tab.
+**Context**: Construction, PR 38 review of UI changes.
+
+---
+
+## UI Accepted for Now; Delete Still Missing; What Is Left
+**Timestamp**: 2026-12-13T01:18:23Z
+**User Input**: "I think it's good for now. It just really bugs me that I cannot delete anything that's wrongly inputted or wrongly captured.其他的我觉得都挺好，尤其是你给了那个 file type，在就是那个 extension pop up boarding 里面，然后把一定要留下的东西尽量都是用户能看懂的，像这种 post message forwarding 肯定是看不懂的，就没有必要展示。然后除此之外我们还要做啥"
+**AI Response**: Recorded that Iris accepts the UI changes for now, likes the file type tags in the popup, and wants items a student cannot understand, such as `post_message_forwarding`, not shown at all. Listed what is left in order: a decision on deleting wrong saves (no library route exists, and Lawrence is not reachable); hiding unreadable other-site items in the popup and asking Safi to skip hidden frames; a real Canvas save and Safi's capture acceptance; pushing PR 38 and updating its checklist; drafts for Safi and Lawrence, including `aidlc-state.md` and the owners' list. Asked how to handle delete.
+**Context**: Construction, PR 38 wrap-up planning.
+
+---
+

@@ -28,6 +28,7 @@ import {
 } from "../import-queue.ts";
 import { newCourseId, type JobTone } from "../view.ts";
 import { StatusIcon } from "./Document.tsx";
+import { ImportHistory, type HistoryApi } from "./ImportHistory.tsx";
 
 // Opens the file picker and returns the picked files, or none if the student
 // closed it. Undefined when the browser has no File System Access picker; the
@@ -80,7 +81,9 @@ function chromePicker(): PickFiles | undefined {
 }
 
 export function Import(props: {
-  api: Pick<LibraryApi, "listCourses">;
+  // The history routes are optional so a screen given only the course list
+  // (as some tests are) still works; the frame passes the whole client.
+  api: Pick<LibraryApi, "listCourses"> & Partial<HistoryApi>;
   queue: ImportQueue;
   pickFiles?: PickFiles | null;
 }) {
@@ -187,7 +190,7 @@ export function Import(props: {
             onChange={(event) => setPicked(event.target.value)}
             data-testid="import-course-select"
           >
-            <option value={NO_COURSE}>Inbox (no course)</option>
+            <option value={NO_COURSE}>Inbox (choose a course later)</option>
             {courses.map((entry) => (
               <option key={entry.id} value={entry.id}>
                 {entry.title}
@@ -275,6 +278,14 @@ export function Import(props: {
           running={snapshot.running}
           unreachable={snapshot.unreachable}
           queue={queue}
+        />
+      ) : null}
+
+      {api.listInbox && api.listCourseDocuments ? (
+        <ImportHistory
+          api={api as HistoryApi}
+          // Read again when an import finishes, so new files appear.
+          refresh={`${snapshot.running}:${snapshot.rows.filter((row) => row.state === "saved" || row.state === "already").length}`}
         />
       ) : null}
     </section>

@@ -192,3 +192,31 @@ After `npm start`, the page is at `http://127.0.0.1:4310/`. `npm start` builds i
 - Name search on the files page matches part of a word in any script ("期中" finds "期中复习.txt"). Text search through `/hits` is the library's word index, which reads a run of Chinese or Japanese characters with no spaces as one word, so "期中" does not find "期中复习在周四" in a file's text. That is for the index (Xiaolong's), not the page.
 - Course colours and the theme are kept per browser, not in the library.
 - Exam places appear only when facts come from the model; the rule path does not find them.
+
+
+## Ask symmetric course picker follow-up (PR #38)
+
+- `src/ui/screens/Ask.tsx`: canonical scope parsing/key helpers, symmetric picker, explicit missing-course recovery, and per-scope state continuity; no primary-course UI.
+- `src/ui/App.tsx`: scope changes no longer reset page scroll or heading focus.
+- `src/ui/styles.css`: bounded scrollable popover, existing theme tokens and compact mobile toolbar.
+- `tests/ui/ask.example.test.tsx`, `tests/ui/ask-library.ts`: expanded real-library fixture and regression coverage. `tests/ui/ask-scope.property.test.ts`: seed-logged round-trip and set invariants.
+- Isolated extracted scope checks: 255 subsets / 2,040 toggles pass; isolated Chromium preview at desktop light/dark and mobile dark/touch passes interaction and layout assertions. Full repository typecheck, Vitest/fast-check, integrated UI and live local answer not run (DNS blocked checkout). See the [plan](../../plans/u-01-ask-course-picker-code-generation-plan.md) for precise limitations. PR remains draft pending verification and review.
+
+
+## Consolidated UI follow-up (PR #38, includes #40)
+
+- `src/ui/styles.css`: desktop rail-height correction; preserve narrow stacked and single-column layout. `src/ui/tokens.css`: extracted original theme tokens shared by popup and library. `scripts/build-ui.ts`: bundle shared CSS import into existing allowlisted stylesheet. `scripts/build-extension.mjs`: copy shared tokens locally.
+- `src/extension/popup.html`, `popup.css`, `popup.ts`: consistent compact light/dark presentation, scrollable lists, accessible native controls, distinct outcomes, busy lock and truthful save summary. No backend, capture/download or manifest change.
+- `tests/extension/popup.test.ts`: mocked Chrome/library DOM regressions covering startup, selection, long/many files, save-state/error and retry. `tests/ui/serve.example.test.ts`: check the bundled stylesheet retains tokens.
+- Hash-verified isolated popup browser fixture passed 18 layout combinations and interaction/startup-error assertions; prior #38 and #40 isolated checks retained. Full repository typecheck, Vitest/fast-check, both builds and real extension/React/local-model checks pending (DNS prevented checkout). See capture/MCP plan for precise evidence.
+- #40 integrated by merge commit, closed as superseded. #38 remains stacked on #32; Iris assigned and requested for review and handoff. No merge to Construction or stage advancement.
+
+## PR #38 review fixes (Iris, 2026-12-13)
+
+- `src/extension/popup.css`, `popup.html`, `popup.ts`: fixed 384 px width that does not depend on the viewport (the popup had opened about 125 px wide); only the file list scrolls; results scroll into view and their heading takes focus after a save; partial failures use the problem colour; long file names break inside rows; options built with `document.createElement`.
+- `src/ui/screens/Ask.tsx`, `src/ui/styles.css`: picker rows show code and title; the last course is `aria-disabled` and focusable; popover up to 480 px and closes on focus outside; "Also asked" collapses at three or more.
+- `tests/extension/popup.test.ts` now loads under happy-dom and adds sizing, scrolling and focus regressions; `tests/ui/ask.example.test.tsx` covers the picker and "Also asked" changes.
+- Integrated: typecheck, 755 tests, `build:ui` and `build:extension` pass; live library checked at desktop and phone widths in both themes with `qwen3:8b`. The real unpacked extension and LMS capture remain for Iris and Safi.
+- Plain popup (2026-12-13): page title in the header; only downloadable files offered, with type tags; media and other-site items folded into one "can't be saved" line; Save label counts files; results only for chosen items; plain status; "Open in the library" link. Presentation only; capture logic unchanged.
+- Step 12 UI polish (Iris, 2026-12-13): `ImportHistory.tsx` ("Imported before"); `view.ts` gains `plainReason`, `importedBefore`, readable `placeName` and year-less `dayLabel` for this year; `Ask.tsx` gains `withCourseNames`; one "Inbox (choose a course later)" wording; text viewer fits short files. Tests: `import-history.example.test.tsx`, new view examples and a property; 765 tests pass. No library change. Removing files still needs a library route (Lawrence).
+

@@ -30,6 +30,7 @@ export const SCENARIOS = [
   "error",
   "held",
   "scope",
+  "many-courses",
 ] as const;
 export type Scenario = (typeof SCENARIOS)[number];
 
@@ -190,9 +191,20 @@ async function main(scenario: Scenario): Promise<void> {
       };
       break;
     }
+    case "many-courses":
     case "scope":
       files.syllabus = addFile(store, INFO, "Syllabus.pdf", "Assignment 2 is due November 20.");
       files.essay = addFile(store, HIST, "Essay prompt.pdf", "The essay is due January 8.");
+      addFile(store, { id: "bio-230", title: "BIO 230 Biology" }, "Biology.pdf", "Read chapter 3.");
+      if (scenario === "many-courses") {
+        for (const course of [
+          { id: "arch-210", title: "ARCH 210 Architecture" },
+          { id: "cs-3110", title: "CS 3110 Programming" },
+          { id: "econ-3020", title: "ECON 3020 Economics" },
+          { id: "math-2940", title: "MATH 2940 Linear Algebra" },
+          { id: "writ-1380", title: "WRIT 1380 Writing" },
+        ]) addFile(store, course, "Notes.pdf", "Read the notes.");
+      }
       gateway = fakeGateway.ok((req) => ({
         action: "answer",
         text: promptLine(req.prompt, "Selected courses: "),
