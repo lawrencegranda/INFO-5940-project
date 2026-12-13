@@ -7065,3 +7065,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, PR 38 wrap-up planning.
 
 ---
+
+## Build Delete Ourselves; Is Hiding Safe; Canvas Save and Saving Twice
+**Timestamp**: 2026-12-13T01:20:24Z
+**User Input**: "我觉得先改代码，然后让他 review 完全没有关系。等他回来做，我觉得没有这个必要。我们能做就自己做了。然后我觉得你第二条这个很 tricky 啊，你怎么样能保证它是正确的？因为如果是一个 coding class 的话，那很有可能它看起来就像一个不像文件的文件。然后我在 Canvas 上面真真的存了一次，你可以看一下是什么情况。然后就如果是同一个页面，我点击两次，它会告诉我我已经存过吗？还是它就是全部再存一遍呢？目前来说，这个 pop up 是没有告诉我说我有没有存过，我就是点了两次，你可以看一下。"
+**AI Response**: Recorded the decision: build delete now and ask Lawrence to review afterwards (option A). Started checking the real Canvas saves and what a second click on the same page did, and how to hide only items a student never sees without guessing from file names.
+**Context**: Construction, PR 38 wrap-up; proposed delete follow-up.
+
+---
