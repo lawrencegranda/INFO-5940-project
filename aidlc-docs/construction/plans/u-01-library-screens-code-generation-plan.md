@@ -195,3 +195,6 @@ No new pure transformation or serialization contract; partial PBT is not applica
 
 
 The full-height rail correction above was integrated into consolidated UI PR #38 by merge commit `93c94a2e01019d220b17284a7e5f7ccdfbc8ed71`, preserving #40's original commit and audit history. #40 is closed as superseded. Iris assigned/requested to review #38; actual integrated UI checks remain pending.
+
+Integrated check of the rail correction (2026-12-13, Iris, scratch worktree at the PR #38 head after `npm ci`, real library): at 1440 × 900 the right panel is 900 px tall on a short course page and grows with 2,400 px of added main content; at 375 px it stacks directly under the content at content height with no horizontal overflow. Typecheck, the full test suite and both builds pass after the PR #38 review fixes. Lawrence's integration review is still pending before merging.
+

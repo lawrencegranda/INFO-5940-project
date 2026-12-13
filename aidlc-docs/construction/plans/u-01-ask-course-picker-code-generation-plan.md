@@ -57,3 +57,19 @@ Lawrence explicitly approved the complete plan: "Approved, implement the plan". 
 ## Consolidation note (2026-12-12)
 
 PR #38 is now the single UI follow-up, including the #40 right rail correction and the approved popup presentation refinement. Base remains PR #32. Iris has been requested as reviewer and assigned the UI handoff; she has not yet accepted. This plan's Ask-specific checks and pending integrated review are unchanged. See [capture plan](u-01-capture-mcp-code-generation-plan.md) for additional verification and handoff details.
+
+## Iris's integrated verification and review fixes (2026-12-13)
+
+Iris took over PR #38 and approved fixing every finding from her review. Checks ran in a scratch worktree at the PR head after `npm ci`, with the real library on `127.0.0.1:4310`, eight synthetic courses, and `qwen3:8b` standing in for `gemma3:4b` (not installed).
+
+- [x] **Integrated checks.** At the PR head: `npm run typecheck`, `npm run build:ui` and `npm run build:extension` passed; `npm test` failed only because `tests/extension/popup.test.ts` could not load (fixed under the capture plan's review fixes). After the fixes: typecheck passed, 755 tests passed, both builds passed.
+- [x] **Live picker and scope.** 1440 px and 375 px, light and dark: mixed state, select all, last-course lock, Escape and focus return, keyboard toggling, 44 px controls, no horizontal overflow. The page sends no `courses` for all courses, the exact ids for a subset, one id for one course; three questions waiting at once kept separate results.
+- [x] **Local answers.** Specific questions were answered with citations from the selected course (INFO 5940 demo date; WRIT 1380 essay under all courses). A CS 4780 question asked in INFO 5940 alone was refused. General questions ("When is the final exam?") came back "Not from a file" in one- and two-course scopes; that is the PR #32 harness or the stand-in model, reported to Lawrence, not changed here.
+- [x] **Last course stays focusable.** It was `disabled`, which removed it from the Tab order. It is now `aria-disabled`, stays checked when pressed (`toggleAskCourse` already ignored it), and is described by the hint.
+- [x] **Popover height.** Up to 480 px, so the select-all row, eight courses and the hint fit without scrolling when the window allows; a shorter window still limits it.
+- [x] **Full course titles.** Rows show the code and then the rest of the title, muted with an ellipsis; the checkbox's name is the whole title. Before, the full title was only in a hover tooltip.
+- [x] **Closing.** The popover also closes when keyboard focus arrives anywhere outside it, including Tab past the end of the page.
+- [x] **"Also asked" on a phone.** Five other selections took about 400 px above the answer at 375 px. One or two stay inline; three or more collapse into one closed line, "Also asked: N other questions", with how many are waiting.
+- [x] **Tests.** `tests/ui/ask.example.test.tsx` covers the focusable locked course, full-title names, closing on focus outside and the collapsed "Also asked" line. 15 Ask example tests and 3 scope property tests pass.
+- [ ] Lawrence's integration review before merging into PR #32. `aidlc-state.md` is left to Lawrence (issue 29).
+

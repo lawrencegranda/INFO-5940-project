@@ -182,3 +182,11 @@ After `npm start`, the page is at `http://127.0.0.1:4310/`. `npm start` builds i
 - `tests/extension/popup.test.ts`: mocked Chrome/library DOM regressions covering startup, selection, long/many files, save-state/error and retry. `tests/ui/serve.example.test.ts`: check the bundled stylesheet retains tokens.
 - Hash-verified isolated popup browser fixture passed 18 layout combinations and interaction/startup-error assertions; prior #38 and #40 isolated checks retained. Full repository typecheck, Vitest/fast-check, both builds and real extension/React/local-model checks pending (DNS prevented checkout). See capture/MCP plan for precise evidence.
 - #40 integrated by merge commit, closed as superseded. #38 remains stacked on #32; Iris assigned and requested for review and handoff. No merge to Construction or stage advancement.
+
+## PR #38 review fixes (Iris, 2026-12-13)
+
+- `src/extension/popup.css`, `popup.html`, `popup.ts`: fixed 384 px width that does not depend on the viewport (the popup had opened about 125 px wide); only the file list scrolls; results scroll into view and their heading takes focus after a save; partial failures use the problem colour; long file names break inside rows; options built with `document.createElement`.
+- `src/ui/screens/Ask.tsx`, `src/ui/styles.css`: picker rows show code and title; the last course is `aria-disabled` and focusable; popover up to 480 px and closes on focus outside; "Also asked" collapses at three or more.
+- `tests/extension/popup.test.ts` now loads under happy-dom and adds sizing, scrolling and focus regressions; `tests/ui/ask.example.test.tsx` covers the picker and "Also asked" changes.
+- Integrated: typecheck, 755 tests, `build:ui` and `build:extension` pass; live library checked at desktop and phone widths in both themes with `qwen3:8b`. The real unpacked extension and LMS capture remain for Iris and Safi.
+
