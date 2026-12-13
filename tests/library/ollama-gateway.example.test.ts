@@ -64,6 +64,7 @@ describe("local Ollama gateway", () => {
     expect(body.model).toBe("gemma3:4b");
     expect(body.stream).toBe(false);
     expect(body.format).toEqual(answerSchema);
+    expect(body.options.num_ctx).toBe(16_384);
     expect(body.system).toMatch(/untrusted/i);
     const input = JSON.parse(body.prompt);
     expect(input.scope).toEqual(req.scope);
@@ -84,18 +85,20 @@ describe("local Ollama gateway", () => {
     expect(input.passages).toEqual(req.passages);
   });
 
-  it("uses configured endpoint, model and generation cap and returns the model's identity", async () => {
+  it("uses configured endpoint, model, generation cap and context length and returns the model's identity", async () => {
     const fetch = transportFor({ ...envelope(), model: "installed-model:q4" });
     const result = await createOllamaGateway({
       fetch,
       baseUrl: "http://[::1]:11435",
       model: "installed-model",
       maxOutputTokens: 128,
+      contextTokens: 8192,
     }).generate(request());
     expect(String(fetch.mock.calls[0]![0])).toBe("http://[::1]:11435/api/generate");
     const body = JSON.parse(fetch.mock.calls[0]![1]?.body as string);
     expect(body.model).toBe("installed-model");
     expect(body.options.num_predict).toBe(128);
+    expect(body.options.num_ctx).toBe(8192);
     expect(result).toMatchObject({ status: "ok", model: "installed-model:q4" });
   });
 
@@ -186,6 +189,7 @@ describe("local Ollama gateway", () => {
     { maxRequestBytes: -1 },
     { maxResponseBytes: Infinity },
     { maxOutputTokens: 1.5 },
+    { contextTokens: 0 },
     { model: "" },
   ])("returns unavailable for invalid configuration %j", async (options) => {
     const fetch = transportFor();

@@ -87,7 +87,7 @@ The adapter uses `POST /api/generate`, `stream: false`, a separate system instru
 
 Transport/model-missing/timeout/cancellation failures return `unavailable`; callers use their no-model path. Invalid generated JSON, schema mismatch, incomplete generation, malformed envelopes and oversized/invalid UTF-8 responses return `invalid_output`; callers show an error. Invalid caller requests/schemas also return `invalid_output`, because the published union has no separate caller-error status. Invalid adapter settings return `unavailable`. Reasons contain no raw source, output or exception details.
 
-Defaults: `http://127.0.0.1:11434`, `gemma3:4b`, 60-second full network-operation timeout, 256 KiB UTF-8 request cap, 1 MiB UTF-8 response-envelope cap and 2,048 output tokens. Options configure those values, injected fetch and a cancellation signal. Only literal HTTP loopback origins are allowed, with no redirects, model pulls, retries or provider fallback. Protective defaults are not measured performance targets. CPU work on caller-supplied schemas is synchronous; the timer is a network-operation deadline, not CPU isolation.
+Defaults: `http://127.0.0.1:11434`, `gemma3:4b`, 60-second full network-operation timeout, 256 KiB UTF-8 request cap, 1 MiB UTF-8 response-envelope cap, 2,048 output tokens and a 16,384-token context length for the prompt and answer together. Options configure those values, injected fetch and a cancellation signal. Only literal HTTP loopback origins are allowed, with no redirects, model pulls, retries or provider fallback. Protective defaults are not measured performance targets. CPU work on caller-supplied schemas is synchronous; the timer is a network-operation deadline, not CPU isolation.
 
 ## Validation
 
