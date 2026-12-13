@@ -6287,3 +6287,11 @@ make sure pushed."
 **Context**: Construction, handoffs for PRs 32 and 38; PR 43 (Step 9d) review.
 
 ---
+
+## Todo Check After PRs 38 and 44 to 46
+**Timestamp**: 2026-12-13T15:20:00Z
+**User Input**: "anything todos now"
+**AI Response**: Checked open pull requests and the shared branch. PRs 38, 39, 43, 44, 45 and 46 are merged. Open for Iris: PR 47 (her draft, Ask buddy character vote) conflicts with its base `lawrence/ask-harness`; Lawrence commented that he likes Mochi. Her local `iris/audit-catch-up` has six unpushed audit commits, and four of its entries (PR 39 and 43 replies, PR 31 correction, next steps, the PR 32 and 38 handoffs) are not on `construction/01-functional-design`. PR 32 still lists Iris as a requested reviewer although she stepped back; Xiaolong reported that the new Ask answered none of 7 questions with `gemma3:4b`, which waits on Lawrence. Team-wide: the shared Build and Test run on Node 22.23.3, live capture, Ask and MCP smoke tests, and team approval remain. Untracked `.superpowers/` and `prototype/` folders sit in the main checkout.
+**Context**: Construction, status check for Iris.
+
+---
