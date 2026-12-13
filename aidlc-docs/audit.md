@@ -6969,3 +6969,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, PR 38 real extension check (capture plan Steps 3–4 addendum; Step 8 remains Safi's).
 
 ---
+
+## Keep the Popup; Make It Plain and Short
+**Timestamp**: 2026-12-13T00:38:42Z
+**User Input**: "OK，那我觉得就是还是做弹窗嘛。我觉得就完全摒弃掉侧边栏，我觉得就是现在我们该做啥就做啥。就是那还是刚刚那个问题，我觉得这个 it's a lot of tax。首先是这个，然后这个 files on this page，这个 post message forwarding，like it's not informing。就是无论我们读到什么样的东西，主要是要 parse 成用户能看懂的东西吧。I don't know what the hell is happening right now."
+**AI Response**: Decision recorded: keep the popup, no side panel. Started a presentation-only rewrite of the popup (outcome recorded in the next entry).
+**Context**: Construction, PR 38 popup presentation (capture plan Steps 3–4 addendum).
+
+---
