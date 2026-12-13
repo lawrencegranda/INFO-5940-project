@@ -85,6 +85,8 @@ export function fileType(embed: Embed): string {
   } catch {
     return 'File';
   }
+  // A "View PDF" link is saved only if it really is a PDF (capture Step 8).
+  if (embed.pdfOnly) return 'PDF';
   const named = /\/download$/i.test(path) ? embed.label : '';
   for (const [pattern, type] of TYPES) {
     if (pattern.test(path)) return type;

@@ -115,3 +115,14 @@ it('tells the first save, a new copy and the same copy apart (follow-up Step 3)'
   const changed = { ...one, html: '<html><body>Week 3, changed</body></html>' };
   expect((await saveSelection(changed, { course: null, selected: [] }, readEmbed, { send }))[0].outcome).toBe('Saved a new copy');
 });
+
+it('passes PDF-only to the in-page read and saves nothing when it is not a PDF', async () => {
+  const pdfPage: PageCapture = { ...page, embeds: [{ address: 'https://canvas.example.edu/pdf/1', label: 'View PDF', kind: 'file', pdfOnly: true }] };
+  const read = vi.fn(async () => ({ failureReason: "couldn't download the file" as const }));
+  const rows = await saveSelection(pdfPage, { course, selected: [pdfPage.embeds[0].address] }, read, { send });
+  expect(read).toHaveBeenCalledWith('https://canvas.example.edu/pdf/1', { pdfOnly: true });
+  expect(rows.map((r) => [r.label, r.outcome, r.detail])).toEqual([
+    ['This page', 'Saved', null],
+    ['View PDF', 'Not saved', "couldn't download the file"],
+  ]);
+});

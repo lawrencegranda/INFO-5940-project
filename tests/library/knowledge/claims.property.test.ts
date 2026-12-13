@@ -114,7 +114,7 @@ describe("course fact properties", () => {
       fc.assert(
         fc.property(
           fc.constantFrom("Assignment 2", "HW 3", "Midterm", "Final project"),
-          fc.constantFrom("not", "instead of", "rather than"),
+          fc.constantFrom("not", "instead of", "rather than", "not due", "no longer due"),
           dateArbitrary,
           dateArbitrary,
           (item, negation, due, ruledOut) => {

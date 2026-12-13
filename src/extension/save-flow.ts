@@ -1,6 +1,6 @@
 import type { Course } from '../library/domain.ts';
 import type { Embed } from './discover.ts';
-import { toBase64, type EmbedRead, type FailureReason } from './embed-fetch.ts';
+import { toBase64, type EmbedRead, type FailureReason, type ReadOptions } from './embed-fetch.ts';
 import { transfer, type TransferOutcome } from './transfer.ts';
 
 // What the content script hands the worker at the moment of the click.
@@ -36,7 +36,7 @@ function failed(error: unknown): string {
 export async function saveSelection(
   page: PageCapture,
   request: SaveRequest,
-  readEmbed: (address: string) => Promise<EmbedRead>,
+  readEmbed: (address: string, options?: ReadOptions) => Promise<EmbedRead>,
   options: Options = {},
 ): Promise<SaveRow[]> {
   const rows: SaveRow[] = [];
@@ -62,7 +62,7 @@ export async function saveSelection(
       read = { failureReason: 'blocked embed' };
     } else {
       try {
-        read = await readEmbed(embed.address);
+        read = embed.pdfOnly ? await readEmbed(embed.address, { pdfOnly: true }) : await readEmbed(embed.address);
       } catch {
         read = { failureReason: 'cancelled capture' };
       }

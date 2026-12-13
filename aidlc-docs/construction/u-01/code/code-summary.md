@@ -74,7 +74,7 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 **Stage:** Construction / Code Generation
 **Owner:** Safi, on `safi/capture`
 **Plan:** `aidlc-docs/construction/plans/u-01-capture-mcp-code-generation-plan.md`
-**Status:** Steps 0–2 are in PR #24. Steps 1, 3, 4, 5, 6 and 7 are done, not yet reviewed. Step 4 follows Lawrence's 2026-12-11 rule 2 decision. Steps 8 and 9 are manual checks still to run.
+**Status:** Steps 0–7 are merged through PR #24 and PR #28. Step 4 follows Lawrence's 2026-12-11 rule 2 decision. Step 8 was run on real sites on 2026-12-11 and 2026-12-12, with two capture fixes, and is closed: pages kept as served, per Lawrence on PR #41, Dec 12. Step 9 passed on 2026-12-12. The Step 8 fixes and Steps 8–10 docs are in the Steps 8–10 pull request.
 
 ## Extension (C-01)
 
@@ -83,8 +83,8 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 | `src/extension/manifest.json` | Manifest V3. `activeTab` and `scripting` only; host permission `http://127.0.0.1:4310/*` only; no `cookies` permission and no always-on content script. |
 | `src/extension/clean-url.ts` | Rule 1. Removes the fragment, login details and credential parameters (including `jwt`). Kept parameters are copied from the original text, never re-encoded. |
 | `src/extension/transfer.ts` | Rule 5. One `POST /saves`, two tries, each with a timeout over the request and the body. Ordinary 4xx is not retried; 408, 429, 5xx, network errors and timeouts are. `credentials: 'omit'`. |
-| `src/extension/discover.ts` | US-03. Lists linked and embedded files once each. A file on another site is `blocked`; audio and video are `media` (not supported in this build). |
-| `src/extension/embed-fetch.ts` | Runs in the page. Fetches a selected same-site file with the page's own session and returns its bytes, or a rule 2 reason (Lawrence, issue #14, 2026-12-11): 404 `file not found`, 401 or a confirmed sign-in page `login wall`, 403 `access denied`, any other HTTP error `couldn't download the file (HTTP n)`, a fetch with no response `couldn't download the file`, plus empty file and cancelled capture. Only an embed the capture policy skips (a file on another site) is a blocked embed. Never contacts the library. |
+| `src/extension/discover.ts` | US-03. Lists linked and embedded files once each. A file on another site is `blocked`; audio and video are `media` (not supported in this build). A numbered LMS file's preview link (`/files/N`) and download link (`/files/N/download`) are one row that fetches the download and keeps the preview's name. Hidden frames (`hidden`, `display:none`, `visibility:hidden`, zero width or height) are not listed. Both from the Step 8 Canvas check. A same-site link with no file extension whose text says "PDF" or whose path has a `/pdf/` segment is listed as `pdfOnly` (Step 8 arXiv check). |
+| `src/extension/embed-fetch.ts` | Runs in the page. Fetches a selected same-site file with the page's own session and returns its bytes, or a rule 2 reason (Lawrence, issue #14, 2026-12-11): 404 `file not found`, 401 or a confirmed sign-in page `login wall`, 403 `access denied`, any other HTTP error `couldn't download the file (HTTP n)`, a fetch with no response `couldn't download the file`, plus empty file and cancelled capture. Only an embed the capture policy skips (a file on another site) is a blocked embed. A file link that answers with an HTML page is not saved in the file's place (`couldn't download the file`). A same-site download the site hands to its own file host is saved only when the browser shares a typed, non-HTML file; an HTML or untyped page there is a `login wall`. A `pdfOnly` link is saved only if the download's content type is `application/pdf`; otherwise `couldn't download the file`. Never contacts the library. |
 | `src/extension/capture.ts` | The content-script bundle, injected only after the student opens the popup (`activeTab`). Exposes `collect` and `fetchEmbed` to the extension. |
 | `src/extension/save-flow.ts` | Runs in the worker. Saves the wrapper page, then one row per embed (rule 2): selected files with bytes are saved; a selected file without bytes is sent with its reason so the library logs it and stores nothing (rule 3); unselected files are `not selected` and are not read. `describeRow` shows Lawrence's wording ("File not found.", "Access denied.", "Sign in to the site, then save again.", "Couldn't download the file (HTTP n)."); the library log keeps the short reason. |
 | `src/extension/background.ts`, `messages.ts`, `page.ts` | The service worker accepts only a well-formed Save message from the popup, reads the page through the content script, and is the only place saves are sent from. |
@@ -102,15 +102,39 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 
 ## Tests and checks
 
-- `tests/extension/` (46 tests) and `tests/mcp/` (19 tests, including a real MCP client and a stdio start of `main.ts`). Synthetic pages, files and courses only. The save-flow and MCP tests start a real library on a free port with a temporary data folder.
-- Full suite (`npm test`, after `npm ci`, merged with the shared branch at `6ff3d22`, Node 24.24.0): 640 passed, 2 todo, 5 failed. The 5 are Xiaolong's word-index failure tests ("cannot create triggers on shadow tables" from this Node's SQLite) and fail the same way on the shared branch alone; not checked on the README's Node 22.23.3.
+- `tests/extension/` (57 tests) and `tests/mcp/` (21 tests after Lawrence's two tools, including a real MCP client and a stdio start of `main.ts`). Synthetic pages, files and courses only. The save-flow and MCP tests start a real library on a free port with a temporary data folder.
+- Full suite (`npm test`, merged with the shared branch at `32301a1`, Node 24.24.0): 735 passed, 2 todo, 5 failed. The 5 are Xiaolong's word-index failure tests ("cannot create triggers on shadow tables" from this Node's SQLite) and fail the same way on the shared branch alone; not checked on the README's Node 22.23.3.
 - `npm run typecheck`: clean.
 - `node scripts/build-extension.mjs` builds `dist/extension/` using the esbuild copy vitest already installs; `npm run build:extension` runs it with the `esbuild` Iris added to `devDependencies`.
+
+## Real-site checks (Step 8, 2026-12-11 and 2026-12-12)
+
+Run with the real library (repository `data/`, course "INFO 5940 Real Check") and checked through the library's HTTP routes only: redacted addresses, parameter names and counts of credential-like patterns, never content. All real saves were deleted afterwards by resetting `data/`.
+
+| Site | Address cleaning | File capture | Page HTML free of credential-like values |
+| ---- | ---- | ---- | ---- |
+| Canvas (`canvas.cornell.edu/courses/N/...`) | Pass | Pass after the fix below (PDF from `/files/N/download`); before it, the HTML preview page was stored in place of the PDF | No: CSRF form token, page-view and document-preview session JWTs, a frame token and signed links |
+| Gradescope (`www.gradescope.com/courses/N/assignments/N/submissions/N`, own tab) | Pass | Pass (graded copy PDF) | No: CSRF tokens and Amazon S3 pre-signed links |
+| Ed Discussion (`edstem.org/us/courses/N/discussion/N`) | Pass | No attached file available to test (discussion-only courses) | Yes |
+| Public page (`arxiv.org/abs/N`) | Pass | Pass after the PDF-only change below ("View PDF", `/pdf/N`) | Yes |
+
+Fixes made from these checks, each with tests written first:
+
+- A Canvas file's preview link and download icon are one row that fetches the download; hidden frames are not listed; a file link that answers with an HTML page is "Couldn't download the file." instead of a saved HTML page; a same-site download handed to the site's own file host is saved only as a typed, non-HTML file.
+- A same-site link with no extension whose text says "PDF" or whose path has a `/pdf/` segment is listed as `pdfOnly` and saved only when the download is `application/pdf`.
+
+Decided: pages kept as served, per Lawrence on PR #41, Dec 12. Saved Canvas and Gradescope pages hold short-lived values the sites write into the page (CSRF tokens, session tokens, signed links); no cookies or passwords were found. They are not blanked out.
+
+## Codex session (Step 9, 2026-12-12)
+
+Codex CLI 0.177.1 with the server registered by `codex mcp add course-copilot` (stdio, `main.ts`), against the real library holding the synthetic setup page and a public arXiv paper. `list_courses` returned the one course; `search_course` for "attention" returned status ok with 2 hits whose first ref pointed to the paper's PDF; `fetch_passages` on that ref returned a page-1 quote with `complete: true` and `missing: []`; asked to delete or edit, Codex answered that no course-copilot tool can and listed the six read tools of that build (before Lawrence added `get_deadlines` and `list_course_documents`). A snapshot through the HTTP routes (ids, versions, job states, SHA-256 of every original) was identical before and after.
 
 ## Not built, or not checked
 
 - The new rule 2 wording has unit tests (404, 403, a fetch with no response) and was re-checked by hand in Chrome on 2026-12-11 for the 404 and other-site cases; 401, 403 and a failed fetch were not reproduced in Chrome.
-- Steps 3–4 manual check in Chrome (2026-12-10, synthetic site and test library): page saves, a same-site PDF save, a blocked other-site file, and disabled video all behaved as designed; a same-site 404 was shown as "blocked embed"; it was fixed and the re-check in Chrome passed. Step 8 real LMS saves and Step 9 Codex CLI session have not been run.
+- Ed file capture: no attached file was available to test.
+- The full suite was not run on the README's Node 22.23.3.
+- Steps 3–4 manual check in Chrome (2026-12-10, synthetic site and test library): page saves, a same-site PDF save, a blocked other-site file, and disabled video all behaved as designed; a same-site 404 was shown as "blocked embed"; it was fixed and the re-check in Chrome passed. Step 8 and Step 9 results are in the sections above.
 # Library UI (M-02)
 
 **Stage:** Construction / Code Generation

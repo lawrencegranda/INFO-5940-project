@@ -72,7 +72,7 @@ describe('scrubbed page (follow-up Step 6)', () => {
       Object.defineProperty(response, 'url', { value: url });
       return response;
     }) as unknown as typeof fetch;
-    const html = await readEmbed('https://canvas.example.edu/courses/1/files/16272113', 'https://canvas.example.edu', send);
+    const html = await readEmbed('https://canvas.example.edu/courses/1/lab/main', 'https://canvas.example.edu', send);
     if (!('bytesBase64' in html)) throw new Error('Expected bytes.');
     const saved = Buffer.from(html.bytesBase64, 'base64').toString('utf8');
     expect(saved.startsWith('<!doctype html>')).toBe(true);
