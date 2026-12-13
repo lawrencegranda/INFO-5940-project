@@ -7639,3 +7639,11 @@ I hit my usage limit while you were working, but it has reset now. Please contin
 **Context**: Construction, PR drafts for Iris's approval.
 
 ---
+
+## Ordinary Page and Removal Checked in Chrome with 0.1.3
+**Timestamp**: 2026-12-13T05:03:56Z
+**User Input**: "both done" (with two screenshots of the popup on Wikipedia "Wiki")
+**AI Response**: Read the screenshots: the popup said "You saved this page on Dec 13 (in the Inbox)"; the first save read "Saved a new copy" (the page had been saved with the old build), the second "Already saved, nothing changed" with the status "Already saved. Nothing changed since your last save."; "Download as PDF" was offered with a PDF tag and 12 items were folded as unsaveable. Checked the library: the Wikipedia page has 3 copies; Iris's removal took the Canvas spreadsheet save (inbox 9 → 8); no orphaned reads, places or versions. Recorded that all Chrome checks for step 8 are done and filled the results into the drafts. Push, PRs, review requests and comments still wait for Iris's approval.
+**Context**: Construction, Code Generation Part 2, Step 8.
+
+---
