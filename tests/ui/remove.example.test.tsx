@@ -15,7 +15,7 @@ import {
 import { Courses, forgetCourseViews, type CoursesApi } from "../../src/ui/screens/Course.tsx";
 import { ImportHistory } from "../../src/ui/screens/ImportHistory.tsx";
 import { Inbox, type InboxApi } from "../../src/ui/screens/Inbox.tsx";
-import { removeQuestion } from "../../src/ui/screens/Remove.tsx";
+import { RemoveDocument, removeQuestion } from "../../src/ui/screens/Remove.tsx";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-13T12:00:00") });
@@ -339,6 +339,82 @@ describe("remove from a saved file page", () => {
     );
     expect(screen.getByTestId("inbox-remove-question-text").textContent).toBe(
       "Remove “Polled.pdf” and its 2 saved copies? This can't be undone.",
+    );
+  });
+
+  it("reloads parent Inbox and CourseDocument views when RemoveDocument hits a conflict", async () => {
+    const onConflict = vi.fn();
+    const onRemoved = vi.fn();
+    const removeDocument = vi.fn(async () => ({
+      kind: "conflict" as const,
+      revision: 2,
+      copies: 2,
+      documentRevision: 2,
+      currentVersionId: "v2",
+    }));
+    render(
+      <RemoveDocument
+        api={{ removeDocument }}
+        documentId="doc-conflict"
+        name="Syllabus.pdf"
+        copies={1}
+        revision={1}
+        currentVersionId="v1"
+        onConflict={onConflict}
+        onRemoved={onRemoved}
+        testIdPrefix="details"
+      />,
+    );
+    fireEvent.click(screen.getByTestId("details-remove-button"));
+    fireEvent.click(screen.getByTestId("details-remove-confirm-button"));
+    await waitFor(() => expect(onConflict).toHaveBeenCalledOnce());
+    expect(onRemoved).not.toHaveBeenCalled();
+    cleanup();
+
+    const files = [doc({ id: "conflict-doc", courseId: INFO.id, documentTitle: "Conflict Doc", copies: 1, revision: 1 })];
+    const courseApi = {
+      listCourses: vi.fn(() => ok([INFO])),
+      listCourseDocuments: vi.fn(() => ok(files)),
+      readConflicts: vi.fn(() => ok({ courseId: INFO.id, results: [], notBuilt: [] })),
+      searchText: vi.fn(),
+      editMetadata: vi.fn(),
+      readDocument: vi.fn(() => ok(files[0])),
+      readHistory: vi.fn(() => ok([{ id: "v2", firstSaved: "2026-12-13", lastConfirmed: "2026-12-13", current: true }])),
+      readOriginal: vi.fn(() => ok(new Uint8Array())),
+      retryJob: vi.fn(),
+      removeDocument: vi.fn(async () => ({
+        kind: "conflict" as const,
+        revision: 2,
+        copies: 2,
+        documentRevision: 2,
+        currentVersionId: "v2",
+      })),
+    } as unknown as CoursesApi;
+    render(<Courses api={courseApi} route={{ kind: "document", courseId: INFO.id, documentId: "conflict-doc", item: null }} focusHeading={false} pollMs={0} />);
+    await screen.findByTestId("document-remove-button");
+    const readsBefore = (courseApi.readDocument as ReturnType<typeof vi.fn>).mock.calls.length;
+    fireEvent.click(screen.getByTestId("document-remove-button"));
+    fireEvent.click(screen.getByTestId("document-remove-confirm-button"));
+    await waitFor(() =>
+      expect((courseApi.readDocument as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(readsBefore),
+    );
+    cleanup();
+
+    const inboxRef = inboxApi([doc({ id: "inbox-conflict", documentTitle: "InboxConflict.pdf", copies: 1, revision: 1 })], {
+      removeDocument: vi.fn(async () => ({
+        kind: "conflict" as const,
+        revision: 2,
+        copies: 2,
+        documentRevision: 2,
+        currentVersionId: "v2",
+      })),
+    });
+    render(<Inbox api={inboxRef} pollMs={60_000} />);
+    fireEvent.click(await screen.findByTestId("inbox-remove-button"));
+    const inboxLoadsBefore = (inboxRef.listInbox as ReturnType<typeof vi.fn>).mock.calls.length;
+    fireEvent.click(screen.getByTestId("inbox-remove-confirm-button"));
+    await waitFor(() =>
+      expect((inboxRef.listInbox as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(inboxLoadsBefore),
     );
   });
 });

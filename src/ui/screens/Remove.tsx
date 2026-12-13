@@ -40,6 +40,7 @@ export function RemoveDocument(props: {
   copies: number | undefined;
   revision?: number;
   currentVersionId?: string | null;
+  onConflict?: () => void;
   // After the library removed the file (or it was already gone). The owner
   // leaves the page or reloads its list, and says so. `confirmedHash` is the
   // URL hash at the moment the student confirmed removal.
@@ -125,6 +126,7 @@ export function RemoveDocument(props: {
             ? result.currentVersionId
             : current.currentVersionId,
       }));
+      props.onConflict?.();
       setState({
         kind: "asking",
         message: "A newer copy or edit arrived after you opened confirmation. Review the updated details and confirm again.",

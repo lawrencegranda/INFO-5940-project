@@ -134,8 +134,8 @@ async function main(scenario: Scenario): Promise<void> {
       deadline(store, files.quiz, "2026-12-20", "quiz-5:exam-date");
       gateway = searchThen({
         action: "answer",
-        text: "December 16.",
-        passageIds: [files.syllabus.passageId],
+        text: "The saved files conflict: the syllabus says December 16, while the Ed post says December 18.",
+        passageIds: [files.syllabus.passageId, files.ed.passageId],
         notes: [],
       });
       break;
@@ -207,9 +207,9 @@ async function main(scenario: Scenario): Promise<void> {
       }
       gateway = fakeGateway.ok((req) => ({
         action: "answer",
-        text: promptLine(req.prompt, "Selected courses: "),
+        text: "",
         passageIds: [],
-        notes: ["Start with the draft."],
+        notes: [promptLine(req.prompt, "Selected courses: "), "Start with the draft."],
       }));
       break;
   }
