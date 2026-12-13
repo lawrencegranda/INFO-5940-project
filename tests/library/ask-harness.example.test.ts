@@ -1916,6 +1916,120 @@ describe("Ask harness", () => {
         citations: [],
         notes: ["Scanned PDF has no text."],
       });
+
+      // 4) Review round 3 Medium 1 + 2 + Low 1: empty passages read under 16k budget still trims passages safely,
+      // bare schedule MM/DD and day-first dates match natural answer dates, and unrelated notes negation cannot bypass missing items.
+      const schedDoc = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/cs-9990/schedule" },
+        bytes: Buffer.from("schedule"),
+        course,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!schedDoc.stored) throw new Error("expected schedDoc");
+      store.recordExtraction(
+        schedDoc.versionId,
+        {
+          status: "success",
+          text: "schedule",
+          passages: Array.from({ length: 16 }, (_, idx) => ({
+            text:
+              idx === 0
+                ? `Schedule: Week 8 | 10/19 | Midterm Exam | 19 November submission. ${"extra ".repeat(290)}`
+                : `Schedule filler week ${idx}: ${"reading notes ".repeat(175)}`,
+            location: { kind: "page", page: idx + 1 } as const,
+          })),
+          reason: null,
+        },
+        "2026-12-13",
+      );
+      store.refreshWordIndex(schedDoc.documentId);
+      const schedPid0 = store.selectedRead(schedDoc.documentId)!.passages[0].passageId;
+
+      let empty16kStep = 0;
+      const empty16kGw = createOllamaGateway({
+        contextTokens: 16_384,
+        maxOutputTokens: 2048,
+        fetch: (async (_url, init) => {
+          empty16kStep += 1;
+          const payload = JSON.parse(String(init?.body)) as { prompt: string };
+          const obj = JSON.parse(payload.prompt) as { passages: Array<{ passageId: string }> };
+          if (empty16kStep === 1) {
+            return Response.json({
+              model: "qwen3-vl:8b-instruct",
+              response: JSON.stringify({
+                action: "passages",
+                courseId: course.id,
+                documentId: failedPdf.documentId,
+                offset: 0,
+              }),
+              done: true,
+            });
+          }
+          expect(obj.passages.map((p) => p.passageId)).toContain(schedPid0);
+          return Response.json({
+            model: "qwen3-vl:8b-instruct",
+            response: JSON.stringify({
+              action: "answer",
+              text: "Midterm is October 19 and submission is November 19.",
+              passageIds: [schedPid0],
+              notes: [],
+            }),
+            done: true,
+          });
+        }) as typeof globalThis.fetch,
+      });
+      const empty16kRes = await runAskHarness(store, empty16kGw, {
+        questionId: "q-rev3-empty-16k-schedule",
+        text: "When is Schedule Midterm Exam?",
+        courses: [course.id],
+      });
+      expect(empty16kRes).toMatchObject({
+        status: "answer",
+        citations: [{ passageId: schedPid0 }],
+      });
+
+      const unrelatedNoteBypass = await runAskHarness(
+        store,
+        script([
+          {
+            action: "answer",
+            text: "Both items are due Oct 5.",
+            passageIds: [sylIds[0]],
+            notes: ["No extra credit is listed."],
+          },
+          {
+            action: "answer",
+            text: "Both items are due Oct 5.",
+            passageIds: [sylIds[0]],
+            notes: ["No extra credit is listed."],
+          },
+        ]),
+        { questionId: "q-rev3-unrelated-note", text: "When are HW 1 and Lab 2 due?", courses: [course.id] },
+      );
+      expect(unrelatedNoteBypass).toMatchObject({
+        status: "answer",
+        text: "",
+        citations: [],
+        notes: ["No passage in the selected courses mentions Lab 2."],
+      });
+
+      const hyphenPartialRes = await runAskHarness(
+        store,
+        script([
+          {
+            action: "answer",
+            text: "hw-1 is due 2026-12-20; lab-2 is not mentioned.",
+            passageIds: [sylIds[0]],
+            notes: [],
+          },
+        ]),
+        { questionId: "q-rev3-hyphen-partial", text: "When are HW 1 and Lab 2 due?", courses: [course.id] },
+      );
+      expect(hyphenPartialRes).toMatchObject({
+        status: "answer",
+        citations: [{ passageId: sylIds[0] }],
+      });
     } finally {
       cleanup();
     }

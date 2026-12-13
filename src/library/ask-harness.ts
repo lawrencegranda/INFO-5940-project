@@ -541,7 +541,7 @@ export async function runAskHarness(
               toolOut.cursor.courseId,
               toolOut.cursor.documentId,
               toolOut.cursor.offset,
-              `${store.getDocument(toolOut.cursor.documentId)?.revision ?? ""}:${toolOut.cursor.versionId}:${toolOut.cursor.textReadId ?? ""}`,
+              `${store.getDocument(toolOut.cursor.documentId)?.revision ?? ""}:${toolOut.cursor.versionId ?? ""}:${toolOut.cursor.textReadId ?? ""}`,
             ])
           : toolKey;
       if (executedKey) completedToolKeys.add(executedKey);
@@ -965,15 +965,19 @@ function buildBoundedGatewayRequest(
   let initialPage: FetchedPassage[] = [];
   let initialDelivered: FetchedPassage[] = [];
 
+  const hasLatestPage = Boolean(latestCursor && latestCursor.passageIds.length > 0);
   const hasToolAddedPassages = transcript.some(
     (entry) =>
-      entry.payload.kind === "passages" ||
-      entry.payload.kind === "deadlines" ||
+      (entry.payload.kind === "passages" && entry.payload.meta.passageIds.length > 0) ||
+      (entry.payload.kind === "deadlines" &&
+        entry.payload.data.found === true &&
+        (entry.payload.data.value.items.some((i) => typeof i.passageId === "string") ||
+          entry.payload.data.value.unparsed.some((i) => typeof i.passageId === "string"))) ||
       (entry.payload.kind === "search" &&
         entry.payload.results.some((r) => "matches" in r && r.matches.length > 0)),
   );
-  const keepFrontOrder = !latestCursor && !hasToolAddedPassages;
-  if (latestCursor && latestCursor.passageIds.length > 0) {
+  const keepFrontOrder = !hasLatestPage && !hasToolAddedPassages;
+  if (hasLatestPage && latestCursor) {
     const byId = new Map(passages.map((p) => [p.ref.passageId, p]));
     const pageSet = new Set(latestCursor.passageIds);
     initialPage = latestCursor.passageIds
@@ -1071,9 +1075,9 @@ function buildBoundedGatewayRequest(
     }
     while (
       !fitsRequest(candidate.req) &&
-      (latestCursor ? page.length > 1 : delivered.length > 1)
+      (hasLatestPage ? page.length > 1 : delivered.length > 1)
     ) {
-      if (latestCursor) {
+      if (hasLatestPage) {
         page = page.slice(0, -1);
         delivered = [...nonPage, ...page];
       } else {
@@ -1781,14 +1785,16 @@ function isMissingItemDisclaimed(
   answerNotes: string[],
 ): boolean {
   const missingRx = /\b(?:no|not|neither|nor|missing|unavailable|omitted|unmentioned|isn't|aren't|doesn't|not\s+found|no\s+information)\b/i;
-  const clauses = [...answerText.split(/[\n.;!?]+/), ...answerNotes];
+  const clauses = [...answerText.split(/[\n.;!?]+/), ...answerNotes].map((clause) =>
+    clause.replace(/[_-]+/g, " "),
+  );
   let matchedAnyClause = false;
   for (const clause of clauses) {
     if (!item.patterns.some((rx) => rx.test(clause))) continue;
     matchedAnyClause = true;
     if (!missingRx.test(clause)) return false;
   }
-  return matchedAnyClause || missingRx.test(answerNotes.join(" "));
+  return matchedAnyClause;
 }
 
 function findMissingRequestedItem(
@@ -1846,7 +1852,9 @@ const MONTH_INDEX: Record<string, string> = {
   december: "12",
 };
 
-function extractNormalizedDates(text: string): Set<string> {
+const UNIT_FRACTIONS = new Set(["1/2", "1/3", "2/3", "1/4", "3/4"]);
+
+function extractNormalizedDates(text: string, strictSlash = false): Set<string> {
   const dates = new Set<string>();
   for (const m of text.matchAll(/\b20\d{2}-(\d{2})-(\d{2})\b/g)) {
     dates.add(`${m[1]}-${m[2]}`);
@@ -1857,6 +1865,12 @@ function extractNormalizedDates(text: string): Set<string> {
     const month = MONTH_INDEX[m[1].toLowerCase()];
     if (month) dates.add(`${month}-${m[2].padStart(2, "0")}`);
   }
+  for (const m of text.matchAll(
+    /\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\b/gi,
+  )) {
+    const month = MONTH_INDEX[m[2].toLowerCase()];
+    if (month) dates.add(`${month}-${m[1].padStart(2, "0")}`);
+  }
   for (const m of text.matchAll(/\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\/(?:20)?\d{2}\b/g)) {
     dates.add(`${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`);
   }
@@ -1864,6 +1878,15 @@ function extractNormalizedDates(text: string): Set<string> {
     /\b(?:on|due|by|before|after|until|since|from|date:?|posted)\s+(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\b(?!\s*(?:points?|pts|credit|out of)\b)/gi,
   )) {
     dates.add(`${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`);
+  }
+  if (!strictSlash) {
+    for (const m of text.matchAll(
+      /\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\b(?!\s*(?:points?|pts|credit|out of)\b)/gi,
+    )) {
+      const raw = `${Number(m[1])}/${Number(m[2])}`;
+      if (UNIT_FRACTIONS.has(raw)) continue;
+      dates.add(`${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`);
+    }
   }
   return dates;
 }
@@ -1920,9 +1943,9 @@ function findUnsupportedClaims(
       unsupported.push(m[0]);
     }
   }
-  const evidenceDates = extractNormalizedDates(evidenceRaw);
-  const questionDates = extractNormalizedDates(question);
-  for (const d of extractNormalizedDates(answerText)) {
+  const evidenceDates = extractNormalizedDates(evidenceRaw, false);
+  const questionDates = extractNormalizedDates(question, false);
+  for (const d of extractNormalizedDates(answerText, true)) {
     if (!questionDates.has(d) && !evidenceDates.has(d)) {
       unsupported.push(d);
     }
