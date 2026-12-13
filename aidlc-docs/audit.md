@@ -7041,3 +7041,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, library screens Step 12 (Code Generation Part 2); PR 38.
 
 ---
+
+## Iris Asks to See the Changes First
+**Timestamp**: 2026-12-13T01:13:11Z
+**User Input**: "我觉得你先给我看一眼嘛，现在到底有啥问题是修改了的？我都还没看过"
+**AI Response**: Prepared a before/after view: the UI as it was at the PR 38 head (`e3f374d`) and as it is now, on the same library data, at desktop and phone widths, plus the popup.
+**Context**: Construction, PR 38 review of UI changes (Step 12 and the popup fixes).
+
+---
