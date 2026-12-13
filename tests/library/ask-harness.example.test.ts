@@ -859,8 +859,11 @@ describe("Ask harness", () => {
       await runAskHarness(
         store,
         {
-          async generate<T>(req: { prompt: string; passages: Array<{ passageId: string }> }) {
+          async generate<T>(req: { prompt: string; passages: Array<{ passageId: string; text: string }> }) {
             expect(req.prompt).not.toContain(`"passageId":"${replacedPassageId}"`);
+            expect(req.prompt).not.toContain("2026-12-20");
+            expect(req.prompt).not.toContain("Homework 9 due Dec 20.");
+            expect(req.passages.map((p) => p.text).join("\n")).not.toContain("Homework 9 due Dec 20.");
             return {
               status: "ok" as const,
               model: "fake",
@@ -1036,6 +1039,127 @@ describe("Ask harness", () => {
         },
         { questionId: "q-rr-3-courses", text: "Unmatched query", courses: [info.id, c2.id, c3.id] },
       );
+
+      // Medium 4 (PR32 review): Reduced-catalog fallback preserves latest continuation cursor
+      // and derives nextOffset/omitted from the actually delivered page.
+      const cursorCapRes = await runAskHarness(
+        store,
+        {
+          fits(req) {
+            return Buffer.byteLength(JSON.stringify(req), "utf8") <= 7_200;
+          },
+          async generate<T>(req: { prompt: string; passages: Array<{ passageId: string; text: string }> }) {
+            if (!req.prompt.includes("Pagination cursors:")) {
+              return {
+                status: "ok" as const,
+                model: "fake",
+                data: { action: "passages", courseId: info.id, documentId: contSave.documentId, offset: 0 } as T,
+              };
+            }
+            const match = /Pagination cursors:\s*(\[[^\n]+\])/.exec(req.prompt);
+            expect(match).not.toBeNull();
+            const cursors = JSON.parse(match![1]) as Array<{
+              documentId: string;
+              offset: number;
+              nextOffset: number | null;
+              totalPassages: number;
+              omitted?: number;
+            }>;
+            const latest = cursors.find((c) => c.documentId === contSave.documentId);
+            expect(latest).toBeDefined();
+            const deliveredForDoc = req.passages.filter((p) => p.text.startsWith("Cont replacement "));
+            expect(deliveredForDoc.length).toBeGreaterThan(0);
+            expect(latest!.nextOffset).toBe(latest!.offset + deliveredForDoc.length);
+            expect(latest!.omitted).toBe(latest!.totalPassages - (latest!.offset + deliveredForDoc.length));
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: {
+                action: "answer",
+                text: "Read reduced-catalog cursor cleanly.",
+                passageIds: [deliveredForDoc[0].passageId],
+                notes: [],
+              } as T,
+            };
+          },
+        },
+        { questionId: "q-cursor-reduced-catalog", text: "Unmatched query", courses: [info.id] },
+      );
+      expect(cursorCapRes).toMatchObject({ status: "answer", text: "Read reduced-catalog cursor cleanly." });
+
+      // Medium 5 (PR32 review): Mixed-course question mentioning one selected and one unselected course
+      // surfaces the unselected-course warning alongside the selected-course answer.
+      const mixedDoc = await filed(store, info, "INFO 5940 midterm is October 19.");
+      const mixedRes = await runAskHarness(
+        store,
+        script([
+          {
+            action: "answer",
+            text: "INFO 5940 midterm is October 19.",
+            passageIds: [mixedDoc.passageId],
+            notes: [],
+          },
+        ]),
+        {
+          questionId: "q-mixed-scope",
+          text: "Compare midterm dates in INFO 5940 and ECON 3020",
+          courses: [info.id],
+        },
+      );
+      expect(mixedRes).toMatchObject({
+        status: "answer",
+        text: "INFO 5940 midterm is October 19.",
+        notes: ["ECON 3020 Macro is not in the selected courses."],
+      });
+
+      // Medium 6 (PR32 review): POST /ask enforces same-origin JSON browser guards and payload size cap.
+      const guardServer = await startLibraryServer(
+        { store, gate: createCourseGate(store), jobs: createJobRunner(store, idle) },
+        0,
+      );
+      try {
+        const base = `http://127.0.0.1:${guardServer.port}`;
+        const badOrigin = await fetch(`${base}/ask`, {
+          method: "POST",
+          headers: { origin: "https://evil.example", "content-type": "application/json" },
+          body: JSON.stringify({ questionId: "q-bad", text: "hi", courses: [info.id] }),
+        });
+        expect(badOrigin.status).toBe(403);
+
+        const badFetchSite = await fetch(`${base}/ask`, {
+          method: "POST",
+          headers: {
+            origin: base,
+            "sec-fetch-site": "cross-site",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ questionId: "q-bad", text: "hi", courses: [info.id] }),
+        });
+        expect(badFetchSite.status).toBe(403);
+
+        const formPost = await fetch(`${base}/ask`, {
+          method: "POST",
+          headers: { origin: base, "sec-fetch-site": "same-origin", "content-type": "application/x-www-form-urlencoded" },
+          body: "text=hi",
+        });
+        expect(formPost.status).toBe(403);
+
+        const oversized = await fetch(`${base}/ask`, {
+          method: "POST",
+          headers: { origin: base, "sec-fetch-site": "same-origin", "content-type": "application/json" },
+          body: JSON.stringify({ questionId: "q-big", text: "x".repeat(70_000), courses: [info.id] }),
+        });
+        expect(oversized.status).toBe(413);
+
+        const goodAsk = await fetch(`${base}/ask`, {
+          method: "POST",
+          headers: { origin: base, "sec-fetch-site": "same-origin", "content-type": "application/json" },
+          body: JSON.stringify({ questionId: "q-good", text: "midterm", courses: [info.id] }),
+        });
+        expect(goodAsk.status).toBe(200);
+      } finally {
+        await guardServer.close();
+      }
     } finally {
       cleanup();
     }

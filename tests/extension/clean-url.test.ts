@@ -55,3 +55,12 @@ it('matches sid, sessid, sig, and blob only as exact names so distinct URLs stay
     cleanUrl('https://canvas.example.edu/courses/1?subsidy=1&signal=2&assignment=3&consider=4&blobId=5&author=ada&author_id=9&authority=cornell&sid=drop&sessid=drop&sig=drop&blob=drop&auth=drop&auth_token=drop&oauth=drop'),
   ).toBe('https://canvas.example.edu/courses/1?subsidy=1&signal=2&assignment=3&consider=4&blobId=5&author=ada&author_id=9&authority=cornell');
 });
+
+it('strips legacy authorization/phpsessid/jsessionid/authkey names while keeping distinct ordinary keys like tokenizer', () => {
+  expect(
+    cleanUrl('https://lms.example.edu/model?tokenizer=bpe&id=1&authorization=secret&phpsessid=abc&jsessionid=xyz&authkey=k'),
+  ).toBe('https://lms.example.edu/model?tokenizer=bpe&id=1');
+  expect(cleanUrl('https://lms.example.edu/model?tokenizer=bpe')).not.toBe(
+    cleanUrl('https://lms.example.edu/model?tokenizer=wordpiece'),
+  );
+});

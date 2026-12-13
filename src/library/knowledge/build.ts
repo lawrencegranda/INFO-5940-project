@@ -39,10 +39,11 @@ export async function buildFacts(
     return { status: "unfiled" };
   }
   const version = store.listVersions(documentId).find((each) => each.id === versionId);
+  const { textReadId, passages } = store.listCitablePassagesWithRead(versionId);
   const result = await draftFacts(
     {
       courseId: document.courseId,
-      passages: store.listCitablePassages(versionId),
+      passages,
       // Decision 7: nothing saved yet says a file came from the instructor.
       role: "unknown",
       // A date without a year takes the year the file was first captured.
@@ -50,7 +51,7 @@ export async function buildFacts(
     },
     gateway,
   );
-  const saved = store.saveFacts(documentId, versionId, result.facts, day);
+  const saved = store.saveFacts(documentId, versionId, result.facts, day, textReadId);
   if (!saved.saved) {
     return { status: "refused", reason: saved.reason };
   }

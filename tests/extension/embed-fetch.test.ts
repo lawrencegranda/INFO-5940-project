@@ -214,4 +214,27 @@ it('detects HTML disguised under non-HTML MIME types and accepts legacy OLE2 Off
     expect(html).not.toContain('bom-win');
     expect(html).toContain('BOM wins');
   }
+
+  // Ordinary Markdown and plain-text downloads containing literal HTML examples stay intact.
+  const mdBody = '# Week 2 Notes\n\nUse `<div class="note">hello</div>` or `</p>` in examples.\n';
+  const mdUrl = origin + '/courses/1/files/notes.md';
+  const mdSend = vi.fn().mockResolvedValue(ok(mdBody, { type: 'text/markdown; charset=utf-8', url: mdUrl }));
+  expect(await readEmbed(mdUrl, origin, mdSend)).toEqual({
+    bytesBase64: Buffer.from(mdBody, 'utf8').toString('base64'),
+  });
+  const plainMdSend = vi.fn().mockResolvedValue(ok(mdBody, { type: 'text/plain; charset=utf-8', url: mdUrl }));
+  expect(await readEmbed(mdUrl, origin, plainMdSend)).toEqual({
+    bytesBase64: Buffer.from(mdBody, 'utf8').toString('base64'),
+  });
+  const txtBody = 'HTML example: <div>hello</div> and </section> in notes.\n';
+  const txtUrl = origin + '/courses/1/files/notes.txt';
+  const txtSend = vi.fn().mockResolvedValue(ok(txtBody, { type: 'text/plain; charset=utf-8', url: txtUrl }));
+  expect(await readEmbed(txtUrl, origin, txtSend)).toEqual({
+    bytesBase64: Buffer.from(txtBody, 'utf8').toString('base64'),
+  });
+
+  // A mislabeled .md file link that actually returns a full HTML document is still rejected.
+  const mdLoginPage = '<!doctype html><html><body><p>Preview sign in</p></body></html>';
+  const fakeMdSend = vi.fn().mockResolvedValue(ok(mdLoginPage, { type: 'text/plain', url: mdUrl }));
+  expect(await readEmbed(mdUrl, origin, fakeMdSend)).toEqual({ failureReason: "couldn't download the file" });
 });

@@ -82,7 +82,16 @@ function isSameLoopbackOrigin(value: string, boundPort: number): boolean {
   }
 }
 
-function isAllowedBrowserMutation(
+const MAX_ASK_BODY_BYTES = 64 * 1024;
+
+class RequestTooLargeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RequestTooLargeError";
+  }
+}
+
+function isAllowedBrowserJsonPost(
   request: IncomingMessage,
   boundPort: number,
 ): boolean {
@@ -129,7 +138,7 @@ async function handle(
     // Follow-up plan Step 1: remove one document and what belongs only to it.
     const remove = path.match(/^\/documents\/([^/]+)\/remove$/);
     if (request.method === "POST" && remove) {
-      if (!isAllowedBrowserMutation(request, boundPort)) {
+      if (!isAllowedBrowserJsonPost(request, boundPort)) {
         sendJson(response, 403, {
           error: "Cross-origin removal requests are not allowed.",
         });
@@ -137,6 +146,8 @@ async function handle(
       }
       const rawBody = (await readBody(request)).trim();
       let expectedCopies: number | undefined;
+      let expectedRevision: number | undefined;
+      let expectedCurrentVersionId: string | null | undefined;
       if (rawBody !== "") {
         let parsedBody: unknown;
         try {
@@ -149,23 +160,58 @@ async function handle(
           sendJson(response, 400, { error: "Removal request body must be a JSON object." });
           return;
         }
-        const rawExpected = (parsedBody as { expectedCopies?: unknown }).expectedCopies;
-        if (rawExpected !== undefined) {
-          if (typeof rawExpected !== "number" || !Number.isSafeInteger(rawExpected) || rawExpected < 0) {
+        const bodyObj = parsedBody as {
+          expectedCopies?: unknown;
+          expectedRevision?: unknown;
+          expectedCurrentVersionId?: unknown;
+        };
+        if (bodyObj.expectedCopies !== undefined) {
+          if (
+            typeof bodyObj.expectedCopies !== "number" ||
+            !Number.isSafeInteger(bodyObj.expectedCopies) ||
+            bodyObj.expectedCopies < 0
+          ) {
             sendJson(response, 400, { error: "expectedCopies must be a non-negative integer." });
             return;
           }
-          expectedCopies = rawExpected;
+          expectedCopies = bodyObj.expectedCopies;
+        }
+        if (bodyObj.expectedRevision !== undefined) {
+          if (
+            typeof bodyObj.expectedRevision !== "number" ||
+            !Number.isSafeInteger(bodyObj.expectedRevision) ||
+            bodyObj.expectedRevision < 0
+          ) {
+            sendJson(response, 400, { error: "expectedRevision must be a non-negative integer." });
+            return;
+          }
+          expectedRevision = bodyObj.expectedRevision;
+        }
+        if (bodyObj.expectedCurrentVersionId !== undefined) {
+          if (
+            bodyObj.expectedCurrentVersionId !== null &&
+            typeof bodyObj.expectedCurrentVersionId !== "string"
+          ) {
+            sendJson(response, 400, { error: "expectedCurrentVersionId must be a string or null." });
+            return;
+          }
+          expectedCurrentVersionId = bodyObj.expectedCurrentVersionId;
         }
       }
-      const removed = app.store.removeDocumentChecked(decode(remove[1]), expectedCopies);
+      const removed = app.store.removeDocumentChecked(decode(remove[1]), {
+        expectedCopies,
+        expectedRevision,
+        expectedCurrentVersionId,
+      });
       if (removed.removed) {
         sendJson(response, 200, { removed: true });
       } else if (removed.reason === "conflict") {
         sendJson(response, 409, {
-          error: "A newer copy was saved after you opened confirmation.",
+          error: "This file changed after you opened confirmation.",
           revision: removed.copies,
           copies: removed.copies,
+          documentRevision: removed.revision,
+          currentVersionId: removed.currentVersionId,
         });
       } else {
         sendJson(response, 404, { found: false });
@@ -244,6 +290,12 @@ async function handle(
       return;
     }
     if (request.method === "POST" && path === "/ask") {
+      if (!isAllowedBrowserJsonPost(request, boundPort)) {
+        sendJson(response, 403, {
+          error: "Cross-origin Ask requests are not allowed.",
+        });
+        return;
+      }
       await postHarness(app.store, app.gateway ?? modelNotConnected, request, response);
       return;
     }
@@ -360,7 +412,7 @@ async function handle(
       error instanceof Error
         ? error.message
         : "The library could not complete that request.";
-    sendJson(response, 400, { error: message });
+    sendJson(response, error instanceof RequestTooLargeError ? 413 : 400, { error: message });
   }
 }
 
@@ -518,7 +570,14 @@ async function postHarness(
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
-  const body: unknown = JSON.parse(await readBody(request));
+  const raw = await readBody(request, MAX_ASK_BODY_BYTES);
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    sendJson(response, 400, { error: "Invalid JSON body." });
+    return;
+  }
   if (
     !isRecord(body) ||
     typeof body.questionId !== "string" ||
@@ -630,20 +689,39 @@ function decodeBytes(value: string): Uint8Array {
   return new Uint8Array(Buffer.from(value, "base64"));
 }
 
-function readBody(request: IncomingMessage): Promise<string> {
+function readBody(
+  request: IncomingMessage,
+  maxBytes = 16_000_000,
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
+    let settled = false;
     request.on("data", (chunk: Buffer) => {
+      if (settled) return;
       size += chunk.byteLength;
-      if (size > 16_000_000) {
-        reject(new Error("The save is larger than 16 MB."));
-        request.destroy();
+      if (size > maxBytes) {
+        settled = true;
+        reject(
+          new RequestTooLargeError(
+            maxBytes === MAX_ASK_BODY_BYTES
+              ? "The question request is too large."
+              : "The save is larger than 16 MB.",
+          ),
+        );
+        request.resume();
         return;
       }
       chunks.push(chunk);
     });
-    request.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-    request.on("error", reject);
+    request.on("end", () => {
+      if (!settled) resolve(Buffer.concat(chunks).toString("utf8"));
+    });
+    request.on("error", (error) => {
+      if (!settled) {
+        settled = true;
+        reject(error);
+      }
+    });
   });
 }

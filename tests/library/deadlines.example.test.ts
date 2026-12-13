@@ -369,4 +369,35 @@ describe("deadline read", () => {
       cleanup();
     }
   });
+
+  it("filters stale re-extracted claims before computing deadline precedence", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const syllabus = await filed(store, "syllabus-deadline.txt", info, [
+        { ...fact("assignment-2:deadline", tomorrow), role: "instructor" },
+      ]);
+      const override = await filed(store, "announcement-deadline.txt", info, [
+        { ...fact("assignment-2:deadline", today), role: "instructor", replaces: tomorrow },
+      ]);
+      // Re-extract the override document with different text so its old fact is stale.
+      store.recordExtraction(
+        override.versionId,
+        {
+          status: "success",
+          text: "No deadline mentioned anymore.",
+          passages: [{ text: "No deadline mentioned anymore.", location: { kind: "page", page: 1 } }],
+          reason: null,
+        },
+        today,
+      );
+      const read = readDeadlines(store, query({ courses: [info.id] }));
+      expect(read.found).toBe(true);
+      if (!read.found) return;
+      expect(read.value.items.map((item) => ({ doc: item.source.documentId, date: item.date }))).toEqual([
+        { doc: syllabus.documentId, date: tomorrow },
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
 });

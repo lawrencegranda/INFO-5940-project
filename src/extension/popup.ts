@@ -278,10 +278,12 @@ async function main(): Promise<void> {
   let tabId: number;
   let pageAddress = '';
   let pageToken: string | undefined;
+  let documentId: string | undefined;
   const loadPage = async () => {
     const page = await collectPage(tabId);
     pageAddress = page.address;
     pageToken = (page as { pageToken?: string }).pageToken;
+    documentId = (page as { documentId?: string }).documentId;
     const title = $('page-title');
     title.textContent = pageTitle(page.html, page.address);
     title.title = page.address;
@@ -312,6 +314,7 @@ async function main(): Promise<void> {
       tabId,
       pageAddress,
       ...(pageToken ? { pageToken } : {}),
+      ...(documentId ? { documentId } : {}),
       course,
       selected: chosenFiles().map((box) => box.value),
     };

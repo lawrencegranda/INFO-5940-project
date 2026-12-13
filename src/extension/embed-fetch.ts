@@ -28,15 +28,48 @@ export function toBase64(bytes: Uint8Array): string {
 
 export type ReadOptions = { pdfOnly?: boolean };
 
-// Require actual HTML structure or attributes/closing tags so plain-text generics
-// such as `List<T>` are not misclassified as HTML fragments.
-const HTML_ELEMENT =
-  /<(?:!doctype\s+html\b|!--[\s\S]*?-->|\/?(?:html|head|body|title|meta|link|script|style|form|input|textarea|select|button|iframe|frame|frameset|object|embed|svg|img|a|div|span|p|br|hr|table|thead|tbody|tr|td|th|ul|ol|li|h[1-6]|section|article|header|footer|nav|main|template|video|audio|source|canvas|base)\b(?=[\s/>]))/i;
-const TAG_WITH_ATTR_OR_CLOSE =
-  /<[a-z][a-z0-9:_-]*\s+[a-z][a-z0-9:_-]*\s*=|<\/[a-z][a-z0-9:_-]*\s*>/i;
+// Require actual HTML document/fragment structure at the start (after optional
+// XML declaration or leading comments) so Markdown/text notes containing literal
+// HTML examples or `List<T>` generics are not misclassified as HTML.
+const LEADING_HTML_DOCUMENT = /^<(?:!doctype\s+html\b|\/?(?:html|head|body)\b(?=[\s/>]))/i;
+const LEADING_HTML_ELEMENT =
+  /^<(?:!doctype\s+html\b|\/?(?:html|head|body|title|meta|link|script|style|form|input|textarea|select|button|iframe|frame|frameset|object|embed|svg|img|a|div|span|p|br|hr|table|thead|tbody|tr|td|th|ul|ol|li|h[1-6]|section|article|header|footer|nav|main|template|video|audio|source|canvas|base)\b(?=[\s/>]))/i;
+const LEADING_TAG_WITH_ATTR = /^<[a-z][a-z0-9:_-]*\s+[a-z][a-z0-9:_-]*\s*=/i;
 
-function looksLikeHtmlMarkup(text: string): boolean {
-  return HTML_ELEMENT.test(text) || TAG_WITH_ATTR_OR_CLOSE.test(text);
+function stripLeadingMarkupPrologue(text: string): string {
+  let rest = text.replace(/^\uFEFF/, '').trimStart();
+  while (true) {
+    if (rest.startsWith('<?')) {
+      const end = rest.indexOf('?>');
+      if (end === -1) break;
+      rest = rest.slice(end + 2).trimStart();
+      continue;
+    }
+    if (rest.startsWith('<!--')) {
+      const end = rest.indexOf('-->');
+      if (end === -1) break;
+      rest = rest.slice(end + 3).trimStart();
+      continue;
+    }
+    break;
+  }
+  return rest;
+}
+
+function looksLikeHtmlMarkup(text: string, baseType: string, path: string): boolean {
+  const leading = stripLeadingMarkupPrologue(text);
+  if (LEADING_HTML_DOCUMENT.test(leading)) return true;
+  if (baseType === 'text/markdown' || baseType === 'text/x-markdown' || /\.(?:md|markdown)$/i.test(path)) {
+    return false;
+  }
+  if (baseType === 'text/plain' || /\.txt$/i.test(path)) {
+    return LEADING_HTML_ELEMENT.test(leading) || LEADING_TAG_WITH_ATTR.test(leading);
+  }
+  return (
+    LEADING_HTML_ELEMENT.test(leading) ||
+    LEADING_TAG_WITH_ATTR.test(leading) ||
+    /<(?:!doctype\s+html\b|html\b[\s>]|body\b[\s>])/i.test(leading.slice(0, 2048))
+  );
 }
 
 function declaredCharset(contentType: string): string | null {
@@ -104,13 +137,19 @@ function decodeText(bytes: Uint8Array, contentType: string): string | null {
   }
 }
 
-function classifyPayload(bytes: Uint8Array, contentType: string, expectsHtml: boolean, baseType: string): Payload {
+function classifyPayload(
+  bytes: Uint8Array,
+  contentType: string,
+  expectsHtml: boolean,
+  baseType: string,
+  path: string,
+): Payload {
   if (!expectsHtml && (baseType === 'application/pdf' ? hasPdfMagic(bytes) : hasKnownBinaryMagic(bytes))) {
     return { kind: 'safe-non-html' };
   }
   const decoded = decodeText(bytes, contentType);
   if (decoded === null) return { kind: 'unsafe' };
-  if (expectsHtml || looksLikeHtmlMarkup(decoded)) {
+  if (expectsHtml || looksLikeHtmlMarkup(decoded, baseType, path)) {
     return { kind: 'html', text: decoded };
   }
   if (expectsMagicBinary(baseType) || decoded.includes('\0')) return { kind: 'unsafe' };
@@ -157,7 +196,7 @@ export async function readEmbed(address: string, pageOrigin: string, send: typeo
     (baseType === '' || baseType === 'application/octet-stream' || baseType === 'text/plain') &&
     (askedForPage || /\.x?html?$/i.test(landed.pathname));
   const isXhtml = baseType === 'application/xhtml+xml' || /\.xhtml$/i.test(landed.pathname);
-  const classified = classifyPayload(bytes, contentType, isHtmlType || textPathHint, baseType);
+  const classified = classifyPayload(bytes, contentType, isHtmlType || textPathHint, baseType, landed.pathname);
   if (classified.kind === 'unsafe') return { failureReason: "couldn't download the file" };
   if (classified.kind === 'html' && landed.origin !== pageOrigin) return { failureReason: 'login wall' };
   if (classified.kind === 'html' && response.redirected && !askedForPage) return { failureReason: 'login wall' };

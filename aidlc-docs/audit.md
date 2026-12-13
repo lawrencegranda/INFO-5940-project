@@ -8187,6 +8187,56 @@ Medium	Broader, unbiased brainstorm-question results are not yet visible in the 
 
 ---
 
+## Phase 1 Pause and Status Checkpoint Before Tenth-Round Review Remediation
+**Timestamp**: 2026-12-13T15:36:47Z
+**User Input**: "ada, pause and give me an update of what we have done, and what is next"
+**AI Response**: Paused cleanly on `lawrence/ask-harness` (`5aa6a17`) and reported completed Phase 1 milestones (plan alignment, 8th/9th-round hardening, strictly append-only `+780, -0` audit reconstruction, CI `792/792`, live UI and Ollama checks) alongside the 3 High, 7 Medium, and 2 Low findings returned by the independent Codex CLI review before merging PR #32.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+
+## Resumption of PR #32 Merge-Readiness Remediation and Live Screenshot Verification
+**Timestamp**: 2026-12-13T15:40:46Z
+**User Input**: "go for it. continue. for the live verifications, make sure to take screenshots so I can see"
+**AI Response**: Implemented all tenth-round review fixes across the extension, store/index, server, UI, Ask harness, and AI-DLC artifacts:
+- `src/extension/capture.ts`, `src/extension/page.ts`, `src/extension/messages.ts`, `src/extension/popup.ts`, `src/extension/background.ts`: separated Chrome frame `documentId` from content-script `pageToken`, kept `PAGE_TOKEN` stable across reinjections in an unchanged document, and checked both identifiers on save so unchanged-page embed fetches succeed instead of cancelling.
+- `src/extension/clean-url.ts`: restored explicit legacy credential names (`authorization`, `phpsessid`, `jsessionid`, `authkey`) and narrowed matching to normalized suffix/exact/segment rules so ordinary keys such as `tokenizer` stay distinct.
+- `src/extension/embed-fetch.ts`: paired declared media type with linear-time leading-prologue inspection (`stripLeadingMarkupPrologue`) so Markdown and plain-text downloads containing literal HTML examples succeed while mislabeled HTML documents fail closed.
+- `src/library/knowledge/deadlines.ts`, `src/library/knowledge/build.ts`, `src/library/store.ts`, `src/library/ask-harness.ts`: filtered stale re-extracted deadline claims before `precedenceView`, dropped unciteable deadline rows in `deadlinesForModel`, and required `expectedTextReadId` in `saveFacts` (passed from `buildFacts` via `listCitablePassagesWithRead`).
+- `src/ui/screens/Remove.tsx`, `src/ui/screens/Document.tsx`, `src/ui/screens/Inbox.tsx`, `src/ui/api.ts`, `src/library/server.ts`, `src/library/store.ts`: froze `{ copies, revision, currentVersionId }` while removal confirmation is open, enforced `expectedCopies`/`expectedRevision`/`expectedCurrentVersionId` inside `deleteDocumentRows`, ran `saveBytes` rollback cleanup through `flushPendingOriginalDeletes`, persisted `word_index_dirty` inside `recordExtraction`/`saveBytes`/`mergeInto`, preserved the latest cursor with derived `nextOffset`/`omitted` in `buildBoundedGatewayRequest` without duplicate loops, surfaced mixed-course unselected notices in `notes`, and applied same-origin/JSON/`64 KiB` limits to `POST /ask`.
+- `aidlc-docs/aidlc-state.md`, `aidlc-docs/construction/u-01/code/ask-harness-benchmark.md`: recorded PR #38/#46 integration into PR #32 (keeping shared Build and Test unchecked) and updated Section 6 with the latest runner/scoring procedure and honest 9-question live-Ollama results (`qwen3-vl:8b-instruct`: `6/7` answerable + `2/2` boundary, identifying `Q7` Page 2 cutoff for Phase 2 Fix 1; `gemma3:4b`: `7/7` answerable + `1/2` boundary).
+- Verified full CI (`npm run typecheck`, `npm test` with `77` files / `798` passed, `npm run build:ui`, `npm run build:extension`) and captured 5 end-to-end live UI screenshots (course picker, multi-course Ask with 2 cited source cards, unselected-course refusal, UI document removal, and post-removal Ask).
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+
+## Cleanup of Merged/Stale Remote Feature Branches
+**Timestamp**: 2026-12-13T15:44:01Z
+**User Input**: "also, delete these:
+
+git push origin --delete \\
+  lawrence/iris-audit-follow-up \\
+  lawrence/rail-height-fix \\
+  lawrence/keyword-only-duplicates \\
+  safi/capture-step-8-10 \\
+  safi/keyword-only-duplicates \\
+  xiaolong/ollama-context \\
+  xiaolong/step-12-closeout"
+**AI Response**: Deleted all seven requested remote branches via `git push origin --delete` on `lawrencegranda/INFO-5940-project`.
+**Context**: Repository branch hygiene during Phase 1 PR #32 closeout.
+
+---
+
+## PR #32 Independent Review Verdict, PR #47 Retarget, and Merge into `construction/01-functional-design`
+**Timestamp**: 2026-12-13T16:22:55Z
+**User Input**: Authorized Phase 1 closeout and merge of PR #32 after passing independent review.
+**AI Response**: Completed Phase 1 closeout on `construction/01-functional-design`:
+- **Independent CLI subagent review (`or-claude` `google/gemini-4-neon[1m]`, High) on `7a914c5`:** Returned `0` Critical, `0` High, `0` Medium findings and `VERDICT: MERGE-READY` (`77` test files / `798` tests passing, `npm run typecheck`, `npm run build:ui`, `npm run build:extension`, and strictly append-only `+820/-0` `audit.md` verified). Six Low non-blocking polish items (`collectDeadlineDocs` `textReadId` + filtered input, `MAX_STEPS - step` prompt counter, `RemoveDocument` `onConflict` parent reload, `POST /ask` `courses: []` short-circuit/400, `Ask.tsx` `FileList` JSON key serialization, and `ask-harness-benchmark.md` `6/7` score alignment on `gemma3:4b`) are queued for Phase 2 (`lawrence/ask-hardening`).
+- **PR #47 retargeted & PR #32 merged:** Retargeted PR #47 (`iris/ask-buddy`) to `construction/01-functional-design`, merged PR #32 via merge commit (`f544824fc327ae1218caeb3972186fe8a21f8ab1`, `2026-12-13T16:22:55Z`), deleted `lawrence/ask-harness`, and updated `aidlc-docs/aidlc-state.md` (keeping `Build and Test` unchecked pending Phase 2 hardening and team checks).
+**Context**: Construction, U-01 Step 5 PR #32 merge reconciliation on `construction/01-functional-design`.
+
+---
+
 ## Idea: Fun Elements in the Library Page (Brainstorm)
 **Timestamp**: 2026-12-13T05:14:50Z
 **User Input**: "就是我觉得我们之后可能可以，就是从用户的角度来说，我们加一点 fun elements keep user retention. You know, like how Claude has those fun moving moscows on working sessions. I'm just trying to think how to improve this in some way. also to make our demo video more impressive and fun but not changing the backend?"

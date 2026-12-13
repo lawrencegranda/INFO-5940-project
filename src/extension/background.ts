@@ -11,7 +11,8 @@ async function handleSave(message: SaveMessage): Promise<SaveReply> {
     const page = await collectPage(message.tabId);
     if (
       page.address !== message.pageAddress ||
-      (message.pageToken !== undefined && page.pageToken !== message.pageToken)
+      (message.pageToken !== undefined && page.pageToken !== message.pageToken) ||
+      (message.documentId !== undefined && page.documentId !== message.documentId)
     ) {
       return { ok: false, pageChanged: true, error: 'The page changed. Review the current page before saving.' };
     }
