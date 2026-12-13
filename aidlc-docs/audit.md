@@ -8362,3 +8362,19 @@ Medium	Broader, unbiased brainstorm-question results are not yet visible in the 
 **Context**: Construction / U-01 / Code Generation, Ask buddy handed to review.
 
 ---
+
+## Ask Buddy — Code Generation Approved
+**Timestamp**: 2026-12-13T17:05:00Z
+**User Input**: "Approve, continue"
+**AI Response**: Recorded Iris's approval of the Mochi code generation and marked the stage complete for this follow-up. Started Build and Test for the Ask buddy on `iris/ask-buddy`: append its build and test record to the existing build-and-test files without claiming the shared run for the integrated submission candidate.
+**Context**: Construction / U-01 / Code Generation approved; Build and Test (Ask buddy scope).
+
+---
+
+## Ask Buddy — Build and Test Recorded
+**Timestamp**: 2026-12-13T17:15:00Z
+**User Input**: "Approve, continue"
+**AI Response**: Ran on `iris/ask-buddy` at `383d93d` with Node 22.22.3 (22.23.3 is not installed): typecheck exited 0, `build:ui` and `build:extension` passed, `FAST_CHECK_SEED=20261205 npm test` gave 78 files and 805 passed; the Mochi and Ask files alone gave 28 passed. The happy-dom "Iframe page loading is disabled" message printed during the extension tests is not a failure and is unrelated to Mochi. Appended an "Ask buddy (Mochi), 2026-12-13" section to the five build-and-test files. The shared Build and Test for the integrated submission candidate remains pending. Approval prompt: "Build and test instructions complete. Ready to proceed to Operations stage?"
+**Context**: Construction / Build and Test (Ask buddy scope).
+
+---

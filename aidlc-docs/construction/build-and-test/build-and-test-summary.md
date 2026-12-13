@@ -72,3 +72,14 @@ A live save from Canvas, Gradescope, or Ed was not run. The Chrome extension is 
 - **Warning:** `ExperimentalWarning: SQLite is an experimental feature`.
 - **Performance, security, and end-to-end:** Not run. The security baseline stays off.
 - **Ready for Operations:** No. Operations has not started.
+
+## Ask buddy (Mochi), 2026-12-13
+
+**Scope:** Mochi on `iris/ask-buddy` at `383d93d` (PR 47, stacked on PR 32). Not a full-product Build and Test, and not the shared run for the integrated submission candidate.
+
+- **Tools:** Node.js 22.22.3 (the team's 22.23.3 is not installed here), npm 10.9.8, `tsc --noEmit`, Vitest 4.0.15.
+- **Typecheck:** exited 0. **Builds:** `build:ui` and `build:extension` passed.
+- **`npm test`:** 78 files, 805 passed, 0 failed (`FAST_CHECK_SEED=20261205`). Mochi and Ask files alone: 28 passed.
+- **Browser check:** built page with the test library's fake model, light and dark, 1024 px and 375 px, every Mochi moment.
+- **Not run:** reduced motion in a browser; a real local-model answer; performance, security and end-to-end beyond the above. The security baseline stays off.
+- **Ready for Operations:** No. Operations has not started.

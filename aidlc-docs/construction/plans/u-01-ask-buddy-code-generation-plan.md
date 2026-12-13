@@ -4,7 +4,7 @@
 **Unit:** U-01 Local Course Copilot, M-02 Library UI (owner: Iris)
 **Branch:** `iris/ask-buddy`, targeting `lawrence/ask-harness` (PR #47, stacked on PR #32)
 **Design:** [`ask-buddy.md`](../u-01/functional-design/ask-buddy.md) and [`ask-buddy-mochi-mockup.html`](../u-01/functional-design/ask-buddy-mochi-mockup.html)
-**Status:** Approved by Iris on 2026-12-13 ("Approve, build it"). Steps 1–5 done; Code Generation review and Lawrence's integration review pending.
+**Status:** Approved by Iris on 2026-12-13 ("Approve, build it"). Steps 1–5 done. Code Generation approved by Iris on 2026-12-13 ("Approve, continue"). Lawrence's integration review on PR 47 pending.
 
 ## Intent and scope
 
