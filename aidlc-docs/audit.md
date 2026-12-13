@@ -7623,3 +7623,11 @@ I hit my usage limit while you were working, but it has reset now. Please contin
 **Context**: Construction, Code Generation Part 2, Steps 6 and 8.
 
 ---
+
+## Chrome Check with 0.1.3 on Canvas; Question About the PR Footer
+**Timestamp**: 2026-12-13T05:01:16Z
+**User Input**: "why you mentioned 🤖 Generated with [Claude Code](https://claude.com/claude-code)" (with two screenshots of the popup on the Canvas `.xlsx` file page)
+**AI Response**: Read the screenshots as Chrome results with 0.1.3. First save: "This page — Saved" and "Fall 2026 Project teams as of Aug 29 2026.xlsx — Saved", tagged "Sheet", one row. Second save: the popup said "You saved this page on Dec 13 (in the Inbox)"; the page row said "Saved a new copy" and the file row "Already saved, nothing changed". Checked the library: the stored file is the real spreadsheet (9,674 bytes, a zip, matching Canvas's 9.45 KB) with no JWT-like value; its text read is "unsupported" because the reader does not read spreadsheets. The page has two copies of equal size with different bytes and no JWT-like value: Canvas's HTML changes between loads, so each save of a Canvas page adds a copy. Explained the footer: it is the attribution line Claude Code adds to pull request descriptions by default (commits get a "Co-Authored-By: Claude" line the same way); no project rule asks for it, Iris's PR #31 and Chloe's #43 have it, and the other teammates' PRs do not. Asked whether to drop it from the drafts.
+**Context**: Construction, Code Generation Part 2, Step 8 (Chrome acceptance) and PR drafts.
+
+---
