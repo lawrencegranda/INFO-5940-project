@@ -7129,3 +7129,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, Code Generation Part 2, Step 6.
 
 ---
+
+## Iris's Wrong Canvas "PDF" Save Removed
+**Timestamp**: 2026-12-13T01:36:55Z
+**User Input**: (no new input from Iris; step 7 of the approved plan)
+**AI Response**: Stopped the old scratch library (pid 27758) after copying its data folder to this session's scratchpad as a backup, and started this branch's library on the same data (`127.0.0.1:4310`, `OLLAMA_MODEL=qwen3:8b`). In the Inbox, pressed "Remove from library" on "Canvas file 16272113" (`/courses/87794/files/16272113`, the preview page ticked as "PDF"); the question read "Remove “Canvas file 16272113” and its 2 saved copies? This can't be undone."; pressed Remove. The inbox went from 8 to 7 files and said "Removed “Canvas file 16272113”."; the database has no rows left for it, both originals are deleted, and `GET /places` answers 404. Kept for Iris to decide: the "This page" save of the same Canvas page (`…/files/16272113?module_item_id=3961447`, one copy), which was saved before tokens were removed at capture.
+**Context**: Construction, Code Generation Part 2, Step 7.
+
+---
