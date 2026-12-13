@@ -6239,3 +6239,11 @@ make sure pushed."
 **Context**: Construction, PR 31 audit catch-up.
 
 ---
+
+## What Is Left for Iris
+**Timestamp**: 2026-12-13T00:01:34Z
+**User Input**: "Anything else I need to do"
+**AI Response**: Checked the open pull requests. PR 37 (Lawrence) already put PR 31's eight audit entries on the shared branch word for word, so PR 31 adds nothing and can be closed. Open asks for Iris: Lawrence handed her the UI follow-up PR 38 (Ask course picker, full-height sidebar, extension popup); PR 32 re-requests her review, and Chloe asks her to fix point 3 (a 12-page syllabus overflows the local model's default context, so Ask reports the model as off); PR 43 (Step 9d, fixes her "not due" finding) requests her review, and Chloe asks to settle extraction Question 5 (whole passage or only the date sentence as a fact's quote); on PR 39 Chloe asks her to decide whether `**User Input**` must quote the message word for word. Housekeeping: run `npm ci` in the main folder; the PR 32 review server was already stopped and its launch file was removed.
+**Context**: Construction, status check after PRs 37 and 39 to 43.
+
+---
