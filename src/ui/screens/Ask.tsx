@@ -394,16 +394,31 @@ function OtherCourses(props: {
     });
   }
   if (others.length === 0) return null;
+  const links = others.map((other) => (
+    <a key={other.key} href={other.href} data-testid="ask-other-link">
+      {other.colour ? <span className="dot" style={{ "--c": other.colour } as CSSProperties} aria-hidden="true" /> : <CoursesIcon />}
+      {other.label}
+    </a>
+  ));
+  // One or two fit on a line. More would push the answer down, most of all on
+  // a phone, so they wait behind one line that still says how many are waiting.
+  if (others.length <= 2) {
+    return (
+      <p className="ask-others" data-testid="ask-others-text">
+        <span>Also asked:</span>
+        {links}
+      </p>
+    );
+  }
+  const waiting = others.filter((other) => other.label.endsWith(", Waiting")).length;
   return (
-    <p className="ask-others" data-testid="ask-others-text">
-      <span>Also asked:</span>
-      {others.map((other) => (
-        <a key={other.key} href={other.href} data-testid="ask-other-link">
-          {other.colour ? <span className="dot" style={{ "--c": other.colour } as CSSProperties} aria-hidden="true" /> : <CoursesIcon />}
-          {other.label}
-        </a>
-      ))}
-    </p>
+    <details className="ask-others ask-others-more" data-testid="ask-others-text">
+      <summary data-testid="ask-others-summary">
+        Also asked: {others.length} other questions{waiting > 0 ? `, ${waiting} waiting` : ""}
+        <span className="ask-picker-chevron" aria-hidden="true"><ChevronDownIcon /></span>
+      </summary>
+      <div className="ask-others-list">{links}</div>
+    </details>
   );
 }
 
@@ -467,6 +482,19 @@ function useTypedExample(examples: readonly string[], active: boolean, typingMs:
   return { example, text };
 }
 
+// Tall enough for the select-all row, eight courses and the hint without
+// scrolling; a shorter window still limits it to the space available.
+const PICKER_MAX_HEIGHT = 480;
+
+// The words of a course title after its code ("Applied Generative AI" for
+// "INFO 5940 Applied Generative AI"), shown muted beside the code.
+function courseTitleRest(title: string): string {
+  const short = courseShortName(title);
+  if (short === title.trim()) return "";
+  const match = /^([A-Za-z]{2,6})\s*-?\s*(\d{3,5}[A-Za-z]?)\b[\s:\u2013\u2014-]*/.exec(title.trim());
+  return match ? title.trim().slice(match[0].length) : "";
+}
+
 // A compact disclosure with native checkboxes; unlike a select or menu,
 // every course has the same role and more than one can be checked.
 function ScopeControl(props: {
@@ -475,7 +503,7 @@ function ScopeControl(props: {
   colours: ReadonlyMap<string, string>;
 }) {
   const [open, setOpen] = useState(false);
-  const [placement, setPlacement] = useState({ above: false, height: 360 });
+  const [placement, setPlacement] = useState({ above: false, height: PICKER_MAX_HEIGHT });
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const selectAll = useRef<HTMLInputElement>(null);
@@ -502,10 +530,12 @@ function ScopeControl(props: {
       const below = window.innerHeight - rect.bottom - 12;
       const above = rect.top - 12;
       const useAbove = below < 240 && above > below;
-      const height = Math.min(360, Math.max(44, useAbove ? above : below));
+      const height = Math.min(PICKER_MAX_HEIGHT, Math.max(44, useAbove ? above : below));
       setPlacement((old) => old.above === useAbove && old.height === height ? old : { above: useAbove, height });
     }
-    function outside(event: PointerEvent) {
+    // A click outside, or keyboard focus arriving anywhere outside (Tab past
+    // the list, including after focus wraps round the page), closes the list.
+    function outside(event: Event) {
       if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
     }
     function escape(event: globalThis.KeyboardEvent) {
@@ -516,11 +546,13 @@ function ScopeControl(props: {
     }
     fit();
     document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
     document.addEventListener("keydown", escape);
     window.addEventListener("resize", fit);
     window.addEventListener("scroll", fit, true);
     return () => {
       document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
       document.removeEventListener("keydown", escape);
       window.removeEventListener("resize", fit);
       window.removeEventListener("scroll", fit, true);
@@ -578,18 +610,25 @@ function ScopeControl(props: {
           </label>
           {props.courses.map((course) => {
             const checked = selected.includes(course.id);
+            // The last checked course stays in the Tab order and is read out
+            // with the reason it cannot be cleared; toggleAskCourse ignores it.
+            const locked = checked && selected.length === 1;
+            const rest = courseTitleRest(course.title);
             return (
               <label className="ask-picker-row" key={course.id} title={course.title}>
                 <input
                   type="checkbox"
                   checked={checked}
-                  disabled={checked && selected.length === 1}
-                  aria-describedby={checked && selected.length === 1 ? "ask-course-minimum" : undefined}
+                  aria-disabled={locked ? true : undefined}
+                  aria-describedby={locked ? "ask-course-minimum" : undefined}
                   onChange={() => toggle(course.id)}
                   data-testid="ask-course-option"
                 />
                 <span className="dot" style={{ "--c": props.colours.get(course.id) } as CSSProperties} aria-hidden="true" />
-                <span>{courseShortName(course.title)}</span>
+                <span className="ask-picker-name">
+                  <span className="ask-picker-code">{courseShortName(course.title)}</span>
+                  {rest ? <>{" "}<span className="ask-picker-title">{rest}</span></> : null}
+                </span>
               </label>
             );
           })}

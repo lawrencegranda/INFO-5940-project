@@ -1,16 +1,19 @@
 /* Popup presentation only. All tokens come from the shared library theme. */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* Chrome opens a popup narrow and widens it to the page's preferred width,
+   so the width must not depend on the viewport (no vw or max-width: 100%).
+   break-word, unlike anywhere, also keeps words whole when that width is
+   measured. */
 body {
   width: 384px;
-  max-width: 100vw;
   max-height: 580px;
   overflow-y: auto;
   margin: 0;
   font-size: var(--text-sm);
   background: var(--surface);
   color: var(--text);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 h1, h2, p { margin: 0; }
 h1 { font-size: var(--text-lg); font-weight: var(--weight-strong); }
@@ -38,10 +41,14 @@ select {
   color: var(--text);
   text-overflow: ellipsis;
 }
-#embeds, #results {
+/* Only the file list scrolls inside the popup, so Save stays in reach with
+   many files; results grow with the popup's own scrolling. */
+#embeds {
   max-height: 12rem;
   overflow: auto;
   overscroll-behavior: contain;
+}
+#embeds, #results {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
@@ -83,7 +90,8 @@ select:disabled { color: var(--muted); }
 @media (hover: hover) { .embed:not(:has(input:disabled)):hover { background: var(--hover); } }
 #status { margin-top: var(--space-3); }
 #status.error { color: var(--problem); }
-#results-section { margin-top: var(--space-4); }
+#results-section { margin-top: var(--space-4); scroll-margin-top: var(--space-4); }
+#results-title:focus { outline: none; }
 #results { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
 .row {
   display: grid;
@@ -92,7 +100,10 @@ select:disabled { color: var(--muted); }
   padding: var(--space-3);
 }
 .row-icon { width: 18px; height: 18px; margin-top: 2px; color: var(--muted); }
-.row-copy { display: grid; gap: var(--space-1); min-width: 0; }
+.row-copy { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; }
+/* File names can be one long word. They may break anywhere inside the fixed
+   popup width, without making the popup itself narrow. */
+.embed > span, .row strong { overflow-wrap: anywhere; }
 .row strong { font-weight: var(--weight-strong); }
 .row span { color: var(--muted); }
 .row-saved .row-icon { color: var(--accent); }

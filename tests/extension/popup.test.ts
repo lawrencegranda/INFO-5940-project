@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // US-01/03: the styled popup retains explicit capture and per-item outcomes.
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SaveReply } from '../../src/extension/messages.ts';
 import type { SaveRow } from '../../src/extension/save-flow.ts';
@@ -10,7 +11,10 @@ const mocks = vi.hoisted(() => ({ fetchCourses: vi.fn(), collectPage: vi.fn() })
 vi.mock('../../src/extension/library.ts', () => ({ fetchCourses: mocks.fetchCourses }));
 vi.mock('../../src/extension/page.ts', () => ({ collectPage: mocks.collectPage }));
 
-const html = readFileSync(new URL('../../src/extension/popup.html', import.meta.url), 'utf8');
+// happy-dom replaces URL, so build the path from the repository root as the
+// frame test does.
+const html = readFileSync(join(process.cwd(), 'src', 'extension', 'popup.html'), 'utf8');
+const css = readFileSync(join(process.cwd(), 'src', 'extension', 'popup.css'), 'utf8');
 const course = { id: 'info-5940', title: 'INFO 5940 Applied Generative AI' };
 const file: Embed = { address: 'https://course.example/file.pdf', label: 'Lecture notes.pdf', kind: 'file' };
 const media: Embed = { address: 'https://course.example/video', label: 'Lecture video', kind: 'media' };
@@ -40,7 +44,8 @@ async function saveWith(rows: SaveRow[]) {
 beforeEach(() => {
   vi.resetModules();
   vi.resetAllMocks();
-  document.body.innerHTML = html.split('<body>')[1].split('</body>')[0];
+  // The page's own script tag is left out; each test imports popup.ts itself.
+  document.body.innerHTML = html.split('<body>')[1].split('</body>')[0].replace(/<script[^>]*><\/script>/g, '');
   query.mockResolvedValue([{ id: 12 }]);
   mocks.fetchCourses.mockResolvedValue([course]);
   vi.stubGlobal('chrome', { tabs: { query }, runtime: { sendMessage } });
@@ -49,6 +54,26 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+});
+
+describe('extension popup sizing', () => {
+  // Chrome opens the popup narrow and grows it to the body's preferred width.
+  // A viewport-relative cap held it at a few pixels, one letter per line.
+  it('gives the body a fixed width that does not depend on the viewport', () => {
+    const body = /(^|\n)body\s*\{([^}]*)\}/.exec(css)?.[2] ?? '';
+    expect(body).toMatch(/(^|\s)width:\s*\d+px/);
+    expect(body).not.toMatch(/vw|max-width|min-width/);
+    expect(body).not.toMatch(/overflow-wrap:\s*anywhere/);
+  });
+
+  it('breaks long file names inside rows, not the popup width', () => {
+    expect(css).toMatch(/\.row-copy\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(css).toMatch(/\.embed > span, \.row strong\s*\{\s*overflow-wrap:\s*anywhere/);
+  });
+
+  it('lets only the file list scroll inside the popup', () => {
+    expect(css).not.toMatch(/#results\s*[,{][^}]*max-height/);
+  });
 });
 
 describe('extension popup presentation and save controls', () => {
@@ -123,7 +148,9 @@ describe('extension popup presentation and save controls', () => {
       row('Duplicate', 'Nothing stored'),
     ]);
     expect(status()).toContain('Some items could not be saved');
+    expect(el('status').classList.contains('error')).toBe(true);
     expect(el('results-section').hidden).toBe(false);
+    expect(document.activeElement).toBe(el('results-title'));
     expect(resultRows()).toHaveLength(5);
     expect(resultRows()[1].textContent).toContain("Not saved: Couldn't download the file.");
     expect(resultRows()[2].classList.contains('row-skipped')).toBe(true);

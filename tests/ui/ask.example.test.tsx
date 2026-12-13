@@ -81,7 +81,11 @@ function renderAsk(library: Library, hash = `#/ask/${INFO}`, askTypingMs = 0) {
 const box = () => screen.getByTestId("ask-question-input") as HTMLTextAreaElement;
 const courseSelect = () => screen.getByTestId("ask-course-select") as HTMLButtonElement;
 const scopeLabel = () => courseSelect().textContent;
-const option = (name: string) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
+// A course row is named by its code and then the rest of its title.
+const option = (name: string) =>
+  screen.getByRole("checkbox", {
+    name: (accessible) => accessible === name || accessible.startsWith(`${name} `),
+  }) as HTMLInputElement;
 function openPicker() {
   if (courseSelect().getAttribute("aria-expanded") !== "true") fireEvent.click(courseSelect());
 }
@@ -378,6 +382,11 @@ describe("Ask screen (Step 10)", () => {
     await waitFor(() =>
       expect(screen.getAllByTestId("ask-other-link").some((link) => link.textContent?.includes("HIST 2000, INFO 5940"))).toBe(true),
     );
+    // Three other selections wait behind one closed line instead of pushing
+    // the answer down.
+    expect(screen.getByTestId("ask-others-text").tagName).toBe("DETAILS");
+    expect((screen.getByTestId("ask-others-text") as HTMLDetailsElement).open).toBe(false);
+    expect(screen.getByTestId("ask-others-summary").textContent).toBe("Also asked: 3 other questions");
   });
   it("uses one picker for eight courses, with mixed state and a non-empty selection", async () => {
     renderAsk(await startLibrary("many-courses"), "#/ask");
@@ -400,13 +409,26 @@ describe("Ask screen (Step 10)", () => {
       await waitFor(() => expect(option(name).checked).toBe(false));
     }
     expect(scopeLabel()).toBe("INFO 5940");
-    expect(option("INFO 5940").disabled).toBe(true);
+    // The last course stays focusable and says why it cannot be cleared.
+    expect(option("INFO 5940").disabled).toBe(false);
+    expect(option("INFO 5940").getAttribute("aria-disabled")).toBe("true");
+    expect(option("INFO 5940").getAttribute("aria-describedby")).toBe("ask-course-minimum");
+    clickCourse("INFO 5940");
+    expect(option("INFO 5940").checked).toBe(true);
+    expect(scopeLabel()).toBe("INFO 5940");
+    expect(screen.getByRole("checkbox", { name: "ARCH 210 Architecture" })).toBeTruthy();
     expect(screen.queryByTestId("ask-result-region")).toBeNull();
     fireEvent.keyDown(option("ARCH 210"), { key: "Escape" });
     expect(screen.queryByTestId("ask-course-options")).toBeNull();
     expect(document.activeElement).toBe(courseSelect());
     openPicker();
     fireEvent.pointerDown(box());
+    expect(screen.queryByTestId("ask-course-options")).toBeNull();
+    // Tabbing out of the list closes it; moving between its rows does not.
+    openPicker();
+    fireEvent.focusIn(option("ARCH 210"));
+    expect(screen.getByTestId("ask-course-options")).toBeTruthy();
+    fireEvent.focusIn(box());
     expect(screen.queryByTestId("ask-course-options")).toBeNull();
     openPicker();
     selectAll();

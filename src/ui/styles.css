@@ -2175,9 +2175,25 @@ h3 {
   cursor: pointer;
 }
 
-.ask-picker-row > span:last-child {
+/* Code first, then the rest of the title on the same line, cut short with an
+   ellipsis; the whole title is the checkbox's name and the row's tooltip. */
+.ask-picker-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
   min-width: 0;
-  overflow-wrap: anywhere;
+}
+
+.ask-picker-code {
+  flex: none;
+}
+
+.ask-picker-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ask-picker-row:focus-within {
@@ -2199,8 +2215,13 @@ h3 {
   accent-color: var(--accent);
 }
 
-.ask-picker-row:has(input:disabled) {
-  cursor: default;
+/* The last checked course: still focusable, visibly locked. */
+.ask-picker-row:has(input[aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+.ask-picker-row input[aria-disabled="true"] {
+  opacity: 0.55;
 }
 
 .ask-picker-all {
@@ -2268,6 +2289,33 @@ h3 {
   margin-top: var(--space-2);
   font-size: var(--text-sm);
   color: var(--muted);
+}
+
+.ask-others-more {
+  display: block;
+}
+
+.ask-others-more summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  list-style: none;
+  cursor: pointer;
+}
+
+.ask-others-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.ask-others-more[open] .ask-picker-chevron {
+  transform: rotate(180deg);
+}
+
+.ask-others-list {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
 }
 
 .ask-others a {

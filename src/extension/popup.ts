@@ -15,10 +15,17 @@ function show(message: string, isError = false): void {
   status.className = isError ? 'error' : '';
 }
 
+function option(text: string, value: string): HTMLOptionElement {
+  const item = document.createElement('option');
+  item.textContent = text;
+  item.value = value;
+  return item;
+}
+
 function renderCourses(courses: Course[]): void {
   const picker = $<HTMLSelectElement>('course');
-  picker.replaceChildren(new Option('Library inbox (leave unfiled)', ''));
-  for (const course of courses) picker.add(new Option(course.title, course.id));
+  picker.replaceChildren(option('Library inbox (leave unfiled)', ''));
+  for (const course of courses) picker.add(option(course.title, course.id));
 }
 
 function renderEmbeds(embeds: Embed[]): void {
@@ -103,8 +110,14 @@ function renderRows(reply: SaveReply): void {
     results.append(item);
   }
   $('results-section').hidden = reply.rows.length === 0;
+  // The results sit below Save; bring them into view and put focus on their
+  // heading, as an error summary does, so each item's outcome is read next.
+  if (reply.rows.length > 0) {
+    $('results-title').focus({ preventScroll: true });
+    $('results-section').scrollIntoView({ block: 'start' });
+  }
   if (reply.rows.length === 0) show('No save results were returned.', true);
-  else if (saved > 0 && failed > 0) show('Some items could not be saved. Text extraction continues for saved items in the library.');
+  else if (saved > 0 && failed > 0) show('Some items could not be saved. Text extraction continues for saved items in the library.', true);
   else if (failed > 0) show('No new items were saved. See the results below.', true);
   else if (saved > 0) show('Done. Text extraction continues in the library.');
   else show('Nothing new was stored. See the results below.');
