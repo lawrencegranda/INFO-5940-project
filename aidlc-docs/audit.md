@@ -6900,3 +6900,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, correcting the PR 31 record.
 
 ---
+
+## What Iris Does Next
+**Timestamp**: 2026-12-13T00:06:40Z
+**User Input**: "接下来我要做啥"
+**AI Response**: No new replies on PRs 32, 38, 39 or 43 since Iris's comments. Suggested order: review PR 43 (Chloe, +231 -4, 5 files); fix PR 32 point 3 (a long syllabus overflows the local model's context and Ask reports the model as off), checking first whether Xiaolong takes the `num_ctx` change in his gateway; then take over PR 38 (21 files on `lawrence/ask-course-picker`, based on PR 32) and run its checks. Run `npm ci` in the main folder first. The four local audit commits go in with Iris's next PR.
+**Context**: Construction, Iris's next steps.
+
+---
