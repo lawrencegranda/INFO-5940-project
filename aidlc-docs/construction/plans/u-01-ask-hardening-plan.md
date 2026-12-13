@@ -46,3 +46,10 @@ Resolve the five empirical Ask generalization/grounding failures surfaced in the
 - [x] **Reproduce and repair ordinary-wording and oversized-source regressions:** Eight cases fail on `5bbb79e` and pass after the follow-up. Isolated Node `22.23.3` typecheck, all `818` tests across `77` files with one worker, both builds, and whitespace checks passed.
 - [ ] **Re-verify the follow-up in Ollama and the browser:** Recheck the affected cases and measure the dense prompt on both models. Keep the completed suite results tied to their tested commits.
 - [ ] **Independent Review Gate & Merge:** Pending unbiased CLI subagent review (`0` Critical/High/Medium findings) and merge into `construction/01-functional-design`.
+
+## Paused checkpoint
+
+- GitHub PR #50 is open at `d4d5a39`. The latest published head passed isolated CI and the browser two-course deadline check. The independent review found two High and six Medium issues. Four were reproduced directly with synthetic evidence.
+- The saved local follow-up binds grading values to components, rejects a definitive answer for unresolved deadline conflicts, filters factual deadline and grading statements from notes, and validates against the exact excerpt the model received. It also distinguishes a named-file answer from course-wide precedence, recognizes more explicit source references, preserves an offline file preview, and splits bounded fact requests across oversized passages. This checkpoint has not been pushed.
+- The first focused run during the local changes passed 35 of 36 tests. The Ask UI test for the deadline-conflict link failed because the fixture no longer supplies a supported cited answer. Verify and correct that case, then run all tests and builds on the saved code. The latest fact-drafting edits still need verification.
+- Resume with focused tests, isolated full CI, real-model checks on both models including the dense token measurement, fresh browser captures if behavior differs from the recorded captures, and a new independent review before any merge. Shared Build and Test remains unchecked.

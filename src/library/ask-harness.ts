@@ -50,6 +50,7 @@ export type HarnessResult =
       questionId: string;
       passages: FetchedPassage[];
       reason: string;
+      preview?: true;
     }
   | { status: "no-evidence"; questionId: string }
   | { status: "error"; questionId: string; reason: string };
@@ -192,6 +193,7 @@ function matchesExplicitCourse(question: string, course: { id: string; title: st
     ?? /^[a-z]{2,6}[-_\s]*\d{2,5}\b/i.exec(course.id)?.[0];
   if (code && matchesCourseMention(question, { id: code, title: code })) return true;
   const title = course.title.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (/\s/.test(title) && new RegExp(`\\b${title}(?:['’]s)?\\s+(?:midterm|exam|syllabus|coursework|office hours|deadline)\\b`, "i").test(question)) return true;
   return Boolean(title && new RegExp(
     `\\b(?:course|class)\\s+${title}\\b|\\b${title}\\s+(?:course|class)\\b|\\bin\\s+${title}\\s*[,?:]`, "i",
   ).test(question));
@@ -246,7 +248,7 @@ type NamedSource = { id: string; courseId: string; label: string };
 
 function namedSourcesAskedAbout(store: LibraryStore, active: string[], question: string): NamedSource[] {
   const subject = question.match(/^\s*what\s+(?:does|did)\s+([^?\n]+?)\s+(?:say|state|require|list|contain|cover)\b/i)?.[1]
-    ?? question.match(/^\s*(?:please\s+)?(?:summari[sz]e|explain)\s+([^?\n]+)/i)?.[1];
+    ?? question.match(/^\s*(?:(?:please|can you|could you)\s+)?(?:summari[sz]e|explain)\s+([^?\n]+)/i)?.[1];
   const words = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const subjectWords = subject ? ` ${words(subject)} ` : "";
   const questionWords = ` ${words(question)} `;
@@ -454,9 +456,7 @@ export async function runAskHarness(
         ? generated.data.passageIds.filter((id): id is string => typeof id === "string")
         : [];
       const answerText = typeof generated.data.text === "string" ? generated.data.text : "";
-      const answerNotes = Array.isArray(generated.data.notes)
-        ? generated.data.notes.filter((n): n is string => typeof n === "string" && n.trim() !== "")
-        : [];
+      const answerNotes = notesWithoutFactualAnswers(generated.data.notes);
       if (answerIds.length > 0 && answerText.trim() === "") {
         if (step < MAX_STEPS && !blankRetried) {
           blankRetried = true;
@@ -517,15 +517,18 @@ export async function runAskHarness(
         store,
         active,
         input.questionId,
-        generated.data,
+        { ...generated.data, notes: answerNotes },
         seen,
         deliveredIds,
         model,
       );
       if (rawResult.status === "answer" && rawResult.citations.length > 0) {
-        const citedPassages = passages.filter((p) =>
-          rawResult.citations.some((c) => c.passageId === p.ref.passageId),
-        );
+        const citedIds = new Set(rawResult.citations.map((citation) => citation.passageId));
+        const deliveredQuotes = new Map(req.passages.map((passage) => [passage.passageId, passage.text]));
+        const citedPassages = passages.flatMap((passage) => {
+          const quote = deliveredQuotes.get(passage.ref.passageId);
+          return quote !== undefined && citedIds.has(passage.ref.passageId) ? [{ ...passage, quote }] : [];
+        });
         const missingItem = findMissingRequestedItem(
           store,
           requestedItems,
@@ -559,7 +562,8 @@ export async function runAskHarness(
             model,
           );
         }
-        const unsupported = findUnsupportedClaims(store, rawResult.text, citedPassages, input.text);
+        const sourceOnly = Boolean(namedSource && !/\b(?:current|actually|still|latest|really)\b/i.test(input.text));
+        const unsupported = findUnsupportedClaims(store, rawResult.text, citedPassages, input.text, sourceOnly);
         if (unsupported.length > 0) {
           if (step < MAX_STEPS && !groundingRetried) {
             groundingRetried = true;
@@ -1649,9 +1653,14 @@ function keywordOnly(
     const matches = searchCourse(store, { courseId: namedSource.courseId, query: input.text }, namedSource.id);
     if (matches.status !== "ok") return { status: "error", questionId: input.questionId, reason: "The word index is unavailable or needs a retry." };
     const passages = fetchPassages(store, { courseId: namedSource.courseId, refs: matches.items.map((hit) => hit.ref) }).items;
-    return passages.length > 0
-      ? { status: "retrieval-only", questionId: input.questionId, passages, reason: "No generated answer is available." }
-      : { status: "no-evidence", questionId: input.questionId };
+    if (passages.length > 0) {
+      return { status: "retrieval-only", questionId: input.questionId, passages, reason: "No generated answer is available." };
+    }
+    const preview = readDocumentPassages(store, namedSource.courseId, namedSource.id, { limit: INITIAL_SEARCH_PER_COURSE });
+    if (preview.found && preview.value.items.length > 0) {
+      return { status: "retrieval-only", questionId: input.questionId, passages: preview.value.items, reason: "The local model isn't available.", preview: true };
+    }
+    return { status: "no-evidence", questionId: input.questionId };
   }
   let blocked = false;
   for (const courseId of active) {
@@ -2061,11 +2070,35 @@ function extractNormalizedPercentages(text: string): Set<string> {
   return pcts;
 }
 
+function gradeWeights(text: string): Array<{ component: string; percentage: string }> {
+  const weights = /\b(attendance|participation|homework|projects?|quizzes?|exams?|midterm|final exam|assignments?|labs?|problem sets?)\s*(?:(?:is|are)\s+(?:worth\s+)?|(?:counts? for|accounts? for|makes? up|worth)\s+|[:(]\s*)?(\d+(?:\.\d+)?)\s*(?:%|percent\b)/gi;
+  return [...text.matchAll(weights)].map((match) => ({
+    component: match[1].toLowerCase().replace(/^quizzes$/, "quiz").replace(/s$/, ""),
+    percentage: String(Number(match[2])),
+  }));
+}
+
+function parsedDeadlineClaims(text: string) {
+  return ruleFacts({ courseId: "", role: "unknown", capturedAt: "2000-01-01", passages: [{ text, location: { kind: "page", page: 1 } }] });
+}
+
+function notesWithoutFactualAnswers(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((note) => {
+    if (typeof note !== "string") return [];
+    const remaining = note.split(/(?<=[.!?])\s+/).filter((line) =>
+      gradeWeights(line).length === 0 && parsedDeadlineClaims(line).length === 0,
+    ).join(" ").trim();
+    return remaining ? [remaining] : [];
+  });
+}
+
 function findUnsupportedClaims(
   store: LibraryStore,
   answerText: string,
   citedPassages: FetchedPassage[],
   question: string,
+  sourceOnly = false,
 ): string[] {
   if (!answerText.trim() || citedPassages.length === 0) return [];
   const courseTitles = new Map(store.listCourses().map((c) => [c.id, c.title]));
@@ -2098,6 +2131,12 @@ function findUnsupportedClaims(
       unsupported.push(`${pct}%`);
     }
   }
+  const evidenceWeights = citedPassages.flatMap((passage) => gradeWeights(passage.quote));
+  for (const weight of gradeWeights(answerText)) {
+    if (!evidenceWeights.some((known) => known.component === weight.component && known.percentage === weight.percentage)) {
+      unsupported.push(`${weight.component} worth ${weight.percentage}%`);
+    }
+  }
   for (const m of answerText.matchAll(/\b[A-Z]{2,5}[\s-]+\d{3,4}\b/g)) {
     const [dept, num] = m[0].split(/[\s-]+/);
     // Word-bounded so "physics 4780" cannot ride on "CS 4780".
@@ -2106,12 +2145,13 @@ function findUnsupportedClaims(
       unsupported.push(m[0]);
     }
   }
-  const datesInAnswer = extractNormalizedDates(answerText, true);
+  const shortDate = /^\s*\d{1,2}\/\d{1,2}(?:\/20\d{2})?\.?\s*$/.test(answerText);
+  const datesInAnswer = extractNormalizedDates(shortDate ? `due ${answerText}` : answerText, true);
   if (datesInAnswer.size === 0) return [...new Set(unsupported)];
   const allowedDates = new Set([...extractNormalizedDates(evidenceRaw), ...extractNormalizedDates(question)]);
   const citedCourses = [...new Set(citedPassages.map((passage) => passage.ref.courseId))];
   const deadlineRead = readDeadlines(store, { courses: citedCourses, start: null, end: null, includePast: true });
-  const deadlineRows = deadlineRead.found ? deadlineRead.value.items : [];
+  const deadlineRows = !sourceOnly && deadlineRead.found ? deadlineRead.value.items : [];
   const citedIds = new Set(citedPassages.map((passage) => passage.ref.passageId));
   const rowCited = (row: typeof deadlineRows[number]) => {
     const id = row.source.passageId ?? store.selectedRead(row.source.documentId)?.passages[row.source.passage]?.passageId;
@@ -2126,12 +2166,25 @@ function findUnsupportedClaims(
   }
   // Use the same assignment and deadline parser that builds course facts.
   const questionItems = extractRequestedItems(question);
+  if (questionItems.length === 1 && /\b(?:when|due|deadline)\b/i.test(question)) {
+    const [item] = questionItems;
+    const conflict = deadlineRows.filter((row) => row.standing === "conflict"
+      && item.patterns.some((pattern) => pattern.test(row.subject.replace(/[_-]+/g, " "))));
+    const conflictDates = new Set(conflict.map((row) => row.date));
+    if (conflictDates.size > 1) {
+      const citesBoth = [...conflictDates].every((date) => conflict.some((row) => row.date === date && rowCited(row)));
+      const namesBoth = [...conflictDates].every((date) => datesInAnswer.has(date) || datesInAnswer.has(date.slice(5)));
+      if (!citesBoth || !namesBoth || !/\b(?:conflict(?:ing)?|disagree|differ(?:ent|s)?|inconsistent|unclear)\b/i.test(answerText)) {
+        unsupported.push(`an unresolved deadline conflict for ${item.label}`);
+      }
+    }
+  }
   const coursesInEvidence = store.listCourses().filter((course) => citedCourses.includes(course.id));
   for (const line of answerText.split(/[;\n]+|(?<=[.!?])\s+|\s+and\s+(?=[A-Z]{2,6}[-\s]+\d{2,5}\b)/)) {
     if (/\b(?:originally|former deadline|old deadline)\b/i.test(line) && !/\b(?:now|extended|moved)\b/i.test(line)) continue;
     const statedItems = extractRequestedItems(line);
     const context = statedItems.length === 0 && questionItems.length === 1 ? `${questionItems[0].label}: ${line}` : line;
-    const claims = ruleFacts({ courseId: "", role: "unknown", capturedAt: "2000-01-01", passages: [{ text: context, location: { kind: "page", page: 1 } }] });
+    const claims = parsedDeadlineClaims(context);
     const possibleCourses = coursesInEvidence.filter((course) => matchesExplicitCourse(line, course));
     const explicitDates = extractNormalizedDates(line, true);
     for (const claim of claims) {

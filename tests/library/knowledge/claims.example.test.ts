@@ -63,9 +63,9 @@ describe("course facts without a model", () => {
     const model = fakeGateway.ok({ facts: [] });
     const gateway = { ...model, fits: (request: Parameters<typeof model.generate>[0]) => request.passages.length <= 1 };
     const result = await draftFacts(input("Welcome to the course.", syllabus), gateway);
-    expect(model.calls[0]?.passages.map((passage) => passage.passageId)).toEqual(["0"]);
+    expect(model.calls.map((call) => call.passages.map((passage) => passage.passageId))).toEqual([["0"], ["1"]]);
     expect(result.facts).toEqual([expect.objectContaining({ origin: "rule", passage: 1, value: "2026-11-20" })]);
-    expect(result.error).toContain("only the passages that fit");
+    expect(result.error).toBeNull();
   });
 
   it("finds a deadline sentence with an item and a date, citing its passage", () => {

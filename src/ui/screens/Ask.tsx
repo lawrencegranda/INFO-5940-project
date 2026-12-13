@@ -909,12 +909,13 @@ function Result(props: {
         <CitedSources key={result.questionId} api={api} courses={props.courses} refs={result.citations} />
       ) : null;
   } else if (result?.status === "retrieval-only") {
+    const preview = "preview" in result && result.preview;
     body = (
       <>
         <StateHead tone="info" title="No written answer" />
         <p className="ask-muted">{result.reason}</p>
         <p className="ask-muted">
-          Here are the passages in {name}'s files that match your question. Read them to find the answer.
+          {preview ? "Here are the opening passages from the file you named." : `Here are the passages in ${name}'s files that match your question. Read them to find the answer.`}
         </p>
       </>
     );
@@ -923,7 +924,7 @@ function Result(props: {
         key={result.questionId}
         api={api}
         courses={props.courses}
-        title="Passages that match"
+        title={preview ? "Preview of the named file" : "Passages that match"}
         passages={result.passages}
         missing={0}
       />
