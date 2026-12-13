@@ -57,6 +57,8 @@ The library listens on `http://127.0.0.1:4310`. Saved courses are in `data/`. De
 
 After `npm start`, open `http://127.0.0.1:4310/` in a browser for the library page: Import, Inbox, Courses and Ask.
 
+Saving, text reading and duplicate detection need no Ollama; Ollama stays optional, for Ask and course facts. After each successful text read, a file is compared with the other files in its course by shared words (shared words divided by the smaller word set). At 0.9 or more the two become one document, with the newer version current and the older bytes kept. From 0.7 up to 0.9 both stay separate and the library shows a review flag. Below 0.7, or in different courses, nothing happens. The tests use synthetic text only: `npx vitest run tests/library/duplicates.test.ts`.
+
 ## Local model gateway (Gate 2)
 
 Use Node 22.23.3 and npm 10.9.9. Install dependencies with `npm ci`, run Ollama locally, and install the candidate model with `ollama pull gemma3:4b` if it is not already installed. Then run:
@@ -82,24 +84,7 @@ The adapter sends one non-streaming [`/api/generate`](https://docs.ollama.com/ap
 
 Defaults are `http://127.0.0.1:11434`, `gemma3:4b`, a 60,000 ms deadline covering headers and body, a 256 KiB UTF-8 request-body cap, a 1 MiB UTF-8 response-envelope cap, and 2,048 generated tokens. These are configurable protective limits, not latency promises. `createOllamaGateway` accepts `baseUrl`, `model`, `timeoutMs`, `maxRequestBytes`, `maxResponseBytes`, `maxOutputTokens`, an injected `fetch`, and a factory-level cancellation `signal`. Only HTTP literal loopback origins (`127.0.0.1` or `[::1]`) are accepted; redirects are rejected. A transport override is trusted test/application code. There is no retry or provider fallback inside the gateway.
 
-This delivery is an importable model adapter. Facts/summaries/job wiring remains with the owning modules. The separate [semantic pair scorer](#local-semantic-pair-score-step-5) and [persistent keyword index](#course-keyword-search-steps-6-10) have their own boundaries and validation; the generation adapter does not provide hybrid retrieval.
-
-## Local semantic pair score (Step 5)
-
-With local Ollama and `nomic-embed-text:latest` installed, run:
-
-```bash
-npm run smoke:semantic
-npx vitest run tests/library/semantic-score.example.test.ts tests/library/semantic-score.property.test.ts
-```
-
-Import `createOllamaSemanticScorer` from `src/library/gateways/semantic-score.ts`. It implements the existing `score(left, right): Promise<SemanticScore>` port and returns `{ kind: "score", value }`, `{ kind: "missing" }`, or `{ kind: "unconfident" }`, without throwing. Cosine uses its raw [-1, 1] scale. It is not a probability or a confidence rating.
-
-Both texts receive the same `clustering: ` task prefix, following the [Nomic model card's deduplication guidance](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5#task-instruction-prefixes). One local [`/api/embed`](https://docs.ollama.com/api/embed) call embeds the pair, with `truncate: false`. Inputs are never silently shortened or chunked. A model context-window refusal yields `missing`; this candidate may therefore provide no score for a long document. The adapter does not substitute a partial-text score.
-
-The response must identify the configured model and contain exactly two finite, nonzero vectors of the expected length. Invalid inputs or successful-but-unusable responses return `unconfident`. Connection/HTTP/model/configuration failures, timeouts and cancellation return `missing`. Defaults: `http://127.0.0.1:11434`, `nomic-embed-text:latest`, 768 expected dimensions, a 60-second full network deadline, 256 KiB UTF-8 request and 1 MiB response limits. Options expose those settings plus injected `fetch` and cancellation `signal`; `dimensions` validates response length and does not request dimensionality reduction. Vectors are bounded at 4,096 dimensions. Only literal HTTP loopback origins are accepted; redirects, retries and model/provider fallback are absent.
-
-The smoke records model identity/digest, identical/paraphrased/unrelated/reversed pair scores, missing-model fallback and over-context refusal using synthetic text. `OLLAMA_EMBED_MODEL` selects another installed compatible Nomic tag. The normal tests need no running model. X/Y remain unmeasured, and this scorer is not connected to the job runner yet. Hybrid retrieval and automatic document merging are not enabled by this delivery.
+This delivery is an importable model adapter. Facts/summaries/job wiring remains with the owning modules. The separate [persistent keyword index](#course-keyword-search-steps-6-10) has its own boundaries and validation; the generation adapter does not provide hybrid retrieval.
 
 ## Course keyword search (Steps 6-10)
 

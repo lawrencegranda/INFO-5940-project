@@ -19,6 +19,8 @@ This slice does not build the Chrome extension, the screens, a PDF parser, the w
 
 X and Y are unmeasured, so this library does not merge or flag a pair. When those numbers are measured, the database tests in `tests/library/thresholds.later.test.ts` have to be written. The pure threshold table is already tested.
 
+**Correction, 2026-12-13 (pull request 42, keyword-only duplicates):** the X and Y thresholds and the semantic score are gone. `rules.ts` decides by word overlap only (`literalOverlap`): `MERGE_AT = 0.9` merges, `REVIEW_AT = 0.7` flags, anything lower or in another course stays separate. `domain.ts` keeps only `separate`, `merge` and `flag`. `jobs.ts` compares once after each successful read, with no scorer or threshold arguments, and `main.ts` passes none. `gateways/semantic-score.ts`, its smoke script and its tests are deleted, and `tests/library/thresholds.later.test.ts` is replaced by `tests/library/duplicates.test.ts` (real store and job runner, synthetic text: merge, flag, separate, other course, failed read, and pairs built to 0.997, 0.985 and 0.949). The rows above for `domain.ts` and `rules.ts` describe the slice before this correction.
+
 # Extraction and Knowledge (M-05, M-07)
 
 **Stage:** Construction / Code Generation

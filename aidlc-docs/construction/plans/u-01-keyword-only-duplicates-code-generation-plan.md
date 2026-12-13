@@ -36,7 +36,7 @@ Lawrence measured three real pairs on 2026-12-12: a lecture PDF against its slid
 | `src/library/main.ts` | Lawrence | Stop passing `semanticScoreMissing`. |
 | `scripts/smoke-knowledge.ts` | Chloe | Call-site only: drop the two removed arguments from `createJobRunner`. Not in Lawrence's plan; needed so it still runs. |
 | `tests/library/knowledge/build.example.test.ts` | Chloe | Call-site only, same as above. Not in Lawrence's plan. |
-| `tests/library/no-model.example.test.ts` | Lawrence | Call-site only, same as above. Not in Lawrence's plan. |
+| `tests/library/no-model.example.test.ts` | Lawrence | Call-site only, same as above, and the test title no longer mentions a semantic score. Not in Lawrence's plan. |
 | `tests/library/rules.example.test.ts`, `tests/library/rules.property.test.ts` | Lawrence | New signature; exact 0.9 and 0.7 boundaries (at the boundary merges or flags); different courses never merge or flag; empty text scores 0. |
 | `package.json` | shared | Remove the `smoke:semantic` script line only, which runs a deleted file. Approved by Safi on 2026-12-12 and done; no dependency changed and the lockfile is unchanged. |
 | `README.md` | shared | Library section: saving and duplicate detection need no Ollama; Ollama stays optional for Ask. Remove the semantic pair score instructions (the section around lines 87–102, including lines 92–96 that Xiaolong named) and the link to it. |
@@ -69,12 +69,12 @@ Ask and its model gateway, MCP search and tools (`src/mcp/`), the extension (`sr
 
 - [x] **Step 0.** Log the go-ahead on pull request 42 (Chloe and Xiaolong) and the start in `aidlc-docs/audit.md`.
 - [x] **Step 1.** Write `tests/library/duplicates.test.ts` and the new rule tests first, with synthetic text only. Confirm they fail against the current code. (Before the change: 5 duplicate tests and 3 rule tests failed; the separate, cross-course and failed-read guards passed, since nothing is merged or flagged today.)
-- [ ] **Step 2.** Change `domain.ts` and `rules.ts` (keyword-only rule, 0.9 and 0.7).
-- [ ] **Step 3.** Change `jobs.ts` and `main.ts`; update the three call sites in Chloe's and Lawrence's files (arguments only).
-- [ ] **Step 4.** Delete the semantic scorer, its smoke script, its two test files, and `thresholds.later.test.ts`. The `smoke:semantic` line was already removed from `package.json` (approved by Safi).
-- [ ] **Step 5.** Check that no file under `src/` imports `semantic-score`, and that Ask's model gateway is unchanged.
-- [ ] **Step 6.** Run `npm run typecheck` and `npm test` (no `todo` left in the library suite) and the extension and MCP tests.
-- [ ] **Step 7.** Update the README library section, the code summary, the U-01 plan TODOs and Safi's state line; append the audit entries.
+- [x] **Step 2.** Change `domain.ts` and `rules.ts` (keyword-only rule, 0.9 and 0.7).
+- [x] **Step 3.** Change `jobs.ts` and `main.ts`; update the three call sites in Chloe's and Lawrence's files (arguments only).
+- [x] **Step 4.** Delete the semantic scorer, its smoke script, its two test files, and `thresholds.later.test.ts`. The `smoke:semantic` line was already removed from `package.json` (approved by Safi).
+- [x] **Step 5.** Check that no file under `src/` imports `semantic-score`, and that Ask's model gateway is unchanged.
+- [x] **Step 6.** Run `npm run typecheck` and `npm test` (no `todo` left in the library suite) and the extension and MCP tests. Result on Node 22.23.3 / npm 10.9.9: typecheck clean; 67 test files, 693 passed, 0 todo, 0 failed (744 before, minus 68 deleted scorer tests, plus 15 duplicate tests and 2 more rule tests).
+- [x] **Step 7.** Update the README library section, the code summary, the U-01 plan TODOs and Safi's state line; append the audit entries.
 - [ ] **Step 8.** Show Safi the diff, the deleted files and the check results. No push or pull request until Safi says "push".
 
 ## Acceptance (from pull request 42)
