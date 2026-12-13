@@ -2346,4 +2346,146 @@ describe("Ask harness", () => {
       cleanup();
     }
   });
+
+  it("handles PS items, varied syllabus weight formats, named-file actually queries, prefix titles, multi-sentence extensions, exam-date conflicts, and negative disclaimer notes", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const course = { id: "info-5940", title: "INFO 5940" };
+      const script = (responses: unknown[]) => {
+        let index = 0;
+        return {
+          async generate<T>(): Promise<GatewayResult<T>> {
+            const data = (responses[index] ?? responses.at(-1)) as T;
+            index += 1;
+            return { status: "ok", data, model: "fake-model" };
+          },
+        };
+      };
+
+      const saveNamed = (slug: string, text: string) => {
+        const doc = store.save({
+          place: { kind: "web", address: `https://canvas.example.edu/${course.id}/${encodeURIComponent(slug)}` },
+          bytes: Buffer.from(text),
+          course,
+          failureReason: null,
+          day: "2026-12-12",
+        });
+        if (!doc.stored) throw new Error("expected doc");
+        store.recordExtraction(
+          doc.versionId,
+          { status: "success", text, passages: [{ text, location: { kind: "page", page: 1 } }], reason: null },
+          "2026-12-12",
+        );
+        store.refreshWordIndex(doc.documentId);
+        return doc;
+      };
+
+      const psDoc = saveNamed("PS 4", "PS 4 (Problem Set 4) is due December 17, 2026.");
+      const psPid = store.selectedRead(psDoc.documentId)!.passages[0].passageId;
+      const psRes = await runAskHarness(
+        store,
+        script([{ action: "answer", text: "PS 4 is due December 17, 2026.", passageIds: [psPid], notes: [] }]),
+        { questionId: "q-ps4", text: "When is PS 4 due?", courses: [course.id] },
+      );
+      expect(psRes).toMatchObject({ status: "answer", text: "PS 4 is due December 17, 2026.", citations: [{ passageId: psPid }] });
+
+      const weightsDoc = saveNamed("Grading Policy", "Grading breakdown: 30% Homework, Midterm Exam: 25%, | Projects | 45% |");
+      const weightsPid = store.selectedRead(weightsDoc.documentId)!.passages[0].passageId;
+      const weightsRes = await runAskHarness(
+        store,
+        script([{
+          action: "answer",
+          text: "Homework is worth 30%, the midterm is worth 25%, and projects are worth 45%.",
+          passageIds: [weightsPid],
+          notes: [],
+        }]),
+        { questionId: "q-weights", text: "What is the grading breakdown?", courses: [course.id] },
+      );
+      expect(weightsRes).toMatchObject({
+        status: "answer",
+        text: "Homework is worth 30%, the midterm is worth 25%, and projects are worth 45%.",
+        citations: [{ passageId: weightsPid }],
+      });
+
+      const rubricDoc = saveNamed("assignment-3-rubric", "Assignment 3 rubric deducts 10 points for missing tests.");
+      saveNamed("assignment-3", "Assignment 3 overview.");
+      const rubricPid = store.selectedRead(rubricDoc.documentId)!.passages[0].passageId;
+      const prefixRes = await runAskHarness(
+        store,
+        script([{ action: "answer", text: "Assignment 3 rubric deducts 10 points for missing tests.", passageIds: [rubricPid], notes: [] }]),
+        { questionId: "q-prefix", text: "What does Assignment 3 Rubric say about tests?", courses: [course.id] },
+      );
+      expect(prefixRes).toMatchObject({
+        status: "answer",
+        text: "Assignment 3 rubric deducts 10 points for missing tests.",
+        citations: [{ passageId: rubricPid }],
+      });
+
+      const sylDoc = saveNamed("Syllabus.pdf", "HW 1 is due December 16, 2026.");
+      const edDoc = saveNamed("EdUpdate.pdf", "Posted December 12, 2026. HW 1 is moved to December 18, 2026.");
+      const sylPid = store.selectedRead(sylDoc.documentId)!.passages[0].passageId;
+      const edPid = store.selectedRead(edDoc.documentId)!.passages[0].passageId;
+      store.saveFacts(sylDoc.documentId, sylDoc.versionId, [
+        { subject: "homework-1:deadline", value: "2026-12-16", role: "instructor", passage: 0, capturedAt: "2026-12-01", origin: "rule" },
+      ], "2026-12-01");
+      store.saveFacts(edDoc.documentId, edDoc.versionId, [
+        { subject: "homework-1:deadline", value: "2026-12-18", role: "instructor", replaces: "2026-12-16", passage: 0, capturedAt: "2026-12-12", origin: "rule" },
+      ], "2026-12-12");
+
+      const namedActually = await runAskHarness(
+        store,
+        script([{ action: "answer", text: "Syllabus.pdf says HW 1 is due December 16, 2026.", passageIds: [sylPid], notes: [] }]),
+        { questionId: "q-named-actually", text: "What does Syllabus.pdf actually say is the HW 1 deadline?", courses: [course.id] },
+      );
+      expect(namedActually).toMatchObject({
+        status: "answer",
+        text: "Syllabus.pdf says HW 1 is due December 16, 2026.",
+        citations: [{ passageId: sylPid }],
+      });
+
+      const multiSentenceExt = await runAskHarness(
+        store,
+        script([{
+          action: "answer",
+          text: "The syllabus lists HW 1 as due December 16. The Ed update moved it to December 18, 2026. December 12 was the posting date, not the HW 1 due date.",
+          passageIds: [sylPid, edPid],
+          notes: [],
+        }]),
+        { questionId: "q-multi-ext", text: "When is HW 1 due?", courses: [course.id] },
+      );
+      expect(multiSentenceExt).toMatchObject({
+        status: "answer",
+        citations: [{ passageId: sylPid }, { passageId: edPid }],
+      });
+
+      const quizDoc = saveNamed("Quiz 1", "Posted December 12, 2026. Quiz 1 is due December 18, 2026.");
+      const quizPid = store.selectedRead(quizDoc.documentId)!.passages[0].passageId;
+      store.saveFacts(quizDoc.documentId, quizDoc.versionId, [
+        { subject: "quiz-1:exam-date", value: "2026-12-18", role: "instructor", passage: 0, capturedAt: "2026-12-12", origin: "rule" },
+      ], "2026-12-12");
+      const wrongQuizPostDate = await runAskHarness(
+        store,
+        script([
+          { action: "answer", text: "Quiz 1 is due December 12, 2026.", passageIds: [quizPid], notes: [] },
+          { action: "answer", text: "Quiz 1 is due December 12, 2026.", passageIds: [quizPid], notes: [] },
+        ]),
+        { questionId: "q-quiz-post", text: "When is Quiz 1 due?", courses: [course.id] },
+      );
+      expect(wrongQuizPostDate).toMatchObject({ status: "answer", text: "", citations: [] });
+
+      const negNoteRes = await runAskHarness(
+        store,
+        script([{ action: "answer", text: "", passageIds: [], notes: ["No file says attendance is worth 10%."] }]),
+        { questionId: "q-neg-note", text: "What is attendance worth?", courses: [course.id] },
+      );
+      expect(negNoteRes).toMatchObject({
+        status: "answer",
+        text: "",
+        citations: [],
+        notes: ["No file says attendance is worth 10%."],
+      });
+    } finally {
+      cleanup();
+    }
+  });
 });

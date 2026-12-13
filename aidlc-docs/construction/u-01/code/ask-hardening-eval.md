@@ -11,7 +11,7 @@ This Phase 2 hardening change on `lawrence/ask-hardening` (branched from `constr
    - When `action === "answer"` returns `passageIds` with blank `text`, the harness re-prompts once (`blankRetried`); on the final step it promotes explicit `notes` (`citations: []`) or degrades to `retrieval-only` / `no-evidence` instead of emitting an empty prose answer with citations.
    - `canonicalToolKey` tracks `deadlines`, `documents`, `search`, and `passages` keyed by document revision/version/`textReadId` state so unchanged repeated reads fail fast while mid-flight document updates can still be re-read cleanly.
 3. **Fix 3 — Wrong-assignment conflation & factual support checks (`src/library/ask-harness.ts`):**
-   - `extractRequestedItems` + `findMissingRequestedItem` catch item substitutions (e.g., asking about `Lab 2` and citing only `Assignment 3`), re-prompting once and falling back to an explicit `"No passage in the selected courses mentions ..."` note rather than substituting another assignment.
+   - `extractRequestedItems` + `findMissingRequestedItem` catch item substitutions (e.g., asking about `Lab 2` and citing only `Assignment 3`), re-prompting once and falling back to an explicit `"The cited passages do not establish an answer for ..."` note rather than substituting another assignment.
    - `findUnsupportedClaims` flags percentages, normalized `MM-DD` dates, and course codes present in answer prose but absent from both the question and cited passages, re-prompting or blocking unsupported extrapolations.
 4. **Fix 4 — Multi-course silent disambiguation (`src/library/ask-harness.ts`):**
    - When 2+ selected courses hold matching passages and no single course is named in the question, answering from only one course triggers one disambiguation re-prompt and falls back to appending an explicit `"Other selected courses also mention this topic (...)"` note.
@@ -29,10 +29,10 @@ This Phase 2 hardening change on `lawrence/ask-hardening` (branched from `constr
 - Document version-history / wording diffs (`get_document_history` not in Ask toolset)
 - `exam-place` via `readDeadlines` (remains searchable via keyword search)
 
-## 2. CI Checks After Final Code Edit
+## 2. Earlier Checkpoint CI Checks (`82746f3` / `5bbb79e`)
 
 - `npm run typecheck`: passed.
-- `npm test`: `77` test files passed, `805` passed, `0` failed, `0` todo.
+- `npm test`: `77` test files passed, `805` passed, `0` failed, `0` todo (superseded by the `818` / `818` and `819` / `819` runs below).
 - `npm run build:ui` and `npm run build:extension`: both passed.
 - `git diff --check`: clean (no whitespace errors).
 
@@ -158,7 +158,7 @@ The 124,340-byte handbook still passed and Ollama reported 4,752 prompt tokens. 
 
 Qwen produced supported answers or safe refusals for nine of 11 priority cases. B07 (two-course deadlines) and L01 (long handbook) reached the timeout and returned retrieved passages in this run. The separate live browser check on the same commit answered B07 and displayed both source cards. The dense token-count diagnostic was stopped at the pause and produced no token count. Gemma was not rerun on this head.
 
-An independent review returned NOT MERGE-READY. Controlled harness probes reproduced an attendance weight taken from the quiz weight, a definitive answer despite conflicting deadline records, a deadline carried in uncited notes, and a claim based on text not in the delivered excerpt. Those four probes no longer emit the unsupported claims with the local follow-up. The follow-up's first focused test run still failed the UI deadline-conflict test, and the final fact-drafting changes were made after that run. It is an unverified local checkpoint.
+An independent review returned NOT MERGE-READY. Controlled harness probes reproduced an attendance weight taken from the quiz weight, a definitive answer despite conflicting deadline records, a deadline carried in uncited notes, and a claim based on text not in the delivered excerpt. Those four probes no longer emit the unsupported claims with the follow-up.
 
 ---
 

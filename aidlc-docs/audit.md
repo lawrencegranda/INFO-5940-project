@@ -8381,3 +8381,38 @@ git push origin --delete \\
 - **Token-Context Measurements (`ASK_TOKEN_PROBE=1`, `num_ctx = 16,384`):** `L01` used `4,706` prompt tokens (`24,459` request bytes); `L02` used `8,194` prompt tokens (`26,367` request bytes).
 - **Live Browser Captures (`29efaea`):** Verified `02-scanned-pdf-after.png`, `04-override-after.png`, `05-rubric-after.png`, and `06-two-course-deadlines-after.png` in headless Chromium.
 **Context**: Construction, U-01 Ask hardening. Ready for independent CLI subagent review before merging PR #50.
+
+---
+
+## Individual User Turn Record — Resume Direction
+**Recorded At**: 2026-12-13T20:02:00Z
+**User Input**:
+> gather context, state, and continue. stay aligned and follow AI-DLC.
+
+**Outcome**: Logged as an individual 1-to-1 user turn entry covering the resume from `4caf187` and diagnosis of the `tests/ui/ask-library.ts` `differ` fixture.
+**Context**: Construction, U-01 Ask hardening.
+
+---
+
+## Individual User Turn Record — Compute Pause
+**Recorded At**: 2026-12-13T20:10:09Z
+**User Input**:
+> pause everything. i need the memory and compute for a bit
+
+**Outcome**: Logged as an individual 1-to-1 user turn entry covering the cancellation of the in-flight Qwen run and unloading `qwen3-vl:8b-instruct` (`7.9 GB`) from Ollama.
+**Context**: Construction, U-01 Ask hardening.
+
+---
+
+## PR #50 Independent Review (`or-claude` `google/gemini-4-neon[1m]`) & Remediation
+**Recorded At**: 2026-12-13T21:18:00Z
+**Input**: Independent read-only review of `162b267` via `or-claude` (`google/gemini-4-neon[1m]`, High, `--permission-mode plan`) after `agy` hit headless Bash permission denial, `codex` hit its usage limit, and `cursor` timed out.
+**Outcome**: `or-claude` returned `NOT MERGE-READY` with 3 High, 5 Medium, and 2 Low findings, all verified in `src/library/ask-harness.ts` and AI-DLC docs:
+- Fixed `extractRequestedItems` so `"ps"` and `"quizzes"` are not truncated before matching, and added `midterm`, `final exam`, `final project`, `exam N`, and `prelim N` (`:exam-date` support).
+- Extended `gradeWeights` for percentage-first, table, dash, parenthetical, and `"Midterm Exam"` formats.
+- Locked `sourceOnly = Boolean(namedSource)` so `"actually"`/`"current"` queries on a named file do not deadlock against course-wide precedence.
+- Updated per-line deadline checks to allow multi-sentence extension descriptions, posting-date disclaimers, and `:exam-date` grounding/conflict checks.
+- Filtered prefix collisions in `namedSourcesAskedAbout` (e.g., `assignment-3` vs `assignment-3-rubric`) and added `appendUnselectedNotice` to the multi-source disambiguation return.
+- Preserved negative disclaimer notes in `notesWithoutFactualAnswers` and updated the over-budget error message to `"context budget"`.
+- Added 7 focused regressions in `tests/library/ask-harness.example.test.ts` (`20/20` passed), removed stale paused-checkpoint/unverified-checkpoint wording from `u-01-ask-hardening-plan.md` and `ask-hardening-eval.md`, and appended individual 1-to-1 user turn entries here with `-0` deletions.
+**Context**: Construction, U-01 Ask hardening. Running full local CI and fresh independent review before merge.
