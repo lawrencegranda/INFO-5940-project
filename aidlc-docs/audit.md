@@ -7107,7 +7107,7 @@ Do not push or post anything until I say \"push\"."
 ## Model and Search (Xiaolong) - Step 12 Checks on the Merged Branch
 
 **Timestamp**: 2026-12-12T21:51:33Z
-**User Input**: I'd like to start Step 12.
+**User Input**: "开始做 Step 12" (Start Step 12.)
 **AI Response**: Checked the merged branch at `32301a1` and updated the plan, the summary and the README. Steps 7-10 are now checked, because [Lawrence approved them](https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7593044449) before PR #23 merged. No application code was changed.
 **Verification**: 729 tests passed with 2 threshold todos, and typecheck passed. The running app was checked as listed in the Step 12 table of `model-search-summary.md`, which shows each check with the model on and with it unreachable. Three findings are recorded there: Ask is slow while new files are processed, a deadline saved without the model can stay missing, and an answer can copy a long passage. All test data was synthetic or public and was deleted.
 **Context**: Construction / U-01 / Code Generation Part 2, M-06 and M-08. Step 12 stays open until Lawrence's review and a repeat Ask check after [PR #32](https://github.com/lawrencegranda/INFO-5940-project/pull/32).
@@ -7117,7 +7117,7 @@ Do not push or post anything until I say \"push\"."
 ## Model and Search (Xiaolong) - Step 12 Pull Request Opened
 
 **Timestamp**: 2026-12-12T22:04:20Z
-**User Input**: When you open the PR for me, [removed: an instruction about its wording].
+**User Input**: "你在开pr的时候[removed: an instruction about its wording]" (When you open the PR, [removed].)
 **AI Response**: Committed the four changed documents as `f4d2e36`, pushed `xiaolong/step-12-closeout` and opened [PR #39](https://github.com/lawrencegranda/INFO-5940-project/pull/39) into `construction/01-functional-design`.
 **Context**: Construction / U-01 / Code Generation Part 2. Documentation only.
 
@@ -7126,7 +7126,7 @@ Do not push or post anything until I say \"push\"."
 ## Model and Search (Xiaolong) - Missing Deadline Question Posted
 
 **Timestamp**: 2026-12-12T22:12:59Z
-**User Input**: I don't want to post it in the group chat. Please post it as a GitHub comment.
+**User Input**: "群里不发发到github评论吧" (Don't post it in the group chat. Post it as a GitHub comment.)
 **AI Response**: Posted [a comment on Issue #29](https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7660928611) with the steps to reproduce it, and asked whether it should be addressed before the demo.
 **Verification**: With the model off, "Lab 4" is recognized and "Lab report 4" is missed. After the model returns, importing the same file again does not add the date, and `POST /jobs/:id/retry` does.
 **Context**: Construction / U-01, M-07 (Chloe). No code was changed.
@@ -7136,8 +7136,8 @@ Do not push or post anything until I say \"push\"."
 ## Model and Search (Xiaolong) - PR #39 Review Corrections
 
 **Timestamp**: 2026-12-12T23:06:28Z
-**User Input**: OK, I'd like you to make the changes and push them.
-**AI Response**: Addressed the points in the [PR #39 review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#pullrequestreview-6316075820). Split the combined Step 12 audit entry into one entry for each request, added five merge records, replaced the combined test run with one on PR #32 only, completed the four checks that had run in one configuration, and corrected the plan's branch line and Step 11 checkbox. User input was first recorded as a description. First-person English versions of the messages were added later, after Iris's review.
+**User Input**: "好，修改并推送" (OK, make the changes and push them.)
+**AI Response**: Addressed the points in the [PR #39 review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#pullrequestreview-6316075820). Split the combined Step 12 audit entry into one entry for each request, added five merge records, replaced the combined test run with one on PR #32 only, completed the four checks that had run in one configuration, and corrected the plan's branch line and Step 11 checkbox. User input was first recorded as a description. The original messages, with English translations in brackets, were added later, after Iris's review.
 **Verification**: With PR #32 at `5dd7530` merged locally, 734 tests passed with 2 threshold todos, and typecheck passed. The four added checks gave the same results with the model on and with it unreachable.
 **Context**: Construction / U-01 / Code Generation Part 2. Documentation only. `aidlc-state.md` is not changed; its replacement line is in the PR description for Lawrence.
 
@@ -7146,8 +7146,8 @@ Do not push or post anything until I say \"push\"."
 ## Model and Search (Xiaolong) - Audit Wording and Context Length
 
 **Timestamp**: 2026-12-13T02:13:57Z
-**User Input**: I'd like you to do all three.
-**AI Response**: The three actions were the context length change, the audit update in PR #39 and the reply on PR #42. Replaced the descriptions in the four model and search entries above with first-person English versions of the messages, after [Iris's review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#issuecomment-7662495761). They are not word-for-word quotes. One part of one message was removed and marked. Merged the shared branch and kept its audit entries first. Set the Ollama context length to 16,384 tokens in a separate pull request, as Chloe and Iris asked on [PR #32](https://github.com/lawrencegranda/INFO-5940-project/pull/32#issuecomment-7662546444). Agreed on [PR #42](https://github.com/lawrencegranda/INFO-5940-project/pull/42) to remove the semantic scorer.
+**User Input**: "三件都做" (Do all three.)
+**AI Response**: The three actions were the context length change, the audit update in PR #39 and the reply on PR #42. Replaced the descriptions in the four model and search entries above with the original messages and English translations in brackets, after [Iris's review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#issuecomment-7662495761). One part of one message was removed and marked. Merged the shared branch and kept its audit entries first. Set the Ollama context length to 16,384 tokens in a separate pull request, as Chloe and Iris asked on [PR #32](https://github.com/lawrencegranda/INFO-5940-project/pull/32#issuecomment-7662546444). Agreed on [PR #42](https://github.com/lawrencegranda/INFO-5940-project/pull/42) to remove the semantic scorer.
 **Verification**: On the context length branch, 734 tests passed with 2 threshold todos, and typecheck passed.
 **Context**: Construction / U-01 / Code Generation Part 2, M-06 and M-08. `audit.md` is not changed in the context length pull request, to avoid another conflict.
 
@@ -7238,5 +7238,81 @@ Do not push or post anything until I say \"push\"."
 
 **AI Response**: Added the request text. The fix and its checks are recorded in the entry of 2026-12-12T17:10:11Z.
 **Context**: Construction / U-01 / Code Generation Part 2, M-08, Step 13. Added later to complete the record. No code was changed.
+
+---
+
+## Model and Search (Xiaolong) - Step 12 Ask Check Before PR #32 Merges
+
+**Timestamp**: 2026-12-13T03:43:33Z
+**User Input**: "那step12我们现在可以开始测了吗" (Can we start testing Step 12 now?)
+**AI Response**: Checked Ask in the running app with `gemma3:4b`, on [PR #32](https://github.com/lawrencegranda/INFO-5940-project/pull/32) at `5dd7530` and again with [PR #44](https://github.com/lawrencegranda/INFO-5940-project/pull/44) merged locally. The new `POST /ask` answered none of the seven questions that the saved files answer. On PR #32 alone, six returned `no-evidence` and one returned "The question took too many steps." With PR #44, all seven returned `no-evidence`. The earlier one-course Ask answered all four one-course questions, each with a citation. No code was changed.
+**Verification**: With PR #32 and PR #44 merged on `a5ebab6`, 739 tests passed with 2 threshold todos, and typecheck passed. With the model unavailable, the new route returned saved passages for all seven questions. An unrelated question returned `no-evidence` on both routes. All test data was synthetic and was deleted.
+**Context**: Construction / U-01 / Code Generation Part 2, M-06 and M-08. Step 12 stays open until this check is repeated after PR #32 merges.
+
+---
+
+## Model and Search (Xiaolong) - PR #39 Conflict Resolved
+
+**Timestamp**: 2026-12-13T04:13:59Z
+**User Input**: "那就不改了" (Then let's leave it unchanged.)
+**AI Response**: Left the wording of the "Audit Wording and Context Length" entry unchanged at that time. Merged shared `b32ad42` into [PR #39](https://github.com/lawrencegranda/INFO-5940-project/pull/39) and resolved the `audit.md` conflict by keeping both sides, with the shared entries first. Pushed `23b8945`.
+**Verification**: 744 tests passed with 2 threshold todos, and typecheck passed. No shared audit line was changed or removed.
+**Context**: Construction / U-01 / Code Generation Part 2. Documentation only.
+
+---
+
+## Model and Search (Xiaolong) - Audit Wording Question Posted
+
+**Timestamp**: 2026-12-13T04:15:35Z
+**User Input**: "发给 Iris" (Send it to Iris.)
+**AI Response**: Posted [a comment on PR #39](https://github.com/lawrencegranda/INFO-5940-project/pull/39#issuecomment-7665754710) that said the Step 12 `User Input` lines were messages translated into English, with part of one message removed, and asked whether the pull request could merge.
+**Context**: Construction / U-01. [Iris's answer](https://github.com/lawrencegranda/INFO-5940-project/pull/39#issuecomment-7666429446) asked for the original messages.
+
+---
+
+## Model and Search (Xiaolong) - Ask Findings Sent to Chloe
+
+**Timestamp**: 2026-12-13T04:24:08Z
+**User Input**: "那可以提醒她最新的状况" (Then you can update her on the latest status.)
+**AI Response**: Posted [a comment on PR #32](https://github.com/lawrencegranda/INFO-5940-project/pull/32#issuecomment-7665867923) for Chloe. It says that the context length change is ready to re-test in [PR #44](https://github.com/lawrencegranda/INFO-5940-project/pull/44), and that the new Ask answered none of the seven test questions with `gemma3:4b`. It gives the cause, asks for a fix before PR #32 merges, and suggests one approach that has not been tested.
+**Context**: Construction / U-01 / Code Generation Part 2, M-06 and M-08. Waiting for Chloe's answer. No code was changed.
+
+---
+
+## Model and Search (Xiaolong) - PR #45 Reviewed Locally
+
+**Timestamp**: 2026-12-13T04:31:06Z
+**User Input**: "开始审查（请及时记录这些）" (Start the review, and please record these promptly.)
+**AI Response**: Reviewed [PR #45](https://github.com/lawrencegranda/INFO-5940-project/pull/45) at `4a5bdb7`. The semantic scorer is removed as agreed on [PR #42](https://github.com/lawrencegranda/INFO-5940-project/pull/42). Found two problems to fix before merging. First, different files can merge: a short assignment page scored 1.000 against a longer syllabus, and two homework sheets from one template scored 0.960. After each merge, search no longer finds the text of the older file, and there is no way to split the files. The approved design says that files do not merge on keywords alone and that a wrong match can be split. Second, a merged document loses its deadlines, because the job runner builds facts with the deleted document ID. README line 120 also still mentions the semantic scorer.
+**Verification**: 693 tests passed and typecheck passed. The same files on the shared branch at `b32ad42` stayed separate and searchable. In a temporary copy, passing the kept document ID to the facts step restored the deadline, with 693 tests passing. All test data was synthetic and was deleted.
+**Context**: Construction / U-01 / Code Generation review. Read-only review. No change was pushed to Safi's branch.
+
+---
+
+## Model and Search (Xiaolong) - PR #45 Review Posted
+
+**Timestamp**: 2026-12-13T04:34:22Z
+**User Input**: "发到 #45" (Post it on #45.)
+**AI Response**: Posted [the review on PR #45](https://github.com/lawrencegranda/INFO-5940-project/pull/45#issuecomment-7665999221) for Safi. It asks for both problems to be fixed before merging, suggests flagging pairs at 0.9 or more instead of merging them, and asks Chloe to confirm that rule change while Lawrence is away.
+**Context**: Construction / U-01 / Code Generation review. Waiting for Safi's and Chloe's answers.
+
+---
+
+## Model and Search (Xiaolong) - Original Messages Prepared
+
+**Timestamp**: 2026-12-13T05:09:48Z
+**User Input**: "只要中文就可以了" (Chinese only is fine.)
+**AI Response**: Replaced the English versions in the five Step 12 entries with the original messages in the local file, and drafted the later entries in the same way. [Iris's answer](https://github.com/lawrencegranda/INFO-5940-project/pull/39#issuecomment-7666429446) asks for an English translation as well, so this version was not pushed.
+**Context**: Construction / U-01 / Code Generation Part 2. Documentation only.
+
+---
+
+## Model and Search (Xiaolong) - English Translations Added
+
+**Timestamp**: 2026-12-13T05:11:08Z
+**User Input**: "可以中文加英文" (Chinese plus English is fine.)
+**AI Response**: Added an English translation in brackets after each original message, as Iris asked, and updated the two notes that described the earlier wording. Added the records of the Ask check, the PR #39 conflict, the PR #45 review and the comments posted to teammates.
+**Verification**: The entries already merged into the shared branch are unchanged.
+**Context**: Construction / U-01 / Code Generation Part 2. Documentation only. No application code was changed.
 
 ---
