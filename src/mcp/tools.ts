@@ -7,7 +7,7 @@
 
 import { LibraryUnreachable, libraryNotRunning, type LibraryClient, type ToolResult } from './library-client.ts';
 
-export const TOOL_NAMES = ['list_courses', 'search_course', 'fetch_document', 'fetch_passages', 'get_document_history', 'get_conflicts', 'get_deadlines', 'list_course_documents'] as const;
+export const TOOL_NAMES = ['list_courses', 'search_course', 'fetch_document', 'fetch_passages', 'get_document_history', 'get_conflicts', 'get_deadlines', 'list_course_documents', 'read_document_passages'] as const;
 export type ToolName = (typeof TOOL_NAMES)[number];
 
 export const READ_ONLY_ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
@@ -21,6 +21,7 @@ export const TOOL_DESCRIPTIONS: Record<ToolName, string> = {
   fetch_passages: 'Fetch the exact quoted passages for refs returned by search_course, in the same course (at most 50 refs). A ref that is not in this course comes back in missing. complete: false means the quote was shortened.',
   get_document_history: 'List the saved versions of one document in a course, with the current one marked.',
   get_conflicts: "Read a course's claims that apply and the claims that stay in conflict. An empty result with notBuilt documents means not checked yet, not no conflicts.",
+  read_document_passages: 'Read the latest successful passages of one saved file. Each passage has a ref that fetch_passages accepts. An empty items list means the file was not read, not that the route is missing.',
 };
 
 // Xiaolong's limit (section 4.2), copied rather than imported so this process
@@ -90,6 +91,7 @@ export type ToolArgs = {
   get_conflicts: { courseId: unknown };
   get_deadlines: { courses?: unknown; start?: unknown; end?: unknown; includePast?: unknown };
   list_course_documents: { courses?: unknown };
+  read_document_passages: { courseId: unknown; documentId: unknown };
 };
 
 export function createTools(client: LibraryClient): { [K in ToolName]: (args: ToolArgs[K]) => Promise<ToolResult<unknown>> } {
@@ -109,6 +111,13 @@ export function createTools(client: LibraryClient): { [K in ToolName]: (args: To
     }),
 
     fetch_document: documentRead(''),
+    read_document_passages: (args) => guarded(async () => {
+      const courseId = text(args.courseId, 'courseId');
+      if (typeof courseId !== 'string') return courseId;
+      const documentId = text(args.documentId, 'documentId');
+      if (typeof documentId !== 'string') return documentId;
+      return courseRead(client, `/courses/${encode(courseId)}/documents/${encode(documentId)}/passages`, 'document');
+    }),
     // Issue 29. One GET /courses/:courseId/documents per course. Omit courses,
     // or pass an empty list, for every course. A course with no files is still
     // returned. A 404 for a course that exists means the route is missing.

@@ -200,8 +200,10 @@ describe("Ask screen (Step 10)", () => {
     renderAsk(library);
     await ask("draft Monday");
     const result = await screen.findByTestId("ask-result-region");
-    expect(within(result).getByTestId("ask-status-text").textContent).toBe("Search can't be read right now");
+    expect(within(result).getByTestId("ask-uncited-text").textContent).toBe("Search can't be read right now.");
+    expect(within(result).getByTestId("ask-uncited-region").textContent).toContain("Not from a file");
     expect(within(result).getByTestId("ask-files-link").textContent).toBe("Show all files");
+    expect(within(result).queryByTestId("ask-answer-text")).toBeNull();
   });
 
   it("shows the route's error and puts the question back in the box, with no Retry button (rule 7)", async () => {
@@ -332,5 +334,35 @@ describe("Ask screen (Step 10)", () => {
     expect(screen.queryByTestId("ask-result-region")).toBeNull();
     expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
     expect(within(await screen.findByTestId("ask-result-region")).getByTestId("ask-question-text").textContent).toBe("期中");
+  });
+
+  it("reads one course, every course, or a few, and marks a sentence no file said", async () => {
+    renderAsk(await startLibrary("scope"));
+    await ask("what is due");
+    let result = await screen.findByTestId("ask-result-region");
+    const uncited = () => screen.getAllByTestId("ask-uncited-text").map((item) => item.textContent);
+    expect(uncited()).toEqual(["info-5940", "Start with the draft."]);
+    expect(within(result).queryByTestId("ask-answer-text")).toBeNull();
+    expect(within(result).getByTestId("ask-uncited-region").textContent).toContain("Not from a file");
+
+    fireEvent.change(courseSelect(), { target: { value: "" } });
+    go("#/ask/every");
+    await waitFor(() => expect(courseSelect().value).toBe(""));
+    await ask("what is due");
+    await waitFor(() => expect(uncited()).toEqual(["hist-2000, info-5940", "Start with the draft."]));
+
+    fireEvent.change(courseSelect(), { target: { value: INFO } });
+    go(`#/ask/${INFO}`);
+    await waitFor(() => expect(courseSelect().value).toBe(INFO));
+    expect(screen.getByTestId("ask-other-link").textContent).toContain("All courses, Answered");
+    fireEvent.click(screen.getByRole("checkbox", { name: "HIST 2000" }));
+    go(window.location.hash);
+    await waitFor(() => expect(window.location.hash).toBe(`#/ask/${INFO}/with/${HIST}`));
+    await ask("what is due");
+    await waitFor(() => expect(uncited()).toEqual(["info-5940, hist-2000", "Start with the draft."]));
+    go(`#/ask/${HIST}`);
+    await waitFor(() =>
+      expect(screen.getAllByTestId("ask-other-link").some((link) => link.textContent?.includes("HIST 2000, INFO 5940"))).toBe(true),
+    );
   });
 });

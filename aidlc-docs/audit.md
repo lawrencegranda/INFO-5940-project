@@ -7406,3 +7406,194 @@ Do not push or post anything until I say \"push\"."
 **AI Response**: [PR #45](https://github.com/lawrencegranda/INFO-5940-project/pull/45) merged into Construction at `7ff486700258ef0ebb11da30ebf15485e387a068`. Author reported 696 passing tests on Node 22.23.3, flag-only high-overlap files remain distinct and searchable. Shared state records replacement of the X/Y TODOs. Integrated run still pending.
 
 ---
+## Ask Harness — Question Brainstorm
+
+**Timestamp**: 2026-12-12T10:46:00Z
+**User Input**: "okay. we are gonna start this planning work. in a new branch, from #30.
+
+the thing is that ask, should not only do that one path, it should handle multiple/different questions seamlessly, like future deadlines, questions about an assignment, questions about grading, etc.
+
+we need to start with brainstorming. follow AI-DLC.
+
+1. what types of questions would a student Ask? we need to think outside the box, be unbiased, and think about edge cases and thoroughly. even if we cannot answer them today.
+2. which ones of these are especially useful student cases? which ones important/essential?
+3. then, for each of these, think about what information is needed to answer them, and maybe, what tools/steps are missing, or which ones we have (be specific)
+4. we want to analyze whether we should add more tools. are there any key new tools that can unblock more relevant use cases? or do we already cover everything (perhaps unlikely)?
+
+we want to have a correct and proper and unbiased brainstorming process for this extension. we want to make sure our tool is able to add value.
+
+in here, when we say \"Ask\", the new tool/flow, it should be interchengable with a a regular harness accessing our platform thru MCP. does this make sense?
+
+let me know if you have any questions (now or thru the process, or after brainstorming)."
+**AI Response**: "Opened lawrence/ask-harness from pull request 30. Wrote the question brainstorm. Ask and an MCP harness use the same reads. The essential cases are a due window plus what the work is, a date the files disagree on, what an assignment or policy requires, exam date and room, finding a passage, and saying what is missing. The read that is missing is the passages of a known file. Exam place is only on get_conflicts. Two questions are left open: whether a date question on a selected course reads every course, and whether a suggested order may be labeled as a suggestion."
+**Context**: Construction planning. No application code. aidlc-docs/construction/plans/u-01-ask-harness-brainstorm.md
+
+---
+
+## Ask Harness — Active Courses and Uncited Sentences
+
+**Timestamp**: 2026-12-12T10:54:00Z
+**User Input**: "very importantly, a user might ask many of these questions in a single turn/message/question.
+
+1. maybe, in the Ask UI, there should be a selector to select courses \"active\"? or similar. like select all, just one, or a few, and this way we have context in relation to what it is being asked. sometimes, thought, and very important, a user might have multiple courses selected, but only ask a question about a single one. the harness/LLM should be able to know which one the user is referring to, maybe thru context in the question, or gracefully say when it is too ambiguous to decide. similarly, if the user asks about a course or content not selected, LLM should be able to bring that up, and maybe prompt the user to change context. need to think how this works for MCP, or whether needed or if okay as is (maybe agent thru MCP does not need any of this, or can already do it by providing course filters?)
+2. `\"What should I do first?\" May the answer rank the due list, if it is labeled as a suggestion and not as something a file said?` what do you mean? it is okay to say things not \"quoted\" but need to know what ahs a source/quote, and what not."
+**AI Response**: "Recorded both in the brainstorm. One message can hold several questions. The Ask screen keeps an active course set: all, one, or a few. That set is the courses argument the tools already take. The question can narrow it. If two selected courses fit, the answer does not guess. A course outside the set is named and not read. MCP does not store the set. An outside agent passes courses on each call. An answer may include a sentence no file said. Claims keep a source. The uncited sentence is marked as not from a file."
+**Context**: Construction planning. lawrence/ask-harness. No application code.
+
+---
+
+## Ask Harness — Conflicts and Summaries
+
+**Timestamp**: 2026-12-12T10:57:00Z
+**User Input**: "Make sure to follow AI-DLC and audit guidelines.
+
+1. \"A diff tool, until the date conflict and the file read are solid.\" how do we have conflits right now? how are they resolved? would this be too complicated? or not useful?
+2. \"A summary tool, until summaries are actually saved.\" are summaries not saved? what do we use them for? why do we have them?"
+**AI Response**: "Recorded both in the brainstorm. Saved facts are role unknown, so disagreeing dates stay a conflict and both quotes are kept. Nothing in the running library picks a winner. A full-text diff is a later question and is not useful for the date. draftSummary and saveSummary exist, and tests can write a summary. The job runner does not call draftSummary, and no route reads getSummary, so a saved course has no summary. The file-passage read covers what the file says."
+**Context**: Construction planning. lawrence/ask-harness. No application code.
+
+---
+
+## Ask Harness — Why Summaries Are Unwired
+
+**Timestamp**: 2026-12-12T11:00:00Z
+**User Input**: "why is it unfinished? are there plans to continue? should we integrate? what would be highest value?"
+**AI Response**: "Step 10 wrote draftSummary and checked the box. Step 12 left summaries unconnected until the filing question was answered. Filing was wired. Summaries were not, and no later step connects them. Step 13 is topic and course summaries, still optional. Wiring document summaries would call the model on every save and store a paragraph no screen shows. The higher value is reading the passages of a known file."
+**Context**: Construction planning. lawrence/ask-harness. No application code.
+
+---
+
+## Ask Harness — Not Ready to Code
+
+**Timestamp**: 2026-12-12T11:03:00Z
+**User Input**: "for now, we will leave unused. not removed. and we will see.
+
+are we ready to start the full e2e implementation of the Ask harness? are we unblocked? do we know what libraries we are using, if any, or how to implement? and what tools we are adding? Make sure we follow AI-DLC."
+**AI Response**: "Document summaries stay unused. They are not removed and not generated on save. The harness is not ready to code. The question list, the active course set, and the cited-versus-uncited rule are decided. The passage read of a known file is not specified yet. ModelGateway.generate is the only model call, with fakeGateway in tests. No new package. The harness calls the same functions the MCP tools call. Exam place can extend get_deadlines. The keyword fallback stays Xiaolong's."
+**Context**: Construction planning. lawrence/ask-harness. No application code.
+
+---
+
+## Ask Harness — Passage Read and Bounded Loop
+
+**Timestamp**: 2026-12-12T11:08:00Z
+**User Input**: "1. make sure we keep following AI-DLC and updating the audit.md
+2. go ahead and continue with the steps.
+3. if needed, make sure we follow correct harness engineering techniques"
+**AI Response**: "Wrote the harness plan and rule 36. Added readDocumentPassages, GET /courses/:courseId/documents/:documentId/passages, and the MCP tool read_document_passages. Added runAskHarness and POST /ask. The model chooses deadlines, documents, passages, search, or answer. The active course set is the only scope. The loop stops at four reads. A citation must have been retrieved in that turn. notes are sentences no file said. The one-course Ask route is unchanged. Tests use fakeGateway. No new package. The suite is 696 passed and 2 todo, and the type check passed. The screen selector is still not built."
+**Context**: Construction. lawrence/ask-harness. Summaries stay unused.
+
+---
+
+## Ask Harness — Screen and Pull Request
+
+**Timestamp**: 2026-12-12T11:36:00Z
+**User Input**: "what is next?
+
+can we add the screen? we need to make sure it is clean, following the UI of Iris, if possible.
+
+and make sure we open a PR, explaining the motivation for this, including some of the brainstorming we did"
+**AI Response**: "Wired the Ask screen to POST /ask with a course control for all courses, one course, or a few, using Iris's question box, card, and sources layout. Hash routes are #/ask/every and #/ask/<id>/with/<other>. Uncited sentences appear under Not from a file. Fixed a remount bug by not keying CourseAskView on scope.key. Updated api askHarness, harness screen tests and ask-library scenarios, rule 36, the code plan step 4, and the brainstorm ready-to-build note. The suite is 697 passed and 2 todo, and the type check passed. Opened a pull request to construction/01-functional-design."
+**Context**: Construction. lawrence/ask-harness. Summaries stay unused. POST /courses/:courseId/ask unchanged.
+
+---
+
+## Ask Harness — Screen and Pull Request Requested
+
+**Timestamp**: 2026-12-12T11:18:00Z
+**User Input**: "what is next?
+
+can we add the screen? we need to make sure it is clean, following the UI of Iris, if possible.
+
+and make sure we open a PR, explaining the motivation for this, including some of the brainstorming we did"
+**AI Response**: "Next is the course selector on Iris's Ask screen, then a pull request. The screen keeps her question box, card, and sources. The control is all courses, one course, or a few. The page posts to POST /ask. One course stays at #/ask/<courseId>. All courses is #/ask/every. A few is #/ask/<courseId>/with/<other>. A question mark inside the hash was tried and dropped: the extra courses did not stay on the address. A sentence no file said is labeled Not from a file. The one-course Ask route stays. Summaries stay unused. The pull request is not open yet. The screen test for a few courses is still failing, and debug logging is still in the working tree."
+**Context**: Construction. lawrence/ask-harness. Uncommitted. The audit entry for this request was missed until 2026-12-12T11:35:00Z.
+
+---
+
+## Audit Gap — Screen Work Not Logged
+
+**Timestamp**: 2026-12-12T11:35:00Z
+**User Input**: "have you been updataing our audit file? why not?
+
+we need to make sure our decisions, pushbacks, revisions, etc. are in it. 
+
+when did we stop updating?"
+**AI Response**: "The last entry before this one was Ask Harness — Passage Read and Bounded Loop, committed at caef7b7, timestamp 2026-12-12T11:08:00Z. Updates stopped there. The screen request at 11:18 was not logged while the screen was being written. That was a miss, not a decision to stop. The screen request, the address revision, and the unfinished test are now in the entry above. Decisions still in force: summaries unused and not removed; old one-course Ask route unchanged; no new model package; keyword fallback stays Xiaolong's; exam place was not added; the pull request is not open."
+**Context**: Construction. lawrence/ask-harness. Audit append only. Carriage returns in the shared prefix stay at 22.
+
+---
+
+## Ask Harness — Screen Shipped and Pull Request Open
+
+**Timestamp**: 2026-12-12T11:40:00Z
+**User Input**: "[Subagent completion: screen wired, cf84378, 697 passed, PR #32 https://github.com/lawrencegranda/INFO-5940-project/pull/32]"
+**AI Response**: "The Ask Harness — Screen and Pull Request entry at 11:36:00Z records the shipped screen. The later 11:18:00Z and Audit Gap entries at 11:35:00Z were written while work was in progress and are stale on pull request state and tests. Commit cf84378 on lawrence/ask-harness removes debug logging and fixes the scope remount by not keying CourseAskView on scope.key. The branch is pushed. Pull request 32 is open against construction/01-functional-design. Its body carries the harness motivation and brainstorm summary. The branch still includes deadline and MCP work from pull request 30; merge 30 first if you want that split. Suite 697 passed and 2 todo. Typecheck clean."
+**Context**: Construction. lawrence/ask-harness. Reconciles audit order; no rewrite of earlier bytes.
+
+---
+
+## Ask Harness Review Fixes
+
+**Timestamp**: 2026-12-12T20:49:36Z
+**User Input**: "review xiaolong's PRs. make sure aligned to the idea/plan
+
+the idea is to review, then, if clean, merge them and reconcile the audit, then work on #32 / fix"
+**AI Response**: "Fixed the review points on pull request 32. When the model is not connected on the first step, the harness searches the question over the selected courses and returns retrieval-only, or no-evidence when nothing matches. An answer with no retrieved passage is marked Not from a file, not shown as a grounded answer. A deadline item whose fact is on the file's selected read includes that passage id, and the harness can cite it. One file read sent to the model stops at 50 passages, the same cap as search. On a one-course page, Also asked names a question asked for all courses or for a few courses. The Ask harness tests and the Ask screen tests passed, 17 tests, and the type check passed. Pull request 32 is not merged. https://github.com/lawrencegranda/INFO-5940-project/pull/32"
+**Context**: Construction. lawrence/ask-harness. Review fixes. The shared prefix through 2f08b77 stays byte for byte, including its 22 carriage returns.
+
+---
+
+## Ask Harness Review Requested Again
+
+**Timestamp**: 2026-12-12T21:00:34Z
+**User Input**: "what is now? can we post comment to ask for review?"
+**AI Response**: "Pull request 32 is open, mergeable, and even with construction at 0e3b04f. Construction already has pull requests 30, 34, 35, and 36. Asked irisli0926 to review the Ask screen again and chloeshixuanwang-bit to review the harness again. Posted https://github.com/lawrencegranda/INFO-5940-project/pull/32#issuecomment-7659760105. Pull request 32 is not merged."
+**Context**: Construction. lawrence/ask-harness. Review request. The shared prefix through 2f08b77 stays byte for byte, including its 22 carriage returns.
+
+---
+
+## Ask Harness Rebased onto the Audit Catch-up
+
+**Timestamp**: 2026-12-12T21:18:57Z
+**User Input**: "read this:
+
+```
+Deleted all 11 approved branches and verified they’re gone from GitHub. iris/audit-catch-up is still there. Remaining branches
+
+Iris did open a PR. PR #31 merged five audit entries about PR #27. Iris later added eight entries to the same branch and updated the title of the already-merged PR to mention #32 and #33. The title change made it look like those entries had landed. I checked the actual merge and found no follow-up PR for them.
+
+The eight entries cover Iris’s review request, findings, and posted feedback on #32 and #33, her approval and merge of #33, and the follow-up checks. The code from #33 is already merged. What’s left here is the audit record in aidlc-docs/audit.md. A fresh audit-only PR can append those eight entries to the shared file, then the branch can be deleted. Compare Iris’s branch with construction
+```
+
+
+1. Can you review these things and create a new branch to merge?
+2. then you review this branch and merge it
+3. then rebase #32 on top and update
+4. make sure clean
+5. then review outstading iris branch and other branches?"
+**AI Response**: "Merged pull request 37 (32301a1) into construction. It is audit.md only. Rebased lawrence/ask-harness onto that tip and updated pull request 32. The harness code matches the previous tip. The audit is in timestamp order, with the screen tail kept as 11:36, then 11:18, then 11:35, then 11:40. The prefix through 2f08b77 is unchanged, including its 22 carriage returns. Pull request 32 is not merged. https://github.com/lawrencegranda/INFO-5940-project/pull/37 https://github.com/lawrencegranda/INFO-5940-project/pull/32"
+**Context**: Construction. lawrence/ask-harness. Rebase onto the shared audit catch-up.
+
+---
+
+## Construction Integration Plan — Ask Harness, UI (#38), and Removal/Capture (#46)
+
+**Timestamp**: 2026-12-13T10:52:05Z
+**User Input**: "update the plan. we can retarget #47 later, and clean up the lawrence/ask-course-picker
+
+to the plan, we want to add explicit UI testing of the feature, especially the ask, asking questions and making sure they are answered. both at the beginning (to verify and investigate fialure), after fixing, and at teh very very end of allthe fixes.
+
+make sure a summary of the plan is in the audit.
+
+then, go ahead and implement the whole plan"
+**Context**: U-01 Construction stabilization on `lawrence/ask-harness` (#32) after #39, #44, and #45 merged into `construction/01-functional-design` (`c5b239f`).
+**AI Response**: Updated the integration plan (`plans/revised-integration-plan.md`) and began execution on `lawrence/ask-harness`:
+1. Synchronize `#32` (`lawrence/ask-harness`) onto `construction/01-functional-design` (`c5b239f`) while keeping `aidlc-docs/audit.md` strictly append-only and preserving centralized `aidlc-docs/aidlc-state.md`, then run live Ask UI testing to reproduce and investigate the baseline failure.
+2. Integrate `#38` (`lawrence/ask-course-picker`) into `#32` (dropping `#38`'s two `aidlc-state.md` lines per Issue #29), verify UI/builds/tests, retarget `#47` (`iris/ask-buddy`) later, and clean up `lawrence/ask-course-picker`.
+3. Take over, retarget, review, and merge `#46` (`iris/remove-and-capture-followups`) into `#32`, ensuring compatibility with `#41` and `#45` (flag-only duplicates, no semantic scorer restored), safe document removal/concurrency, and the requested credential-scrubbing decision/tests (`scrub.ts`).
+4. Repair Ask reliability (bounded reads, tool selection, citation validation, real Ollama verification) and run live Ask UI tests verifying questions are asked and answered.
+5. Run full CI (`typecheck`, `test`, `build:ui`, `build:extension`), final end-to-end UI testing across the combined product, and an independent subagent review before merging `#32` into `construction/01-functional-design` and reconciling `aidlc-state.md` (without marking Build and Test complete or merging into `main`).
+
+---
+

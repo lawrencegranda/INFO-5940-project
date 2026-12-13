@@ -3,7 +3,7 @@
 // theme switch; a light main area; and, on some pages, a tinted side panel.
 // Import and Inbox sit in the frame unchanged. Courses has pages of its own
 // under `#/courses/...`, and each page renders its own heading. Ask is under
-// `#/ask/<courseId>`; its per-course state is held here, above every screen,
+// `#/ask/...`; its per-selection state is held here, above every screen,
 // so a waiting question keeps going while the student is elsewhere (rule 6).
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Course, LibraryApi } from "./api.ts";
