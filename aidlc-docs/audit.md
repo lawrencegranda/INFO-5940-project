@@ -6247,3 +6247,11 @@ make sure pushed."
 **Context**: Construction, status check after PRs 37 and 39 to 43.
 
 ---
+
+## Draft Replies for PR 39, Question 5 and PR 31
+**Timestamp**: 2026-12-13T00:03:09Z
+**User Input**: "Yes, draft them"
+**AI Response**: Drafted three comments for Iris to post herself; nothing was posted. PR 39: as Lawrence's stand-in on his point 1, `**User Input**` must quote each message word for word (CLAUDE.md audit rules; INFO5940-01), so Xiaolong quotes the Step 12 messages before merging; private details may be redacted with a note; the entries already merged in PR 35 stay as they are (append-only). Question 5 (PR 43): keep the whole passage as a fact's quote for this build, because the check page already shows only the matching sentences, a model fact cites a passage, and `StoredFact.quote` is in Lawrence's `store.ts`; the sentence-only quote is logged as a later improvement. PR 31: close it, because PR 37 put its eight entries on the shared branch word for word.
+**Context**: Construction, Iris standing in for Lawrence on PR 39 and extraction Question 5.
+
+---
