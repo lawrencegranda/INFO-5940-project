@@ -1,154 +1,166 @@
 # Course Copilot final video script
 
-For team review. The presentation comes first, followed by the recorded app demo. Both parts use a fictional course and the same assignment. Teammates record the voice-over after the screen takes. The screen directions are for whoever runs the capture, including an agent.
+For team review. The presentation comes first, followed by the app demo. Teammates record the voice-over after the screen takes. The screen directions are for whoever runs the capture, including an agent.
 
-**The story.** It’s Sunday. You’re planning the week, and your syllabus and a discussion post give you two different dates for Assignment 2. The instructions for what to submit are in a third place. Follow that assignment from the original pages to a decision the student can explain.
+**The story.** It’s Sunday night. The syllabus and a discussion post give you two different deadlines for Assignment 2. The submission instructions are in a third place. Follow the assignment from those three sources to a date you can put on your calendar.
 
-The times are targets. Each part has its own clock.
+Each part has its own clock. Times are edit targets.
 
-## Part 1 · Presentation · 6:10 target
+## Part 1 · Presentation · 6:22 target
 
 ### P1 · 0:00–0:35 · What goes on my calendar?
 
-**Screen.** Show three windows or excerpts from the fictional course. The syllabus says December 15, the discussion announcement says December 18, and the assignment handout has the submission instructions. Put the two dates side by side before showing the product name.
+**Screen.** Show three excerpts from the fictional course. The syllabus says December 15, the discussion announcement says December 18, and the assignment handout has the submission instructions. Put the two dates side by side before showing the product name.
 
 **Say**
 
 It’s Sunday night and I’m trying to figure out what’s due this week. My syllabus says Assignment 2 is due on the fifteenth. There’s a discussion post that says the eighteenth. The instructions for what I actually have to turn in are in a separate PDF. I can find all three, but I have to put the story together myself. We built Course Copilot for that moment.
 
-### P2 · 0:35–1:25 · Why this problem is worth solving
+### P2 · 0:35–1:25 · Why students need the sources together
 
-**Screen.** Show the same three sources coming together in the DATA 2100 course library. Briefly show the result with a source card, then return to the explanation.
-
-**Say**
-
-We were thinking about students who juggle several classes. Each course has its own setup. One instructor updates the assignment page. Another posts an announcement, and last month’s syllabus is still the first PDF you find. Even if you remember seeing an update, you might spend ten minutes trying to figure out where it was. Our idea was to give each course a place for the pages and files you decide to save. Then if you ask a question, you can see the passage behind the answer. You can go back and read it yourself, which matters a lot when the answer is a deadline.
-
-### P3 · 1:25–2:43 · Where we use the model
-
-**Screen.** Reveal the path one step at a time. Chrome capture and file import lead to a local library. Text search finds course passages. Ollama drafts the answer. The app checks the citation references and displays the saved excerpts.
+**Screen.** Show the three sources coming together in the DATA 2100 course library. Briefly show a source card with a readable excerpt.
 
 **Say**
 
-A keyword search is handy when I know there’s a handout that mentions figures. It’s a different job when I have two documents open and want to know what changed. The syllabus might say “due,” and the announcement might say “moved.” The language model can read the relevant passages together and explain what the two sources say. The rest of the work happens in the app. The Chrome extension saves the page you choose. Our TypeScript app runs on Node and uses SQLite for the local library and its text index. When you use Ask, it searches inside the selected course and hands passages to an Ollama model on the laptop. The app checks that the references the model returns are among the passages it received. Then it displays the actual excerpts, so you can check the model’s reading. We treated that as one unit of work because the student needs the whole path, from saving a page to opening the source.
+We were thinking about students juggling several classes. Each course has its own setup. One instructor updates the assignment page. Another posts an announcement, and the syllabus you downloaded in September is still sitting in your Downloads folder. Even if you remember seeing the update, you may have to open a few tabs to find it again. We wanted one place per course for the pages and files you decide to save. When you ask a question, you can go back to the passage the answer came from. For a deadline, I want to see that sentence before I change my calendar.
 
-### P4 · 2:43–3:58 · What we built and what we changed
+### P3 · 1:25–2:42 · What happens when you save or ask
 
-**Screen.** Show the path that shipped, then two sample assignments using the same template. Show that both documents can stay visible in the course. Display PR #45 in a small reference on the slide.
-
-**Say**
-
-What we have today is a library for saved web pages and files with readable text. You can find them by course, see dates pulled from what you saved, compare sources, and ask a question with citations. We left scanned-page OCR and media transcription for later. We also changed part of the design during review. We had been looking at how to automatically combine documents that seemed almost identical. Then we tried examples where a short page repeats a section of a longer syllabus, or two homework sheets share a template. They scored as very similar even though students might need both. We ended up flagging files for review and keeping both searchable. That was a smaller feature than the one we first discussed. It made more sense once we saw what could disappear from search.
-
-### P5 · 3:58–5:35 · What AI-DLC was like to use
-
-**Screen.** Show the phase names with a small trace from the design decision to the review and the regression tests. Use a short public-safe excerpt or summarize the decision on a slide. This is proposed first-person wording for the team to confirm.
+**Screen.** Build the diagram in two passes. First, show a web page or PDF feeding the local SQLite library and yielding dates linked to excerpts. Then show Ask retrieving passages from the courses the student selected, sending them to Ollama, and displaying citations. Add a small loop from Ollama back to the app for an extra read.
 
 **Say**
 
-The useful part of AI-DLC was being able to find the decision we’d made and see why we’d made it. When the duplicate cases came up, we could point to the design and then add tests for those exact cases. That made the review easier. We were talking about two files that a student could lose track of, which was a much better conversation than trying to agree on a number in the abstract.
+When I save a page or PDF, the app extracts the text and indexes it locally. It also looks for facts like due dates. Rules can pick up a date written plainly, and the local model can draft additional facts from the text. We keep the passage with each fact so I can check where the date came from. The app is written in TypeScript, runs on Node, and uses SQLite for the local library and text index.
 
-Next time I’d run a few student tasks much earlier. I’d save a syllabus, save an update that disagrees with it, and give someone else the laptop. What do they click? Can they tell which document came from where? Does the answer give them enough to make a decision? We would learn more from that half hour than from another pass on parts of the plan.
+Ask starts by finding relevant passages in the courses I selected. Then it sends those passages to Ollama. If the model needs more, it can request another search or a read of the saved text. Our app runs that read and keeps it inside the selected courses. Before displaying a citation, the app checks that it points to a passage the model was actually given. The student gets the saved excerpt alongside the answer.
 
-One thing I’d change about the framework is how it handles small changes during Construction. I’d like a shorter review for a decision inside a unit the team has already approved. Show me what changed, why, and which test covers it on one page. I’d still want everyone to see the decision. Right now that conversation can end up spread across a plan, a pull request, and the audit log.
+### P4 · 2:42–4:22 · What the real-model tests changed
 
-### P6 · 5:35–6:10 · Start the walkthrough
-
-**Screen.** Back on the synthetic course material, zoom in on the original date. Switch to the product capture on the teammate’s laptop.
+**Screen.** Show what shipped for readable files and show OCR and transcription as later work. Then show two small benchmark panels. In the original Qwen comparison, the first harness scored **0/7**, the custom harness with retrieval before generation scored **7/7**, and native Ollama tools and LangGraph each scored **5/7**. Show the later PR #32 Qwen recheck separately as **6/7**, with a note about missing the second page. End on the two similar-looking homework sheets from PR #45.
 
 **Say**
 
-Let’s try it with the assignment from the beginning. The syllabus already exists, there’s an update in a different place, and I still need the handout to find out what to submit. We’ll put the files in one course, see what the app does with the two dates, and ask the same question we started with.
+We shipped the saved library and answers with sources for pages and files we can extract text from. Scanned-page OCR and media transcription stayed on the list for later. Early on, our multi-course Ask passed the automated checks but got zero out of seven answerable questions right in Xiaolong’s real-model run. We looked at what the model was getting. It could start with no passages and get the wrong idea about which courses were selected.
+
+We changed Ask so our app finds the first set of passages. In one comparison with the same Qwen model, that custom path got seven out of seven. Native Ollama tools and LangGraph got five each. Both missed questions when the model skipped the tool call. We kept retrieval in the app so the model starts with something to read. In a later run it got six out of seven. One question needed evidence from a second page that the model missed. A citation can point to a real passage and still leave something out, so we show the excerpt under the answer.
+
+We made a similar call with duplicate files. Two assignments using the same template can look almost identical. We keep both searchable and flag them for review.
+
+### P5 · 4:22–6:02 · Where AI-DLC helped and where it got messy
+
+**Screen.** Show an approval in the design plan, two parallel PRs, and a brief audit reconciliation example. Use short, public-safe excerpts. The second and third paragraphs draw on Lawrence’s reflection, so give him first choice to narrate them in his own words.
+
+**Say**
+
+The approval steps helped early on. We had to agree on what saving a file meant before people started building the library, the extension, and the screens. The record came in handy later, too. When the duplicate tests showed that two different assignments could get combined, we could point to the original decision and explain why we were changing it.
+
+I can see AI-DLC working well when one person is prototyping or the team is handing work off in order. Once we had parallel PRs, several of us were working off the same plan and writing to the same audit log. At merge time we had to reconcile who changed what and keep everyone’s approvals in the record. Once the app was running, I got more out of opening the browser and trying a student task. The live checks showed us things the automated tests hadn’t caught, like Ask coming back without a usable answer.
+
+Next time I’d keep the design approvals and start testing those user flows earlier. I’d also give each branch its own audit entries and combine them when it merges. For a small change inside an approved design, I’d put the reason and the test together so the team can review it in one place.
+
+### P6 · 6:02–6:22 · Hand off to the demo
+
+**Screen.** Return to the syllabus and discussion post. Switch to the teammate’s laptop capture.
+
+**Say**
+
+Let’s go back to Assignment 2. I want the date I should put on my calendar and the instructions for what to hand in. I’ll start with the same three files we showed at the beginning.
 
 ## Part 2 · Product demo · 6:30 target
 
-### D1 · 0:00–0:38 · Start with the three separate sources
+### D1 · 0:00–0:27 · Start with the three separate sources
 
-**Screen.** On the recording laptop, show the open sample syllabus and announcement in separate Chrome tabs. Hold long enough to read both dates. Show the PDF handout title. Use plain fictional course pages so each source is recognizable without displaying a real student account.
+**Screen.** On the recording laptop, show the sample syllabus and announcement in separate Chrome tabs. Hold long enough to read both dates. Show the PDF handout title. Use the fictional course pages throughout.
 
 **Say**
 
-Here’s our sample course. The syllabus says Assignment 2 is due December fifteenth. On the course discussion page, the instructor writes that it moved to the eighteenth. I still need the PDF to check what to hand in. I’ll save the pages from Chrome and bring in the PDF I already have.
+Here’s the syllabus with December fifteenth. The instructor’s post says Assignment 2 moved to the eighteenth. The PDF has the submission instructions. I’ll save both pages from Chrome and import the PDF I already have.
 
-### D2 · 0:38–1:29 · Capture the two pages and import the PDF
+### D2 · 0:27–1:17 · Capture the two pages and import the PDF
 
 **Screen.** Open the extension on the syllabus, choose DATA 2100, click Save, and hold on the result. Cut to the same workflow on the announcement. In the local app, go to **Import**, select the text-readable PDF, choose DATA 2100, and complete the import. Capture each success state in its own take.
 
 **Say**
 
-On the syllabus page I open the Course Copilot extension, choose DATA 2100, and save it. I do the same on the discussion post, so the original date and the update land in the same course. For the handout, I already have the PDF. I go to Import in the app and file it under DATA 2100 as well. Those are the three pieces I’d otherwise be switching tabs to find.
+On the syllabus page I open the Course Copilot extension, choose DATA 2100, and save it. I do the same with the discussion post. For the handout, I open Import in the app and choose DATA 2100 again. Now both dates and the submission instructions are in the same course.
 
-### D3 · 1:29–2:17 · Find the handout by something inside it
+### D3 · 1:17–1:47 · Find the handout by something inside it
 
-**Screen.** Start from the processed course. Open **Files** and use **Search names and text** for `figures`, a word in the PDF text and absent from its title. Open the match and stop on the PDF instruction. Show another course in the course list only if it is safely seeded and the navigation adds context.
-
-**Say**
-
-I remember that the handout said something about figures, so I search for “figures” inside DATA 2100. The file name is just “Assignment 2 handout.” The match comes from the words in the PDF. I open the saved copy and can see the instruction in context. It says to submit one PDF with the write-up and two labeled figures.
-
-### D4 · 2:17–3:05 · Compare the two deadlines
-
-**Screen.** Clear the file search and return to the course view. Open the Assignment 2 callout using **Compare files**. Hold on the two dates, then each source excerpt. If a same-URL recapture has been verified on the submission build, include a brief look at **Saved copies** here. Use ordinary source comparison for the main take.
+**Screen.** Start from the processed course. In **Files**, use **Search names and text** for `figures`. Open the match and stop on the PDF instruction.
 
 **Say**
 
-Back in the course, Assignment 2 shows up with two dates. I can open Compare files and see which file gave each date. The syllabus still says the fifteenth, which explains why I had that date written down. The other source is the discussion post. The course page lets me look at both before I change anything on my calendar.
+I remember there was something about figures, so I search for “figures.” The file is called “Assignment 2 handout.” The match comes from the text inside the PDF. I can open the saved copy to read the full instruction.
 
-### D5 · 3:05–3:43 · Ask the question
+### D4 · 1:47–2:34 · Compare the two deadlines
 
-**Screen.** Open **Ask**, select DATA 2100, enter the exact rehearsal prompt below, and submit once. If Mochi is present on the submission build, hold on the real waiting card for a couple of seconds. Let the animation sit under the narration or in a short quiet beat. Use the regular waiting state if that build lacks Mochi.
-
-**Say**
-
-I’m going to ask what the files say about the deadline and which source says it moved. This is where the local model does its part. Course Copilot retrieves passages from DATA 2100, and Ollama uses those passages to write the answer.
-
-### D6 · 3:43–4:45 · Read the answer and open its source
-
-**Screen.** Start on the real generated answer. Hold on the answer and the source card long enough to read both. Click **Open your saved copy** for the announcement. Frame the line that says “moved from December 15 to December 18, 2026.” If the generated answer describes both dates, leave that wording visible.
+**Screen.** Clear the search and return to the course view. Open Assignment 2 via **Compare files**. Hold on the two dates and their separate excerpts. Keep both sources visible.
 
 **Say**
 
-The answer has the dates from the saved materials. I want to see where the eighteenth came from, so I open the saved discussion post from its source card. The post says that Assignment 2 moved from December fifteenth to December eighteenth. That’s the sentence I was looking for. I can go back to the source later and read exactly what the instructor wrote, including whether anything else in the assignment changed.
+In the course view, Assignment 2 has two dates. Compare files shows me where each date came from. The fifteenth is still in the syllabus. The other date comes from the announcement. I can see what led to the discrepancy before I change anything on my calendar.
 
-### D7 · 4:45–5:39 · Check what I need to do
+### D5 · 2:34–3:15 · Ask for the deadline and what to submit
 
-**Screen.** Bring the announcement and the PDF instruction back in two short takes. Show the related file list as a final orientation shot. For a verified **Saved copies** recording, show the newest and an earlier capture on the same document in place of the file-list shot.
-
-**Say**
-
-At this point I have the date from the announcement and the submission format from the handout. I’d put the eighteenth on my calendar and turn in one PDF with the write-up and two labeled figures. If there’s another update next week, I have a place to save it and a way to check it against what I already have. The course view only reflects the material I’ve actually saved.
-
-### D8 · 5:39–6:14 · Read the same library from Codex, if rehearsed
-
-**Screen.** Open Codex CLI with the Course Copilot MCP server connected to the same synthetic library. Show a successful read from the course and one returned excerpt, with the terminal zoomed for reading. Cut this entire beat if a teammate prefers to keep the demo in the app, or if the final-build MCP take doesn’t work end to end.
+**Screen.** Open **Ask**, select DATA 2100, enter the single-course prompt below, and submit. Briefly hold on the real waiting card. If the build has Mochi, the character stays in this shot. Keep the real transition when the answer returns.
 
 **Say**
 
-The library also has a read-only connection for Codex. I can ask Codex to look up Assignment 2 in DATA 2100, and it can fetch the passage from that same saved announcement. That’s a separate way to read the library. The Ask screen we just used runs its own local model through Ollama.
+Here’s what I’d actually ask. “When is Assignment 2 due after the extension, and what do I submit?” Course Copilot looks up the saved passages in DATA 2100. Ollama uses those passages to put the answer together.
 
-### D9 · 6:14–6:30 · End on the evidence
+### D6 · 3:15–4:23 · Check the answer against both sources
 
-**Screen.** End with the saved announcement sentence and its source title. If D8 is cut, join this directly after D7 and aim for 5:55.
+**Screen.** Start on the generated answer. Hold on the date and the submission format, then show the announcement and handout source cards. Click **Open your saved copy** for the announcement and frame the line with both dates. Return to the real answer to show the PDF excerpt. Preserve any uncertainty the model displays.
 
 **Say**
 
-We started with three pieces of an assignment in three places. Now I know what I’m submitting and why the date on my calendar is different from the date on the syllabus.
+The answer points me to the announcement for the date and the handout for what to turn in. I’ll open the saved announcement first. It says the assignment moved from the fifteenth to the eighteenth. That’s the sentence I needed. The handout says to submit one PDF with the write-up and two labeled figures. I can check both pieces without having to remember which tab they came from.
 
-## Capture notes and review choices
+### D7 · 4:23–5:22 · Plan the week across two courses
+
+**Screen.** Back in **Ask**, use the course picker to select DATA 2100 and CS 2200. Show **2 courses selected** and submit the two-course prompt below. Hold on the generated result with separate evidence for both courses. Keep the course labels visible.
+
+**Say**
+
+I’ve also got a lab this week. I’ll add CS 2200 before I ask about both courses. I want to see when Assignment 2 is due in DATA 2100 and when Lab 3 is due in CS 2200. The answer puts the lab on the sixteenth and the assignment on the eighteenth. I can see the lab schedule under one course and the discussion announcement under the other.
+
+### D8 · 5:22–6:15 · Open the same evidence from Codex
+
+**Screen.** Open Codex CLI with Course Copilot MCP connected to the same synthetic library. Run the prompt below and hold on the returned announcement excerpt. Zoom the terminal so the excerpt and tool name can be read. Keep this shot in the main cut.
+
+**Say**
+
+We also wanted students to be able to use an assistant they already have. This is Codex CLI connected to the same Course Copilot library. It searches DATA 2100 through our read-only MCP tools and fetches the passage from the announcement. The local Ask screen runs through Ollama. This is Codex reading the same saved evidence through a separate connection.
+
+### D9 · 6:15–6:30 · Put the dates on the calendar
+
+**Screen.** End on the saved announcement and the handout. Give the December 18 line a clean final hold.
+
+**Say**
+
+I’d put the eighteenth on my calendar and submit one PDF. If that date changes again, I know which source I need to check.
+
+## Optional screen shots · 25 seconds total
+
+- **Saved copies and duplicate review · up to 12 seconds after D4.** Use two brief shots if both work on the recording build. Reopen an earlier saved copy after recapturing an edited page at the same URL. Then show two different but similar handouts kept in the library and the review notice on the flagged file. Use the same course and separate sample documents so neither insert changes the assignment evidence.
+- **Model-off fallback · up to 13 seconds after D7.** On a separate take with the same indexed files and the model unavailable, show **Passages that match** for the single-course question. Resume from the normal recording for Codex. Optional voice-over. “If Ollama is unavailable, I can still read the passages that matched my question.”
+
+The base cut is 6:30. Both inserts together bring it to 6:55. Drop the inserts first if a speaker or a reading hold needs more time.
+
+## Capture notes
 
 | Before the take | What to prepare or check |
 | --- | --- |
-| Course and syllabus | Create DATA 2100. Use a synthetic syllabus page with the title “DATA 2100 syllabus” and the sentence “Assignment 2 is due December 15, 2026.” |
-| Announcement | Use a separate synthetic discussion page titled “DATA 2100 instructor announcement.” Include “Assignment 2 was moved from December 15 to December 18, 2026.” and “The rubric is unchanged.” The page is the evidence for the student’s decision. The library can show both dates when publisher authority is unverified. |
-| Handout | Use a text-readable PDF named “Assignment 2 handout.pdf.” Include “For Assignment 2, submit one PDF with your write-up and two labeled figures.” Keep “figures” out of the file title so that shot proves text search. |
-| Clean state | Record on a teammate’s laptop running the intended submission build. Use a clean demo library and synthetic sources throughout. For the capture takes start with the page unsaved. For browsing, start from the same course with all three files indexed. |
-| Ask | Start the local model before recording. Paste “What do my files say about the deadline for Assignment 2? Which source says it moved?” Check that the app returns a generated response, cites the announcement, and opens its saved copy. Check the real response for wording or stray passage IDs before recording. If it describes uncertainty, keep that visible and use the source to explain the student’s choice. |
-| Date comparison | Look for the two saved dates and their separate sources in **Compare files**. If recording after both dates have passed, move the example to a future week and update every occurrence in the fixture and voice-over. |
-| Saved copies | If the team wants this shot, recapture a changed version from the same sample URL and confirm the earlier capture still opens. Keep that example separate from the syllabus and announcement so it does not muddy the deadline comparison. |
-| Mochi | A visual during the actual wait in D5, optional on the answer transition. Zero voice-over about it. Check the submission build includes [PR #47](https://github.com/lawrencegranda/INFO-5940-project/pull/47) before planning the shot. |
-| MCP | Confirm the final-build take against the same sample library. Try “Use Course Copilot MCP to find the DATA 2100 Assignment 2 update and fetch the exact passage that says the deadline moved.” Hold on the tool result. |
-| Timing | Time a read by each speaker. Capture screen clips separately with a short hold on each result. Keep the moment Ask actually returns and trim only the excess waiting. Allow enough time to read both the answer and the source. Both edited parts need to land between 5 and 7 minutes. |
+| DATA 2100 syllabus and announcement | Use a fictional syllabus with “Assignment 2 is due December 15, 2026.” The separate instructor announcement says “Assignment 2 was moved from December 15 to December 18, 2026.” and “The rubric is unchanged.” The app can list both dates when publisher authority is unverified. The announcement is what the student reads to make the decision. |
+| DATA 2100 handout | Import a text-readable “Assignment 2 handout.pdf” with “For Assignment 2, submit one PDF with your write-up and two labeled figures.” Keep “figures” out of the title so the shot proves the search reached the PDF text. |
+| CS 2200 schedule | File a separate synthetic schedule in CS 2200 with “Lab 3 is due December 16, 2026.” |
+| Recording build | Use the agreed integrated build on a teammate’s laptop. Start Ollama before importing. Begin D2 with the DATA 2100 pages unsaved. Begin D3 through D8 with all four files processed. If recording after the demo dates, move the entire sample week together and update the narration. |
+| Single-course prompt | “When is Assignment 2 due after the extension, and what do I submit?” Confirm that the generated answer gives December 18 and one PDF with the write-up and two labeled figures, with citations to the announcement and handout. Open the actual saved copy from the source card. |
+| Two-course prompt | “When is Assignment 2 due in DATA 2100, and when is Lab 3 due in CS 2200?” Confirm December 18 for DATA 2100 and December 16 for CS 2200, with evidence from each course. If the selected model misses, rehearse a clearer wording and update the script to match the actual take. |
+| Codex MCP prompt | “Use Course Copilot MCP to search DATA 2100 for the Assignment 2 deadline update and fetch the exact passage from the instructor announcement.” Confirm the tool call and returned excerpt before recording. |
+| Mochi | Visual only in the actual Ask wait. Check that the recording build includes [PR #47](https://github.com/lawrencegranda/INFO-5940-project/pull/47). |
+| Timing and evidence | Time each speaker’s read. Record the beats separately and leave time to read the results. Recheck the exact prompts, visible answers, and citations on the final build, especially if the Ask hardening branch lands or the recording model changes. Keep each edited part between 5 and 7 minutes. |
 
-For team review, the open editorial choices are whether to keep the short MCP take, whether saved-copy history earns a shot, and who wants to tell the AI-DLC story in their own words.
+**Rehearsal on December 13.** On shared Construction at `7a8c57d`, a temporary synthetic library and local `qwen3-vl:8b-instruct` answered both prompts with the expected dates and sources, including the imported PDF. The fallback returned saved passages when the gateway was unavailable. The MCP search and fetch tools returned the exact announcement excerpt. These checks ran through the app’s library and MCP handlers. The browser capture and Codex CLI takes are still for the recording laptop.
 
-References for the team. [Final project checklist](final-project.md) · [Canvas handout and rubric](https://canvas.cornell.edu/courses/91792/assignments/1036183) · [Duplicate handling review](https://github.com/lawrencegranda/INFO-5940-project/pull/45)
+References for the team. [Final project checklist](final-project.md) · [Canvas handout and rubric](https://canvas.cornell.edu/courses/91792/assignments/1036183) · [Ask benchmark](https://github.com/lawrencegranda/INFO-5940-project/blob/7a8c57d50b58c8861514d79870ea395bdcdd1d67/aidlc-docs/construction/u-01/code/ask-harness-benchmark.md) · [Ask hardening](https://github.com/lawrencegranda/INFO-5940-project/pull/50) · [Duplicate handling review](https://github.com/lawrencegranda/INFO-5940-project/pull/45)
