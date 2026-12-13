@@ -7137,3 +7137,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, Code Generation Part 2, Step 7.
 
 ---
+
+## Checks Pass and Records Updated; Waiting for Iris in Chrome
+**Timestamp**: 2026-12-13T01:38:43Z
+**User Input**: (no new input from Iris)
+**AI Response**: Step 8 checks: `npm ci` earlier; `npm run typecheck` passed; `npm test` 78 files and 801 tests passed (1 file skipped, 2 todo, as before); `npm run build:ui` and `npm run build:extension` passed. Real library at 1440 px light (file page Details with the question open) and 375 px dark (question fits, no sideways scroll); Escape kept the file and returned focus; theme and viewport put back. Updated `business-rules.md` (rules 37–40 and two properties), `frontend-components.md` (screen rule 28), the capture and library plans, and `code-summary.md`. Step 8 stays open until Iris tries the unpacked extension (save, save again, remove) on an ordinary page and on Canvas; push, PR and review requests wait for her approval of the drafts.
+**Context**: Construction, Code Generation Part 2, Step 8.
+
+---
