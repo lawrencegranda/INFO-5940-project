@@ -27,11 +27,19 @@ type State =
   | { kind: "removing" }
   | { kind: "problem"; message: string };
 
+type Snapshot = {
+  copies: number | undefined;
+  revision: number | undefined;
+  currentVersionId: string | null | undefined;
+};
+
 export function RemoveDocument(props: {
   api: RemoveApi;
   documentId: string;
   name: string;
   copies: number | undefined;
+  revision?: number;
+  currentVersionId?: string | null;
   // After the library removed the file (or it was already gone). The owner
   // leaves the page or reloads its list, and says so. `confirmedHash` is the
   // URL hash at the moment the student confirmed removal.
@@ -39,15 +47,35 @@ export function RemoveDocument(props: {
   testIdPrefix: string;
 }) {
   const [state, setState] = useState<State>({ kind: "idle" });
-  const [latestCopies, setLatestCopies] = useState<number | undefined>(props.copies);
+  const [snapshot, setSnapshot] = useState<Snapshot>({
+    copies: props.copies,
+    revision: props.revision,
+    currentVersionId: props.currentVersionId,
+  });
   const trigger = useRef<HTMLButtonElement>(null);
   const keep = useRef<HTMLButtonElement>(null);
   const backToTrigger = useRef(false);
   const questionId = useId();
+  const open = state.kind !== "idle";
 
   useEffect(() => {
-    setLatestCopies(props.copies);
-  }, [props.documentId, props.copies]);
+    setState({ kind: "idle" });
+    setSnapshot({
+      copies: props.copies,
+      revision: props.revision,
+      currentVersionId: props.currentVersionId,
+    });
+  }, [props.documentId]);
+
+  useEffect(() => {
+    if (!open) {
+      setSnapshot({
+        copies: props.copies,
+        revision: props.revision,
+        currentVersionId: props.currentVersionId,
+      });
+    }
+  }, [open, props.copies, props.revision, props.currentVersionId]);
 
   useEffect(() => {
     if (state.kind === "asking") keep.current?.focus();
@@ -57,6 +85,15 @@ export function RemoveDocument(props: {
     }
   }, [state.kind]);
 
+  function openConfirmation() {
+    setSnapshot({
+      copies: props.copies,
+      revision: props.revision,
+      currentVersionId: props.currentVersionId,
+    });
+    setState({ kind: "asking" });
+  }
+
   function cancel() {
     backToTrigger.current = true;
     setState({ kind: "idle" });
@@ -65,16 +102,32 @@ export function RemoveDocument(props: {
   async function remove() {
     const confirmedHash = window.location.hash;
     setState({ kind: "removing" });
-    const result = await props.api.removeDocument(props.documentId, latestCopies);
+    const hasExtraExpectations =
+      snapshot.revision !== undefined || snapshot.currentVersionId !== undefined;
+    const result = hasExtraExpectations
+      ? await props.api.removeDocument(props.documentId, snapshot.copies, {
+          ...(snapshot.revision !== undefined ? { expectedRevision: snapshot.revision } : {}),
+          ...(snapshot.currentVersionId !== undefined
+            ? { expectedCurrentVersionId: snapshot.currentVersionId }
+            : {}),
+        })
+      : await props.api.removeDocument(props.documentId, snapshot.copies);
     if (result.kind === "ok" || result.kind === "not-found") {
       props.onRemoved(props.name, confirmedHash);
       return;
     }
     if (result.kind === "conflict") {
-      setLatestCopies(result.revision);
+      setSnapshot((current) => ({
+        copies: result.copies ?? result.revision,
+        revision: result.documentRevision ?? current.revision,
+        currentVersionId:
+          result.currentVersionId !== undefined
+            ? result.currentVersionId
+            : current.currentVersionId,
+      }));
       setState({
         kind: "asking",
-        message: "A newer copy was saved after you opened confirmation. Review the updated count and confirm again.",
+        message: "A newer copy or edit arrived after you opened confirmation. Review the updated details and confirm again.",
       });
       return;
     }
@@ -101,7 +154,7 @@ export function RemoveDocument(props: {
           ref={trigger}
           type="button"
           className="link-button remove-trigger"
-          onClick={() => setState({ kind: "asking" })}
+          onClick={openConfirmation}
           data-testid={`${props.testIdPrefix}-remove-button`}
         >
           Remove from library
@@ -120,7 +173,7 @@ export function RemoveDocument(props: {
       data-testid={`${props.testIdPrefix}-remove-region`}
     >
       <p id={questionId} className="remove-question" data-testid={`${props.testIdPrefix}-remove-question-text`}>
-        {removeQuestion(props.name, latestCopies)}
+        {removeQuestion(props.name, snapshot.copies)}
       </p>
       <div className="remove-actions">
         <button

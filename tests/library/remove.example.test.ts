@@ -548,9 +548,96 @@ describe("remove a document (follow-up Step 1)", () => {
           removed: false,
           reason: "conflict",
           copies: 2,
+          revision: 1,
+          currentVersionId: secondCopy.versionId,
         });
         expect(store.getDocument(docF.documentId)?.copies).toBe(2);
         expect(store.removeDocumentChecked(docF.documentId, 2)).toEqual({ removed: true });
+
+        // PR32 Medium 1: same-count updates (metadata revision bump or switching current version)
+        // are caught by expectedRevision and expectedCurrentVersionId.
+        const docG = addRead(store, info, "https://example.edu/same-count", "Version A");
+        const docGCopy2 = store.save({
+          place: { kind: "web", address: "https://example.edu/same-count" },
+          bytes: Buffer.from("Version B"),
+          course: info,
+          failureReason: null,
+          day: "2026-12-15",
+        });
+        if (!docGCopy2.stored) throw new Error("expected docGCopy2");
+        const beforeEdit = store.getDocument(docG.documentId)!;
+        const edited = store.updateMetadata(docG.documentId, {
+          title: "Edited title",
+          folder: "",
+          tags: [],
+          authorityNote: "",
+          course: info,
+          expectedRevision: beforeEdit.revision,
+        });
+        expect(edited.kind).toBe("ok");
+        expect(
+          store.removeDocumentChecked(docG.documentId, {
+            expectedCopies: beforeEdit.copies,
+            expectedRevision: beforeEdit.revision,
+            expectedCurrentVersionId: beforeEdit.currentVersionId,
+          }),
+        ).toEqual({
+          removed: false,
+          reason: "conflict",
+          copies: 2,
+          revision: beforeEdit.revision + 1,
+          currentVersionId: docGCopy2.versionId,
+        });
+        // Switch current version back to Version A while copies stays 2 and revision stays 2.
+        const switchBack = store.save({
+          place: { kind: "web", address: "https://example.edu/same-count" },
+          bytes: Buffer.from(`bytes of https://example.edu/same-count`),
+          course: info,
+          failureReason: null,
+          day: "2026-12-15",
+        });
+        if (!switchBack.stored) throw new Error("expected switchBack");
+        expect(
+          store.removeDocumentChecked(docG.documentId, {
+            expectedCopies: 2,
+            expectedRevision: beforeEdit.revision + 1,
+            expectedCurrentVersionId: docGCopy2.versionId,
+          }),
+        ).toEqual({
+          removed: false,
+          reason: "conflict",
+          copies: 2,
+          revision: beforeEdit.revision + 1,
+          currentVersionId: docG.versionId,
+        });
+        expect(
+          store.removeDocumentChecked(docG.documentId, {
+            expectedCopies: 2,
+            expectedRevision: beforeEdit.revision + 1,
+            expectedCurrentVersionId: docG.versionId,
+          }),
+        ).toEqual({ removed: true });
+
+        // PR32 Medium 2: save rollback cleans up unreferenced original through locked pending-delete sweep.
+        const rollbackBytes = Buffer.from("rollback-only-original");
+        const rollbackHash = sha256(rollbackBytes);
+        const rollbackDb = new DatabaseSync(join(dir, "library.sqlite"));
+        try {
+          rollbackDb.exec("CREATE TRIGGER fail_job_insert BEFORE INSERT ON jobs BEGIN SELECT RAISE(FAIL, 'Injected save failure'); END");
+          expect(() =>
+            store.save({
+              place: { kind: "web", address: "https://example.edu/rollback-test" },
+              bytes: rollbackBytes,
+              course: info,
+              failureReason: null,
+              day: "2026-12-15",
+            }),
+          ).toThrow("Injected save failure");
+          expect(existsSync(join(dir, "originals", rollbackHash))).toBe(false);
+        } finally {
+          rollbackDb.exec("DROP TRIGGER IF EXISTS fail_job_insert");
+          rollbackDb.close();
+        }
       } finally {
         storeB.close();
       }

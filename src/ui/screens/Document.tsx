@@ -531,6 +531,8 @@ export function CourseDocument(props: {
             documentId={documentId}
             name={name}
             copies={load.value.versions.length}
+            revision={document.revision}
+            currentVersionId={document.currentVersionId}
             onRemoved={(removed, confirmedHash) => {
               // Back to the course's files, which say what was removed, unless
               // the student already navigated elsewhere while waiting.

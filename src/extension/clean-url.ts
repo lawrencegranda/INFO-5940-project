@@ -1,18 +1,13 @@
-const SENSITIVE_NAME =
-  /(?:token|jwt|session|secret|csrf|xsrf|nonce|password|passwd|credential|apikey|verifier|signature|xamz|xgoog)/i;
-const SENSITIVE_AUTH =
-  /^(?:auth(?:token|code|key|secret|sig|session|bearer|header|param|creds?)?|oauth\d*|reauth|bearer)$/i;
-const AUTH_SEGMENT = /(?:^|[-_])(?:auth|oauth)(?:$|[-_])/i;
-const EXACT_SENSITIVE_PARAM = /^(?:code|state|sid|sessid|sig|blob)$/i;
+const NORMALIZED_SENSITIVE_PARAM =
+  /^(?:.*(?:token|jwt|session(?:id|key)?)|xamz.*|xgoog.*|sid|sessid|phpsessid|jsessionid|auth|authorization|authkey|reauth|oauth\d*|bearer|auth(?:token|code|key|secret|sig|session|bearer|header|param|creds?)|code|state|verifier|signature|sig|blob|apikey|password|passwd|credential|credentials|csrf|xsrf|nonce|secret)$/i;
+const SENSITIVE_SEGMENT =
+  /^(?:token|jwt|session|secret|csrf|xsrf|nonce|password|passwd|credential|credentials|apikey|verifier|signature|auth|oauth\d*|reauth|bearer)$/i;
 
 export function isSensitiveParameter(rawName: string): boolean {
-  const normalized = rawName.replace(/[-_\s]/g, '');
-  return (
-    SENSITIVE_NAME.test(normalized) ||
-    SENSITIVE_AUTH.test(normalized) ||
-    AUTH_SEGMENT.test(rawName.trim()) ||
-    EXACT_SENSITIVE_PARAM.test(normalized)
-  );
+  const trimmed = rawName.trim();
+  const normalized = trimmed.replace(/[-_\s]/g, '');
+  if (NORMALIZED_SENSITIVE_PARAM.test(normalized)) return true;
+  return trimmed.split(/[-_\s]+/).some((segment) => SENSITIVE_SEGMENT.test(segment));
 }
 
 function parameterName(piece: string): string {

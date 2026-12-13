@@ -6,17 +6,19 @@ import { readEmbed, type ReadOptions } from './embed-fetch.ts';
 import type { PageCapture } from './save-flow.ts';
 import { scrubbedHtml } from './scrub.ts';
 
-const PAGE_TOKEN = crypto.randomUUID();
+const PAGE_TOKEN = globalThis.courseCopilotCapture?.pageToken ?? crypto.randomUUID();
 
 declare global {
   // eslint-disable-next-line no-var
   var courseCopilotCapture: {
+    pageToken: string;
     collect(): PageCapture & { pageToken: string };
     fetchEmbed(address: string, options?: ReadOptions, expectedToken?: string): ReturnType<typeof readEmbed>;
   } | undefined;
 }
 
 globalThis.courseCopilotCapture = {
+  pageToken: PAGE_TOKEN,
   collect() {
     const address = location.href;
     // Follow-up Step 6: the copy that is sent has no login tokens.

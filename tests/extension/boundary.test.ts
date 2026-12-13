@@ -122,3 +122,92 @@ it('rejects a save after a same-URL reload when pageToken changed', async () => 
     vi.unstubAllGlobals();
   }
 });
+
+it('runs collectPage, background save, and fetchEmbedInPage together across reinjection on an unchanged page', async () => {
+  vi.resetModules();
+  const { DOMParser: LinkedomParser } = await import('linkedom');
+  const pageUrl = 'https://canvas.example.edu/courses/1/pages/week-1';
+  const fileUrl = 'https://canvas.example.edu/courses/1/files/42/download';
+  const doc = new LinkedomParser().parseFromString(
+    `<!doctype html><html><head><title>Week 1</title></head><body><a href="/courses/1/files/42/download">Handout.pdf</a></body></html>`,
+    'text/html',
+  );
+  const fetchMock = vi.fn().mockImplementation(async (href: string) => {
+    if (href === fileUrl) {
+      const res = new Response(new Uint8Array([37, 80, 68, 70]), {
+        status: 200,
+        headers: { 'content-type': 'application/pdf' },
+      });
+      Object.defineProperty(res, 'url', { value: fileUrl });
+      return res;
+    }
+    if (href.startsWith('http://127.0.0.1:4310/saves')) {
+      return Response.json({
+        stored: true,
+        documentId: 'doc-1',
+        versionId: 'ver-1',
+        firstSaved: '2026-12-13',
+        lastConfirmed: '2026-12-13',
+        jobId: 'job-1',
+        copy: 'new',
+      }, { status: 201 });
+    }
+    throw new Error(`Unexpected fetch: ${href}`);
+  });
+  let listener: ((message: unknown, sender: unknown, sendResponse: (reply: unknown) => void) => boolean) | undefined;
+  vi.stubGlobal('DOMParser', LinkedomParser);
+  vi.stubGlobal('document', doc);
+  vi.stubGlobal('location', { href: pageUrl, origin: 'https://canvas.example.edu' });
+  vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('chrome', {
+    runtime: {
+      onMessage: {
+        addListener: (fn: typeof listener) => { listener = fn; },
+      },
+    },
+    scripting: {
+      executeScript: vi.fn(async (details: { files?: string[]; func?: (...args: unknown[]) => unknown; args?: unknown[]; target: { tabId: number; documentIds?: string[] } }) => {
+        if (details.files?.includes('capture.js')) {
+          vi.resetModules();
+          await import('../../src/extension/capture.ts');
+          return [];
+        }
+        expect(details.target.documentIds === undefined || details.target.documentIds[0] === 'chrome-doc-1').toBe(true);
+        const result = await details.func!(...(details.args ?? []));
+        return [{ result, documentId: 'chrome-doc-1' }];
+      }),
+    },
+  });
+  try {
+    const { collectPage } = await import('../../src/extension/page.ts');
+    await import('../../src/extension/background.ts');
+    const collected = await collectPage(7);
+    expect(collected.documentId).toBe('chrome-doc-1');
+    expect(collected.pageToken).not.toBe('chrome-doc-1');
+
+    const reply = await new Promise((resolve) => {
+      const handled = listener!(
+        {
+          type: 'course-copilot/save',
+          tabId: 7,
+          pageAddress: collected.address,
+          pageToken: collected.pageToken,
+          documentId: collected.documentId,
+          course: { id: 'info-5940', title: 'INFO 5940' },
+          selected: [fileUrl],
+        },
+        {},
+        resolve,
+      );
+      expect(handled).toBe(true);
+    }) as { ok: boolean; rows?: Array<{ label: string; outcome: string }> };
+    expect(reply.ok).toBe(true);
+    expect(reply.rows?.map((r) => [r.label, r.outcome])).toEqual([
+      ['This page', 'Saved'],
+      ['Handout.pdf', 'Saved'],
+    ]);
+  } finally {
+    delete (globalThis as { courseCopilotCapture?: unknown }).courseCopilotCapture;
+    vi.unstubAllGlobals();
+  }
+});

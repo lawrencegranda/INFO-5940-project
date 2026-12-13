@@ -18,7 +18,7 @@ export async function collectPage(tabId: number): Promise<CollectedPage> {
   const documentId = first.documentId;
   return {
     ...first.result,
-    pageToken: documentId ?? first.result.pageToken,
+    pageToken: first.result.pageToken,
     ...(documentId ? { documentId } : {}),
   };
 }

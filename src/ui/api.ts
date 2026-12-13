@@ -57,7 +57,13 @@ export type {
 export type ApiResult<T> =
   | { kind: "ok"; value: T }
   | { kind: "not-found" }
-  | { kind: "conflict"; revision: number }
+  | {
+      kind: "conflict";
+      revision: number;
+      copies?: number;
+      documentRevision?: number;
+      currentVersionId?: string | null;
+    }
   | { kind: "error"; message: string };
 
 export type SaveRequest = {
@@ -148,12 +154,25 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
       const body = (await response.json().catch(() => null)) as {
         error?: unknown;
         revision?: unknown;
+        copies?: unknown;
+        documentRevision?: unknown;
+        currentVersionId?: unknown;
       } | null;
       if (response.status === 404) {
         return { kind: "not-found" };
       }
       if (response.status === 409 && typeof body?.revision === "number") {
-        return { kind: "conflict", revision: body.revision };
+        return {
+          kind: "conflict",
+          revision: body.revision,
+          ...(typeof body.copies === "number" ? { copies: body.copies } : {}),
+          ...(typeof body.documentRevision === "number"
+            ? { documentRevision: body.documentRevision }
+            : {}),
+          ...(body.currentVersionId === null || typeof body.currentVersionId === "string"
+            ? { currentVersionId: body.currentVersionId }
+            : {}),
+        };
       }
       const message =
         typeof body?.error === "string" && body.error !== ""
@@ -195,10 +214,29 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
     // Follow-up Step 1. Removes the document and every saved copy of it. A
     // document that is already gone is `not-found`. If `expectedCopies` is
     // given and more copies arrived, returns `conflict` with the new count.
-    removeDocument(documentId: string, expectedCopies?: number) {
+    removeDocument(
+      documentId: string,
+      expectedCopies?: number,
+      expected?: {
+        expectedRevision?: number;
+        expectedCurrentVersionId?: string | null;
+      },
+    ) {
+      const payload: {
+        expectedCopies?: number;
+        expectedRevision?: number;
+        expectedCurrentVersionId?: string | null;
+      } = {};
+      if (expectedCopies !== undefined) payload.expectedCopies = expectedCopies;
+      if (expected?.expectedRevision !== undefined) {
+        payload.expectedRevision = expected.expectedRevision;
+      }
+      if (expected?.expectedCurrentVersionId !== undefined) {
+        payload.expectedCurrentVersionId = expected.expectedCurrentVersionId;
+      }
       return call<{ removed: true }>(
         paths.remove(documentId),
-        post(expectedCopies === undefined ? {} : { expectedCopies }),
+        post(payload),
         json,
       );
     },

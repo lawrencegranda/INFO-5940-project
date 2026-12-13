@@ -96,7 +96,10 @@ describe("remove from the inbox", () => {
 
     fireEvent.click(screen.getByTestId("inbox-remove-confirm-button"));
     await waitFor(() => expect(screen.getByTestId("inbox-removed-text").textContent).toBe("Removed “Feedback.pdf”."));
-    expect(api.removeDocument).toHaveBeenCalledWith("preview", 2);
+    expect(api.removeDocument).toHaveBeenCalledWith("preview", 2, {
+      expectedRevision: 1,
+      expectedCurrentVersionId: "v2",
+    });
     const rows = screen.getAllByTestId("inbox-item-row");
     expect(rows.map((row) => row.getAttribute("data-document-id"))).toEqual(["notes"]);
     expect(within(screen.getByTestId("inbox-detail-region")).getByRole("heading", { level: 2 }).textContent).toBe("Week 3 notes");
@@ -176,7 +179,10 @@ describe("remove from a saved file page", () => {
     );
     fireEvent.click(screen.getByTestId("document-remove-confirm-button"));
     await waitFor(() => expect(window.location.hash).toBe("#/courses/info-5940/files"));
-    expect(api.removeDocument).toHaveBeenCalledWith("syllabus", 1);
+    expect(api.removeDocument).toHaveBeenCalledWith("syllabus", 1, {
+      expectedRevision: 1,
+      expectedCurrentVersionId: "v2",
+    });
 
     view.rerender(
       <Courses api={api} route={{ kind: "files", courseId: INFO.id }} focusHeading={false} pollMs={0} today="2026-12-13" />,
@@ -275,7 +281,65 @@ describe("remove from a saved file page", () => {
     );
     expect(screen.getByTestId("inbox-remove-problem-text").textContent).toContain("newer copy");
     fireEvent.click(screen.getByTestId("inbox-remove-confirm-button"));
-    await waitFor(() => expect(api.removeDocument).toHaveBeenLastCalledWith("preview", 2));
+    await waitFor(() =>
+      expect(api.removeDocument).toHaveBeenLastCalledWith("preview", 2, {
+        expectedRevision: 1,
+        expectedCurrentVersionId: "v2",
+      }),
+    );
+  });
+
+  it("freezes copy count and revision during polling refreshes while confirmation is open", async () => {
+    const initialDoc = doc({
+      id: "poll-doc",
+      documentTitle: "Polled.pdf",
+      copies: 1,
+      revision: 1,
+      currentVersionId: "v1",
+      jobs: [job({ status: "pending", attempts: 0 })],
+    });
+    const updatedDoc = doc({
+      id: "poll-doc",
+      documentTitle: "Polled.pdf",
+      copies: 2,
+      revision: 2,
+      currentVersionId: "v2",
+      jobs: [job({ status: "succeeded", attempts: 1 })],
+    });
+    let listCalls = 0;
+    const api = inboxApi([initialDoc], {
+      listInbox: vi.fn(async () => {
+        listCalls += 1;
+        return { kind: "ok", value: [listCalls === 1 ? initialDoc : updatedDoc] } as ApiResult<StoredDocument[]>;
+      }),
+      removeDocument: vi.fn(async () => ({
+        kind: "conflict",
+        revision: 2,
+        copies: 2,
+        documentRevision: 2,
+        currentVersionId: "v2",
+      })),
+    });
+    render(<Inbox api={api} pollMs={20} />);
+    fireEvent.click(await screen.findByTestId("inbox-remove-button"));
+    expect(screen.getByTestId("inbox-remove-question-text").textContent).toBe(
+      "Remove “Polled.pdf” and its saved copy? This can't be undone.",
+    );
+    await waitFor(() => expect(listCalls).toBeGreaterThanOrEqual(2));
+    // Displayed question must stay frozen on the snapshot opened by the user.
+    expect(screen.getByTestId("inbox-remove-question-text").textContent).toBe(
+      "Remove “Polled.pdf” and its saved copy? This can't be undone.",
+    );
+    fireEvent.click(screen.getByTestId("inbox-remove-confirm-button"));
+    await waitFor(() =>
+      expect(api.removeDocument).toHaveBeenCalledWith("poll-doc", 1, {
+        expectedRevision: 1,
+        expectedCurrentVersionId: "v1",
+      }),
+    );
+    expect(screen.getByTestId("inbox-remove-question-text").textContent).toBe(
+      "Remove “Polled.pdf” and its 2 saved copies? This can't be undone.",
+    );
   });
 });
 

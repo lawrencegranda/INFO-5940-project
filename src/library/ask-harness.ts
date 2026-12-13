@@ -84,7 +84,7 @@ type PassageCursor = {
   passageIds: string[];
 };
 
-type PromptCursor = Omit<PassageCursor, "passageIds">;
+type PromptCursor = Omit<PassageCursor, "passageIds"> & { omitted?: number };
 
 type PassagesMeta = {
   documentId: string;
@@ -139,23 +139,49 @@ function matchesCourseMention(question: string, course: { id: string; title: str
   return false;
 }
 
-function explicitUnselectedCourseNotice(
+function unselectedCourseInfo(
   store: LibraryStore,
   active: string[],
   question: string,
-): string | null {
+): { notice: string; mentionsActive: boolean } | null {
   const all = store.listCourses();
   const activeSet = new Set(active);
   const mentionsActive = all.some(
     (course) => activeSet.has(course.id) && matchesCourseMention(question, course),
   );
-  if (mentionsActive) return null;
   const unselected = all.filter(
     (course) => !activeSet.has(course.id) && matchesCourseMention(question, course),
   );
   if (unselected.length === 0) return null;
   const names = unselected.map((course) => course.title).join(", ");
-  return `${names} ${unselected.length === 1 ? "is" : "are"} not in the selected courses.`;
+  return {
+    notice: `${names} ${unselected.length === 1 ? "is" : "are"} not in the selected courses.`,
+    mentionsActive,
+  };
+}
+
+function appendUnselectedNotice(
+  result: HarnessResult,
+  notice: string | undefined,
+  questionId: string,
+  model: string,
+): HarnessResult {
+  if (!notice) return result;
+  if (result.status === "answer") {
+    if (result.notes.includes(notice)) return result;
+    return { ...result, notes: [...result.notes, notice] };
+  }
+  if (result.status === "no-evidence") {
+    return {
+      status: "answer",
+      questionId,
+      text: "",
+      citations: [],
+      notes: [notice],
+      model,
+    };
+  }
+  return result;
 }
 
 export async function runAskHarness(
@@ -171,17 +197,18 @@ export async function runAskHarness(
       reason: "A selected course is not in the library.",
     };
   }
-  const unselectedNotice = explicitUnselectedCourseNotice(store, active, input.text);
-  if (unselectedNotice) {
+  const unselected = unselectedCourseInfo(store, active, input.text);
+  if (unselected && !unselected.mentionsActive) {
     return {
       status: "answer",
       questionId: input.questionId,
       text: "",
       citations: [],
-      notes: [unselectedNotice],
+      notes: [unselected.notice],
       model: "none",
     };
   }
+  const mixedCourseNotice = unselected?.mentionsActive ? unselected.notice : undefined;
   const seen = new Map<string, EvidenceRef>();
   const passages: FetchedPassage[] = [];
   let initial = preRetrieve(store, active, input.text, seen, passages);
@@ -209,6 +236,7 @@ export async function runAskHarness(
       store,
       step === MAX_STEPS,
       fitsRequest,
+      mixedCourseNotice,
     );
     if (!built.ok) {
       return {
@@ -224,7 +252,9 @@ export async function runAskHarness(
     if (generated.status === "unavailable") {
       // On the first step, preserve keyword-only fallback so questions with no
       // search hits still return `no-evidence` rather than unrelated seed chunks.
-      if (step === 0) return keywordOnly(store, active, input);
+      if (step === 0) {
+        return appendUnselectedNotice(keywordOnly(store, active, input), mixedCourseNotice, input.questionId, model);
+      }
       const validPassages = passages.filter((item) =>
         stillInScope(store, active, item.ref),
       );
@@ -265,13 +295,18 @@ export async function runAskHarness(
           reason: "A file in scope changed while answering.",
         };
       }
-      return finish(
-        store,
-        active,
+      return appendUnselectedNotice(
+        finish(
+          store,
+          active,
+          input.questionId,
+          generated.data,
+          seen,
+          deliveredIds,
+          model,
+        ),
+        mixedCourseNotice,
         input.questionId,
-        generated.data,
-        seen,
-        deliveredIds,
         model,
       );
     }
@@ -543,13 +578,20 @@ function serializeTranscriptEntry(
   } else if (payload.kind === "passages") {
     const activeCursor = isLatest && adjustedLatest ? adjustedLatest : entry.cursor;
     const deliveredMetaIds = payload.meta.passageIds.filter((id) => deliveredIds.has(id));
+    const deliveredPassageIds =
+      isLatest && adjustedLatest
+        ? adjustedLatest.passageIds.filter((id) => deliveredIds.has(id))
+        : deliveredMetaIds;
+    const deliveredCount = activeCursor ? activeCursor.passageIds.length : deliveredPassageIds.length;
+    const omitted = activeCursor
+      ? Math.max(0, activeCursor.totalPassages - (activeCursor.offset + deliveredCount))
+      : payload.meta.omitted;
+    const { omitted: _oldOmitted, ...metaWithoutOmitted } = payload.meta;
     rendered = {
-      ...payload.meta,
+      ...metaWithoutOmitted,
       nextOffset: activeCursor ? activeCursor.nextOffset : payload.meta.nextOffset,
-      passageIds:
-        isLatest && adjustedLatest
-          ? adjustedLatest.passageIds.filter((id) => deliveredIds.has(id))
-          : deliveredMetaIds,
+      ...(omitted && omitted > 0 ? { omitted } : {}),
+      passageIds: deliveredPassageIds,
     };
   } else {
     const filteredResults = payload.results.map((result) =>
@@ -588,6 +630,12 @@ function adjustCursorToDelivered(
   };
 }
 
+function toPromptCursor(cursor: PassageCursor): PromptCursor {
+  const { passageIds, ...rest } = cursor;
+  const omitted = Math.max(0, cursor.totalPassages - (cursor.offset + passageIds.length));
+  return omitted > 0 ? { ...rest, omitted } : rest;
+}
+
 function buildBoundedGatewayRequest(
   scope: GatewayScope,
   question: string,
@@ -599,6 +647,7 @@ function buildBoundedGatewayRequest(
   last: boolean,
   fitsRequest: (req: GatewayRequest) => boolean = (candidate) =>
     measureOllamaWireBytes(candidate) <= MAX_GATEWAY_WIRE_BYTES,
+  mixedCourseNotice?: string,
 ):
   | {
       ok: true;
@@ -612,29 +661,27 @@ function buildBoundedGatewayRequest(
     }
   | { ok: false; reason: string } {
   const boundedQuestion = question.slice(0, MAX_QUESTION_CHARS);
-  let keptTranscript = [...transcript];
   const latestEntry = transcript.at(-1);
   const latestCursor = latestEntry?.cursor;
-  let keptNonPage: FetchedPassage[] = [];
-  let keptPage: FetchedPassage[] = [];
-  let deliveredPassages: FetchedPassage[] = [];
+  let initialNonPage: FetchedPassage[] = [];
+  let initialPage: FetchedPassage[] = [];
+  let initialDelivered: FetchedPassage[] = [];
 
   if (latestCursor && latestCursor.passageIds.length > 0) {
     const byId = new Map(passages.map((p) => [p.ref.passageId, p]));
     const pageSet = new Set(latestCursor.passageIds);
-    const pagePassages = latestCursor.passageIds
+    initialPage = latestCursor.passageIds
       .map((id) => byId.get(id))
       .filter((p): p is FetchedPassage => p !== undefined)
       .slice(0, MAX_GATEWAY_PASSAGES);
     const nonPagePassages = passages.filter((p) => !pageSet.has(p.ref.passageId));
-    keptPage = pagePassages;
-    keptNonPage = nonPagePassages.slice(
-      -Math.max(0, MAX_GATEWAY_PASSAGES - keptPage.length),
+    initialNonPage = nonPagePassages.slice(
+      -Math.max(0, MAX_GATEWAY_PASSAGES - initialPage.length),
     );
-    if (keptPage.length === MAX_GATEWAY_PASSAGES) keptNonPage = [];
-    deliveredPassages = [...keptNonPage, ...keptPage];
+    if (initialPage.length === MAX_GATEWAY_PASSAGES) initialNonPage = [];
+    initialDelivered = [...initialNonPage, ...initialPage];
   } else {
-    deliveredPassages = passages.slice(-MAX_GATEWAY_PASSAGES);
+    initialDelivered = passages.slice(-MAX_GATEWAY_PASSAGES);
   }
 
   const baseCursors = new Map<string, PassageCursor>();
@@ -652,22 +699,20 @@ function buildBoundedGatewayRequest(
     tx: TranscriptEntry[],
     dp: FetchedPassage[],
     gp: GatewayPassage[],
-    includeCursors = true,
+    cursorMode: "all" | "latest" | "none",
   ) => {
     const deliveredIds = new Set(gp.map((item) => item.passageId));
     const adjustedLatest = latestCursor
       ? adjustCursorToDelivered(latestCursor, deliveredIds)
       : null;
-    const cursorsMap = new Map(baseCursors);
-    if (adjustedLatest) {
+    const cursorsMap = new Map(cursorMode === "all" ? baseCursors : []);
+    if (cursorMode !== "none" && adjustedLatest) {
       cursorsMap.set(
         `${adjustedLatest.documentId}:${adjustedLatest.versionId}:${adjustedLatest.textReadId}`,
         adjustedLatest,
       );
     }
-    const promptCursors: PromptCursor[] = [...cursorsMap.values()].map(
-      ({ passageIds: _ids, ...rest }) => rest,
-    );
+    const promptCursors: PromptCursor[] = [...cursorsMap.values()].map(toPromptCursor);
     const filteredCtx: InitialContext = {
       ...ctx,
       deadlinesSummary: filterDeadlinesToDelivered(ctx.deadlinesSummary, deliveredIds),
@@ -683,7 +728,8 @@ function buildBoundedGatewayRequest(
       dp,
       store,
       last,
-      includeCursors ? promptCursors : [],
+      promptCursors,
+      mixedCourseNotice,
     );
     return {
       adjustedLatest,
@@ -697,86 +743,71 @@ function buildBoundedGatewayRequest(
     };
   };
 
-  let gatewayPassages = toGatewayPassages(deliveredPassages);
-  let built = makeReq(initial, keptTranscript, deliveredPassages, gatewayPassages);
+  const fitContext = (
+    ctx: InitialContext,
+    txStart: TranscriptEntry[],
+    cursorMode: "all" | "latest" | "none",
+  ) => {
+    let tx = [...txStart];
+    let nonPage = [...initialNonPage];
+    let page = [...initialPage];
+    let delivered = [...initialDelivered];
+    let gp = toGatewayPassages(delivered);
+    let candidate = makeReq(ctx, tx, delivered, gp, cursorMode);
 
-  while (!fitsRequest(built.req) && keptNonPage.length > 0) {
-    keptNonPage = keptNonPage.slice(1);
-    deliveredPassages = [...keptNonPage, ...keptPage];
-    gatewayPassages = toGatewayPassages(deliveredPassages);
-    built = makeReq(initial, keptTranscript, deliveredPassages, gatewayPassages);
-  }
-  while (
-    !fitsRequest(built.req) &&
-    (latestCursor ? keptPage.length > 1 : deliveredPassages.length > 1)
-  ) {
-    if (latestCursor) {
-      keptPage = keptPage.slice(0, -1);
-      deliveredPassages = [...keptNonPage, ...keptPage];
-    } else {
-      deliveredPassages = deliveredPassages.slice(1);
+    while (!fitsRequest(candidate.req) && nonPage.length > 0) {
+      nonPage = nonPage.slice(1);
+      delivered = [...nonPage, ...page];
+      gp = toGatewayPassages(delivered);
+      candidate = makeReq(ctx, tx, delivered, gp, cursorMode);
     }
-    gatewayPassages = toGatewayPassages(deliveredPassages);
-    built = makeReq(initial, keptTranscript, deliveredPassages, gatewayPassages);
-  }
-  while (!fitsRequest(built.req) && keptTranscript.length > 0) {
-    keptTranscript = keptTranscript.slice(1);
-    built = makeReq(initial, keptTranscript, deliveredPassages, gatewayPassages);
-  }
-  if (!fitsRequest(built.req) && gatewayPassages.length === 1) {
-    gatewayPassages = [
-      {
-        ...gatewayPassages[0],
-        text: gatewayPassages[0].text.slice(0, 4_000),
-      },
-    ];
-    built = makeReq(initial, keptTranscript, deliveredPassages, gatewayPassages);
-  }
+    while (
+      !fitsRequest(candidate.req) &&
+      (latestCursor ? page.length > 1 : delivered.length > 1)
+    ) {
+      if (latestCursor) {
+        page = page.slice(0, -1);
+        delivered = [...nonPage, ...page];
+      } else {
+        delivered = delivered.slice(1);
+      }
+      gp = toGatewayPassages(delivered);
+      candidate = makeReq(ctx, tx, delivered, gp, cursorMode);
+    }
+    while (!fitsRequest(candidate.req) && tx.length > 0) {
+      tx = tx.slice(1);
+      candidate = makeReq(ctx, tx, delivered, gp, cursorMode);
+    }
+    if (!fitsRequest(candidate.req) && gp.length === 1) {
+      gp = [{ ...gp[0], text: gp[0].text.slice(0, 4_000) }];
+      candidate = makeReq(ctx, tx, delivered, gp, cursorMode);
+    }
+    return { candidate, tx, delivered };
+  };
+
   let usedInitial = initial;
-  if (!fitsRequest(built.req)) {
+  let fitted = fitContext(initial, transcript, "all");
+  if (!fitsRequest(fitted.candidate.req)) {
     usedInitial = {
       catalog: initial.catalog.map((c) => ({ ...c, documents: c.documents.slice(0, 2) })),
       deadlinesSummary: { items: [], unparsed: [] },
       deadlineDocs: [],
     };
-    keptTranscript = [];
-    // Retry fitting passages after shrinking bulky catalog and deadline metadata.
-    keptNonPage = keptNonPage.length > 0 ? keptNonPage : [];
-    built = makeReq(usedInitial, keptTranscript, deliveredPassages, gatewayPassages, false);
-    while (!fitsRequest(built.req) && keptNonPage.length > 0) {
-      keptNonPage = keptNonPage.slice(1);
-      deliveredPassages = [...keptNonPage, ...keptPage];
-      gatewayPassages = toGatewayPassages(deliveredPassages);
-      built = makeReq(usedInitial, keptTranscript, deliveredPassages, gatewayPassages, false);
+    fitted = fitContext(usedInitial, [], "latest");
+    if (!fitsRequest(fitted.candidate.req)) {
+      fitted = fitContext(usedInitial, [], "none");
     }
-    while (
-      !fitsRequest(built.req) &&
-      (latestCursor ? keptPage.length > 1 : deliveredPassages.length > 1)
-    ) {
-      if (latestCursor) {
-        keptPage = keptPage.slice(0, -1);
-        deliveredPassages = [...keptNonPage, ...keptPage];
-      } else {
-        deliveredPassages = deliveredPassages.slice(1);
-      }
-      gatewayPassages = toGatewayPassages(deliveredPassages);
-      built = makeReq(usedInitial, keptTranscript, deliveredPassages, gatewayPassages, false);
-    }
-    if (!fitsRequest(built.req) && gatewayPassages.length === 1) {
-      gatewayPassages = [
-        {
-          ...gatewayPassages[0],
-          text: gatewayPassages[0].text.slice(0, 4_000),
-        },
-      ];
-      built = makeReq(usedInitial, keptTranscript, deliveredPassages, gatewayPassages, false);
-    }
-    if (!fitsRequest(built.req)) {
-      deliveredPassages = [];
-      gatewayPassages = [];
-      built = makeReq(usedInitial, keptTranscript, deliveredPassages, gatewayPassages, false);
+    if (!fitsRequest(fitted.candidate.req)) {
+      fitted = {
+        candidate: makeReq(usedInitial, [], [], [], "none"),
+        tx: [],
+        delivered: [],
+      };
     }
   }
+  const built = fitted.candidate;
+  const keptTranscript = fitted.tx;
+  const deliveredPassages = fitted.delivered;
   if (!fitsRequest(built.req)) {
     return {
       ok: false,
@@ -786,11 +817,18 @@ function buildBoundedGatewayRequest(
   if (latestEntry && built.adjustedLatest) {
     latestEntry.cursor = built.adjustedLatest;
     if (latestEntry.payload.kind === "passages") {
+      const derivedOmitted = Math.max(
+        0,
+        built.adjustedLatest.totalPassages -
+          (built.adjustedLatest.offset + built.adjustedLatest.passageIds.length),
+      );
+      const { omitted: _prevOmitted, ...metaBase } = latestEntry.payload.meta;
       latestEntry.payload = {
         kind: "passages",
         meta: {
-          ...latestEntry.payload.meta,
+          ...metaBase,
           nextOffset: built.adjustedLatest.nextOffset,
+          ...(derivedOmitted > 0 ? { omitted: derivedOmitted } : {}),
           passageIds: built.adjustedLatest.passageIds,
         },
       };
@@ -1232,16 +1270,17 @@ function deadlinesForModel(
         : fetched.items;
     remember(slice, seen, passages);
   }
-  const tagRetrieved = <T extends object>(item: T) => {
-    const ref = itemRefs.get(item);
-    return ref && seen.has(ref.passageId) ? { ...item, passageId: ref.passageId } : item;
-  };
+  const keepCiteable = <T extends object>(items: T[]) =>
+    items.flatMap((item) => {
+      const ref = itemRefs.get(item);
+      return ref && seen.has(ref.passageId) ? [{ ...item, passageId: ref.passageId }] : [];
+    });
   return {
     found: true,
     value: {
       ...read.value,
-      items: read.value.items.map(tagRetrieved),
-      unparsed: read.value.unparsed.map(tagRetrieved),
+      items: keepCiteable(read.value.items),
+      unparsed: keepCiteable(read.value.unparsed),
     },
   };
 }
@@ -1315,6 +1354,7 @@ function prompt(
   store: LibraryStore,
   last: boolean,
   cursors: PromptCursor[] = [],
+  mixedCourseNotice?: string,
 ): string {
   const coursesText =
     initial.catalog
@@ -1350,6 +1390,7 @@ function prompt(
     "On the last step, action must be answer.",
     "passageIds must be exact passageId strings from Supplied passageIds. notes are sentences no file said (or reasons something is not in the files).",
     `Selected courses: ${courses.join(", ") || "(none)"}`,
+    ...(mixedCourseNotice ? [`Unselected courses notice (do NOT answer for these): ${mixedCourseNotice}`] : []),
     `Course catalog:\n${coursesText}`,
     `Initial deadlines:\n${JSON.stringify(initial.deadlinesSummary)}`,
     passageIndex ? `Supplied passageIds:\n${passageIndex}` : "Supplied passageIds: (none yet)",

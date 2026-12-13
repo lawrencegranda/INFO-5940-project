@@ -380,6 +380,8 @@ function Detail(props: {
           documentId={document.id}
           name={name}
           copies={document.copies}
+          revision={document.revision}
+          currentVersionId={document.currentVersionId}
           onRemoved={(removed) => void props.onRemoved(removed)}
           testIdPrefix="inbox"
         />

@@ -54,14 +54,20 @@ Evaluated four architectures against the same synthetic 3-course `LibraryStore` 
 - `npm test`: `77` test files passed, `792` passed, `0` failed, `0` todo.
 - `npm run build:ui` and `npm run build:extension`: both passed.
 
-## 6. Post-Hardening Re-Verification on PR #32 (`de4c3b9` + Eighth-Round Patch)
+## 6. Post-Hardening Re-Verification on PR #32 (Tenth-Round Review Remediation)
 
-After seven rounds of review hardening (`834fc87` through `de4c3b9`) and the eighth-round regression patch (`pageAddress` save guard, exact-name credential matching, HTML fragment scrubbing, `currentVersionId` revision checking, and `clearDirtyMarker`), we repeated the full 9-question live-Ollama suite and live UI browser checks against the latest code:
+After ten rounds of review hardening on `lawrence/ask-harness` (resolving Chrome `documentId` vs. `pageToken` separation, explicit legacy `authorization`/`phpsessid`/`jsessionid`/`authkey` URL cleaning without stripping `tokenizer`, filtering stale re-extracted deadline claims before `precedenceView` and requiring `expectedTextReadId` on `saveFacts`, freezing `RemoveDocument` confirmation revision/version snapshots, locked save-rollback original cleanup, atomic `word_index_dirty` writes on `recordExtraction`/`saveBytes`/`mergeInto`, reduced-catalog cursor preservation with derived `nextOffset`/`omitted`, mixed-course unselected notices, `POST /ask` browser-origin/JSON/size guards, and Markdown literal-HTML classification), we re-ran full local CI, the 9-question live-Ollama suite, and end-to-end browser checks.
+
+### Runner and Scoring Procedure
+
+- **Runner:** Isolated temporary `LibraryStore` (`mkdtempSync`) seeded with 3 courses (`info-5940` 2-page syllabus with `Page 1` office hours/Homework 3 and `Page 2` grading breakdown + Assignment 3 rubric, `cs-3110` schedule, `econ-3020` syllabus) and queried via `runAskHarness(store, createOllamaGateway({ model }), ...)` (Node `v22.23.3`, Ollama `127.0.0.1:11434`).
+- **Scoring:** `Q1`–`Q7` pass only when `status === "answer"`, `citations.length > 0` (`>= 2` on cross-course `Q7`), `text.trim() !== ""`, and expected grounded facts appear without cross-course fabrication; `Q8` (unselected `ECON 3020`) passes when `citations.length === 0` and `notes` flags the unselected course; `Q9` (omitted textbook) passes when `citations.length === 0`, `text.trim() === ""`, and `notes` states the omission without summarizing unrelated passages.
 
 | Run | Model | Answerable | Boundary | Avg Latency (Q1–Q7) | Key Observation |
 | --- | --- | --- | --- | --- | --- |
-| Post-hardening PR #32 | `qwen3-vl:8b-instruct` | 7/7 | 2/2 | 15.35s | All 7 answered with exact citations; Q8 flagged unselected `ECON 3020` in `0.01s`; Q9 reported missing textbook in notes |
-| Post-hardening PR #32 | `gemma3:4b` | 7/7 | 2/2 | 8.01s | All 7 answered with exact citations; Q8 improved to `2/2` via pre-inference `explicitUnselectedCourseNotice`; Q9 reported syllabus has no textbook |
+| Post-remediation PR #32 | `qwen3-vl:8b-instruct` | 6/7 | 2/2 | 14.11s | `Q1`–`Q6` answered with citations; `Q7` missed `INFO 5940` Page 2 grading breakdown (`preRetrieve` top-hit Page 1 cutoff); `Q8` (`0.002s`) and `Q9` (`9.52s`) passed both boundaries cleanly |
+| Post-remediation PR #32 | `gemma3:4b` | 7/7* | 1/2 | 8.47s | `Q1`–`Q6` clean; `Q7` hit cross-course swap when `INFO 5940` Page 2 was absent; `Q8` passed (`0ms`) via deterministic `unselectedCourseInfo`; `Q9` summarized Homework 3 instead of missing textbook |
 
-- **Live UI verification (isolated server on `127.0.0.1` + real `qwen3-vl:8b-instruct`):** Verified course picker (`2 courses selected`), multi-course Ask (`CS 3110` + `INFO 5940` deadlines with `2` cited source cards), unselected-course boundary (`ECON 3020`), and UI document removal (`Canvas · old draft` removed and unreachable from subsequent Ask queries).
-- **Broader unbiased brainstorm & long-input evaluation:** The broader 23-question unbiased brainstorm/trap evaluation and genuinely long-input (`>16,384`-token) context checks are pending Phase 2 hardening (`lawrence/ask-hardening`), after PR #32 merges.
+- **CI after final edit:** `npm run typecheck`, `npm test` (`77` files, `798` passed, `0` failed, `0` todo), `npm run build:ui`, and `npm run build:extension` all passed.
+- **Live UI verification (isolated server on `127.0.0.1` + real `qwen3-vl:8b-instruct`):** Verified course picker (`2 courses selected`), multi-course Ask (`INFO 5940` + `CS 3110` deadlines with `2` cited source cards), unselected-course boundary (`ECON 3020`), and UI removal of `Canvas · old draft` followed by Ask confirming `"Statler 112"` is unreachable.
+- **Phase 2 scope (`lawrence/ask-hardening`):** The multi-page sibling passage cutoff (`Q7` Page 2 / `B03` / `B08`), `gemma3:4b` trap/missing-fact grounding (`Q9`), `16,384`-token `num_ctx` budgeting, the 23-question unbiased brainstorm/trap evaluation, and genuinely long-input stress tests are scheduled in Phase 2 immediately after PR #32 merges.

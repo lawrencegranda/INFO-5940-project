@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type {
@@ -169,11 +169,23 @@ export type LibraryStore = {
   removeDocument(documentId: string): boolean;
   removeDocumentChecked(
     documentId: string,
-    expectedCopies?: number,
+    expected?:
+      | number
+      | {
+          expectedCopies?: number;
+          expectedRevision?: number;
+          expectedCurrentVersionId?: string | null;
+        },
   ):
     | { removed: true }
     | { removed: false; reason: "not-found" }
-    | { removed: false; reason: "conflict"; copies: number };
+    | {
+        removed: false;
+        reason: "conflict";
+        copies: number;
+        revision: number;
+        currentVersionId: string | null;
+      };
   updateMetadata(documentId: string, input: DocumentMetadata): MetadataUpdate;
   listVersions(documentId: string): StoredVersion[];
   openBytes(versionId: string): Uint8Array | null;
@@ -212,6 +224,10 @@ export type LibraryStore = {
   ): void;
   resetJob(jobId: string): void;
   listCitablePassages(versionId: string): PassageDraft[];
+  listCitablePassagesWithRead(versionId: string): {
+    textReadId: string | null;
+    passages: PassageDraft[];
+  };
   // The current version's latest successful read, with stable IDs, or null.
   selectedRead(documentId: string): SelectedRead | null;
   // One passage of a successful read, only when the whole
@@ -227,6 +243,7 @@ export type LibraryStore = {
     versionId: string,
     facts: FactDraft[],
     day: string,
+    expectedTextReadId?: string | null,
   ): KnowledgeSave;
   listFacts(courseId: string): StoredFact[];
   saveSummary(
@@ -451,11 +468,21 @@ export function openStore(dataDir: string): LibraryStore {
     removeDocument(documentId) {
       return this.removeDocumentChecked(documentId).removed;
     },
-    removeDocumentChecked(documentId, expectedCopies) {
-      const result = deleteDocumentRows(database, documentId, expectedCopies);
+    removeDocumentChecked(documentId, expected) {
+      const normalized =
+        typeof expected === "number"
+          ? { expectedCopies: expected }
+          : (expected ?? {});
+      const result = deleteDocumentRows(database, documentId, normalized);
       if (!result.deleted) {
-        return result.conflict !== undefined
-          ? { removed: false, reason: "conflict", copies: result.conflict }
+        return result.conflict
+          ? {
+              removed: false,
+              reason: "conflict",
+              copies: result.conflict.copies,
+              revision: result.conflict.revision,
+              currentVersionId: result.conflict.currentVersionId,
+            }
           : { removed: false, reason: "not-found" };
       }
       // The deleted rows took the entry with them; remove without inserting dirty rows.
@@ -551,6 +578,7 @@ export function openStore(dataDir: string): LibraryStore {
             passage.location.kind === "page" ? passage.location.page : null,
           );
         });
+        markWordIndexDirty(database, ownerDocumentId);
         database.exec("COMMIT");
       } catch (error) {
         try {
@@ -635,6 +663,7 @@ export function openStore(dataDir: string): LibraryStore {
               message,
             );
         }
+        markWordIndexDirty(database, targetDocumentId);
         database.exec("COMMIT");
       } catch (error) {
         database.exec("ROLLBACK");
@@ -679,6 +708,13 @@ export function openStore(dataDir: string): LibraryStore {
     listCitablePassages(versionId) {
       return citablePassages(database, versionId);
     },
+    listCitablePassagesWithRead(versionId) {
+      const { textReadId, passages } = citablePassagesWithIds(database, versionId);
+      return {
+        textReadId,
+        passages: passages.map(({ passageId: _id, ...draft }) => draft),
+      };
+    },
     selectedRead(documentId) {
       return selectedReadRow(database, documentId);
     },
@@ -692,8 +728,8 @@ export function openStore(dataDir: string): LibraryStore {
       return rebuildIndex();
     },
     matchWordIndex: wordIndex.reader.match,
-    saveFacts(documentId, versionId, facts, day) {
-      return saveFactRows(database, documentId, versionId, facts, day);
+    saveFacts(documentId, versionId, facts, day, expectedTextReadId) {
+      return saveFactRows(database, documentId, versionId, facts, day, expectedTextReadId);
     },
     listFacts(courseId) {
       return factRows(database, courseId);
@@ -735,6 +771,7 @@ function saveBytes(
   }
 
   const hash = sha256(input.bytes);
+  let wroteOriginal = false;
   database.exec("BEGIN IMMEDIATE");
   try {
     const decision = classifySave(loadRows(database), {
@@ -763,6 +800,9 @@ function saveBytes(
       database
         .prepare("DELETE FROM pending_original_deletes WHERE byte_hash = ?")
         .run(hash);
+      if (madeCurrent) {
+        markWordIndexDirty(database, decision.documentId);
+      }
       const version = database
         .prepare("SELECT first_saved, last_confirmed FROM versions WHERE id = ?")
         .get(decision.versionId) as {
@@ -814,6 +854,7 @@ function saveBytes(
       .prepare("DELETE FROM pending_original_deletes WHERE byte_hash = ?")
       .run(hash);
     const originalPath = join(dataDir, "originals", hash);
+    wroteOriginal = true;
     writeFileSync(originalPath, input.bytes);
     const jobId = randomUUID();
     database
@@ -821,6 +862,7 @@ function saveBytes(
         "INSERT INTO jobs (id, document_id, version_id, attempts, status, message, kind) VALUES (?, ?, ?, 0, 'pending', NULL, ?)",
       )
       .run(jobId, documentId, versionId, TEXT_READ_JOB);
+    markWordIndexDirty(database, documentId);
     database.exec("COMMIT");
     return {
       stored: true,
@@ -838,13 +880,8 @@ function saveBytes(
       // Ignore rollback errors if transaction was already closed.
     }
     try {
-      const originalPath = join(dataDir, "originals", hash);
-      if (
-        existsSync(originalPath) &&
-        !database.prepare("SELECT 1 FROM versions WHERE byte_hash = ?").get(hash) &&
-        !database.prepare("SELECT 1 FROM pending_original_deletes WHERE byte_hash = ?").get(hash)
-      ) {
-        unlinkSync(originalPath);
+      if (wroteOriginal) {
+        flushPendingOriginalDeletes(database, dataDir, hash);
       }
     } catch {
       // Best-effort cleanup of an uncommitted original file.
@@ -853,13 +890,37 @@ function saveBytes(
   }
 }
 
+function markWordIndexDirty(database: DatabaseSync, documentId: string): void {
+  const hasDirtyTable = database
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?")
+    .get(WORD_INDEX_DIRTY_TABLE);
+  if (hasDirtyTable) {
+    database
+      .prepare(`INSERT OR IGNORE INTO ${WORD_INDEX_DIRTY_TABLE} (document_id) VALUES (?)`)
+      .run(documentId);
+  }
+}
+
 // Deletes the document's own rows inside a write transaction and reports
-// whether removal succeeded or hit a copy-count conflict.
+// whether removal succeeded or hit a copy/revision/version conflict.
 function deleteDocumentRows(
   database: DatabaseSync,
   documentId: string,
-  expectedCopies?: number,
-): { deleted: true } | { deleted: false; conflict?: number } {
+  expected: {
+    expectedCopies?: number;
+    expectedRevision?: number;
+    expectedCurrentVersionId?: string | null;
+  } = {},
+):
+  | { deleted: true }
+  | {
+      deleted: false;
+      conflict?: {
+        copies: number;
+        revision: number;
+        currentVersionId: string | null;
+      };
+    } {
   const versionsOf = "SELECT id FROM versions WHERE document_id = ?";
   const readsOf = `SELECT id FROM text_reads WHERE version_id IN (${versionsOf})`;
   const baseStatements = [
@@ -876,17 +937,40 @@ function deleteDocumentRows(
   ];
   database.exec("BEGIN IMMEDIATE");
   try {
-    if (!database.prepare("SELECT 1 FROM documents WHERE id = ?").get(documentId)) {
+    const docRow = database
+      .prepare("SELECT revision FROM documents WHERE id = ?")
+      .get(documentId) as { revision: number } | undefined;
+    if (!docRow) {
       database.exec("COMMIT");
       return { deleted: false };
     }
-    if (expectedCopies !== undefined) {
-      const row = database
+    if (
+      expected.expectedCopies !== undefined ||
+      expected.expectedRevision !== undefined ||
+      expected.expectedCurrentVersionId !== undefined
+    ) {
+      const copyRow = database
         .prepare("SELECT COUNT(*) AS copies FROM versions WHERE document_id = ?")
         .get(documentId) as { copies: number };
-      if (row.copies !== expectedCopies) {
+      const currentRow = database
+        .prepare("SELECT id FROM versions WHERE document_id = ? AND current = 1 LIMIT 1")
+        .get(documentId) as { id: string } | undefined;
+      const currentVersionId = currentRow?.id ?? null;
+      if (
+        (expected.expectedCopies !== undefined && copyRow.copies !== expected.expectedCopies) ||
+        (expected.expectedRevision !== undefined && docRow.revision !== expected.expectedRevision) ||
+        (expected.expectedCurrentVersionId !== undefined &&
+          currentVersionId !== expected.expectedCurrentVersionId)
+      ) {
         database.exec("COMMIT");
-        return { deleted: false, conflict: row.copies };
+        return {
+          deleted: false,
+          conflict: {
+            copies: copyRow.copies,
+            revision: docRow.revision,
+            currentVersionId,
+          },
+        };
       }
     }
     const statements = [...baseStatements];
@@ -937,9 +1021,15 @@ function deleteDocumentRows(
 function flushPendingOriginalDeletes(
   database: DatabaseSync,
   dataDir: string,
+  extraHash?: string,
 ): void {
   database.exec("BEGIN IMMEDIATE");
   try {
+    if (extraHash !== undefined) {
+      database
+        .prepare("INSERT OR IGNORE INTO pending_original_deletes (byte_hash) VALUES (?)")
+        .run(extraHash);
+    }
     const rows = database
       .prepare("SELECT byte_hash AS byteHash FROM pending_original_deletes")
       .all() as Array<{ byteHash: string }>;
@@ -1496,6 +1586,7 @@ function saveFactRows(
   versionId: string,
   facts: FactDraft[],
   day: string,
+  expectedTextReadId?: string | null,
 ): KnowledgeSave {
   database.exec("BEGIN IMMEDIATE");
   try {
@@ -1506,6 +1597,13 @@ function saveFactRows(
     }
     // Rule 25: every fact cites a stored passage.
     const { textReadId, passages } = citablePassagesWithIds(database, versionId);
+    if (expectedTextReadId !== undefined && textReadId !== expectedTextReadId) {
+      database.exec("COMMIT");
+      return {
+        saved: false,
+        reason: "The document's extracted text changed before facts were saved.",
+      };
+    }
     const missing = facts.find(
       (fact) => !Number.isInteger(fact.passage) || !passages[fact.passage],
     );
