@@ -6882,3 +6882,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Review of a teammate's pull request on request.
 
 ---
+
+## PR 47 — Due-Wording Fix Waits for Iris
+**Timestamp**: 2026-12-13T21:13:31Z
+**User Input**: "Wait for Iris"
+**AI Response**: "Not planning the 'due' wording fix for now. Waiting for Iris's reply on PR 47, since upcomingLine is in her mochi.tsx."
+**Context**: Follow-up decision after the PR 47 review.
+
+---
