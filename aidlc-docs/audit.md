@@ -8356,3 +8356,11 @@ git push origin --delete \\
 **Context**: Construction, Iris reviewing PR 50.
 
 ---
+
+## PR 50 Review Posted
+**Timestamp**: 2026-12-13T20:28:06Z
+**User Input**: "Yes, post them"
+**AI Response**: Posted Iris's review on PR 50 as a comment (not a change request) at 2026-12-13T20:28:06Z: the five issues to fix before merge (uncited answers lose the model's text and notes; correct cited dates rejected by the deadline-row check; the model-off card shows internal reasons and no longer says the model is off; the injection guard refuses normal "follow the instructions" questions; extra model rounds for most all-course questions), the three small ones (audit input paraphrased, "quizzes" normalization, the qwen3 8B default), what was checked and fine, and a proposal to merge #47 first and fold point 3 into the reconcile.
+**Context**: Construction, Iris's review of PR 50.
+
+---
