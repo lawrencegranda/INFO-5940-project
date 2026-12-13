@@ -90,7 +90,7 @@ Build and Test is shared. Operations is not part of this plan.
 
 X and Y are unmeasured, so the running library does not merge or flag a pair. The pure table is tested. The database path is not. When X and Y are measured, implement the two cases in `tests/library/thresholds.later.test.ts`: a pair at or above both thresholds keeps both byte copies and makes the newer one current, and overlap at or above X with a missing semantic score flags the pair and does not merge it. Lawrence accepted the library slice on 2026-12-05 with this test still open.
 
-**Closed on 2026-12-13 by pull request 42 (keyword-only duplicates):** X and Y are replaced by fixed word-overlap thresholds, 0.9 to merge and 0.7 to flag, with no semantic score. `tests/library/thresholds.later.test.ts` is deleted, and its two cases are real database tests in `tests/library/duplicates.test.ts`: a pair at or above 0.9 keeps both byte copies and makes the newer one current, and a pair from 0.7 up to 0.9 is flagged and not merged. Plan: `aidlc-docs/construction/plans/u-01-keyword-only-duplicates-code-generation-plan.md`.
+**Closed on 2026-12-13 by pull request 42 (keyword-only duplicates):** X and Y are replaced by a fixed word-overlap threshold with no semantic score: 0.7 or more flags the pair for review, and nothing is merged for now (flag-only per Xiaolong's review on pull request 45; automatic merging can return with a split action). `tests/library/thresholds.later.test.ts` is deleted, and its cases are real database tests in `tests/library/duplicates.test.ts`: a flagged pair keeps both documents, both byte copies and both searchable, and is never merged. Plan: `aidlc-docs/construction/plans/u-01-keyword-only-duplicates-code-generation-plan.md`.
 
 ## Checklist for this review
 

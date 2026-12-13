@@ -13,12 +13,21 @@ Two saves in the same course are compared by literal word overlap only (`literal
 
 | Overlap | Outcome |
 | --- | --- |
-| at least 0.90 | merge: one document, the newer version current, the older bytes kept |
+| at least 0.90 | merge: one document, the newer version current, the older bytes kept (**superseded by the review on pull request 45: flag instead**) |
 | at least 0.70 and below 0.90 | flag: both documents stay separate and the library shows a review flag |
 | below 0.70 | separate |
 | different courses | separate, never merged or flagged |
 
 Today the thresholds are unmeasured (`null`), so `compareWithinCourse` returns before comparing and nothing is ever merged or flagged. After this change, merging and flagging start happening after each successful text read.
+
+## Review on pull request 45: flag-only for now
+
+Xiaolong's review (2026-12-13) found that the overlap divides by the smaller word set, so a short page whose words all appear in a long syllabus scores 1.0 and merged, hiding the syllabus from search; two homeworks from one template scored 0.960 and merged. A revised syllabus scored 0.985, so a higher threshold does not separate these cases. He also found that a merge deleted the new document before `afterRead`, so its course facts (deadlines) were never built. Safi chose flag-only:
+
+- [x] **Step 9.** Test first, then build course facts on the kept document (`compareWithinCourse` returns its id).
+- [x] **Step 10.** Test first, then flag at 0.7 or more and never merge; turn the merge tests into flag tests; add the short-page and same-template homework cases (separate, flagged, searchable). `MERGE_AT` is removed; the `merge` decision stays in the type for when merging returns with a split action.
+- [x] **Step 11.** README line 120 (no longer says the scorer is kept unwired), README library section, code summary, U-01 plan note, Safi's state line, audit.
+- [x] **Step 12.** Typecheck and full suite on Node 22.23.3; real syllabus pair checked on a throwaway library (only the overlap and pass or fail recorded).
 
 ## Measurements behind the decision (from pull request 42, not repeated in tests)
 

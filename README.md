@@ -57,7 +57,7 @@ The library listens on `http://127.0.0.1:4310`. Saved courses are in `data/`. De
 
 After `npm start`, open `http://127.0.0.1:4310/` in a browser for the library page: Import, Inbox, Courses and Ask.
 
-Saving, text reading and duplicate detection need no Ollama; Ollama stays optional, for Ask and course facts. After each successful text read, a file is compared with the other files in its course by shared words (shared words divided by the smaller word set). At 0.9 or more the two become one document, with the newer version current and the older bytes kept. From 0.7 up to 0.9 both stay separate and the library shows a review flag. Below 0.7, or in different courses, nothing happens. The tests use synthetic text only: `npx vitest run tests/library/duplicates.test.ts`.
+Saving, text reading and duplicate detection need no Ollama; Ollama stays optional, for Ask and course facts. After each successful text read, a file is compared with the other files in its course by shared words (shared words divided by the smaller word set). At 0.7 or more both files stay separate and searchable, and the library shows a review flag; nothing is merged. Below 0.7, or in different courses, nothing happens. Merging is flag-only for now, per Xiaolong's review on PR #45: a short page whose words all appear in a long syllabus scores 1.0, and two homeworks from one template score as high as a revised syllabus. Automatic merging can return later together with a split action. The tests use synthetic text only: `npx vitest run tests/library/duplicates.test.ts`.
 
 ## Local model gateway (Gate 2)
 
@@ -117,7 +117,7 @@ The library keeps one local SQLite FTS5 row for each document's current successf
 
 **Limits.** This is keyword search, not hybrid search: there is no vector index. There is no stemming, so `exam` does not find `Exams`. Chinese and Japanese text is not split into words, so a search must match a whole run of characters: `考试` does not find `期末考试在周五`. A preview shows one passage, even when the query words are spread across several. Fetch has no request for text beyond the first 8,000 characters. A saved Canvas page also includes its menu text, so a search for a menu word such as `Modules` can find every saved page. Words hyphenated at a PDF line break may not be found. The HTTP routes for search and fetch are not part of this delivery.
 
-The existing `CourseGate.search` and `/search` payload remain `{ documentId, text }[]`; richer bounded results are exported through `searchCourse` and `fetchPassages`. This PR leaves `course-gate.ts`, `jobs.ts`, `main.ts`, `server.ts`, `package.json` and the lockfile unchanged, does not merge Iris's branch, and keeps the semantic scorer unwired with X/Y unmeasured. Iris owns the future `/hits` and `/passages` routes.
+The existing `CourseGate.search` and `/search` payload remain `{ documentId, text }[]`; richer bounded results are exported through `searchCourse` and `fetchPassages`. This PR leaves `course-gate.ts`, `jobs.ts`, `main.ts`, `server.ts`, `package.json` and the lockfile unchanged, and does not merge Iris's branch. (The semantic scorer was later removed in PR #45.) Iris owns the future `/hits` and `/passages` routes.
 
 ## Capture extension and read-only MCP
 
