@@ -8186,3 +8186,123 @@ Medium	Broader, unbiased brainstorm-question results are not yet visible in the 
 **Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
 
 ---
+
+## Idea: Fun Elements in the Library Page (Brainstorm)
+**Timestamp**: 2026-12-13T05:14:50Z
+**User Input**: "就是我觉得我们之后可能可以，就是从用户的角度来说，我们加一点 fun elements keep user retention. You know, like how Claude has those fun moving moscows on working sessions. I'm just trying to think how to improve this in some way. also to make our demo video more impressive and fun but not changing the backend?"
+**AI Response**: Started a brainstorm; nothing built. Read the library page (`src/ui`): Ask's waiting card already has three dots and an elapsed timer, and its header rule says the wait shows no made-up steps because the route sends no progress. Noted the December 16 deadline and asked Iris which moment the fun should land on.
+**Context**: Construction, front-end-only idea for retention and the demo video.
+
+---
+
+## Fun Elements: The Ask Wait Is the Moment
+**Timestamp**: 2026-12-13T05:17:31Z
+**User Input**: "The Ask wait"
+**AI Response**: Laid out three front-end-only ways to make Ask's wait fun (a mascot with honest lines and an arrival moment; a "while you wait" card showing the course's real upcoming dates that Ask already loads; playful copy and a reveal animation only). Recommended the mascot, with the arrival moment, and asked Iris to pick.
+**Context**: Construction, brainstorm for the Ask waiting card; nothing built.
+
+---
+
+## Fun Elements: Mockup of Three Course Buddies
+**Timestamp**: 2026-12-13T05:23:57Z
+**User Input**: "Can you let me see how it looks like first? I like the course buddy idea, but how do we design it?"
+**AI Response**: Opened a local mockup (not product code) at `.superpowers/brainstorm/` showing three original buddies inside Ask's waiting card, with the app's light and dark colours: A, Dog-ear (a saved page with a folded corner); B, Inchy (a bookworm in glasses in a stack of files); C, Lumi (a desk lamp sweeping over files). Each has three poses (waiting, answer arrived, couldn't finish), is tinted with the course colour, and rotates honest lines, one of which uses a real course date. Explained the design steps and asked Iris to pick one.
+**Context**: Construction, brainstorm for the Ask waiting card; nothing built in `src/`.
+
+---
+
+## Fun Elements: Round 2 Buddies
+**Timestamp**: 2026-12-13T05:27:54Z
+**User Input**: "我觉得前两个都太丑了，有没有别的呢？嗯，或者说太普通了。"
+**AI Response**: Dropped the "object with a face" style and showed three new directions in the same local mockup (`buddy-directions-v2.html`): D, a pixel-art hamster running a wheel (the joke: a hamster powers the local model), which naps when Ask can't finish; E, Tsuru, an origami crane in flat facets of the course colour that flies in with a folded note; F, a pencil doodling in a notebook margin plus a shimmering study verb ("Cramming…"), the closest to Claude's style, with verbs that are clearly jokes rather than fake steps. Lumi (C) stays an option. Asked Iris which one to take further.
+**Context**: Construction, brainstorm for the Ask waiting card; nothing built in `src/`.
+
+---
+
+## Fun Elements: Iris Picks the Hamster
+**Timestamp**: 2026-12-13T05:34:38Z
+**User Input**: "选 D 仓鼠"
+**AI Response**: Recorded D, the pixel hamster, as the pick. Said there is one sensible way to build it: an inline SVG React component in `src/ui` with the sprite kept as data and the motion in `styles.css` keyframes; a GIF or PNG sprite sheet can't take the course colour or the theme and needs a new served asset, and an animation library adds a dependency. Proposed where the hamster appears: the Ask wait (running, then a "still going" pose after 30 seconds), a short hop when an answer arrives, and a nap when the result is retrieval-only (local model off); errors, no-evidence and search-unavailable stay plain. Asked Iris to confirm or change those moments.
+**Context**: Construction, brainstorm for the Ask waiting card; nothing built in `src/`.
+
+---
+
+## Fun Elements: How the Hamster Knows the Moment, and Is It Ideal
+**Timestamp**: 2026-12-13T05:36:06Z
+**User Input**: "I mean, that's fine, but how do we capture the moments when it is loading or like just any scenarios? And I think we can have other variations, but I guess for now it's enough. Yeah, make it cute, make it not annoying, make it character. I mean, this is very cute, but do you think it's ideal?"
+**AI Response**: Explained that every moment comes from state the page already holds (`useAsk` in `Ask.tsx` and `ask-state.ts`): a pending question and its start time give waiting and the 30-second switch, and the result's status gives answer, retrieval-only (nap) and the plain states; no backend change. For the video, each moment can be shown for real (gemma3:4b takes about a minute; stopping Ollama gives the nap). Gave an honest view: right direction, with three risks (a frantic loop gets annoying; a generic sprite has no character; "hamster-powered" could read as a toy) and three changes: give it a name and a hoarding personality (hamsters stuff their cheeks, like the library saving your course files), calm motion with occasional idle beats, and a hop that plays only once per answer. Asked Iris whether to go with the hoarding angle.
+**Context**: Construction, brainstorm for the Ask waiting card; nothing built in `src/`.
+
+---
+
+## Fun Elements: Mochi, the Hoarder Hamster
+**Timestamp**: 2026-12-13T05:40:23Z
+**User Input**: "Yes, hoarder version"
+**AI Response**: Named the hamster Mochi (AI's call) and showed a refined local mockup (`mochi-v1.html`): a front-facing pixel hamster that sits by a small stash of saved pages and does one small beat every 8 seconds (blink, stuffs a scrap into its cheeks so they puff, looks around); after 30 seconds it runs in the wheel with full cheeks; when the answer arrives it holds the note overhead and hops once; with the local model off it sleeps on its stash. A "Play a real ask" button runs the sequence 5x faster, and a second button plays the model-off case. Lines change every 7 seconds; the pile never grows, so nothing reads as progress. Asked Iris whether Mochi looks and behaves right.
+**Context**: Construction, brainstorm for the Ask waiting card; nothing built in `src/`.
+
+---
+
+## Fun Elements: Mochi v2, One Line Weight
+**Timestamp**: 2026-12-13T05:43:39Z
+**User Input**: "我不知道为什么，就是这个线条粗细让我有点不爽。对这个文件的线条粗细，跟这个仓鼠的线条粗细完全不一样。"
+**AI Response**: Agreed: the stash, scrap, note, wheel and sparkles were thin vector lines while Mochi is chunky pixels. Made `mochi-v2.html`: every pose is drawn on one 30 x 30 pixel grid, so every line is one pixel wide; the wheel is a one-pixel ring whose rungs move in frames; the stash pages use a lighter course colour; motion moves in whole pixels (no smooth scaling); the nap is now a sleeping loaf on a wide stash with a clearer pixel "z". Asked Iris whether the line weight now feels right.
+**Context**: Construction, brainstorm for the Ask waiting card; nothing built in `src/`.
+
+---
+
+## Fun Elements: Wheel Restored, Design Note Written
+**Timestamp**: 2026-12-13T05:46:00Z
+**User Input**: "我感觉就是那个 Wills 可以用原来的，因为这个感觉没有很像 Wills，没有那个 process 的那种感觉。But everything else, I think it's fine. I think we're ready to go."
+**AI Response**: Put the smooth spinning vector wheel back (`mochi-v3.html`), with its lines one grid pixel thick so they match Mochi. Wrote the design note `aidlc-docs/construction/u-01/functional-design/ask-buddy-mochi.md` and kept the approved mockup beside it (`ask-buddy-mochi-mockup.html`). Found that open PRs 32 and 38 rewrite `Ask.tsx` (`Waiting` takes `looking`; results are `HarnessResult` with the same statuses), so the build has to sit on top of PR 38. Asked Iris to approve the note and building on PR 38's branch.
+**Context**: Construction, design for the Ask waiting card; nothing built in `src/`.
+
+---
+
+## Fun Elements: Mochi Spike in the Real Ask Page
+**Timestamp**: 2026-12-13T05:49:13Z
+**User Input**: "能不能把它放到页面上给我 demo 看一眼？"
+**AI Response**: Built a throwaway spike (not for merging) in a scratch worktree off PR 38's branch (`origin/lawrence/ask-course-picker` at `116ae4b`): ported the mockup sprites into `src/ui/mochi.ts`, put Mochi in place of the clock in `Waiting` with rotating lines and the 30-second switch to the wheel, and added the hop (once per answer) and the nap to the answer and retrieval-only results. It runs on port 4320 (the demo checkout already holds 4310 and was left alone), with a copy of that checkout's courses and `OLLAMA_MODEL=qwen3:8b` because gemma3:4b isn't installed. Checked in the browser: one real INFO 5940 question showed Mochi waiting and then holding the note when qwen3:8b answered in under 30 seconds. Noted that in dark mode Mochi's dark outline nearly disappears.
+**Context**: Construction, spike for the Ask buddy; nothing changed in this repository's `src/`.
+
+---
+
+## Fun Elements: Faster Munching, Three Puffs
+**Timestamp**: 2026-12-13T05:51:41Z
+**User Input**: "这是那个仓鼠 Munchkin 的动画，我觉得可以提一下速，吃的有点慢，但是也不能太快。然后我觉得嘴可以鼓多几次吧，现在只鼓一次。其他都可以啊。我们已经把代码都写好了吧？这个。"
+**AI Response**: Changed the waiting loop from 8 s to 6.5 s and made Mochi munch: the cheeks now puff three times per scrap. Added a lighter outline for dark mode (`light-dark(#4a3326, #b38763)`). Updated the spike on port 4320 and checked in the browser that the new timings and outline loaded; updated the mockup (`mochi-v4.html`, copied over `ask-buddy-mochi-mockup.html`) and the design note. Answered that the code isn't written yet: the spike is throwaway (sprites ported with `@ts-nocheck`, injected as HTML, no tests, port changed), and the real build still needs the plan, a proper component, tests and a PR on top of PR 38. Asked Iris to approve the design note so the plan can start.
+**Context**: Construction, spike feedback for the Ask buddy; nothing changed in this repository's `src/`.
+
+---
+
+## Fun Elements: Should the Team Pick?
+**Timestamp**: 2026-12-13T05:53:00Z
+**User Input**: "E · Tsuru, the paper crane  那个我觉得也还可以，然后还有几个版本，我觉得你要不要给 teammates 挑一下？因为现在这个 hamster 是我挑的，也许他们不喜欢呢。你觉得要不要在 PR 三十八里面给大家选一下？可以挑一两个人，可以挑 Chloe 选一下，或者是可以完全不要。"
+**AI Response**: Recommended a quick, time-boxed team pick, but in the group chat rather than PR 38 (PR 38 is the UI polish under review; a vote there would mix two discussions). Suggested two finalists (Mochi and Tsuru) plus "neither", shown side by side on one comparison page with Tsuru polished to the same level so the comparison is fair, a deadline of tomorrow noon, and Mochi as the default if nobody objects. Offered to make the page and draft the message for Iris to send; nothing posted.
+**Context**: Construction, team input on the Ask buddy.
+
+---
+
+## Fun Elements: Comparison Page for the Team
+**Timestamp**: 2026-12-13T05:56:26Z
+**User Input**: "好，做吧"
+**AI Response**: Polished Tsuru to the same level as Mochi (the same four moments: hovers by the stash and pecks a page; flies loops after 30 s; flies in with the answer folded in its beak; sleeps with its head tucked when the model is off) and published a private comparison page, "Pick our Ask buddy" (https://claude.ai/artifact/VvJE9XJ4MB7a9E4KSN21sx): both buddies play a sped-up ask on a loop, with a model-off button, the four moments, a "Neither: keep the clock" option and what is the same for either. It asks for replies in the group chat by Monday, Dec 14, 12:00 PM, with Mochi as the default. Drafted an English group-chat message for Iris to send herself; nothing was shared or posted.
+**Context**: Construction, team input on the Ask buddy.
+
+---
+
+## Fun Elements: Margin Doodles Added to the Vote
+**Timestamp**: 2026-12-13T05:57:50Z
+**User Input**: "我觉得那个纸上画的也很不错。The paper 哦，不是，那是什么？Margin noodles or study verbs。"
+**AI Response**: Added "Margin doodles" as a third option on the comparison page, polished to the same four moments: a pencil doodles loops under a shimmering study verb ("Cramming…", changing every 3.5 s); after 30 s it scribbles faster ("Still cramming…", "Pulling an all-nighter…"); it draws a star when the answer lands; it puts the pencil down when the model is off. Made the shimmering verb readable in dark mode, updated the vote line to "Mochi, Tsuru, Margin doodles or Neither", and republished the private page (version 1797141465-6732). The group-chat draft was updated to match; nothing was shared or posted.
+**Context**: Construction, team input on the Ask buddy.
+
+---
+
+## Fun Elements: Asking Teammates Without the Group Chat
+**Timestamp**: 2026-12-13T05:58:28Z
+**User Input**: "然后我觉得就是 request 有人去看，然后我拿到两个 vote 之后，我就开始做，我自己关了。我还有一个选择就是都不要。然后反正这个就是说我已经 production ready 了，就是如果是我们决定要做的话。我觉得可以 request PR 或者怎么样，怎么样最好呢？因为我不想在群里面发。"
+**AI Response**: Recommended a draft PR rather than the group chat or PR 38: a new branch off PR 38's branch (`lawrence/ask-course-picker`) holding only the design note, the mockup and the audit entries, based on that branch so the diff shows only this; two requested reviewers vote in a PR comment (Mochi, Tsuru, Margin doodles or Neither); Iris closes the vote after two votes; on a pick the same PR grows into the build, on Neither it is closed. Noted that the design is ready but the code is not (the spike is throwaway), that reviewers need the comparison page shared by link (Iris shares it), and that the page's "reply in the group chat" line would change to "comment on the PR". Proposed Chloe and Lawrence as reviewers and asked Iris to confirm before anything is pushed or opened.
+**Context**: Construction, team input on the Ask buddy.
+
+---
