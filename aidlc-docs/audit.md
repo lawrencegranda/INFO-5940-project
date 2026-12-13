@@ -7121,3 +7121,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, Code Generation Part 2, Steps 4 and 5.
 
 ---
+
+## Login Tokens Removed from Saved Pages
+**Timestamp**: 2026-12-13T01:35:33Z
+**User Input**: (no new input from Iris; she approved step 6 with the plan on 2026-12-13)
+**AI Response**: Step 6 done. New `src/extension/scrub.ts`: before the page leaves the browser, `capture.ts` sends a copy whose `src`, `href`, `data`, `action` (also `srcset`, `poster`, `formaction`) addresses lose their credential parameters (the `cleanUrl` list, now with `blob`), relative addresses and fragments kept; inline script bodies are emptied; and any JWT left in another attribute is removed. The page the student sees is not touched. A ticked web page file (`text/html`, UTF-8) is scrubbed the same way in `embed-fetch.ts`, because Iris's preview page was saved that way; other files stay byte for byte. "Show which" now lists addresses without their query (in `plainReason`). The extension README says a saved page is the page with its secrets removed, not its exact bytes. Example tests and a property test (seed 20261213, 150 runs: no token parameter or JWT survives, page text unchanged) pass; two deliberate mutations (keeping scripts, dropping `blob`) made them fail.
+**Context**: Construction, Code Generation Part 2, Step 6.
+
+---

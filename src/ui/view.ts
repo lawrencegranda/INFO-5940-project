@@ -30,7 +30,12 @@ export function plainReason(message: string | null): { text: string | null; deta
   const embedded = /(\d+) embedded (?:file was|files were) not read: ([\s\S]*?)(?:, and (\d+) more)?\.$/.exec(text);
   if (embedded) {
     const count = Number(embedded[1]);
-    details = embedded[2].split(", ").map((item) => item.trim()).filter((item) => item !== "");
+    // Follow-up Step 6: an address is shown without its query, which can hold
+    // a login token in notes saved before tokens were removed at capture.
+    details = embedded[2]
+      .split(", ")
+      .map((item) => item.trim().split(/[?#]/, 1)[0])
+      .filter((item) => item !== "");
     if (embedded[3]) details.push(`and ${embedded[3]} more`);
     const plain = count === 1
       ? "1 image or file inside this page wasn't read."

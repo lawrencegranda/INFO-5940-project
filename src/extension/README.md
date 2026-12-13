@@ -10,7 +10,11 @@ Saves the page you are viewing, and the files on it that you pick, to the local 
 
 ## Use
 
-Open the popup on a page. Choose a course, or "Leave unfiled" to send the save to the library inbox. Tick any files you want saved; all start unticked. Click Save. Each item gets its own row: saved, nothing stored, not saved with the browser's reason, or failed after two tries.
+Open the popup on a page. If the page is already in the library, the popup says when you saved it and where. Choose a course, or "Inbox (choose a course later)" to send the save to the library inbox. Tick any files you want saved; all start unticked. Only items you can see on the page are listed, and a Canvas file is one row that saves the file itself, not its preview page. Click Save. Each item gets its own row: saved, saved a new copy, already saved with nothing changed, nothing stored, not saved with the browser's reason, or failed after two tries.
+
+## What a saved page holds
+
+A saved web page is the page with its secrets removed, not its exact bytes. Before the page (or a web page file you ticked) leaves the browser, every `src`, `href`, `data` and `action` address loses its credential parameters (the same ones a saved address loses, including Canvas's `blob`), inline scripts are emptied, and any login token (JWT) left in an attribute is removed. The page's text, links and layout are kept. Other files, such as PDFs, are saved byte for byte.
 
 ## How it is split
 
