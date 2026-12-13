@@ -37,6 +37,9 @@ export type StoredDocument = {
   currentVersionId: string | null;
   firstSaved: string | null;
   lastConfirmed: string | null;
+  // How many saved copies (versions) the document has, so the page can say
+  // what a removal takes with it (follow-up plan Step 2).
+  copies: number;
   notices: Array<{ kind: string; message: string }>;
   // Where the file came from, oldest first, so the page can name it (issue 14,
   // 2026-12-09). A web file shows its cleaned address. A local file shows its
@@ -932,7 +935,9 @@ function documentsWhere(
               documents.tags AS tagsJson, documents.authority_note AS authorityNote,
               documents.revision AS revision,
               versions.id AS currentVersionId, versions.first_saved AS firstSaved,
-              versions.last_confirmed AS lastConfirmed
+              versions.last_confirmed AS lastConfirmed,
+              (SELECT COUNT(*) FROM versions AS saved
+               WHERE saved.document_id = documents.id) AS copies
        FROM documents
        LEFT JOIN courses ON courses.id = documents.course_id
        LEFT JOIN versions ON versions.document_id = documents.id AND versions.current = 1
@@ -956,6 +961,7 @@ function documentsWhere(
     currentVersionId: row.currentVersionId,
     firstSaved: row.firstSaved,
     lastConfirmed: row.lastConfirmed,
+    copies: row.copies,
     notices: database
       .prepare(
         "SELECT kind, message FROM notices WHERE document_id = ? ORDER BY id",

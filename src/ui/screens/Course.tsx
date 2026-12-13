@@ -18,6 +18,7 @@ import {
 } from "react";
 import type { Course, LibraryApi, SearchHit, StoredDocument, StoredFact } from "../api.ts";
 import { courseColours } from "../course-colours.ts";
+import { takeNote } from "../leave-note.ts";
 import { ChevronRight, DeadlineIcon, ExamIcon, SearchIcon } from "../icons.tsx";
 import {
   claimDocuments,
@@ -77,6 +78,7 @@ export type CoursesApi = Pick<
   | "readHistory"
   | "readOriginal"
   | "retryJob"
+  | "removeDocument"
 >;
 
 type Fact = StoredFact;
@@ -1207,6 +1209,12 @@ function FilesPage(props: PageProps & { courseId: string }) {
   const [textSearch, setTextSearch] = useState<TextSearch>({ state: "idle" });
   const [attempt, setAttempt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  // "Removed “name”." when a file page removed its file and opened this page.
+  const [removed, setRemoved] = useState<string | null>(null);
+  useEffect(() => {
+    const note = takeNote();
+    if (note) setRemoved(note);
+  }, []);
 
   const words = searchWords(query);
   const wordKey = words.join(" ");
@@ -1337,6 +1345,11 @@ function FilesPage(props: PageProps & { courseId: string }) {
           </span>
         </p>
       </div>
+      {removed ? (
+        <p className="removed-note" role="status" data-testid="files-removed-text">
+          {removed}
+        </p>
+      ) : null}
       <form className="search files-search" role="search" onSubmit={(event) => event.preventDefault()}>
         <SearchIcon />
         <label className="visually-hidden" htmlFor="files-search">

@@ -7097,3 +7097,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, Code Generation Part 2, Step 1.
 
 ---
+
+## Remove Buttons on the Inbox and File Pages
+**Timestamp**: 2026-12-13T01:29:49Z
+**User Input**: (no new input from Iris)
+**AI Response**: Step 2 done. A quiet "Remove from library" action sits under the Inbox details and under a saved file's Details (hidden while editing). Pressing it asks in place, "Remove “<name>” and its <n> saved copies? This can't be undone.", with "Keep" focused; Escape or "Keep" closes it and returns focus. After removal the inbox reloads and says "Removed “<name>”."; a file page opens the course's Files page, which says the same. If the library is off, nothing is removed and the reason shows. The library now sends `copies` (number of saved copies) with each document. "Imported before" reads the library on every visit, so a removed file drops out. The confirming button uses `--problem`; the style guide comment now allows that one use. UI and route tests added; all 212 UI tests pass.
+**Context**: Construction, Code Generation Part 2, Step 2.
+
+---
