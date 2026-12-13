@@ -1,13 +1,9 @@
 # Ask Buddy (Default: Mochi, the Hoarder Hamster)
 
-**Status**: Team vote open · 2026-12-13 · Mochi checked in a throwaway spike on PR 38's branch
+**Status**: Decided: Mochi · 2026-12-13 · Lawrence voted Mochi on PR 47 ("i love Mochi") and Iris chose to build it without waiting for more votes. The build plan is [`u-01-ask-buddy-code-generation-plan.md`](../../plans/u-01-ask-buddy-code-generation-plan.md).
 **Owner**: Iris (M-02 Library UI)
-**Options**: [`ask-buddy-options.html`](ask-buddy-options.html) shows the three finalists side by side, each playing a sped-up ask: Mochi, Tsuru (a paper crane) and Margin doodles (a pencil with study verbs), plus Neither (keep the clock). Two reviewers vote on the PR; Iris closes the vote after two votes. Iris's pick is Mochi, and it is the default if nobody objects.
+**Options**: [`ask-buddy-options.html`](ask-buddy-options.html) shows the three finalists side by side: Mochi, Tsuru (a paper crane) and Margin doodles (a pencil with study verbs), plus Neither (keep the clock). The vote is closed: Mochi.
 **Mochi mockup**: [`ask-buddy-mochi-mockup.html`](ask-buddy-mochi-mockup.html). Open it in a browser and press "Play a real ask". It holds the sprites and timings.
-
-## If the Vote Picks Another Option
-
-The moments, the triggers, the rules and the code structure below stay the same; only the drawing and the lines change. Tsuru is a flat-faceted vector crane: it hovers and pecks at the stash, flies loops after 30 s, flies in with the answer in its beak, and sleeps with its head tucked when the model is off. Margin doodles has no character: a pencil doodles in a notebook margin under a shimmering study verb that changes every 3.5 s, scribbles faster after 30 s, draws a star for the answer and is put down when the model is off. If the vote is Neither, this PR is closed and the clock stays.
 
 ## Why
 

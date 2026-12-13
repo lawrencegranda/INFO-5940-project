@@ -8330,3 +8330,11 @@ Medium	Broader, unbiased brainstorm-question results are not yet visible in the 
 **Context**: Construction, team vote on the Ask buddy.
 
 ---
+
+## Ask Buddy — Mochi Chosen, Branch Rebuilt, Build Plan for Approval
+**Timestamp**: 2026-12-13T15:52:00Z
+**User Input**: "let's just do mochi if we can finish what we can do thatw ay"
+**AI Response**: Closed the vote on Mochi (Lawrence voted Mochi on PR 47; Iris's pick). PR 47's branch still carried 51 commits that Lawrence had since squashed into `lawrence/ask-harness` (PR 38 and PR 46), so rebuilt it as `iris/ask-buddy-v2` on `lawrence/ask-harness` at `5aa6a17` with only the three Ask buddy commits; their audit entries were re-appended without changing earlier entries. Updated `ask-buddy.md` to record the decision and removed the "If the Vote Picks Another Option" section. Wrote `aidlc-docs/construction/plans/u-01-ask-buddy-code-generation-plan.md` (5 steps: Mochi component, styles, wiring into Ask, tests, checks and documentation). Approval prompt: "Approve the Mochi build plan, then I build it on PR 47's branch?" No application code yet; nothing pushed.
+**Context**: Construction / U-01 / Code Generation Part 1, Ask buddy (M-02 Library UI).
+
+---
