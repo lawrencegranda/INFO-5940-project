@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { Course, FilingResult, LibraryApi, StoredDocument } from "../api.ts";
 import {
+  todayDay,
   dayLabel,
   documentName as nameOf,
   INBOX_GROUPS,
@@ -65,7 +66,7 @@ function rowSummary(document: StoredDocument, group: InboxGroup): string {
     return problem ? jobView(problem).label : "Couldn't read";
   }
   if (group === "reading") return "Reading…";
-  return `Saved ${dayLabel(document.firstSaved)}`;
+  return `Saved ${dayLabel(document.firstSaved, todayDay())}`;
 }
 
 function groupDocuments(documents: StoredDocument[]) {
@@ -303,7 +304,7 @@ function Detail(props: {
 }) {
   const { document } = props;
   const name = documentName(document);
-  const dates = savedDates(document);
+  const dates = savedDates(document, todayDay());
   return (
     <>
       <header className="detail-head">

@@ -14,6 +14,7 @@ import type {
   StoredVersion,
 } from "../api.ts";
 import {
+  todayDay,
   courseItems,
   dayLabel,
   documentName,
@@ -115,6 +116,16 @@ function JobRow(props: {
           <p className="job-reason" data-testid={`${props.testId}-reason-text`}>
             {view.reason}
           </p>
+        ) : null}
+        {view.details.length > 0 && !retrying ? (
+          <details className="job-details" data-testid={`${props.testId}-details`}>
+            <summary>Show which</summary>
+            <ul>
+              {view.details.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </details>
         ) : null}
         {problem ? (
           <p className="job-reason" role="alert">
@@ -540,7 +551,7 @@ export function CourseDocument(props: {
                   data-testid="document-version-button"
                 >
                   <span className="copy-mark">{onScreen ? <StatusIcon tone="done" /> : null}</span>
-                  <span>{dayLabel(version.firstSaved)}</span>
+                  <span>{dayLabel(version.firstSaved, todayDay())}</span>
                   <span className="note">{versionNote(version)}</span>
                 </button>
               </li>
@@ -582,7 +593,7 @@ export function CourseDocument(props: {
             {document.places.map((place) => (
               <li key={`${place.kind}:${place.label}`} data-testid="document-place-text">
                 {place.kind === "web" ? (
-                  <a href={place.label} target="_blank" rel="noreferrer noopener">
+                  <a href={place.label} title={place.label} target="_blank" rel="noreferrer noopener">
                     {placeName(place)}
                   </a>
                 ) : (
@@ -606,11 +617,11 @@ export function CourseDocument(props: {
         <span>{fileSource(document)}</span>
         {older && chosen ? (
           <>
-            <span>Saved {dayLabel(chosen.firstSaved)}</span>
+            <span>Saved {dayLabel(chosen.firstSaved, todayDay())}</span>
             <span>Older copy</span>
           </>
         ) : (
-          savedDates(document).map((line) => (
+          savedDates(document, todayDay()).map((line) => (
             <span key={line.label}>
               {line.label} {line.value}
             </span>
@@ -641,7 +652,7 @@ export function CourseDocument(props: {
 
       <section aria-labelledby="document-original-title">
         <h2 className="visually-hidden" id="document-original-title">
-          {older && chosen ? `Saved copy from ${dayLabel(chosen.firstSaved)}` : "Saved copy"}
+          {older && chosen ? `Saved copy from ${dayLabel(chosen.firstSaved, todayDay())}` : "Saved copy"}
         </h2>
         <OriginalViewer original={original} name={name} quote={older ? null : quote} />
       </section>
@@ -651,8 +662,8 @@ export function CourseDocument(props: {
 
 function versionNote(version: StoredVersion): string {
   const base = version.current ? "Current" : "Older copy";
-  const saved = dayLabel(version.firstSaved);
-  const again = dayLabel(version.lastConfirmed);
+  const saved = dayLabel(version.firstSaved, todayDay());
+  const again = dayLabel(version.lastConfirmed, todayDay());
   return again !== "Unknown" && again !== saved ? `${base}, saved again ${again}` : base;
 }
 

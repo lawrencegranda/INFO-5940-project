@@ -229,7 +229,7 @@ function DetailsForm(props: {
               </option>
             ))}
             <option value={NEW_COURSE}>New course…</option>
-            <option value={INBOX}>Inbox (no course)</option>
+            <option value={INBOX}>Inbox (choose a course later)</option>
           </select>
         </div>
       </div>

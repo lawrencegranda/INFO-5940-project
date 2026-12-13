@@ -631,6 +631,27 @@ h3 {
   overflow-wrap: anywhere;
 }
 
+/* What a read left out, folded: the addresses are there if wanted. */
+.job-details {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.job-details summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.job-details ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  overflow-wrap: anywhere;
+}
+
 /* ---- Import: "Add to", the drop area, and the results below -------------- */
 
 .import-to {
@@ -913,6 +934,67 @@ h3 {
   font-size: var(--text-sm);
   color: var(--muted);
   overflow-wrap: anywhere;
+}
+
+/* Step 12a: files imported before, newest first, and where each went. */
+.history {
+  margin-top: var(--space-7);
+}
+
+.history h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+}
+
+.history .count {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: normal;
+}
+
+.history-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.history-row {
+  display: grid;
+  gap: 2px;
+  min-height: var(--control-h);
+  padding: var(--space-3) var(--space-4);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.history-name {
+  overflow: hidden;
+  font-size: var(--text-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-where {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.history-where .dot {
+  width: 10px;
+  height: 10px;
+  margin-right: var(--space-1);
+  border-radius: var(--radius);
+  background: var(--c);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .history-row:hover {
+    background: var(--hover);
+  }
 }
 
 .result-more {
@@ -1756,8 +1838,12 @@ h3 {
   background: var(--surface);
 }
 
-/* Plain text: the saved copy on the tinted panel, page-like line length. */
+/* Plain text: the saved copy on the tinted panel, page-like line length.
+   A short file is only as tall as its text; a long one scrolls inside the
+   usual viewer height. */
 .viewer-text {
+  height: auto;
+  max-height: min(75vh, 56rem);
   overflow: auto;
   padding: var(--space-6);
   border: 0;
@@ -2004,6 +2090,8 @@ h3 {
     height: 70vh;
   }
   .viewer-text {
+    height: auto;
+    max-height: 70vh;
     padding: var(--space-4);
   }
   .files-search {

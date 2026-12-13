@@ -495,6 +495,20 @@ function courseTitleRest(title: string): string {
   return match ? title.trim().slice(match[0].length) : "";
 }
 
+// The local model's notes may name a course by its id ("cs-4780"). Shown to
+// the student, a known course id becomes its short name ("CS 4780"). Display
+// only: the answer text and quotes from files are never rewritten.
+export function withCourseNames(text: string, courses: readonly Course[]): string {
+  let shown = text;
+  for (const course of [...courses].sort((a, b) => b.id.length - a.id.length)) {
+    if (course.id === "") continue;
+    const id = course.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const name = courseShortName(course.title);
+    shown = shown.replace(new RegExp(`(?<![\\p{L}\\p{N}_-])${id}(?![\\p{L}\\p{N}_-])`, "gu"), () => name);
+  }
+  return shown;
+}
+
 // A compact disclosure with native checkboxes; unlike a select or menu,
 // every course has the same role and more than one can be checked.
 function ScopeControl(props: {
@@ -868,7 +882,7 @@ function Result(props: {
             <ul>
               {result.notes.map((note, index) => (
                 <li key={`${index}:${note}`} data-testid="ask-uncited-text">
-                  {note}
+                  {withCourseNames(note, props.courses)}
                 </li>
               ))}
             </ul>
@@ -1104,7 +1118,7 @@ function FileList(props: {
         <ul className="ask-files">
           {groups.map((group) => {
             const doc = files.get(group.documentId);
-            const saved = doc ? savedDates(doc)[0] : null;
+            const saved = doc ? savedDates(doc, todayDay())[0] : null;
             const web = doc?.places?.[0]?.kind === "web";
             return (
               <li key={group.documentId} className="ask-file" data-testid="ask-file-region">

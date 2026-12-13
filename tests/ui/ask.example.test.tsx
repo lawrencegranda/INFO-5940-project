@@ -361,14 +361,15 @@ describe("Ask screen (Step 10)", () => {
     await ask("what is due");
     let result = await screen.findByTestId("ask-result-region");
     const uncited = () => screen.getAllByTestId("ask-uncited-text").map((item) => item.textContent);
-    expect(uncited()).toEqual(["info-5940", "Start with the draft."]);
+    // Step 12e: course ids in the model's notes are shown as course names.
+    expect(uncited()).toEqual(["INFO 5940", "Start with the draft."]);
     expect(within(result).queryByTestId("ask-answer-text")).toBeNull();
     expect(within(result).getByTestId("ask-uncited-region").textContent).toContain("Not from a file");
 
     selectAll();
     await waitFor(() => expect(scopeLabel()).toBe("All courses"));
     await ask("what is due");
-    await waitFor(() => expect(uncited()).toEqual(["bio-230, hist-2000, info-5940", "Start with the draft."]));
+    await waitFor(() => expect(uncited()).toEqual(["BIO 230, HIST 2000, INFO 5940", "Start with the draft."]));
 
     go(`#/ask/${INFO}`);
     await waitFor(() => expect(scopeLabel()).toBe("INFO 5940"));
@@ -377,7 +378,7 @@ describe("Ask screen (Step 10)", () => {
     await waitFor(() => expect(scopeLabel()).toBe("2 courses selected"));
     expect(window.location.hash).toBe(`#/ask/${HIST}/with/${INFO}`);
     await ask("what is due");
-    await waitFor(() => expect(uncited()).toEqual(["hist-2000, info-5940", "Start with the draft."]));
+    await waitFor(() => expect(uncited()).toEqual(["HIST 2000, INFO 5940", "Start with the draft."]));
     go(`#/ask/${HIST}`);
     await waitFor(() =>
       expect(screen.getAllByTestId("ask-other-link").some((link) => link.textContent?.includes("HIST 2000, INFO 5940"))).toBe(true),

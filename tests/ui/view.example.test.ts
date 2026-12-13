@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { askCourseFromHash, askHref } from "../../src/ui/screens/Ask.tsx";
 import {
+  importedBefore,
+  plainReason,
   askExamples,
   elapsedLabel,
   passagesByFile,
@@ -47,12 +49,13 @@ describe("job labels", () => {
       label: "Ready to search",
       tone: "done",
       reason: null,
+      details: [],
       canRetry: false,
     });
     expect(
       jobView({ status: "succeeded", message: "Page 2 has no text layer and was not read." })
         .reason,
-    ).toBe("Page 2 has no text layer and was not read.");
+    ).toBe("Page 2 has only a picture of text (likely scanned), so it was not read.");
     expect(jobView({ kind: "summary", status: "succeeded", message: null }).label).toBe("Done");
   });
 
@@ -215,11 +218,79 @@ describe("file names (issue 14)", () => {
   });
 
   it("names a web page with no file name by its address without https", () => {
-    expect(placeName({ kind: "web", label: "https://canvas.example.edu/courses/1/files/456" })).toBe(
-      "canvas.example.edu/courses/1/files/456",
-    );
+    expect(placeName({ kind: "web", label: "https://canvas.example.edu/courses/1/files/456" })).toBe("Canvas file 456");
     expect(placeName({ kind: "web", label: "https://example.edu/" })).toBe("example.edu");
     expect(placeName({ kind: "web", label: "not a url" })).toBe("not a url");
+  });
+
+  // Step 12d: course-site pages by what they are, other pages by site and words.
+  it("names course-site pages by kind and other pages by site and path words", () => {
+    const name = (label: string) => placeName({ kind: "web", label });
+    expect(name("https://canvas.cornell.edu/courses/87794/discussion_topics/1124595")).toBe("Canvas discussion 1124595");
+    expect(name("https://canvas.cornell.edu/courses/87794/announcements/77")).toBe("Canvas announcement 77");
+    expect(name("https://canvas.cornell.edu/courses/87794/files/16272113?module_item_id=3961447")).toBe("Canvas file 16272113");
+    expect(name("https://canvas.cornell.edu/courses/87794/assignments/syllabus")).toBe("Canvas syllabus");
+    expect(name("https://canvas.cornell.edu/courses/87794/pages/week-3-reading")).toBe("Canvas page: week 3 reading");
+    expect(name("https://canvas.cornell.edu/courses/87794")).toBe("Canvas course home");
+    expect(name("https://edstem.org/us/courses/123/discussion/456")).toBe("Ed discussion 456");
+    expect(name("https://www.gradescope.com/courses/9/assignments/42")).toBe("Gradescope assignment 42");
+    expect(name("https://example.edu/unfiled/handout-3")).toBe("example.edu · handout 3");
+    expect(name("https://en.wikipedia.org/wiki/Signs_of_AI_writing")).toBe("en.wikipedia.org · Signs of AI writing");
+    expect(name("https://c.example/a/Week%203.pdf")).toBe("Week 3.pdf");
+    expect(documentName({ documentTitle: "My notes", places: [{ kind: "web", label: "https://canvas.cornell.edu/courses/1/discussion_topics/2" }] })).toBe("My notes");
+  });
+});
+
+// Step 12b: the text reader's notes in plain words, addresses folded.
+describe("plain reasons", () => {
+  it("counts files inside a page and keeps their addresses as details", () => {
+    expect(plainReason("45 embedded files were not read: https://a.example/1.gif, https://a.example/2.svg, https://a.example/3.png, and 42 more.")).toEqual({
+      text: "45 images or files inside this page weren't read.",
+      details: ["https://a.example/1.gif", "https://a.example/2.svg", "https://a.example/3.png", "and 42 more"],
+    });
+    expect(plainReason("1 embedded file was not read: /x.svg.")).toEqual({
+      text: "1 image or file inside this page wasn't read.",
+      details: ["/x.svg"],
+    });
+    expect(plainReason("3 bytes were not valid UTF-8 and are shown as \uFFFD. 2 embedded files were not read: /a.png, /b.png.").text).toBe(
+      "3 characters couldn't be read and are shown as \uFFFD. 2 images or files inside this page weren't read.",
+    );
+  });
+
+  it("passes any other note through unchanged and never invents one", () => {
+    expect(plainReason(null)).toEqual({ text: null, details: [] });
+    expect(plainReason("The file is password protected.")).toEqual({ text: "The file is password protected.", details: [] });
+  });
+});
+
+// Step 12f: no year for this year's dates.
+describe("dates this year", () => {
+  it("leaves the year out only for the current year", () => {
+    expect(dayLabel("2026-12-08", "2026-12-12")).toBe("Dec 8");
+    expect(dayLabel("2025-12-08", "2026-12-12")).toBe("Dec 8, 2025");
+    expect(dayLabel("2026-12-08")).toBe("Dec 8, 2026");
+    expect(savedDates({ firstSaved: "2026-12-01", lastConfirmed: "2026-12-05" }, "2026-12-12")).toEqual([
+      { label: "Saved", value: "Dec 1" },
+      { label: "Saved again", value: "Dec 5" },
+    ]);
+  });
+});
+
+// Step 12a: files imported before, newest first, and where they went.
+describe("imported before", () => {
+  const local = (id: string, name: string, firstSaved: string | null, title = "") => ({
+    id, documentTitle: title, firstSaved, places: [{ kind: "local", label: name }],
+  });
+  it("lists only imports, newest first, with their course or the inbox", () => {
+    const files = importedBefore([
+      { courseId: null, documents: [local("a", "Week 14 notes.txt", "2026-12-10"), { id: "w", documentTitle: "", firstSaved: "2026-12-12", places: [{ kind: "web", label: "https://x.example/" }] }] },
+      { courseId: "info-5940", documents: [local("b", "Lecture 12.pdf", "2026-12-11"), local("c", "old.pdf", null, "Renamed by me")] },
+    ]);
+    expect(files.map((file) => [file.name, file.courseId])).toEqual([
+      ["Lecture 12.pdf", "info-5940"],
+      ["Week 14 notes.txt", null],
+      ["Renamed by me", "info-5940"],
+    ]);
   });
 });
 

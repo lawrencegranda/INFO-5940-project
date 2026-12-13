@@ -3,7 +3,7 @@
 // The Courses home, one course, the check page, the files page, and the saved
 // file page. Screen rules 5, 8, 9, and 14 to 22, with a stubbed library.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { precedenceView } from "../../src/library/knowledge/precedence.ts";
 import type {
   ApiResult,
@@ -24,6 +24,14 @@ import {
   type CoursesApi,
 } from "../../src/ui/screens/Course.tsx";
 
+// Dates this year are shown without the year (Step 12f), so the tests fix
+// "today" to the fixtures' year. Only Date is faked; timers stay real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-12T12:00:00") });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 afterEach(() => {
   cleanup();
   forgetCourseViews();
@@ -319,10 +327,10 @@ describe("one course", () => {
     open(stubApi(), { kind: "course", courseId: INFO.id });
     const recent = await screen.findAllByTestId("course-recent-link");
     expect(recent.map((link) => link.textContent)).toEqual([
-      "AssignmentsCanvas, Dec 9, 2026",
-      "Assignment 4 extensionEd, Dec 8, 2026",
-      "Week 14 slides.pdfImported, Dec 7, 2026",
-      "SyllabusCanvas, Sep 1, 2026",
+      "AssignmentsCanvas, Dec 9",
+      "Assignment 4 extensionEd, Dec 8",
+      "Week 14 slides.pdfImported, Dec 7",
+      "SyllabusCanvas, Sep 1",
     ]);
     expect(screen.getByTestId("course-all-files-link").textContent).toBe("All 4 files");
   });
@@ -394,7 +402,7 @@ describe("check page (rule 18)", () => {
     expect(within(columns[1]).getByText("1 file says this")).toBeTruthy();
     const edEntry = within(columns[1]).getByTestId("check-file-entry");
     expect(edEntry.textContent).toContain("Assignment 4 extension");
-    expect(edEntry.textContent).toContain("Ed, saved Dec 3, 2026");
+    expect(edEntry.textContent).toContain("Ed, saved Dec 3");
     expect(within(edEntry).getByTestId("check-open-copy-link").getAttribute("href")).toBe(
       "#/courses/info-5940/documents/ed-a4?item=assignment-4",
     );
@@ -438,10 +446,10 @@ describe("files page (rule 22)", () => {
     open(stubApi(), { kind: "files", courseId: INFO.id });
     const rows = await screen.findAllByTestId("files-row-link");
     expect(rows.map((row) => row.textContent)).toEqual([
-      "AssignmentsCanvasSaved Dec 9, 2026",
-      "Assignment 4 extensionEdSaved Dec 8, 2026",
-      "Week 14 slides.pdfImportedSaved Dec 7, 2026",
-      "SyllabusCanvasSaved Sep 1, 2026",
+      "AssignmentsCanvasSaved Dec 9",
+      "Assignment 4 extensionEdSaved Dec 8",
+      "Week 14 slides.pdfImportedSaved Dec 7",
+      "SyllabusCanvasSaved Sep 1",
     ]);
   });
 
@@ -573,7 +581,7 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
 
   it("names where it came from, opens it on the site, and lists the dates found in it", async () => {
     openDocument(stubApi());
-    expect((await screen.findByTestId("document-dates-text")).textContent).toBe("CanvasSaved Sep 1, 2026");
+    expect((await screen.findByTestId("document-dates-text")).textContent).toBe("CanvasSaved Sep 1");
     const site = screen.getByTestId("document-open-site-link");
     expect(site.textContent).toBe("Open on Canvas");
     expect(site.getAttribute("href")).toBe("https://canvas.cornell.edu/courses/1/files/syllabus.pdf");
@@ -636,15 +644,15 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
     openDocument(api);
     expect((await screen.findByTestId("document-original-text")).textContent).toBe("copy v2");
     expect(screen.getByTestId("document-dates-text").textContent).toBe(
-      "CanvasSaved Sep 1, 2026Saved again Oct 3, 2026",
+      "CanvasSaved Sep 1Saved again Oct 3",
     );
     const rows = screen.getAllByTestId("document-version-button");
-    expect(rows.map((row) => row.textContent)).toEqual(["Sep 1, 2026Current", "Aug 20, 2026Older copy"]);
+    expect(rows.map((row) => row.textContent)).toEqual(["Sep 1Current", "Aug 20Older copy"]);
     expect(rows[0].getAttribute("aria-current")).toBe("true");
     fireEvent.click(rows[1]);
     await waitFor(() => expect(screen.getByTestId("document-original-text").textContent).toBe("copy v1"));
-    expect(screen.getByRole("heading", { name: "Saved copy from Aug 20, 2026" })).toBeTruthy();
-    expect(screen.getByTestId("document-dates-text").textContent).toBe("CanvasSaved Aug 20, 2026Older copy");
+    expect(screen.getByRole("heading", { name: "Saved copy from Aug 20" })).toBeTruthy();
+    expect(screen.getByTestId("document-dates-text").textContent).toBe("CanvasSaved Aug 20Older copy");
     expect(screen.getAllByTestId("document-version-button")[1].getAttribute("aria-current")).toBe("true");
     expect(readOriginal).toHaveBeenLastCalledWith(INFO.id, "doc-1", "v1");
   });
@@ -680,7 +688,7 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
       }),
     );
     expect((await screen.findByTestId("document-heading")).textContent).toBe("Week 3 notes.pdf");
-    expect(screen.getByTestId("document-dates-text").textContent).toBe("ImportedSaved Sep 1, 2026");
+    expect(screen.getByTestId("document-dates-text").textContent).toBe("ImportedSaved Sep 1");
     expect(screen.queryByTestId("document-open-site-link")).toBeNull();
     expect(screen.getByTestId("document-job-text-read-status-text").textContent).toBe("Couldn't read");
     expect(screen.getByTestId("document-job-text-read-reason-text").textContent).toBe("The PDF has no pages.");
