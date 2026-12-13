@@ -118,7 +118,7 @@ describe("property: search, course boundary, and thresholds", () => {
     );
   });
 
-  it("decides by word overlap alone: merge at 0.9, flag at 0.7, separate below or across courses", () => {
+  it("decides by word overlap alone: flag from 0.7 up, never merge, separate below or across courses", () => {
     fc.assert(
       fc.property(
         fc.double({ min: 0, max: 1, noNaN: true }),
@@ -127,10 +127,8 @@ describe("property: search, course boundary, and thresholds", () => {
           const decision = decideSameDocument({ sameCourse, overlap });
           if (!sameCourse || overlap < 0.7) {
             expect(decision.kind).toBe("separate");
-          } else if (overlap < 0.9) {
-            expect(decision.kind).toBe("flag");
           } else {
-            expect(decision.kind).toBe("merge");
+            expect(decision.kind).toBe("flag");
           }
         },
       ),

@@ -1,6 +1,7 @@
-// Keyword-only duplicate detection (PR 42). All text here is synthetic:
-// generated words, no course material. Overlap is shared words divided by the
-// smaller word set (`literalOverlap`), so each pair is built to an exact value.
+// Keyword-only duplicate detection (PR 42, flag-only after review on PR 45).
+// All text here is synthetic: generated words, no course material. Overlap is
+// shared words divided by the smaller word set (`literalOverlap`), so each
+// pair is built to an exact value.
 import { describe, expect, it } from "vitest";
 import { createCourseGate } from "../../src/library/course-gate.ts";
 import { textExtractor } from "../../src/library/extraction/extractor.ts";
@@ -83,14 +84,54 @@ async function saveAndRead(
   return { older, newer };
 }
 
-function sameDocumentNotices(store: LibraryStore, courseId: string) {
+function courseDocuments(store: LibraryStore, courseId: string) {
   const listed = createCourseGate(store).listCourseDocuments(courseId);
   if (!listed.found) {
-    return [];
+    throw new Error("expected the course");
   }
-  return listed.value.flatMap((document) =>
+  return listed.value;
+}
+
+function sameDocumentNotices(store: LibraryStore, courseId: string) {
+  return courseDocuments(store, courseId).flatMap((document) =>
     document.notices.filter((notice) => notice.kind.startsWith("same-document")),
   );
+}
+
+function found(store: LibraryStore, courseId: string, word: string): string[] {
+  return createCourseGate(store)
+    .search(courseId, word)
+    .map((hit) => hit.documentId)
+    .sort();
+}
+
+// Both documents stay, the newer one carries one review flag, nothing merged,
+// and a word that only the older file has still finds the older file.
+function expectFlaggedPair(
+  store: LibraryStore,
+  { older, newer }: { older: Saved; newer: Saved },
+  olderOnlyWord: string,
+  newerOnlyWord: string | null,
+): void {
+  const documents = courseDocuments(store, courseA.id);
+  expect(documents.map((document) => document.id).sort()).toEqual(
+    [older.documentId, newer.documentId].sort(),
+  );
+  const flagged = documents.find((document) => document.id === newer.documentId);
+  expect(flagged?.notices.map((notice) => notice.kind)).toEqual(["same-document-flag"]);
+  expect(flagged?.notices[0]?.message).not.toMatch(/score/i);
+  expect(sameDocumentNotices(store, courseA.id).map((notice) => notice.kind)).toEqual([
+    "same-document-flag",
+  ]);
+  for (const document of documents) {
+    expect(document.currentVersionId).toBe(
+      document.id === older.documentId ? older.versionId : newer.versionId,
+    );
+  }
+  expect(found(store, courseA.id, olderOnlyWord)).toEqual([older.documentId]);
+  if (newerOnlyWord !== null) {
+    expect(found(store, courseA.id, newerOnlyWord)).toEqual([newer.documentId]);
+  }
 }
 
 async function withStore(run: (store: LibraryStore) => Promise<void>): Promise<void> {
@@ -117,58 +158,25 @@ describe("synthetic pairs are built to the intended overlap", () => {
   });
 });
 
-describe("keyword-only duplicates in one course", () => {
-  it("merges a pair at or above 0.9: one document, newer version current, both byte copies readable", async () => {
+describe("keyword-only duplicates in one course: flag only, never merge", () => {
+  it("flags a pair at or above 0.9 and keeps both documents separate and searchable", async () => {
     await withStore(async (store) => {
-      const texts = pair(920, "merge");
-      const { older, newer } = await saveAndRead(store, texts);
-      const gate = createCourseGate(store);
-      const listed = gate.listCourseDocuments(courseA.id);
-      if (!listed.found) throw new Error("expected the course");
-      expect(listed.value).toHaveLength(1);
-      const [document] = listed.value;
-      expect(document.id).toBe(older.documentId);
-      expect(document.currentVersionId).toBe(newer.versionId);
-      expect(document.notices.map((notice) => notice.kind)).toContain("same-document");
-      const history = gate.readHistory(courseA.id, document.id);
-      if (!history.found) throw new Error("expected history");
-      expect(history.value.map((version) => version.id).sort()).toEqual(
-        [older.versionId, newer.versionId].sort(),
-      );
-      for (const [version, text] of [
-        [older.versionId, texts[0]],
-        [newer.versionId, texts[1]],
-      ] as const) {
-        const original = gate.readOriginal(courseA.id, document.id, version);
-        if (!original.found) throw new Error("expected the original bytes");
-        expect(new TextDecoder().decode(original.value)).toBe(text);
-      }
+      const saved = await saveAndRead(store, pair(920, "high"));
+      expectFlaggedPair(store, saved, "lefthighx0", "righthighx0");
     });
   });
 
-  it("flags a pair from 0.7 up to 0.9 and keeps both documents", async () => {
+  it("flags a pair from 0.7 up to 0.9 and keeps both documents separate and searchable", async () => {
     await withStore(async (store) => {
-      const { older, newer } = await saveAndRead(store, pair(800, "flag"));
-      const listed = createCourseGate(store).listCourseDocuments(courseA.id);
-      if (!listed.found) throw new Error("expected the course");
-      expect(listed.value.map((document) => document.id).sort()).toEqual(
-        [older.documentId, newer.documentId].sort(),
-      );
-      const flagged = listed.value.find((document) => document.id === newer.documentId);
-      expect(flagged?.notices.map((notice) => notice.kind)).toEqual(["same-document-flag"]);
-      expect(flagged?.notices[0]?.message).not.toMatch(/score/i);
-      expect(sameDocumentNotices(store, courseA.id).map((notice) => notice.kind)).toEqual([
-        "same-document-flag",
-      ]);
+      const saved = await saveAndRead(store, pair(800, "band"));
+      expectFlaggedPair(store, saved, "leftbandx0", "rightbandx0");
     });
   });
 
   it("keeps a pair below 0.7 as two documents with no flag", async () => {
     await withStore(async (store) => {
       await saveAndRead(store, pair(500, "apart"));
-      const listed = createCourseGate(store).listCourseDocuments(courseA.id);
-      if (!listed.found) throw new Error("expected the course");
-      expect(listed.value).toHaveLength(2);
+      expect(courseDocuments(store, courseA.id)).toHaveLength(2);
       expect(sameDocumentNotices(store, courseA.id)).toEqual([]);
     });
   });
@@ -177,26 +185,48 @@ describe("keyword-only duplicates in one course", () => {
     ["a lecture PDF and its slide deck", 997],
     ["two years of the same recitation", 985],
     ["two versions of a syllabus", 949],
-  ])("merges a synthetic pair shaped like %s (%i of 1000 words shared)", async (_label, shared) => {
+  ])("flags, and does not merge, a synthetic pair shaped like %s (%i of 1000 words shared)", async (_label, shared) => {
     await withStore(async (store) => {
-      const { older, newer } = await saveAndRead(store, pair(shared, `real${shared}`));
-      const listed = createCourseGate(store).listCourseDocuments(courseA.id);
-      if (!listed.found) throw new Error("expected the course");
-      expect(listed.value).toHaveLength(1);
-      expect(listed.value[0]?.id).toBe(older.documentId);
-      expect(listed.value[0]?.currentVersionId).toBe(newer.versionId);
+      const saved = await saveAndRead(store, pair(shared, `real${shared}`));
+      expectFlaggedPair(store, saved, `leftreal${shared}x0`, `rightreal${shared}x0`);
+    });
+  });
+});
+
+describe("review cases from PR 45: different files that share most words", () => {
+  it("keeps a short page whose words all appear in a long syllabus separate, flagged and searchable", async () => {
+    await withStore(async (store) => {
+      const long = words("syllabusx", 1000);
+      const short = long.slice(0, 40);
+      expect(literalOverlap(long.join(" "), short.join(" "))).toBe(1);
+      const saved = await saveAndRead(store, [long.join(" "), short.join(" ")]);
+      // Every word of the short page is also in the syllabus, so a syllabus-only
+      // word finds the syllabus and a word of the short page finds both.
+      expectFlaggedPair(store, saved, "syllabusx999", null);
+      expect(found(store, courseA.id, "syllabusx39")).toEqual(
+        [saved.older.documentId, saved.newer.documentId].sort(),
+      );
+    });
+  });
+
+  it("keeps two homeworks from the same template separate, flagged and searchable", async () => {
+    await withStore(async (store) => {
+      const template = words("templatex", 960);
+      const first = [...template, ...words("homeworkonex", 40)].join(" ");
+      const second = [...template, ...words("homeworktwox", 40)].join(" ");
+      expect(literalOverlap(first, second)).toBeCloseTo(0.96, 10);
+      const saved = await saveAndRead(store, [first, second]);
+      expectFlaggedPair(store, saved, "homeworkonex0", "homeworktwox0");
     });
   });
 });
 
 describe("keyword-only duplicates across courses and failed reads", () => {
-  it("never merges or flags the same high-overlap pair in two courses", async () => {
+  it("never compares the same high-overlap pair in two courses", async () => {
     await withStore(async (store) => {
       await saveAndRead(store, pair(997, "cross"), { rightCourse: courseB });
       for (const course of [courseA, courseB]) {
-        const listed = createCourseGate(store).listCourseDocuments(course.id);
-        if (!listed.found) throw new Error("expected the course");
-        expect(listed.value).toHaveLength(1);
+        expect(courseDocuments(store, course.id)).toHaveLength(1);
         expect(sameDocumentNotices(store, course.id)).toEqual([]);
       }
     });
@@ -207,9 +237,7 @@ describe("keyword-only duplicates across courses and failed reads", () => {
       const { newer } = await saveAndRead(store, pair(997, "failed"), {
         rightExtractor: failsToRead,
       });
-      const listed = createCourseGate(store).listCourseDocuments(courseA.id);
-      if (!listed.found) throw new Error("expected the course");
-      expect(listed.value).toHaveLength(2);
+      expect(courseDocuments(store, courseA.id)).toHaveLength(2);
       expect(sameDocumentNotices(store, courseA.id)).toEqual([]);
       expect(store.getJob(newer.jobId)?.status).toBe("failed");
     });

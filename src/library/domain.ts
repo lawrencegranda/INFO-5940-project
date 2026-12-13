@@ -36,7 +36,9 @@ export type DocumentMetadata = {
   expectedRevision: number;
 };
 
-// Two saves in one course are compared by word overlap only (PR 42).
+// Two saves in one course are compared by word overlap only (PR 42). The rule
+// returns only `separate` or `flag` for now; `merge` is kept for when
+// automatic merging returns with a split action (PR 45 review).
 export type SameDocumentDecision =
   | { kind: "separate" }
   | { kind: "merge" }

@@ -5,7 +5,6 @@ import {
   decideSameDocument,
   latestSearchableText,
   literalOverlap,
-  MERGE_AT,
   recordAttempt,
   REVIEW_AT,
   visibleInCourse,
@@ -88,11 +87,10 @@ describe("same-document comparison", () => {
   const decide = (overlap: number, sameCourse = true) =>
     decideSameDocument({ sameCourse, overlap }).kind;
 
-  it("follows the keyword-only table: merge at 0.9, flag at 0.7, otherwise separate", () => {
-    expect(MERGE_AT).toBe(0.9);
+  it("flags from 0.7 up, never merges, and keeps lower overlap separate", () => {
     expect(REVIEW_AT).toBe(0.7);
-    expect(decide(1)).toBe("merge");
-    expect(decide(0.9)).toBe("merge");
+    expect(decide(1)).toBe("flag");
+    expect(decide(0.9)).toBe("flag");
     expect(decide(0.8999)).toBe("flag");
     expect(decide(0.7)).toBe("flag");
     expect(decide(0.6999)).toBe("separate");

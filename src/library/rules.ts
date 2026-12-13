@@ -88,10 +88,11 @@ export function visibleInCourse(
   return documentCourseId !== null && documentCourseId === requestedCourseId;
 }
 
-// Word overlap at or above MERGE_AT merges two saves in one course; at or
-// above REVIEW_AT they stay separate with a review flag (PR 42, measured on
-// 2026-12-12: real duplicates 0.949 to 0.997, unrelated files 0.22 to 0.57).
-export const MERGE_AT = 0.9;
+// Word overlap at or above REVIEW_AT keeps two saves in one course separate
+// with a review flag. Nothing is merged on word overlap for now (review on PR
+// 45): a short page inside a long syllabus scores 1.0, and two homeworks from
+// one template score above a real revised syllabus. Automatic merging can
+// return together with a split action.
 export const REVIEW_AT = 0.7;
 
 export function decideSameDocument(input: {
@@ -100,9 +101,6 @@ export function decideSameDocument(input: {
 }): SameDocumentDecision {
   if (!input.sameCourse) {
     return { kind: "separate" };
-  }
-  if (input.overlap >= MERGE_AT) {
-    return { kind: "merge" };
   }
   if (input.overlap >= REVIEW_AT) {
     return { kind: "flag" };
