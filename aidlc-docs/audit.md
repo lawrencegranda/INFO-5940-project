@@ -7152,3 +7152,91 @@ Do not push or post anything until I say \"push\"."
 **Context**: Construction / U-01 / Code Generation Part 2, M-06 and M-08. `audit.md` is not changed in the context length pull request, to avoid another conflict.
 
 ---
+
+## Model and Search (Xiaolong) - Step 13 Request Text
+
+**Timestamp**: 2026-12-12T16:48:54Z
+**User Input**: The request text for the "Keyword Fallback Scope" entry (2026-12-12T16:52:21Z):
+
+> Task: In the INFO-5940-project repository, implement the keyword fallback from Issue #29, section 3 (rule 35, plan Step 13). Xiaolong owns this work.
+>
+> READ FIRST
+> - CLAUDE.md. This continues an existing AI-DLC Construction workflow. Do not restart it or show the welcome message. Issue #29 is the approval record.
+> - https://github.com/lawrencegranda/INFO-5940-project/issues/29 and its comments
+> - Rule 35 and Step 13 in PR #30 (already written by Lawrence; do not rewrite them)
+> - src/library/query/word-search.ts, src/library/index/word-index.ts, and matchWordIndex in src/library/store.ts
+>
+> BRANCH
+> Run git fetch, then create xiaolong/keyword-fallback from the latest origin/construction/01-functional-design, preferably in a separate worktree. Do not touch the uncommitted audit.md on the local xiaolong/model-search branch.
+>
+> REQUIRED BEHAVIOR
+> 1. searchCourse runs today's all-words search first. If it returns any hits, the hits and their order must be exactly the same as today.
+> 2. Try a partial match only when the status is ok, there are zero hits, and the query has at least two distinct words.
+> 3. For the partial match, ignore common English function and question words (when, where, what, is, the, do, i, and so on) using a small, explicit list. If no words remain, return an empty result. This list applies only to the fallback, never to the first search.
+> 4. Rank by number of distinct query words matched (most first), then FTS rank, then document_id, so the order is deterministic.
+> 5. If the status is index_unavailable, return it unchanged with no fallback.
+> 6. Do not change the SearchResult shape, limits, course isolation, preview length, or reference rules.
+>
+> KNOWN TRAPS
+> - In word-index.ts, representative() returns null when a query word is not in the file. match() then marks that document dirty and makes the whole course unavailable. In a partial match, missing words are normal and must be skipped. A real mismatch in the indexed body must still be handled as it is today.
+> - ask.example.test.ts searches "Where is the exam?" against "The draft is due Monday." and expects no-evidence. Without the function-word filter, "is" and "the" would match. Do not change this test.
+> - search.example.test.ts expects no hits for "monday friday" and "monday OR friday". This conflicts with the new rule and needs updating. The expectations in model-search.property.test.ts also need a matching update. Change only assertions that the new rule really affects, and explain each one.
+> - User input must stay literal text. OR, NOT, and * must never become FTS syntax.
+>
+> TESTS
+> - "When is Assignment 2 due?" finds a file that says "Assignment 2 is due December 16".
+> - Property test: when all words match, results are identical to those before this change.
+> - Cover partial-match ranking, course isolation, moved or stale files, queries with only function words, an unavailable index, and that a fallback never marks the index dirty.
+> - Check the behavior once through /hits and once through Ask.
+> - On Node 22.23.3, run npm ci, npm test, npm run typecheck, and git diff --check. Also run the property tests with several FAST_CHECK_SEED values. If a test hits the 5-second timeout, rerun it alone and report that honestly.
+>
+> SCOPE
+> - Do not change server.ts, jobs.ts, main.ts, course-gate.ts, package.json, the lockfile, or aidlc-state.md.
+> - If store.ts must change, make only the minimal change matchWordIndex needs, and ask Lawrence in the PR to review it closely.
+> - Do not add semantic search, Chinese word segmentation, or Step 11 work.
+> - If PR #30 is not merged, do not add rule 35 or Step 13 yourself. If it is merged, check off Step 13 when the work is complete.
+> - Update the statement in model-search-summary.md that every word must occur.
+>
+> [removed: instructions about record wording and reporting]
+
+**AI Response**: Added the request text. The work and its checks are recorded in the entries of 2026-12-12T16:52:21Z and 2026-12-12T16:59:12Z.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, Step 13. Added later to complete the record. No code was changed.
+
+---
+
+## Model and Search (Xiaolong) - Step 13 Correction Text
+
+**Timestamp**: 2026-12-12T17:06:21Z
+**User Input**: The request text for the "Step 13 Contraction Fix" entry (2026-12-12T17:10:11Z):
+
+> Follow-up on xiaolong/keyword-fallback at afbfbbc. Independent review found one bug to fix before publishing. Work in the same worktree and add a new local commit. Do not push, open a PR, or post comments.
+>
+> 1. FIX: contractions leak fragments into the fallback
+> queryWords splits "When's" into "When" and "s", and "don't" into "don" and "t". The fragments are not stop words, so "When's the midterm?" matches an unrelated file containing "student's". It should return no hits.
+> - In the fallback only, handle contractions before removing function words. Support both ' and ’.
+> - Drop the suffixes 's, 'm, 'd, 'll, 're, 've, and drop negative contractions such as don't, can't and isn't as whole words.
+> - Do not simply add "s", "t", "m" or "d" to the stop list. A standalone letter, as in "Section D", must still count as content.
+> - Keep the first all-words search, queryWords and its results unchanged.
+> - Keep the two-distinct-words rule and literal quoting.
+>
+> 2. TESTS
+> - With only a file saying "Each student's laptop must stay closed. It's the instructor's rule and you can't or don't argue.", these return ok with no hits: "When's the midterm?", "What's on the quiz?", "What’s on the quiz?", "I'm lost, where's the lecture?", "I don't know when the midterm is".
+> - "When's Assignment 2 due?" finds "Assignment 2 is due December 16", with both apostrophe styles.
+> - "Section D room" still uses "D" as a content word in the fallback.
+> - If "know" or "lost" needs to be a stop word for these cases, explain why. Otherwise leave the list alone.
+> - Do not weaken existing tests.
+>
+> 3. DOCS
+> - aidlc-docs/construction/u-01/code/code-summary.md line 162 still says "When is Assignment 2 due?" finds nothing. Update only that bullet.
+> - Update the Step 13 section in model-search-summary.md for contractions.
+> [removed: an instruction about record wording]
+>
+> 4. VERIFY on Node 22.23.3
+> npm test, npm run typecheck, git diff --check, and the property tests with several FAST_CHECK_SEED values.
+>
+> [removed: instructions about the report and the PR draft]
+
+**AI Response**: Added the request text. The fix and its checks are recorded in the entry of 2026-12-12T17:10:11Z.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, Step 13. Added later to complete the record. No code was changed.
+
+---
