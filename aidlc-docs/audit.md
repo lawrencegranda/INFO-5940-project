@@ -8548,3 +8548,11 @@ Added regression coverage in `tests/library/ask-harness.example.test.ts` and re-
 **Context**: Status check.
 
 ---
+
+## Audit Entries to the Shared Branch
+**Timestamp**: 2026-12-13T21:57:26Z
+**User Input**: "Yes, merge and open PR"
+**AI Response**: "Merged construction/01-functional-design (after PR 50, 11de6a2) into chloe/extraction. audit.md = the shared file byte for byte (22 carriage-return bytes) plus Chloe's 10 entries written after the PR 43 merge; all 583 merge-base entries were checked to still be on the shared side. The branch now differs from the shared branch only in audit.md, by additions. Opened a docs-only PR into construction/01-functional-design, per step 2 of the integration note on issue 14."
+**Context**: Integration: audit reconciliation.
+
+---
