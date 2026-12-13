@@ -6866,3 +6866,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Status check.
 
 ---
+
+## PR 47 — Review
+**Timestamp**: 2026-12-13T20:57:21Z
+**User Input**: "Yes, review PR 47"
+**AI Response**: "Reviewed PR 47 (iris/ask-buddy at 14a4154, Mochi): typecheck clean; 810 pass, 1 fail (Node 22.21). The failure, tests/ui/remove.example.test.tsx, is flaky and pre-existing: it failed 2 of 5 standalone runs on construction/01-functional-design at 7a8c57d. audit.md only appends (22 CR bytes kept); code is UI only. Found that upcomingLine calls an item 'due' when 'due' appears anywhere in the claim's quote, which is the whole passage (Question 5). A probe gave 'Meanwhile: Lab 3 is due Fri, Dec 4.' for 'Lab 3 is held on December 4, 2026. Homework 2 is due December 5, 2026.' Drafted an approval with that as a non-blocking note and an offer for Chloe to send the fix. Not posted."
+**Context**: Review of a teammate's pull request on request.
+
+---
