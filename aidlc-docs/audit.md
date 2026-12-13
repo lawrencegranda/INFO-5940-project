@@ -6916,3 +6916,32 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, handoffs for PRs 32 and 38; PR 43 (Step 9d) review.
 
 ---
+
+## Iris Takes Over PR 38: Integrated Checks and Review Findings
+**Timestamp**: 2026-12-13T00:21:35Z
+**User Input**: "我是 Iris（GitHub irisli0926），在做 INFO 5940 小组项目 Course Copilot，仓库是 lawrencegranda/INFO-5940-project，本地路径 /Users/irisli0926/Desktop/INFO-5940-project。项目按 CLAUDE.md 里的 AI-DLC 流程走：每条用户输入都要原文追加到 aidlc-docs/audit.md（只追加，不改不删），aidlc-state.md 归 Lawrence 管，我不动。12 月 16 日 23:59 截止。
+
+任务：接手 PR 38（https://github.com/lawrencegranda/INFO-5940-project/pull/38）。Lawrence 把这个 UI 收尾交给了我，他现在联系不上。
+- 分支 lawrence/ask-course-picker，base 是 lawrence/ask-harness（PR 32），不是 construction 分支。
+- 内容：Ask 页的课程选择器（全部/一门/多门）、Library 右侧栏撑满高度、Chrome 插件弹窗改样式，共用 src/ui/tokens.css。
+- Safi 负责抓取和 MCP 的逻辑，这个 PR 只改样式和弹窗状态，不能动抓取、传输、API 和权限。
+- PR 描述里明确写了：仓库测试、插件构建、真实抓取都还没跑过，不能当作已通过。
+
+请按顺序做：
+1. 先读 PR 38 的描述、评论，以及三份计划：aidlc-docs/construction/plans/u-01-ask-course-picker-code-generation-plan.md、u-01-library-screens-code-generation-plan.md、u-01-capture-mcp-code-generation-plan.md。
+2. 在 scratchpad 里给 PR 38 的最新 commit 建一个 worktree，跑 npm ci（我主文件夹的依赖是旧的，别用），然后跑 npm run typecheck、npm test、npm run build:ui、npm run build:extension，记下真实结果。
+3. 启动真实的 library（npm start，127.0.0.1:4310），用浏览器看桌面和手机宽度、亮色和暗色。检查 Ask 的课程范围对不对，以及本地模型（Ollama）回答是否正常。
+4. 插件那部分：告诉我怎么重新加载 unpacked 插件，在普通网页和 LMS 页面上实测抓取，由我来点。抓取是否算通过要和 Safi 确认。
+5. 做 design、accessibility 和边界情况的 review（UI 相关请用 ui-ux-pro-max 和 frontend-design 这两个 skill）。发现问题先列给我，我同意了再改。
+6. 这个 PR 改了 aidlc-state.md，但 issue 29 说各分支不动这个文件，请指出来，问我怎么处理。
+7. 把实际的集成测试结果记进 AI-DLC 记录，再更新 PR 描述里的 checklist。最后还要 Lawrence 批准集成，帮我起草给他的评论。
+
+另外：我本地分支 iris/audit-catch-up 上有 6 个没推的 audit commit（8de6b92 到 5c4d594，都只是往 audit.md 末尾追加的条目）。PR 31 已经合并了，这些条目要跟着下一个 PR 走。请把它们按原文、按时间顺序追加到 PR 38 分支的 audit.md 末尾，和这个 thread 的新条目放在一起。
+
+任何对外操作（发评论、push、approve、merge）都先给我看草稿，等我同意再做。
+
+ use any skills u need"
+**AI Response**: Read the PR 38 description, Lawrence's handoff comment (no reviews or inline comments) and the three plans. Created a scratch worktree at the PR head `e3f374d` (local branch `iris/pr38-integration`, tracking `origin/lawrence/ask-course-picker`), ran `npm ci` there (193 packages; npm audit reports 2 existing vulnerabilities; Node 22.22.3, npm 10.9.8, while the README names Node 22.23.3). Results: `npm run typecheck` passed; `npm run build:ui` passed; `npm run build:extension` passed (`dist/extension/` has background.js, capture.js, manifest.json, popup.css, popup.html, popup.js, tokens.css); `npm test` failed: 70 files and 739 tests passed (2 todo, 1 file skipped), but `tests/extension/popup.test.ts` does not load. Two test-harness causes: under happy-dom `new URL('../../src/extension/popup.html', import.meta.url)` is not a file URL, and happy-dom has no global `Option`, which `popup.ts` uses ("Option is not a constructor"). In a throwaway copy with both fixed, all 13 popup tests passed; the copy was deleted and nothing was committed. Started the real library from the worktree (`OLLAMA_MODEL=qwen3:8b npm start`, because `gemma3:4b` is not installed) with eight synthetic courses saved into the worktree's own `data/` folder. Browser checks at 1440 px and 375 px, light and dark: picker mixed state, last-course lock, select-all, Escape and focus return, keyboard toggling, 44 px controls, no horizontal overflow; the right rail fills the desktop frame and grows with long content, and stacks at content height on a phone. The page sent the exact scope: all courses omits `courses`, a subset sends its ids, one course sends one id; three questions waiting at once each kept their own result. Local-model answers: specific questions were answered with citations from the right course (INFO 5940 demo date; WRIT 1380 reflection essay under all courses); a CS 4780 question asked in INFO 5940 alone was refused; general questions such as "When is the final exam?" came back as "Not from a file" in one- and two-course scopes, which is the PR 32 harness or the stand-in model, not this UI. The popup was viewed in a mocked harness only (light and dark, long names, partial failure); real capture waits for Iris. Review findings listed for Iris's decision before any change. Pointed out that PR 38 adds two lines to `aidlc-state.md` while issue 29 says each branch leaves that file alone until its merge, and asked how to handle it. Appended the six unpushed audit entries from `iris/audit-catch-up` (`8de6b92` to `5c4d594`) word for word and in order, as six local commits on the worktree branch. Nothing was pushed, posted or approved.
+**Context**: Construction, PR 38 consolidated UI follow-up, Iris's integrated verification and review (Code Generation review for the Ask picker plan, library Step 7 correction and capture Steps 3–4 presentation addendum).
+
+---
