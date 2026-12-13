@@ -2034,4 +2034,82 @@ describe("Ask harness", () => {
       cleanup();
     }
   });
+
+  it("never rejects grounded prose over modal 'may', unit fractions, or schedule dates", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const course: Course = { id: "cs-9990", title: "CS 9990" };
+      const doc = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/cs-9990/schedule" },
+        bytes: Buffer.from("schedule"),
+        course,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!doc.stored) throw new Error("expected doc");
+      store.recordExtraction(
+        doc.versionId,
+        {
+          status: "success",
+          text: "schedule",
+          passages: [
+            {
+              text: "Late policy: 1/2 of the grade after 24 hours. Assignment 3 may be submitted late with approval. HW 1 is due 2026-12-20. Week 2 schedule row: 2/3 Lab 1 kickoff. Students in groups of 2 may submit one report.",
+              location: { kind: "page", page: 1 },
+            },
+          ],
+          reason: null,
+        },
+        "2026-12-13",
+      );
+      store.refreshWordIndex(doc.documentId);
+      const pid = store.selectedRead(doc.documentId)!.passages[0].passageId;
+      const answer = {
+        action: "answer",
+        text: "Assignment 3 may be submitted late with approval, and the grade is reduced by 1/2 after 24 hours. Lab 1 kickoff is on February 3.",
+        passageIds: [pid],
+        notes: [],
+      };
+
+      const grounded = await runAskHarness(
+        store,
+        script([answer, answer]),
+        { questionId: "q-rev4-modal-fraction", text: "What happens if I submit late?", courses: [course.id] },
+      );
+      expect(grounded).toMatchObject({
+        status: "answer",
+        text: answer.text,
+        citations: [{ passageId: pid }],
+        notes: [],
+      });
+
+      // A multi-sentence note cannot excuse a missing item with an unrelated "No".
+      const sneakyNote = await runAskHarness(
+        store,
+        script([
+          {
+            action: "answer",
+            text: "HW 1 is due 2026-12-20.",
+            passageIds: [pid],
+            notes: ["Lab 2 is due Dec 20. No extra credit is offered."],
+          },
+          {
+            action: "answer",
+            text: "HW 1 is due 2026-12-20.",
+            passageIds: [pid],
+            notes: ["Lab 2 is due Dec 20. No extra credit is offered."],
+          },
+        ]),
+        { questionId: "q-rev4-note-split", text: "When are HW 1 and Lab 2 due?", courses: [course.id] },
+      );
+      expect(sneakyNote).toMatchObject({
+        status: "answer",
+        text: "",
+        citations: [],
+        notes: ["No passage in the selected courses mentions Lab 2."],
+      });
+    } finally {
+      cleanup();
+    }
+  });
 });

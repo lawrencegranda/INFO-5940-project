@@ -38,7 +38,7 @@ Resolve the five empirical Ask generalization/grounding failures surfaced in the
 
 ## Verification Status (2026-12-13)
 - [x] **Fixes 1–5 + `16,384`-token `num_ctx` budget + all 6 PR #32 Low polish items (Excluded items: unfiled Inbox Ask, doc version-history diffs, and `exam-place` via `readDeadlines` remain deferred by design):** Implemented across `ask-harness.ts`, `ollama.ts`, `main.ts`, `server.ts`, `Remove.tsx`, `Document.tsx`, `Inbox.tsx`, `Ask.tsx`, and `ask-harness-benchmark.md`.
-- [x] **Unit & Property CI:** `npm run typecheck`, `npm test` (`77` files, `803` passed, `0` failed, `0` todo), `npm run build:ui`, `npm run build:extension`, and `git diff --check` all passed after final code edits.
+- [x] **Unit & Property CI:** `npm run typecheck`, `npm test` (`77` files, `805` passed, `0` failed, `0` todo), `npm run build:ui`, `npm run build:extension`, and `git diff --check` all passed after final code edits.
 - [x] **Live Model Evaluation:** 23-question unbiased brainstorm (`B01`–`B13`) and lookalike/adversarial trap (`U01`–`U10`) suite + >75 KB (`>16,384`-token) handbook stress test on both `qwen3-vl:8b-instruct` and `gemma3:4b` recorded in [`ask-hardening-eval.md`](../u-01/code/ask-hardening-eval.md).
 - [x] **Live UI Browser Verification:** Isolated loopback server with live `qwen3-vl:8b-instruct` (via `resolvePreferredOllamaModel()`) verified and screenshotted across multi-page Page 2 rubric deductions, two-course midterm disambiguation, `Lab 2` refusal without substitution, and scanned-PDF refusal without injection leakage.
 - [ ] **Independent Review Gate & Merge:** Pending unbiased CLI subagent review (`0` Critical/High/Medium findings) and merge into `construction/01-functional-design`.

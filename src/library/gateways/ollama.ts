@@ -191,14 +191,18 @@ function serializeOllamaRequest(
   return { body, promptText, outputSchema: input.outputSchema };
 }
 
+// One estimator for both the pre-check and the request gate, so they cannot drift.
+function estimatePromptTokens(promptText: string): number {
+  const promptBytes = Buffer.byteLength(`${SYSTEM}\n${promptText}`, "utf8");
+  return Math.ceil(promptBytes / BYTES_PER_TOKEN_CONSERVATIVE) + PROMPT_OVERHEAD_TOKENS;
+}
+
 export function estimateOllamaInputTokens(
   req: GatewayRequest,
   options: Pick<OllamaGatewayOptions, "model" | "maxOutputTokens" | "contextTokens"> = {},
 ): number {
   const config = { ...OLLAMA_DEFAULTS, ...options };
-  const { promptText } = serializeOllamaRequest(req, config);
-  const promptBytes = Buffer.byteLength(`${SYSTEM}\n${promptText}`, "utf8");
-  return Math.ceil(promptBytes / BYTES_PER_TOKEN_CONSERVATIVE) + PROMPT_OVERHEAD_TOKENS;
+  return estimatePromptTokens(serializeOllamaRequest(req, config).promptText);
 }
 
 function fitsOllamaContext(
@@ -206,9 +210,7 @@ function fitsOllamaContext(
   config: { contextTokens: number; maxOutputTokens: number },
 ): boolean {
   const inputBudget = Math.max(1, config.contextTokens - config.maxOutputTokens);
-  const promptBytes = Buffer.byteLength(`${SYSTEM}\n${promptText}`, "utf8");
-  const estimatedTokens = Math.ceil(promptBytes / BYTES_PER_TOKEN_CONSERVATIVE) + PROMPT_OVERHEAD_TOKENS;
-  return estimatedTokens <= inputBudget;
+  return estimatePromptTokens(promptText) <= inputBudget;
 }
 
 export function measureOllamaWireBytes(

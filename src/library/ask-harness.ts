@@ -27,6 +27,14 @@ const MAX_TOOL_TRANSCRIPT_ENTRY_CHARS = 24_000;
 const MAX_QUESTION_CHARS = 4_000;
 const MAX_TITLE_CHARS = 120;
 
+// The default gate when a gateway brings no `fits` of its own.
+function fitsDefaultBudget(candidate: GatewayRequest): boolean {
+  return (
+    measureOllamaWireBytes(candidate) <= MAX_GATEWAY_WIRE_BYTES &&
+    estimateOllamaInputTokens(candidate) <= DEFAULT_INPUT_TOKEN_BUDGET
+  );
+}
+
 export type HarnessResult =
   | {
       status: "answer";
@@ -88,6 +96,39 @@ type PassageCursor = {
   totalPassages: number;
   passageIds: string[];
 };
+
+function requestOffset(raw: unknown): number {
+  return typeof raw === "number" && Number.isSafeInteger(raw) && raw >= 0 ? raw : 0;
+}
+
+function latestDocCursor(
+  transcript: TranscriptEntry[],
+  courseId: string,
+  documentId: string,
+): PassageCursor | undefined {
+  return [...transcript]
+    .reverse()
+    .find(
+      (entry) =>
+        entry.cursor?.courseId === courseId && entry.cursor?.documentId === documentId,
+    )?.cursor;
+}
+
+// A page past the first is only honoured when the model is paging the exact
+// version and read it just saw. One rule for both executing and de-duplicating.
+function executedPassageOffset(
+  requested: number,
+  cursor: PassageCursor | undefined,
+  versionId: string | null,
+  textReadId: string | null,
+): number {
+  return requested > 0 &&
+    cursor &&
+    cursor.versionId === versionId &&
+    cursor.textReadId === textReadId
+    ? requested
+    : 0;
+}
 
 type PromptCursor = Omit<PassageCursor, "passageIds"> & { omitted?: number };
 
@@ -251,11 +292,7 @@ export async function runAskHarness(
       active.length === 1
         ? { kind: "course", courseId: active[0] }
         : { kind: "courses", courseIds: active };
-    const fitsRequest = gateway.fits
-      ? (candidate: GatewayRequest) => gateway.fits!(candidate)
-      : (candidate: GatewayRequest) =>
-          measureOllamaWireBytes(candidate) <= MAX_GATEWAY_WIRE_BYTES &&
-          estimateOllamaInputTokens(candidate) <= DEFAULT_INPUT_TOKEN_BUDGET;
+    const fitsRequest = gateway.fits ?? fitsDefaultBudget;
     const built = buildBoundedGatewayRequest(
       scope,
       input.text,
@@ -941,9 +978,7 @@ function buildBoundedGatewayRequest(
   passages: FetchedPassage[],
   store: LibraryStore,
   step: number,
-  fitsRequest: (req: GatewayRequest) => boolean = (candidate) =>
-    measureOllamaWireBytes(candidate) <= MAX_GATEWAY_WIRE_BYTES &&
-    estimateOllamaInputTokens(candidate) <= DEFAULT_INPUT_TOKEN_BUDGET,
+  fitsRequest: (req: GatewayRequest) => boolean = fitsDefaultBudget,
   mixedCourseNotice?: string,
 ):
   | {
@@ -1248,16 +1283,6 @@ function runTool(
         docs: [],
       };
     }
-    const requestedOffset =
-      typeof action.offset === "number" &&
-      Number.isSafeInteger(action.offset) &&
-      action.offset >= 0
-        ? action.offset
-        : 0;
-    const latestDocCursor = [...transcript]
-      .reverse()
-      .find((entry) => entry.cursor?.courseId === courseId && entry.cursor?.documentId === action.documentId)
-      ?.cursor;
     const probe = readDocumentPassages(store, courseId, action.documentId, {
       offset: 0,
       limit: 1,
@@ -1268,13 +1293,12 @@ function runTool(
         docs: [],
       };
     }
-    const offset =
-      requestedOffset > 0 &&
-      latestDocCursor &&
-      latestDocCursor.versionId === probe.value.versionId &&
-      latestDocCursor.textReadId === probe.value.textReadId
-        ? requestedOffset
-        : 0;
+    const offset = executedPassageOffset(
+      requestOffset(action.offset),
+      latestDocCursor(transcript, courseId, action.documentId),
+      probe.value.versionId,
+      probe.value.textReadId,
+    );
     const read =
       offset === 0 && probe.value.items.length >= probe.value.totalPassages
         ? probe
@@ -1700,25 +1724,14 @@ function canonicalToolKey(
   if (action.action === "passages") {
     const courseId = courseInSet(action.courseId, active);
     if (!courseId || typeof action.documentId !== "string" || !action.documentId) return null;
-    const requestedOffset =
-      typeof action.offset === "number" && Number.isSafeInteger(action.offset) && action.offset >= 0
-        ? action.offset
-        : 0;
     const doc = store.getDocument(action.documentId);
     const read = doc ? store.selectedRead(doc.id) : null;
-    const latestDocCursor = [...transcript]
-      .reverse()
-      .find((entry) => entry.cursor?.courseId === courseId && entry.cursor?.documentId === action.documentId)
-      ?.cursor;
-    const executedOffset =
-      requestedOffset > 0 &&
-      latestDocCursor &&
-      doc &&
-      read &&
-      latestDocCursor.versionId === doc.currentVersionId &&
-      latestDocCursor.textReadId === read.textReadId
-        ? requestedOffset
-        : 0;
+    const executedOffset = executedPassageOffset(
+      requestOffset(action.offset),
+      latestDocCursor(transcript, courseId, action.documentId),
+      doc?.currentVersionId ?? null,
+      read?.textReadId ?? null,
+    );
     const docState = doc ? `${doc.revision}:${doc.currentVersionId ?? ""}:${read?.textReadId ?? ""}` : "missing";
     return JSON.stringify(["passages", courseId, action.documentId, executedOffset, docState]);
   }
@@ -1750,10 +1763,14 @@ type RequestedItem = { label: string; patterns: RegExp[] };
 function extractRequestedItems(question: string): RequestedItem[] {
   const items: RequestedItem[] = [];
   const seenLabels = new Set<string>();
+  // Plural headings ("Labs 1 and 2") and `A4 paper` / `Room A101` need care.
   const re =
-    /\b(?:(lab|homework|hw|assignment|problem\s*set|ps|pset|project|milestone|quiz)[\s_-]*#?|(a)(?=\d))(\d+)\b/gi;
+    /\b(?:(labs?|homeworks?|hw|assignments?|problems?\s*sets?|ps|psets?|projects?|milestones?|quiz(?:zes)?)[\s_-]*#?|(?<!(?:room|figure|table|appendix|section|page|version|v)\s)(a)(?=\d))(\d{1,2})\b/gi;
   for (const match of question.matchAll(re)) {
-    const rawKind = (match[1] ?? match[2]).toLowerCase().replace(/\s+/g, " ");
+    const rawKind = (match[1] ?? match[2])
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .replace(/s$/, "");
     const num = match[3];
     const label = `${match[1] ?? match[2]} ${num}`.replace(/\s+/g, " ");
     const canonicalKind =
@@ -1785,9 +1802,10 @@ function isMissingItemDisclaimed(
   answerNotes: string[],
 ): boolean {
   const missingRx = /\b(?:no|not|neither|nor|missing|unavailable|omitted|unmentioned|isn't|aren't|doesn't|not\s+found|no\s+information)\b/i;
-  const clauses = [...answerText.split(/[\n.;!?]+/), ...answerNotes].map((clause) =>
-    clause.replace(/[_-]+/g, " "),
-  );
+  const clauses = [
+    ...answerText.split(/[\n.;!?]+/),
+    ...answerNotes.flatMap((note) => note.split(/[\n.;!?]+/)),
+  ].map((clause) => clause.replace(/[_-]+/g, " "));
   let matchedAnyClause = false;
   for (const clause of clauses) {
     if (!item.patterns.some((rx) => rx.test(clause))) continue;
@@ -1853,6 +1871,17 @@ const MONTH_INDEX: Record<string, string> = {
 };
 
 const UNIT_FRACTIONS = new Set(["1/2", "1/3", "2/3", "1/4", "3/4"]);
+// A slash date after a calendar cue is a date; after any other preposition it is
+// far more likely a fraction ("lowered by 1/2").
+const CALENDAR_CUES = new Set(["on", "due", "date", "posted"]);
+const DAY = "(0?[1-9]|[12]\\d|3[01])";
+const MONTH =
+  "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+
+// `"3 may"` is a modal verb unless capitalised or carrying an ordinal suffix.
+function isModalMay(monthRaw: string, suffix: string | undefined): boolean {
+  return monthRaw.toLowerCase() === "may" && suffix === undefined && monthRaw !== "May";
+}
 
 function extractNormalizedDates(text: string, strictSlash = false): Set<string> {
   const dates = new Set<string>();
@@ -1860,31 +1889,38 @@ function extractNormalizedDates(text: string, strictSlash = false): Set<string> 
     dates.add(`${m[1]}-${m[2]}`);
   }
   for (const m of text.matchAll(
-    /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/gi,
+    new RegExp(`\\b${MONTH}\\.?\\s+${DAY}(?:(st|nd|rd|th))?\\b`, "gi"),
   )) {
+    // Month first, so `"may 3"` is a date; only day-first `"3 may"` is a modal verb.
     const month = MONTH_INDEX[m[1].toLowerCase()];
     if (month) dates.add(`${month}-${m[2].padStart(2, "0")}`);
   }
   for (const m of text.matchAll(
-    /\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\b/gi,
+    new RegExp(`\\b${DAY}(?:(st|nd|rd|th))?\\s+(?:of\\s+)?${MONTH}\\.?\\b`, "gi"),
   )) {
-    const month = MONTH_INDEX[m[2].toLowerCase()];
+    if (isModalMay(m[3], m[2])) continue;
+    const month = MONTH_INDEX[m[3].toLowerCase()];
     if (month) dates.add(`${month}-${m[1].padStart(2, "0")}`);
   }
   for (const m of text.matchAll(/\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\/(?:20)?\d{2}\b/g)) {
     dates.add(`${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`);
   }
   for (const m of text.matchAll(
-    /\b(?:on|due|by|before|after|until|since|from|date:?|posted)\s+(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\b(?!\s*(?:points?|pts|credit|out of)\b)/gi,
+    /\b(on|due|by|before|after|until|since|from|date:?|posted)\s+(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\b(?!\s*(?:points?|pts|credit|out of)\b)/gi,
   )) {
-    dates.add(`${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`);
+    // Evidence keeps every form so a grounded answer is never rejected; only the
+    // answer side drops bare unit fractions such as "lowered by 1/2".
+    const raw = `${Number(m[2])}/${Number(m[3])}`;
+    const cue = m[1].toLowerCase().replace(/:$/, "");
+    if (strictSlash && UNIT_FRACTIONS.has(raw) && !CALENDAR_CUES.has(cue)) continue;
+    dates.add(`${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
   }
   if (!strictSlash) {
+    // Evidence keeps bare slash dates, including `2/3`: a schedule row is a date,
+    // and the answer side is what has to reject fractions.
     for (const m of text.matchAll(
       /\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\b(?!\s*(?:points?|pts|credit|out of)\b)/gi,
     )) {
-      const raw = `${Number(m[1])}/${Number(m[2])}`;
-      if (UNIT_FRACTIONS.has(raw)) continue;
       dates.add(`${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`);
     }
   }
@@ -1916,10 +1952,6 @@ function findUnsupportedClaims(
       return `${courseTitle} (${p.ref.courseId})\n${name}\n${p.quote}`;
     })
     .join("\n");
-  const normEvidence = evidenceRaw.toLowerCase();
-  const normQuestion = question.toLowerCase();
-  const compactEvidence = normEvidence.replace(/[\s_-]+/g, "");
-  const compactQuestion = normQuestion.replace(/[\s_-]+/g, "");
   const allowedPercentages = new Set([
     ...extractNormalizedPercentages(evidenceRaw),
     ...extractNormalizedPercentages(question),
@@ -1931,15 +1963,11 @@ function findUnsupportedClaims(
       unsupported.push(`${pct}%`);
     }
   }
-  for (const m of answerText.matchAll(/\b[A-Z]{2,5}\s+\d{3,4}\b/g)) {
-    const code = m[0].toLowerCase().replace(/\s+/g, " ");
-    const compact = code.replace(/[\s_-]+/g, "");
-    if (
-      !normQuestion.includes(code) &&
-      !compactQuestion.includes(compact) &&
-      !normEvidence.includes(code) &&
-      !compactEvidence.includes(compact)
-    ) {
+  for (const m of answerText.matchAll(/\b[A-Z]{2,5}[\s-]+\d{3,4}\b/g)) {
+    const [dept, num] = m[0].split(/[\s-]+/);
+    // Word-bounded so "physics 4780" cannot ride on "CS 4780".
+    const bounded = new RegExp(`(?<![A-Za-z0-9])${dept}[-_\\s]*${num}(?![A-Za-z0-9])`, "i");
+    if (!bounded.test(question) && !bounded.test(evidenceRaw)) {
       unsupported.push(m[0]);
     }
   }

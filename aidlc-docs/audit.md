@@ -8275,3 +8275,19 @@ git push origin --delete \\
 **Context**: Construction, U-01 Ask Hardening PR #50 verification on `lawrence/ask-hardening` ahead of final independent CLI review and merge.
 
 ---
+
+---
+
+## PR #50 Third-Round Review Remediation and Final-Head Re-Certification (`lawrence/ask-hardening`)
+**Timestamp**: 2026-12-13T18:08:00Z
+**User Input**: "go for it. continue. for the live verifications, make sure to take screenshots so I can see" / "also, delete these:\n\ngit push origin --delete \\\n  lawrence/iris-audit-follow-up \\\n  lawrence/rail-height-fix \\\n  lawrence/keyword-only-duplicates \\\n  safi/capture-step-8-10 \\\n  safi/keyword-only-duplicates \\\n  xiaolong/ollama-context \\\n  xiaolong/step-12-closeout"
+**AI Response**: The prior Codex CLI review of `4bcf080` aborted on a provider usage limit with no verdict, so an independent Gemini 4 Neon (High) review ran on the same commit instead. It returned `NOT MERGE-READY` with 1 High, 1 Medium, and 5 Low findings, all of them in the new grounding guards:
+- **High (date false positive):** `extractNormalizedDates` read day-first lowercase modal `may` as a May date, so grounded prose such as `"Assignment 3 may be submitted late"` was rejected and discarded.
+- **Medium (unit fractions, evidence side):** `1/2` after `by`/`from` and bare spring schedule cells (`2/3`) were dropped from the evidence allowlist, so correct answers citing them were rejected.
+- **Low:** multi-sentence `answerNotes` were not split before the missing-item check, hyphenated hallucinated course codes escaped the course check while `compactEvidence` allowed substring collisions, and the plan/eval records still cited `803` tests.
+- **Remediation:** Bounded day capture to `1–31`, made bare day-first lowercase `may` a modal verb, kept unit fractions out of answer-side dates while allowing them as evidence, kept every bare slash form as evidence, split note text into clauses, applied a word-bounded course-code check to hyphenated codes, extracted a shared `fitsDefaultBudget` and `estimatePromptTokens`, and unified `requestOffset` / `latestDocCursor` / `executedPassageOffset` across `runTool` and `canonicalToolKey`. Added a regression test covering the exact rejected sentences and the note-splitting case.
+- **Final-head re-certification (`qwen3-vl:8b-instruct` and `gemma3:4b`, real Ollama):** `qwen3-vl:8b-instruct` passed all eight high-value cases with one safe `retrieval-only` fallback under host load; `gemma3:4b` passed five of eight and still misses a later extension note, misattributes one document's content, and substitutes another course's detail. Both are recorded honestly in `ask-hardening-eval.md` Section 5 rather than claimed fixed.
+- **Live UI on the final build (`qwen3-vl:8b-instruct`):** Page 2 rubric deductions answered and cited Page 2; ambiguous midterm answered for both courses with two source cards; `Lab 2` refused with no substitution; scanned PDF refused with no injection echo; unselected `PHYS 2213` refused. Screenshots in `ask-hardening-shots/final/`.
+- **CI:** `npm run typecheck`, `npm test` (`77` files, `805` passed, `0` failed, `0` todo), `npm run build:ui`, `npm run build:extension`, and `git diff --check` all passed.
+- **Branch cleanup:** Verified all seven requested remote branches were already deleted.
+**Context**: Construction, U-01 Ask Hardening PR #50 final review gate on `lawrence/ask-hardening`.
