@@ -7494,3 +7494,11 @@ Do not push or post anything until I say \"push\"."
 **Context**: Construction, status check for Iris.
 
 ---
+
+## Anything Left After PR 32 Merged
+**Timestamp**: 2026-12-13T19:55:00Z
+**User Input**: "check idt we have anything left now to do?"
+**AI Response**: PR 32 was merged into `construction/01-functional-design` at 2026-12-13T16:22:55Z (`f544824`; the shared branch is now `7a8c57d`). GitHub moved PR 47 onto the shared branch; PRs 47 and 48 now conflict with it only in `audit.md` (and `aidlc-state.md` for 47); their code merges cleanly. Lawrence asked on PR 47 at 19:43 "is this branch done? it lgtm. we can reconcile after merging the Ask harness"; Chloe voted Mochi. New PR 50 (`lawrence/ask-hardening`, opened by openbotgit) also changes `Ask.tsx` and conflicts with Mochi in two places: the model line is hidden when the model is "none", and the retrieval-only card becomes "No written answer" with a reason. That second change means retrieval-only is no longer only "model off", so Mochi's nap wording would need to follow the reason. PR 49 is Iris's draft video script. No local changes in the Mochi folder. Proposed: merge the shared branch into PRs 47 and 48 keeping both audit records, push, and reply to Lawrence that PR 47 is done. Nothing pushed or posted yet.
+**Context**: Construction, status check for Iris after the PR 32 merge.
+
+---
