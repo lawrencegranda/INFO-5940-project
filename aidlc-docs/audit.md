@@ -6279,3 +6279,11 @@ make sure pushed."
 **Context**: Construction, Iris's next steps.
 
 ---
+
+## Xiaolong Takes PR 32 Point 3, PR 43 Approved, PR 38 Moves to a New Thread
+**Timestamp**: 2026-12-13T00:09:33Z
+**User Input**: "我觉得你就直接让小龙去改吧然后四十三做掉，三十二交给别人。然后三十八，我们新开一个 thread，你给我一个 prompt，我去新开一个 thread 做。"
+**AI Response**: Posted on PR 32: asked Xiaolong to add `num_ctx: 16384` to the request options in `src/library/gateways/ollama.ts` (Chloe's point 3), said Iris is stepping back from reviewing PR 32 to take PR 38, and asked Chloe to carry the review or hand it to Safi. Reviewed PR 43 at `8a11340` in a clean worktree: typecheck clean, 733 passed, 2 todo; `audit.md` +184 -0; code change in `claims.ts` only. Probes: "no longer due Oct 5" and "not due January 8" give no fact; "not due until January 8" keeps its date; "Lab report 4" is `lab-report-4`. Approved with three non-blocking notes ("Reading 2 chapters" read as an item; "Final project part 2" keyed as `final-project`; a no-year January date in a November capture takes the capture year, which predates this PR) and left the merge to Chloe. Wrote a prompt for a new thread to take over PR 38.
+**Context**: Construction, handoffs for PRs 32 and 38; PR 43 (Step 9d) review.
+
+---
