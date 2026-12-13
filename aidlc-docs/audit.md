@@ -6945,3 +6945,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, PR 38 consolidated UI follow-up, Iris's integrated verification and review (Code Generation review for the Ask picker plan, library Step 7 correction and capture Steps 3–4 presentation addendum).
 
 ---
+
+## Popup Opens Squeezed to One Letter Wide in Chrome
+**Timestamp**: 2026-12-13T00:24:37Z
+**User Input**: "这个是我负责的部分嘛，就是 extension 的 UI，因为我现在打开它是这样，这也太糟糕了，what the fuck！" (with a screenshot of the unpacked extension's popup on a Wikipedia page: the popup is about 125 px wide and every word wraps one letter per line)
+**AI Response**: Confirmed the popup presentation is Iris's part now: Lawrence styled it in PR 38 (`b3f182c`) and handed the whole UI PR to Iris; Safi keeps the capture and MCP logic. Cause: PR 38's `popup.css` gives `body` `width: 384px` with `max-width: 100vw`. Chrome sizes a popup to the page's preferred width while the popup window is still tiny, so `100vw` caps the body at that tiny width, and `overflow-wrap: anywhere` lets every word break between letters. The popup before PR 38 had a fixed `width: 340px` and no `max-width`, so this is a regression from PR 38. Reproduced with the built popup at a 120 px window: body 120 px wide, preferred width 120 px; with `max-width` removed in the page only, body and preferred width become 384 px, which Chrome would open at. The earlier isolated checks, Lawrence's and this session's mocked harness, used a 320 to 384 px window, where `100vw` is already wide enough, so neither caught it. Proposed fix: remove `max-width: 100vw` from `body` in `src/extension/popup.css` and add a regression test. Nothing changed yet; waiting for Iris's approval.
+**Context**: Construction, PR 38 popup presentation (capture plan Steps 3–4 addendum), Iris's review.
+
+---
