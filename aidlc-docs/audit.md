@@ -7057,3 +7057,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, PR 38 review of UI changes.
 
 ---
+
+## UI Accepted for Now; Delete Still Missing; What Is Left
+**Timestamp**: 2026-12-13T01:18:23Z
+**User Input**: "I think it's good for now. It just really bugs me that I cannot delete anything that's wrongly inputted or wrongly captured.其他的我觉得都挺好，尤其是你给了那个 file type，在就是那个 extension pop up boarding 里面，然后把一定要留下的东西尽量都是用户能看懂的，像这种 post message forwarding 肯定是看不懂的，就没有必要展示。然后除此之外我们还要做啥"
+**AI Response**: Recorded that Iris accepts the UI changes for now, likes the file type tags in the popup, and wants items a student cannot understand, such as `post_message_forwarding`, not shown at all. Listed what is left in order: a decision on deleting wrong saves (no library route exists, and Lawrence is not reachable); hiding unreadable other-site items in the popup and asking Safi to skip hidden frames; a real Canvas save and Safi's capture acceptance; pushing PR 38 and updating its checklist; drafts for Safi and Lawrence, including `aidlc-state.md` and the owners' list. Asked how to handle delete.
+**Context**: Construction, PR 38 wrap-up planning.
+
+---
