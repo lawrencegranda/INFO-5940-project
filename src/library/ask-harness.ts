@@ -600,7 +600,7 @@ export async function runAskHarness(
             model,
           );
         }
-        const explicitMultiCourse = limitToNamedCourses || asksAcrossCourses;
+        const explicitMultiCourse = limitToNamedCourses;
         const requiredCourses = namedSource ? [namedSource.courseId] : explicitMultiCourse ? active : [...matchedCourses];
         if (requiredCourses.length >= 2) {
           const citedCourses = new Set(rawResult.citations.map((c) => c.courseId));
@@ -1899,7 +1899,7 @@ function extractRequestedItems(question: string): RequestedItem[] {
   const seenLabels = new Set<string>();
   // Plural headings ("Labs 1 and 2") and `A4 paper` / `Room A101` need care.
   const re =
-    /\b(?:(labs?|homeworks?|hw|assignments?|problems?\s*sets?|ps|psets?|projects?|milestones?|quiz(?:zes)?|exams?|prelims?)[\s_-]*#?(\d{1,2})|(midterm|final\s+exam|final\s+project)(?:\s*#?(\d{1,2}))?|(?<!(?:room|figure|table|appendix|section|page|version|v)\s)(a)(\d{1,2}))\b/gi;
+    /\b(?:(labs?|homeworks?|hw|assignments?|problems?\s*sets?|ps|psets?|projects?|milestones?|quiz(?:zes)?|exams?|prelims?)[\s_-]*#?(\d{1,2})|(midterm(?:\s+exam)?|final\s+exam|final\s+project)(?:\s*#?(\d{1,2}))?|(?<!(?:room|figure|table|appendix|section|page|version|v)\s)(a)(\d{1,2}))\b/gi;
   for (const match of question.matchAll(re)) {
     if (match[5] && /^\s*[- ]?\s*(?:paper|sheets?|cardstock|size)\b/i.test(question.slice(match.index + match[0].length))) continue;
     const rawToken = (match[1] ?? match[3] ?? match[5])
@@ -2049,7 +2049,7 @@ function extractNormalizedDates(text: string, strictSlash = false): Set<string> 
     addDate(m[1], m[2], year);
   }
   for (const m of text.matchAll(
-    /\b(on|due|by|before|after|until|since|from|date:?|posted)\s+(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\b(?!\/|\s*(?:points?|pts|credit|out of|of the)\b)/gi,
+    /\b(on|due:?|by|before|after|until|since|from|date:?|posted|is|are|was|were)\s+(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\b(?!\/|\s*(?:points?|pts|credit|out of|of the)\b)/gi,
   )) {
     const raw = `${Number(m[2])}/${Number(m[3])}`;
     const cue = m[1].toLowerCase().replace(/:$/, "");
@@ -2085,21 +2085,24 @@ function extractNormalizedPercentages(text: string): Set<string> {
 function normalizeGradeComponent(raw: string): string {
   const lower = raw.toLowerCase().replace(/\s+/g, " ").trim();
   if (lower === "midterm exam" || lower === "midterms") return "midterm";
+  if (lower === "final exam" || lower === "finals") return "final";
   if (lower === "quizzes") return "quiz";
   return lower.replace(/s$/, "");
 }
 
 function gradeWeights(text: string): Array<{ component: string; percentage: string }> {
-  const comp = "attendance|participation|homework|projects?|quizzes?|midterms?(?:\\s+exam)?|final(?:\\s+(?:exam|project))?|exams?|assignments?|labs?|problem\\s+sets?";
-  const sep = "(?:(?:is|are)\\s+(?:worth\\s+)?|(?:counts?\\s+for|accounts?\\s+for|makes?\\s+up|worth)\\s+|(?:\\([^)]*\\)\\s*)?[:\\-—–|]\\s*|\\(\\s*)";
-  const compFirst = new RegExp(`\\b(${comp})\\s*(?:${sep})?(\\d+(?:\\.\\d+)?)\\s*(?:%|percent\\b)`, "gi");
-  const pctFirst = new RegExp(`(\\d+(?:\\.\\d+)?)\\s*(?:%|percent\\b)\\s*(?:of\\s+(?:the\\s+)?(?:final\\s+)?grade\\s+(?:is|for)\\s+|for\\s+)?(${comp})\\b`, "gi");
+  const comp = "attendance|participation|homework|projects?|quizzes?|midterms?(?:[ \\t]+exam)?|finals?(?:[ \\t]+(?:exam|project))?|exams?|assignments?|labs?|problem[ \\t]+sets?";
+  const sep = "(?:(?:is|are)[ \\t]+(?:worth[ \\t]+)?|(?:counts?[ \\t]+for|accounts?[ \\t]+for|makes?[ \\t]+up|worth)[ \\t]+|(?:\\([^)]*\\)[ \\t]*)?[:\\-—–|][ \\t]*|\\([ \\t]*)";
+  const compFirst = new RegExp(`\\b(${comp})[ \\t]*(?:${sep})?(\\d+(?:\\.\\d+)?)[ \\t]*(?:%|percent\\b)`, "gi");
+  const pctFirst = new RegExp(`(\\d+(?:\\.\\d+)?)[ \\t]*(?:%|percent\\b)[ \\t]*(?:of[ \\t]+(?:the[ \\t]+)?(?:final[ \\t]+)?grade[ \\t]+(?:is|for)[ \\t]+|for[ \\t]+)?(${comp})\\b`, "gi");
   const out: Array<{ component: string; percentage: string }> = [];
-  for (const match of text.matchAll(compFirst)) {
-    out.push({ component: normalizeGradeComponent(match[1]), percentage: String(Number(match[2])) });
-  }
-  for (const match of text.matchAll(pctFirst)) {
-    out.push({ component: normalizeGradeComponent(match[2]), percentage: String(Number(match[1])) });
+  for (const line of text.split(/\r?\n/)) {
+    for (const match of line.matchAll(compFirst)) {
+      out.push({ component: normalizeGradeComponent(match[1]), percentage: String(Number(match[2])) });
+    }
+    for (const match of line.matchAll(pctFirst)) {
+      out.push({ component: normalizeGradeComponent(match[2]), percentage: String(Number(match[1])) });
+    }
   }
   return out;
 }
@@ -2208,14 +2211,30 @@ function findUnsupportedClaims(
     }
   }
   const coursesInEvidence = store.listCourses().filter((course) => citedCourses.includes(course.id));
-  for (const line of answerText.split(/[;\n]+|(?<=[.!?])\s+|\s+and\s+(?=[A-Z]{2,6}[-\s]+\d{2,5}\b)/)) {
-    if (/\b(?:posting date|posted on|not the\b[^\n]*\bdue date|not due on)\b/i.test(line)) continue;
-    if (/\b(?:originally|former deadline|old deadline|was due|previously|lists?\b[^\n]*\bas due)\b/i.test(line) && !/\b(?:now|extended|moved)\b/i.test(line)) continue;
+  for (const rawLine of answerText.split(/[;\n]+|(?<=[.!?])\s+|\s+and\s+(?=[A-Z]{2,6}[-\s]+\d{2,5}\b)/)) {
+    if (/\b(?:not the\b[^\n]*\bdue date|not due on)\b/i.test(rawLine)) continue;
+    if (/\b(?:originally|former deadline|old deadline|was due|previously|lists?\b[^\n]*\bas due)\b/i.test(rawLine) && !/\b(?:now|extended|moved)\b/i.test(rawLine)) continue;
+    const line = rawLine
+      .replace(/\b(?:posted on|posting date)\b[^:,\n]*[:,-]?\s*/gi, "")
+      .replace(/\([^)]*\b(?:originally|former deadline|old deadline|was due|previously)\b[^)]*\)/gi, "")
+      .trim();
+    if (!line) continue;
     const statedItems = extractRequestedItems(line);
     const context = statedItems.length === 0 && questionItems.length === 1 ? `${questionItems[0].label}: ${line}` : line;
     const claims = parsedDeadlineClaims(context);
     const possibleCourses = coursesInEvidence.filter((course) => matchesExplicitCourse(line, course));
     const explicitDates = extractNormalizedDates(line, true);
+    if (claims.length === 0 && explicitDates.size > 0) {
+      const examItems = statedItems.filter((item) => /\b(?:midterm|final|quiz|exam|prelim)\b/i.test(item.label));
+      for (const item of examItems) {
+        const current = deadlineRows.filter((row) => (possibleCourses.length === 0 || possibleCourses.some((c) => c.id === row.courseId))
+          && row.subject.endsWith(":exam-date")
+          && item.patterns.some((pattern) => pattern.test(row.subject.replace(/[_-]+/g, " "))));
+        if (current.length > 0 && ![...explicitDates].some((d) => current.some((row) => rowCited(row) && (d.length === 10 ? row.date === d : row.date.slice(5) === d)))) {
+          unsupported.push(`${item.label} exam date ${[...explicitDates].join(", ")}`);
+        }
+      }
+    }
     for (const claim of claims) {
       const suffix = claim.subject.endsWith(":deadline") ? ":deadline" : claim.subject.endsWith(":exam-date") ? ":exam-date" : null;
       if (!suffix) continue;

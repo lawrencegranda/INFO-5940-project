@@ -8416,3 +8416,21 @@ git push origin --delete \\
 - Preserved negative disclaimer notes in `notesWithoutFactualAnswers` and updated the over-budget error message to `"context budget"`.
 - Added 7 focused regressions in `tests/library/ask-harness.example.test.ts` (`20/20` passed), removed stale paused-checkpoint/unverified-checkpoint wording from `u-01-ask-hardening-plan.md` and `ask-hardening-eval.md`, and appended individual 1-to-1 user turn entries here with `-0` deletions.
 **Context**: Construction, U-01 Ask hardening. Running full local CI and fresh independent review before merge.
+
+---
+
+## PR #50 Final `agy` Review (`8f7c650`), Remediation, & Full CI (`819/819`)
+**Recorded At**: 2026-12-13T21:29:00Z
+**User Input**:
+> good. for the or-claude, can only use deepseek flash. either use that or agy. but try to not waste tokens.
+>
+> and verify the findings. we dont want to do 20 rounds.
+>
+> continue
+
+**Outcome**: Ran independent read-only `agy` (`gemini-4-hydrogen-xhigh`, `--mode plan`) review on `8f7c650`, which returned `NOT MERGE-READY` with 1 High, 3 Medium, and 3 Low findings. Verified all confirmed defects and resolved them in one pass:
+- Scoped `gradeWeights` regexes line-by-line with horizontal whitespace (`[ \t]`) to eliminate cross-line leakage and normalized `"final exam"` / `"finals"` to `"final"`.
+- Fixed `asksAcrossCourses` (`explicitMultiCourse = limitToNamedCourses`) so `"across all my courses"` queries only require courses with matching passages instead of discarding valid answers when another selected course has no matching files.
+- Fixed `findUnsupportedClaims` for reversed-order extension parentheticals, `"posted on"` prefix stripping, `strictSlash` (`due:`/`is`/`are`/`was`/`were`), natural `:exam-date` lines without `DATE_WORDS`, and `"Midterm Exam 1"` single-item extraction.
+- Added regression cases in `tests/library/ask-harness.example.test.ts` (`20/20` passed) and aligned `ask-hardening-eval.md` and `u-01-ask-hardening-plan.md` with the post-remediation **`819 / 819`** full CI (`typecheck`, 77 test files, `build:ui`, `build:extension`, `git diff --check`).
+**Context**: Construction, U-01 Ask hardening. Running final `agy` confirmation check before merging PR #50.

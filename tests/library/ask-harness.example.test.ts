@@ -2484,6 +2484,75 @@ describe("Ask harness", () => {
         citations: [],
         notes: ["No file says attendance is worth 10%."],
       });
+
+      const multilineDoc = saveNamed("Multiline Weights", "Attendance: 10%\nHomework: 30%\nFinal Exam: 60%");
+      const mlPid = store.selectedRead(multilineDoc.documentId)!.passages[0].passageId;
+      const mlRes = await runAskHarness(
+        store,
+        script([{
+          action: "answer",
+          text: "Attendance: 10%\nHomework: 30%\nThe final is worth 60%.",
+          passageIds: [mlPid],
+          notes: [],
+        }]),
+        { questionId: "q-ml-weights", text: "What are the Attendance, Homework, and Final Exam weights?", courses: [course.id] },
+      );
+      expect(mlRes).toMatchObject({ status: "answer", citations: [{ passageId: mlPid }] });
+
+      const reversedExt = await runAskHarness(
+        store,
+        script([{
+          action: "answer",
+          text: "HW 1 is now due December 18, 2026 (previously due December 16, 2026).",
+          passageIds: [sylPid, edPid],
+          notes: [],
+        }]),
+        { questionId: "q-rev-ext", text: "When is HW 1 due?", courses: [course.id] },
+      );
+      expect(reversedExt).toMatchObject({ status: "answer", citations: [{ passageId: sylPid }, { passageId: edPid }] });
+
+      const postedPrefixBypass = await runAskHarness(
+        store,
+        script([
+          { action: "answer", text: "Posted on December 12: HW 1 is due December 12, 2026.", passageIds: [edPid], notes: [] },
+          { action: "answer", text: "Posted on December 12: HW 1 is due December 12, 2026.", passageIds: [edPid], notes: [] },
+        ]),
+        { questionId: "q-posted-bypass", text: "When is HW 1 due?", courses: [course.id] },
+      );
+      expect(postedPrefixBypass).toMatchObject({ status: "answer", text: "", citations: [] });
+
+      const quizNatural = await runAskHarness(
+        store,
+        script([
+          { action: "answer", text: "Quiz 1 is on December 12, 2026.", passageIds: [quizPid], notes: [] },
+          { action: "answer", text: "Quiz 1 is on December 12, 2026.", passageIds: [quizPid], notes: [] },
+        ]),
+        { questionId: "q-quiz-natural", text: "When is Quiz 1?", courses: [course.id] },
+      );
+      expect(quizNatural).toMatchObject({ status: "answer", text: "", citations: [] });
+
+      const otherCourse = { id: "cs-4780", title: "CS 4780" };
+      const loraDoc = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/cs-4780/lora" },
+        bytes: Buffer.from("LoRA"),
+        course: otherCourse,
+        failureReason: null,
+        day: "2026-12-12",
+      });
+      if (!loraDoc.stored) throw new Error("expected loraDoc");
+      store.recordExtraction(
+        loraDoc.versionId,
+        { status: "success", text: "LoRA freezes pretrained weights.", passages: [{ text: "LoRA freezes pretrained weights.", location: { kind: "page", page: 1 } }], reason: null },
+        "2026-12-12",
+      );
+      store.refreshWordIndex(loraDoc.documentId);
+      const loraPid = store.selectedRead(loraDoc.documentId)!.passages[0].passageId;
+      const acrossRes = await runAskHarness(
+        store,
+        script([{ action: "answer", text: "CS 4780 covers LoRA.", passageIds: [loraPid], notes: [] }]),
+        { questionId: "q-across", text: "Across all my courses, which one covers LoRA?", courses: [course.id, otherCourse.id] },
+      );
+      expect(acrossRes).toMatchObject({ status: "answer", citations: [{ passageId: loraPid }] });
     } finally {
       cleanup();
     }

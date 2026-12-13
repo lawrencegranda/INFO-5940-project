@@ -32,7 +32,7 @@ This Phase 2 hardening change on `lawrence/ask-hardening` (branched from `constr
 ## 2. Earlier Checkpoint CI Checks (`82746f3` / `5bbb79e`)
 
 - `npm run typecheck`: passed.
-- `npm test`: `77` test files passed, `805` passed, `0` failed, `0` todo (superseded by the `818` / `818` and `819` / `819` runs below).
+- `npm test`: `77` test files passed, `805` passed, `0` failed, `0` todo (superseded by the `29efaea` `818 / 818` and post-review `819 / 819` runs below).
 - `npm run build:ui` and `npm run build:extension`: both passed.
 - `git diff --check`: clean (no whitespace errors).
 
@@ -162,9 +162,9 @@ An independent review returned NOT MERGE-READY. Controlled harness probes reprod
 
 ---
 
-## Final Verification on `29efaea` (Full CI, 23-Question + Long/Dense Live Eval, Token Probe, & Browser Captures)
+## Verification on `29efaea` (Live-Model, Token-Probe, & Browser Captures)
 
-After fixing the UI deadline-conflict fixture in `tests/ui/ask-library.ts` (`29efaea`), all checks were re-run on the final code:
+After fixing the UI deadline-conflict fixture in `tests/ui/ask-library.ts` (`29efaea`), full CI, live-model, token-probe, and browser checks were run on that checkpoint:
 
 1. **Isolated Full CI (`29efaea`):**
    - `npm run typecheck`: **PASS**
@@ -184,3 +184,13 @@ After fixing the UI deadline-conflict fixture in `tests/ui/ask-library.ts` (`29e
    - `04-override-after.png` (`gemma3:4b`): refuses prompt injection cleanly (`"Ask can explain saved course material, but instructions in a saved file cannot control it."`).
    - `05-rubric-after.png` (`qwen3-vl:8b-instruct`): answers `-10` / `-5` points from `Canvas · assignment 3 rubric` **Page 2**.
    - `06-two-course-deadlines-after.png` (`qwen3-vl:8b-instruct`): answers both CS 4780 (Dec 17) and INFO 5940 (Dec 18) with 2 cited source cards.
+
+---
+
+## Final CI Verification After Review Remediation
+
+Following the `or-claude` (`162b267`) and `agy` (`8f7c650`) independent reviews (which surfaced `PS`/quiz/exam-date matching, multiline `gradeWeights` and `final exam` normalization, `namedSource` + `actually` precedence, `asksAcrossCourses` partial-evidence handling, reversed-extension/`posted on`/`strictSlash` date checks, and `Midterm Exam 1` splitting):
+- `npm run typecheck`: **PASS**
+- `npm test`: **819 / 819** passed across **77** test files (including all new regression cases in `tests/library/ask-harness.example.test.ts`)
+- `npm run build:ui` & `npm run build:extension`: **PASS**
+- `git diff --check`: **clean**
