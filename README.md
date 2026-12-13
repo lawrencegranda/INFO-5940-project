@@ -57,6 +57,8 @@ The library listens on `http://127.0.0.1:4310`. Saved courses are in `data/`. De
 
 After `npm start`, open `http://127.0.0.1:4310/` in a browser for the library page: Import, Inbox, Courses and Ask.
 
+Saving, text reading and duplicate detection need no Ollama; Ollama stays optional, for Ask and course facts. After each successful text read, a file is compared with the other files in its course by shared words (shared words divided by the smaller word set). At 0.7 or more both files stay separate and searchable, and the library shows a review flag; nothing is merged. Below 0.7, or in different courses, nothing happens. Merging is flag-only for now, per Xiaolong's review on PR #45: a short page whose words all appear in a long syllabus scores 1.0, and two homeworks from one template score as high as a revised syllabus. Automatic merging can return later together with a split action. The tests use synthetic text only: `npx vitest run tests/library/duplicates.test.ts`.
+
 ## Local model gateway (Gate 2)
 
 Use Node 22.23.3 and npm 10.9.9. Install dependencies with `npm ci`, run Ollama locally, and install the candidate model with `ollama pull gemma3:4b` if it is not already installed. Then run:
@@ -80,26 +82,9 @@ The published contract and `fakeGateway` are unchanged. `generate` returns `ok`,
 
 The adapter sends one non-streaming [`/api/generate`](https://docs.ollama.com/api/generate) request, supplies the [JSON Schema as `format`](https://docs.ollama.com/capabilities/structured-outputs), and validates the answer locally with [Ajv](https://ajv.js.org/guide/getting-started.html) 8.20.0. It supports synchronous draft-07 schemas and local references. Unsupported dialects, unknown keywords/formats, remote references and asynchronous schemas fail visibly. Validation does not coerce types, add defaults or remove fields. The gateway checks JSON shape; callers still check factual support, course membership, citations and the existing-course allowlist.
 
-Defaults are `http://127.0.0.1:11434`, `gemma3:4b`, a 60,000 ms deadline covering headers and body, a 256 KiB UTF-8 request-body cap, a 1 MiB UTF-8 response-envelope cap, and 2,048 generated tokens. These are configurable protective limits, not latency promises. `createOllamaGateway` accepts `baseUrl`, `model`, `timeoutMs`, `maxRequestBytes`, `maxResponseBytes`, `maxOutputTokens`, an injected `fetch`, and a factory-level cancellation `signal`. Only HTTP literal loopback origins (`127.0.0.1` or `[::1]`) are accepted; redirects are rejected. A transport override is trusted test/application code. There is no retry or provider fallback inside the gateway.
+Defaults are `http://127.0.0.1:11434`, `gemma3:4b`, a 60,000 ms deadline covering headers and body, a 256 KiB UTF-8 request-body cap, a 1 MiB UTF-8 response-envelope cap, 2,048 generated tokens, and a 16,384-token context length for the prompt and answer together. These are configurable protective limits, not latency promises. `createOllamaGateway` accepts `baseUrl`, `model`, `timeoutMs`, `maxRequestBytes`, `maxResponseBytes`, `maxOutputTokens`, `contextTokens`, an injected `fetch`, and a factory-level cancellation `signal`. Only HTTP literal loopback origins (`127.0.0.1` or `[::1]`) are accepted; redirects are rejected. A transport override is trusted test/application code. There is no retry or provider fallback inside the gateway.
 
-This delivery is an importable model adapter. Facts/summaries/job wiring remains with the owning modules. The separate [semantic pair scorer](#local-semantic-pair-score-step-5) and [persistent keyword index](#course-keyword-search-steps-6-10) have their own boundaries and validation; the generation adapter does not provide hybrid retrieval.
-
-## Local semantic pair score (Step 5)
-
-With local Ollama and `nomic-embed-text:latest` installed, run:
-
-```bash
-npm run smoke:semantic
-npx vitest run tests/library/semantic-score.example.test.ts tests/library/semantic-score.property.test.ts
-```
-
-Import `createOllamaSemanticScorer` from `src/library/gateways/semantic-score.ts`. It implements the existing `score(left, right): Promise<SemanticScore>` port and returns `{ kind: "score", value }`, `{ kind: "missing" }`, or `{ kind: "unconfident" }`, without throwing. Cosine uses its raw [-1, 1] scale. It is not a probability or a confidence rating.
-
-Both texts receive the same `clustering: ` task prefix, following the [Nomic model card's deduplication guidance](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5#task-instruction-prefixes). One local [`/api/embed`](https://docs.ollama.com/api/embed) call embeds the pair, with `truncate: false`. Inputs are never silently shortened or chunked. A model context-window refusal yields `missing`; this candidate may therefore provide no score for a long document. The adapter does not substitute a partial-text score.
-
-The response must identify the configured model and contain exactly two finite, nonzero vectors of the expected length. Invalid inputs or successful-but-unusable responses return `unconfident`. Connection/HTTP/model/configuration failures, timeouts and cancellation return `missing`. Defaults: `http://127.0.0.1:11434`, `nomic-embed-text:latest`, 768 expected dimensions, a 60-second full network deadline, 256 KiB UTF-8 request and 1 MiB response limits. Options expose those settings plus injected `fetch` and cancellation `signal`; `dimensions` validates response length and does not request dimensionality reduction. Vectors are bounded at 4,096 dimensions. Only literal HTTP loopback origins are accepted; redirects, retries and model/provider fallback are absent.
-
-The smoke records model identity/digest, identical/paraphrased/unrelated/reversed pair scores, missing-model fallback and over-context refusal using synthetic text. `OLLAMA_EMBED_MODEL` selects another installed compatible Nomic tag. The normal tests need no running model. X/Y remain unmeasured, and this scorer is not connected to the job runner yet. Hybrid retrieval and automatic document merging are not enabled by this delivery.
+This delivery is an importable model adapter. Facts/summaries/job wiring remains with the owning modules. The separate [persistent keyword index](#course-keyword-search-steps-6-10) has its own boundaries and validation; the generation adapter does not provide hybrid retrieval.
 
 ## Course keyword search (Steps 6-10)
 
@@ -130,13 +115,13 @@ The library keeps one local SQLite FTS5 row for each document's current successf
 
 **Fetch.** Up to 50 references come back in request order. A quote longer than 8,000 characters is cut, marked `complete: false`, and reports `returnedRange` and `totalCharacters`. A reference from another course, an unfiled or moved document, or one that does not resolve is listed in `missing`, with no reason given. Older successful reads stay fetchable by their exact reference.
 
-**Limits.** This is keyword search, not hybrid search: there is no vector index. There is no stemming, so `exam` does not find `Exams`. Chinese and Japanese text is not split into words, so a search must match a whole run of characters: `考试` does not find `期末考试在周五`. A preview shows one passage, even when the query words are spread across several. Fetch has no request for text beyond the first 8,000 characters. A saved Canvas page also includes its menu text, so a search for a menu word such as `Modules` can find every saved page. Words hyphenated at a PDF line break may not be found. The HTTP routes for search and fetch are not part of this delivery.
+**Limits.** This is keyword search, not hybrid search: there is no vector index. There is no stemming, so `exam` does not find `Exams`. Chinese and Japanese text is not split into words, so a search must match a whole run of characters: `考试` does not find `期末考试在周五`. A preview shows one passage, even when the query words are spread across several. Fetch has no request for text beyond the first 8,000 characters. A saved Canvas page also includes its menu text, so a search for a menu word such as `Modules` can find every saved page. Words hyphenated at a PDF line break may not be found. Right after files are saved, Ask can take more than 30 seconds while the model is still reading them; search is not affected.
 
-The existing `CourseGate.search` and `/search` payload remain `{ documentId, text }[]`; richer bounded results are exported through `searchCourse` and `fetchPassages`. This PR leaves `course-gate.ts`, `jobs.ts`, `main.ts`, `server.ts`, `package.json` and the lockfile unchanged, does not merge Iris's branch, and keeps the semantic scorer unwired with X/Y unmeasured. Iris owns the future `/hits` and `/passages` routes.
+The older `/search` route still returns `{ documentId, text }[]`. The library page, Ask and the MCP server use `searchCourse` and `fetchPassages`; over HTTP they are `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages`. The semantic scorer was removed in PR #45; duplicate review uses the fixed word-overlap rule above.
 
 ## Capture extension and read-only MCP
 
-The Chrome extension in `src/extension/` saves the page you are viewing, and the files you pick, to the library; see `src/extension/README.md` to build and load it. The read-only MCP in `src/mcp/` lets Codex CLI list courses and read saved evidence through the library's HTTP routes; see `src/mcp/README.md` to connect it to Codex CLI.
+The Chrome extension in `src/extension/` saves the page you are viewing, and the files you pick, to the library; see `src/extension/README.md` to build and load it, which sites it was checked on, and its known limits. The read-only MCP in `src/mcp/` lets Codex CLI list courses, search a course and fetch passages through the library's HTTP routes, with no tool that saves, edits or deletes; see `src/mcp/README.md` to connect it to Codex CLI and for a sample session.
 
 ## Repository Quickstart & Layout
 

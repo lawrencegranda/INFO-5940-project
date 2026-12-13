@@ -2,23 +2,32 @@
 // the popup or clicks Save (activeTab). It reads the page and the files the
 // student picked; it never contacts the library and never reads cookies.
 import { findEmbeds } from './discover.ts';
-import { readEmbed } from './embed-fetch.ts';
+import { readEmbed, type ReadOptions } from './embed-fetch.ts';
 import type { PageCapture } from './save-flow.ts';
+import { scrubbedHtml } from './scrub.ts';
+
+const PAGE_TOKEN = globalThis.courseCopilotCapture?.pageToken ?? crypto.randomUUID();
 
 declare global {
   // eslint-disable-next-line no-var
   var courseCopilotCapture: {
-    collect(): PageCapture;
-    fetchEmbed(address: string): ReturnType<typeof readEmbed>;
+    pageToken: string;
+    collect(): PageCapture & { pageToken: string };
+    fetchEmbed(address: string, options?: ReadOptions, expectedToken?: string): ReturnType<typeof readEmbed>;
   } | undefined;
 }
 
 globalThis.courseCopilotCapture = {
+  pageToken: PAGE_TOKEN,
   collect() {
     const address = location.href;
-    return { address, html: document.documentElement.outerHTML, embeds: findEmbeds(document, address) };
+    // Follow-up Step 6: the copy that is sent has no login tokens.
+    return { address, html: scrubbedHtml(document), embeds: findEmbeds(document, address), pageToken: PAGE_TOKEN };
   },
-  fetchEmbed(address: string) {
-    return readEmbed(address, location.origin);
+  fetchEmbed(address: string, options?: ReadOptions, expectedToken?: string) {
+    if (expectedToken && expectedToken !== PAGE_TOKEN) {
+      return Promise.resolve({ failureReason: 'cancelled capture' });
+    }
+    return readEmbed(address, location.origin, fetch, options);
   },
 };

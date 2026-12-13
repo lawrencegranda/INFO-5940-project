@@ -129,25 +129,27 @@ function preview(text: string, firstMatch: number): string {
 export function searchCourse(
   store: LibraryStore,
   request: SearchRequest,
+  documentId?: string,
 ): SearchResult {
   const words = queryWords(request.query);
   if (words.length === 0) {
     return { status: "ok", mode: "keyword", items: [] };
   }
-  const first = searchResult(store, request, store.matchWordIndex(request.courseId, words));
+  const first = searchResult(store, request, store.matchWordIndex(request.courseId, words), documentId);
   // Decide after checking membership and read identity. A stale row is not a hit.
   if (first.status !== "ok" || first.items.length || words.length < 2) {
     return first;
   }
   const content = fallbackWords(request.query, words);
   if (!content.length) return first;
-  return searchResult(store, request, store.matchWordIndex(request.courseId, content, "any"));
+  return searchResult(store, request, store.matchWordIndex(request.courseId, content, "any"), documentId);
 }
 
 function searchResult(
   store: LibraryStore,
   request: SearchRequest,
   found: WordIndexSearch,
+  documentId?: string,
 ): SearchResult {
   if (found.status === "unavailable") {
     return { status: "index_unavailable", mode: "keyword", items: [] };
@@ -155,6 +157,7 @@ function searchResult(
   const limit = clampLimit(request.limit);
   const items: SearchHit[] = [];
   for (const match of found.matches) {
+    if (documentId && documentId !== match.documentId) continue;
     if (items.length === limit) {
       break;
     }

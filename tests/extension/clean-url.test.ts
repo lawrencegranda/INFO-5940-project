@@ -41,3 +41,26 @@ it('adding a credential to an address does not change the cleaned address', () =
     expect(cleanUrl(plain)).toBe(plain);
   }));
 });
+
+it("drops Canvas's document viewer session (blob) and keeps other parameters", () => {
+  expect(cleanUrl('https://canvas.example.edu/api/v1/canvadoc_session?blob=eyJhbGciOiJIUzI1NiJ9.eyJ1IjoxfQ.sig'))
+    .toBe('https://canvas.example.edu/api/v1/canvadoc_session');
+  expect(cleanUrl('https://canvas.example.edu/files/1/download?download_frd=1&blob=x')).toBe('https://canvas.example.edu/files/1/download?download_frd=1');
+  expect(cleanUrl('https://canvas.example.edu/courses/1?csrf_token=a&xsrf=b&nonce=c&module_item_id=7'))
+    .toBe('https://canvas.example.edu/courses/1?module_item_id=7');
+});
+
+it('matches sid, sessid, sig, and blob only as exact names so distinct URLs stay distinct', () => {
+  expect(
+    cleanUrl('https://canvas.example.edu/courses/1?subsidy=1&signal=2&assignment=3&consider=4&blobId=5&author=ada&author_id=9&authority=cornell&sid=drop&sessid=drop&sig=drop&blob=drop&auth=drop&auth_token=drop&oauth=drop'),
+  ).toBe('https://canvas.example.edu/courses/1?subsidy=1&signal=2&assignment=3&consider=4&blobId=5&author=ada&author_id=9&authority=cornell');
+});
+
+it('strips legacy authorization/phpsessid/jsessionid/authkey names while keeping distinct ordinary keys like tokenizer', () => {
+  expect(
+    cleanUrl('https://lms.example.edu/model?tokenizer=bpe&id=1&authorization=secret&phpsessid=abc&jsessionid=xyz&authkey=k'),
+  ).toBe('https://lms.example.edu/model?tokenizer=bpe&id=1');
+  expect(cleanUrl('https://lms.example.edu/model?tokenizer=bpe')).not.toBe(
+    cleanUrl('https://lms.example.edu/model?tokenizer=wordpiece'),
+  );
+});

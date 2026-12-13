@@ -12,6 +12,8 @@ export type DeadlineSource = {
   documentId: string;
   versionId: string;
   passage: number;
+  textReadId?: string;
+  passageId?: string;
 };
 
 export type DeadlineItem = {
@@ -140,6 +142,28 @@ export function deadlineQuery(
   };
 }
 
+function factMatchesCurrentRead(
+  store: LibraryStore,
+  courseId: string,
+  fact: StoredFact,
+): boolean {
+  const doc = store.getDocument(fact.source.documentId);
+  if (!doc || doc.courseId !== courseId || doc.currentVersionId !== fact.source.versionId) {
+    return false;
+  }
+  const read = store.selectedRead(fact.source.documentId);
+  if (!read || read.versionId !== fact.source.versionId) return false;
+  if (fact.source.textReadId !== undefined && read.textReadId !== fact.source.textReadId) {
+    return false;
+  }
+  const passage = read.passages.find((item) => item.position === fact.source.passage);
+  if (!passage) return false;
+  if (fact.source.passageId !== undefined && passage.passageId !== fact.source.passageId) {
+    return false;
+  }
+  return passage.text === fact.quote;
+}
+
 export function readDeadlines(
   store: LibraryStore,
   query: DeadlineQuery,
@@ -163,13 +187,15 @@ export function readDeadlines(
   for (const course of courses) {
     const facts = store
       .listFacts(course.id)
-      .filter((fact) => factKind(fact.subject));
+      .filter((fact) => factKind(fact.subject) && factMatchesCurrentRead(store, course.id, fact));
     for (const result of precedenceView(course.id, facts)) {
       for (const { fact, standing } of currentClaims(result)) {
-        const source = {
+        const source: DeadlineSource = {
           documentId: fact.source.documentId,
           versionId: fact.source.versionId,
           passage: fact.source.passage,
+          ...(fact.source.textReadId ? { textReadId: fact.source.textReadId } : {}),
+          ...(fact.source.passageId ? { passageId: fact.source.passageId } : {}),
         };
         const shared = {
           courseId: course.id,

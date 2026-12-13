@@ -11,3 +11,5 @@ await build({ absWorkingDir: root, entryPoints: ['src/extension/popup.ts', 'src/
 for (const name of ['manifest.json', 'popup.html', 'popup.css']) {
   await copyFile(new URL(name, source), new URL(name, output));
 }
+// The popup and library use the same local theme tokens, without a network read.
+await copyFile(new URL('../src/ui/tokens.css', import.meta.url), new URL('tokens.css', output));

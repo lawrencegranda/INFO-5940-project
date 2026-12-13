@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { UNMEASURED_THRESHOLDS } from "../../../src/library/domain.ts";
 import { textExtractor } from "../../../src/library/extraction/extractor.ts";
 import { fakeGateway } from "../../../src/library/gateways/fake.ts";
 import {
   createJobRunner,
-  semanticScoreMissing,
   type AfterRead,
   type TextExtractor,
 } from "../../../src/library/jobs.ts";
@@ -30,7 +28,7 @@ function save(store: LibraryStore, text: string, course: typeof info | null = in
 }
 
 function runner(store: LibraryStore, afterRead: AfterRead, extractor: TextExtractor = textExtractor) {
-  return createJobRunner(store, extractor, semanticScoreMissing, UNMEASURED_THRESHOLDS, afterRead);
+  return createJobRunner(store, extractor, afterRead);
 }
 
 // The hook main.ts passes, with a gateway the test can watch.

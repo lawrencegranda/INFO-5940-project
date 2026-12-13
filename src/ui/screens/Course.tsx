@@ -18,6 +18,7 @@ import {
 } from "react";
 import type { Course, LibraryApi, SearchHit, StoredDocument, StoredFact } from "../api.ts";
 import { courseColours } from "../course-colours.ts";
+import { takeNote } from "../leave-note.ts";
 import { ChevronRight, DeadlineIcon, ExamIcon, SearchIcon } from "../icons.tsx";
 import {
   claimDocuments,
@@ -77,6 +78,7 @@ export type CoursesApi = Pick<
   | "readHistory"
   | "readOriginal"
   | "retryJob"
+  | "removeDocument"
 >;
 
 type Fact = StoredFact;
@@ -937,7 +939,7 @@ function CoursePage(props: PageProps & { courseId: string }) {
               >
                 <span className="rail-name">{documentName(document)}</span>
                 <span className="sub">
-                  {fileSource(document)}, {dayLabel(document.lastConfirmed ?? document.firstSaved)}
+                  {fileSource(document)}, {dayLabel(document.lastConfirmed ?? document.firstSaved, todayDay())}
                 </span>
               </a>
             </li>
@@ -983,7 +985,7 @@ function CoursePage(props: PageProps & { courseId: string }) {
         {title}
         <p className="head-sub">
           <span>Dates from {plural(data.documents.length, "saved file", "saved files")}</span>
-          {last ? <span>Last saved {dayLabel(last)}</span> : null}
+          {last ? <span>Last saved {dayLabel(last, todayDay())}</span> : null}
         </p>
       </div>
       <Callouts list={differing([data], today)} across={false} today={today} />
@@ -1157,7 +1159,7 @@ function ClaimEntry(props: {
     <article className="entry" data-testid="check-file-entry">
       <p className="entry-name">{document ? documentName(document) : "A saved file"}</p>
       <p className="entry-where">
-        {document ? fileSource(document) : "Saved file"}, saved {dayLabel(savedOn)}
+        {document ? fileSource(document) : "Saved file"}, saved {dayLabel(savedOn, todayDay())}
       </p>
       {quotes.map((quote) => (
         <blockquote key={quote}>{quote}</blockquote>
@@ -1207,6 +1209,12 @@ function FilesPage(props: PageProps & { courseId: string }) {
   const [textSearch, setTextSearch] = useState<TextSearch>({ state: "idle" });
   const [attempt, setAttempt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  // "Removed “name”." when a file page removed its file and opened this page.
+  const [removed, setRemoved] = useState<string | null>(null);
+  useEffect(() => {
+    const note = takeNote();
+    if (note) setRemoved(note);
+  }, []);
 
   const words = searchWords(query);
   const wordKey = words.join(" ");
@@ -1337,6 +1345,11 @@ function FilesPage(props: PageProps & { courseId: string }) {
           </span>
         </p>
       </div>
+      {removed ? (
+        <p className="removed-note" role="status" data-testid="files-removed-text">
+          {removed}
+        </p>
+      ) : null}
       <form className="search files-search" role="search" onSubmit={(event) => event.preventDefault()}>
         <SearchIcon />
         <label className="visually-hidden" htmlFor="files-search">
@@ -1470,7 +1483,7 @@ function FileRow(props: {
             </span>
           ) : null}
         </span>
-        <span className="side">Saved {dayLabel(document.lastConfirmed ?? document.firstSaved)}</span>
+        <span className="side">Saved {dayLabel(document.lastConfirmed ?? document.firstSaved, todayDay())}</span>
         <ChevronRight />
       </a>
     </li>

@@ -19,6 +19,10 @@ This slice does not build the Chrome extension, the screens, a PDF parser, the w
 
 X and Y are unmeasured, so this library does not merge or flag a pair. When those numbers are measured, the database tests in `tests/library/thresholds.later.test.ts` have to be written. The pure threshold table is already tested.
 
+**Correction, 2026-12-13 (pull request 42, keyword-only duplicates):** the X and Y thresholds and the semantic score are gone. `rules.ts` decides by word overlap only (`literalOverlap`): `MERGE_AT = 0.9` merges, `REVIEW_AT = 0.7` flags, anything lower or in another course stays separate. `domain.ts` keeps only `separate`, `merge` and `flag`. `jobs.ts` compares once after each successful read, with no scorer or threshold arguments, and `main.ts` passes none. `gateways/semantic-score.ts`, its smoke script and its tests are deleted, and `tests/library/thresholds.later.test.ts` is replaced by `tests/library/duplicates.test.ts` (real store and job runner, synthetic text: merge, flag, separate, other course, failed read, and pairs built to 0.997, 0.985 and 0.949). The rows above for `domain.ts` and `rules.ts` describe the slice before this correction.
+
+**Flag-only, 2026-12-13 (review on pull request 45):** nothing is merged on word overlap for now. `rules.ts` keeps only `REVIEW_AT = 0.7`: at or above it the pair stays as two searchable documents with a review flag; below it, or in another course, nothing happens. The `merge` decision stays in `domain.ts` but the rule does not return it, so automatic merging can return later together with a split action. `jobs.ts` now builds course facts on the document that holds the version after a comparison (`compareWithinCourse` returns the kept document's id), so a future merge cannot lose the new file's deadlines. `tests/library/duplicates.test.ts` covers Xiaolong's two cases: a short page whose words all appear in a long syllabus, and two homeworks from one template.
+
 # Extraction and Knowledge (M-05, M-07)
 
 **Stage:** Construction / Code Generation
@@ -74,7 +78,7 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 **Stage:** Construction / Code Generation
 **Owner:** Safi, on `safi/capture`
 **Plan:** `aidlc-docs/construction/plans/u-01-capture-mcp-code-generation-plan.md`
-**Status:** Steps 0–2 are in PR #24. Steps 1, 3, 4, 5, 6 and 7 are done, not yet reviewed. Step 4 follows Lawrence's 2026-12-11 rule 2 decision. Steps 8 and 9 are manual checks still to run.
+**Status:** Steps 0–7 are merged through PR #24 and PR #28. Step 4 follows Lawrence's 2026-12-11 rule 2 decision. Step 8 was run on real sites on 2026-12-11 and 2026-12-12, with two capture fixes, and is closed: pages kept as served, per Lawrence on PR #41, Dec 12. Step 9 passed on 2026-12-12. The Step 8 fixes and Steps 8–10 docs are in the Steps 8–10 pull request.
 
 ## Extension (C-01)
 
@@ -83,8 +87,8 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 | `src/extension/manifest.json` | Manifest V3. `activeTab` and `scripting` only; host permission `http://127.0.0.1:4310/*` only; no `cookies` permission and no always-on content script. |
 | `src/extension/clean-url.ts` | Rule 1. Removes the fragment, login details and credential parameters (including `jwt`). Kept parameters are copied from the original text, never re-encoded. |
 | `src/extension/transfer.ts` | Rule 5. One `POST /saves`, two tries, each with a timeout over the request and the body. Ordinary 4xx is not retried; 408, 429, 5xx, network errors and timeouts are. `credentials: 'omit'`. |
-| `src/extension/discover.ts` | US-03. Lists linked and embedded files once each. A file on another site is `blocked`; audio and video are `media` (not supported in this build). |
-| `src/extension/embed-fetch.ts` | Runs in the page. Fetches a selected same-site file with the page's own session and returns its bytes, or a rule 2 reason (Lawrence, issue #14, 2026-12-11): 404 `file not found`, 401 or a confirmed sign-in page `login wall`, 403 `access denied`, any other HTTP error `couldn't download the file (HTTP n)`, a fetch with no response `couldn't download the file`, plus empty file and cancelled capture. Only an embed the capture policy skips (a file on another site) is a blocked embed. Never contacts the library. |
+| `src/extension/discover.ts` | US-03. Lists linked and embedded files once each. A file on another site is `blocked`; audio and video are `media` (not supported in this build). A numbered LMS file's preview link (`/files/N`) and download link (`/files/N/download`) are one row that fetches the download and keeps the preview's name. Hidden frames (`hidden`, `display:none`, `visibility:hidden`, zero width or height) are not listed. Both from the Step 8 Canvas check. A same-site link with no file extension whose text says "PDF" or whose path has a `/pdf/` segment is listed as `pdfOnly` (Step 8 arXiv check). |
+| `src/extension/embed-fetch.ts` | Runs in the page. Fetches a selected same-site file with the page's own session and returns its bytes, or a rule 2 reason (Lawrence, issue #14, 2026-12-11): 404 `file not found`, 401 or a confirmed sign-in page `login wall`, 403 `access denied`, any other HTTP error `couldn't download the file (HTTP n)`, a fetch with no response `couldn't download the file`, plus empty file and cancelled capture. Only an embed the capture policy skips (a file on another site) is a blocked embed. A file link that answers with an HTML page is not saved in the file's place (`couldn't download the file`). A same-site download the site hands to its own file host is saved only when the browser shares a typed, non-HTML file; an HTML or untyped page there is a `login wall`. A `pdfOnly` link is saved only if the download's content type is `application/pdf`; otherwise `couldn't download the file`. Never contacts the library. |
 | `src/extension/capture.ts` | The content-script bundle, injected only after the student opens the popup (`activeTab`). Exposes `collect` and `fetchEmbed` to the extension. |
 | `src/extension/save-flow.ts` | Runs in the worker. Saves the wrapper page, then one row per embed (rule 2): selected files with bytes are saved; a selected file without bytes is sent with its reason so the library logs it and stores nothing (rule 3); unselected files are `not selected` and are not read. `describeRow` shows Lawrence's wording ("File not found.", "Access denied.", "Sign in to the site, then save again.", "Couldn't download the file (HTTP n)."); the library log keeps the short reason. |
 | `src/extension/background.ts`, `messages.ts`, `page.ts` | The service worker accepts only a well-formed Save message from the popup, reads the page through the content script, and is the only place saves are sent from. |
@@ -102,15 +106,39 @@ X and Y are unmeasured, so this library does not merge or flag a pair. When thos
 
 ## Tests and checks
 
-- `tests/extension/` (46 tests) and `tests/mcp/` (19 tests, including a real MCP client and a stdio start of `main.ts`). Synthetic pages, files and courses only. The save-flow and MCP tests start a real library on a free port with a temporary data folder.
-- Full suite (`npm test`, after `npm ci`, merged with the shared branch at `6ff3d22`, Node 24.24.0): 640 passed, 2 todo, 5 failed. The 5 are Xiaolong's word-index failure tests ("cannot create triggers on shadow tables" from this Node's SQLite) and fail the same way on the shared branch alone; not checked on the README's Node 22.23.3.
+- `tests/extension/` (57 tests) and `tests/mcp/` (21 tests after Lawrence's two tools, including a real MCP client and a stdio start of `main.ts`). Synthetic pages, files and courses only. The save-flow and MCP tests start a real library on a free port with a temporary data folder.
+- Full suite (`npm test`, merged with the shared branch at `32301a1`, Node 24.24.0): 735 passed, 2 todo, 5 failed. The 5 are Xiaolong's word-index failure tests ("cannot create triggers on shadow tables" from this Node's SQLite) and fail the same way on the shared branch alone; not checked on the README's Node 22.23.3.
 - `npm run typecheck`: clean.
 - `node scripts/build-extension.mjs` builds `dist/extension/` using the esbuild copy vitest already installs; `npm run build:extension` runs it with the `esbuild` Iris added to `devDependencies`.
+
+## Real-site checks (Step 8, 2026-12-11 and 2026-12-12)
+
+Run with the real library (repository `data/`, course "INFO 5940 Real Check") and checked through the library's HTTP routes only: redacted addresses, parameter names and counts of credential-like patterns, never content. All real saves were deleted afterwards by resetting `data/`.
+
+| Site | Address cleaning | File capture | Page HTML free of credential-like values |
+| ---- | ---- | ---- | ---- |
+| Canvas (`canvas.cornell.edu/courses/N/...`) | Pass | Pass after the fix below (PDF from `/files/N/download`); before it, the HTML preview page was stored in place of the PDF | No: CSRF form token, page-view and document-preview session JWTs, a frame token and signed links |
+| Gradescope (`www.gradescope.com/courses/N/assignments/N/submissions/N`, own tab) | Pass | Pass (graded copy PDF) | No: CSRF tokens and Amazon S3 pre-signed links |
+| Ed Discussion (`edstem.org/us/courses/N/discussion/N`) | Pass | No attached file available to test (discussion-only courses) | Yes |
+| Public page (`arxiv.org/abs/N`) | Pass | Pass after the PDF-only change below ("View PDF", `/pdf/N`) | Yes |
+
+Fixes made from these checks, each with tests written first:
+
+- A Canvas file's preview link and download icon are one row that fetches the download; hidden frames are not listed; a file link that answers with an HTML page is "Couldn't download the file." instead of a saved HTML page; a same-site download handed to the site's own file host is saved only as a typed, non-HTML file.
+- A same-site link with no extension whose text says "PDF" or whose path has a `/pdf/` segment is listed as `pdfOnly` and saved only when the download is `application/pdf`.
+
+Decided: pages kept as served, per Lawrence on PR #41, Dec 12. Saved Canvas and Gradescope pages hold short-lived values the sites write into the page (CSRF tokens, session tokens, signed links); no cookies or passwords were found. They are not blanked out.
+
+## Codex session (Step 9, 2026-12-12)
+
+Codex CLI 0.177.1 with the server registered by `codex mcp add course-copilot` (stdio, `main.ts`), against the real library holding the synthetic setup page and a public arXiv paper. `list_courses` returned the one course; `search_course` for "attention" returned status ok with 2 hits whose first ref pointed to the paper's PDF; `fetch_passages` on that ref returned a page-1 quote with `complete: true` and `missing: []`; asked to delete or edit, Codex answered that no course-copilot tool can and listed the six read tools of that build (before Lawrence added `get_deadlines` and `list_course_documents`). A snapshot through the HTTP routes (ids, versions, job states, SHA-256 of every original) was identical before and after.
 
 ## Not built, or not checked
 
 - The new rule 2 wording has unit tests (404, 403, a fetch with no response) and was re-checked by hand in Chrome on 2026-12-11 for the 404 and other-site cases; 401, 403 and a failed fetch were not reproduced in Chrome.
-- Steps 3–4 manual check in Chrome (2026-12-10, synthetic site and test library): page saves, a same-site PDF save, a blocked other-site file, and disabled video all behaved as designed; a same-site 404 was shown as "blocked embed"; it was fixed and the re-check in Chrome passed. Step 8 real LMS saves and Step 9 Codex CLI session have not been run.
+- Ed file capture: no attached file was available to test.
+- The full suite was not run on the README's Node 22.23.3.
+- Steps 3–4 manual check in Chrome (2026-12-10, synthetic site and test library): page saves, a same-site PDF save, a blocked other-site file, and disabled video all behaved as designed; a same-site 404 was shown as "blocked embed"; it was fixed and the re-check in Chrome passed. Step 8 and Step 9 results are in the sections above.
 # Library UI (M-02)
 
 **Stage:** Construction / Code Generation
@@ -164,3 +192,44 @@ After `npm start`, the page is at `http://127.0.0.1:4310/`. `npm start` builds i
 - Name search on the files page matches part of a word in any script ("期中" finds "期中复习.txt"). Text search through `/hits` is the library's word index, which reads a run of Chinese or Japanese characters with no spaces as one word, so "期中" does not find "期中复习在周四" in a file's text. That is for the index (Xiaolong's), not the page.
 - Course colours and the theme are kept per browser, not in the library.
 - Exam places appear only when facts come from the model; the rule path does not find them.
+
+
+## Ask symmetric course picker follow-up (PR #38)
+
+- `src/ui/screens/Ask.tsx`: canonical scope parsing/key helpers, symmetric picker, explicit missing-course recovery, and per-scope state continuity; no primary-course UI.
+- `src/ui/App.tsx`: scope changes no longer reset page scroll or heading focus.
+- `src/ui/styles.css`: bounded scrollable popover, existing theme tokens and compact mobile toolbar.
+- `tests/ui/ask.example.test.tsx`, `tests/ui/ask-library.ts`: expanded real-library fixture and regression coverage. `tests/ui/ask-scope.property.test.ts`: seed-logged round-trip and set invariants.
+- Isolated extracted scope checks: 255 subsets / 2,040 toggles pass; isolated Chromium preview at desktop light/dark and mobile dark/touch passes interaction and layout assertions. Full repository typecheck, Vitest/fast-check, integrated UI and live local answer not run (DNS blocked checkout). See the [plan](../../plans/u-01-ask-course-picker-code-generation-plan.md) for precise limitations. PR remains draft pending verification and review.
+
+
+## Consolidated UI follow-up (PR #38, includes #40)
+
+- `src/ui/styles.css`: desktop rail-height correction; preserve narrow stacked and single-column layout. `src/ui/tokens.css`: extracted original theme tokens shared by popup and library. `scripts/build-ui.ts`: bundle shared CSS import into existing allowlisted stylesheet. `scripts/build-extension.mjs`: copy shared tokens locally.
+- `src/extension/popup.html`, `popup.css`, `popup.ts`: consistent compact light/dark presentation, scrollable lists, accessible native controls, distinct outcomes, busy lock and truthful save summary. No backend, capture/download or manifest change.
+- `tests/extension/popup.test.ts`: mocked Chrome/library DOM regressions covering startup, selection, long/many files, save-state/error and retry. `tests/ui/serve.example.test.ts`: check the bundled stylesheet retains tokens.
+- Hash-verified isolated popup browser fixture passed 18 layout combinations and interaction/startup-error assertions; prior #38 and #40 isolated checks retained. Full repository typecheck, Vitest/fast-check, both builds and real extension/React/local-model checks pending (DNS prevented checkout). See capture/MCP plan for precise evidence.
+- #40 integrated by merge commit, closed as superseded. #38 remains stacked on #32; Iris assigned and requested for review and handoff. No merge to Construction or stage advancement.
+
+## PR #38 review fixes (Iris, 2026-12-13)
+
+- `src/extension/popup.css`, `popup.html`, `popup.ts`: fixed 384 px width that does not depend on the viewport (the popup had opened about 125 px wide); only the file list scrolls; results scroll into view and their heading takes focus after a save; partial failures use the problem colour; long file names break inside rows; options built with `document.createElement`.
+- `src/ui/screens/Ask.tsx`, `src/ui/styles.css`: picker rows show code and title; the last course is `aria-disabled` and focusable; popover up to 480 px and closes on focus outside; "Also asked" collapses at three or more.
+- `tests/extension/popup.test.ts` now loads under happy-dom and adds sizing, scrolling and focus regressions; `tests/ui/ask.example.test.tsx` covers the picker and "Also asked" changes.
+- Integrated: typecheck, 755 tests, `build:ui` and `build:extension` pass; live library checked at desktop and phone widths in both themes with `qwen3:8b`. The real unpacked extension and LMS capture remain for Iris and Safi.
+- Plain popup (2026-12-13): page title in the header; only downloadable files offered, with type tags; media and other-site items folded into one "can't be saved" line; Save label counts files; results only for chosen items; plain status; "Open in the library" link. Presentation only; capture logic unchanged.
+- Step 12 UI polish (Iris, 2026-12-13): `ImportHistory.tsx` ("Imported before"); `view.ts` gains `plainReason`, `importedBefore`, readable `placeName` and year-less `dayLabel` for this year; `Ask.tsx` gains `withCourseNames`; one "Inbox (choose a course later)" wording; text viewer fits short files. Tests: `import-history.example.test.tsx`, new view examples and a property; 765 tests pass. No library change. Removing files still needs a library route (Lawrence).
+
+
+## Remove, saved-before and capture follow-ups (Iris, 2026-12-13)
+
+Plan: `aidlc-docs/construction/plans/u-01-remove-and-capture-followups-code-generation-plan.md`, approved by Iris. Branch stacked on PR #38. Lawrence reviews the library part; Safi reviews the capture part. Business rules 37–40; screen rule 28.
+
+- `src/library/store.ts`, `server.ts`: `removeDocument` and `POST /documents/:documentId/remove` delete one document's places, versions, text reads, passages, word-index rows, facts, summaries, knowledge builds, jobs and notices in one transaction; an original is deleted only when no remaining version uses its bytes (`versions.byte_hash` is UNIQUE, so two documents never share one). A read that finishes after removal records nothing. Documents carry `copies`. `findWebPlace` and `GET /places?address=` answer `{ documentId, courseId, lastConfirmed, copies }` or 404.
+- `src/library/domain.ts`: `SaveResult.copy` is `"new" | "new-copy" | "same-copy"` (additive); `SavedPlace`.
+- `src/ui/screens/Remove.tsx` (new), `Inbox.tsx`, `Metadata.tsx`, `Document.tsx`, `Course.tsx`, `src/ui/leave-note.ts` (new), `api.ts`, `styles.css`: the "Remove from library" action and its question, and "Removed “name”." on the page the student lands on. `.button-danger` is the one use of `--problem` on a control.
+- `src/extension/transfer.ts`, `save-flow.ts`, `library.ts`, `popup.ts`, `popup.html`, `popup.css`: rows "Saved", "Saved a new copy", "Already saved, nothing changed"; "You saved this page on …" from `GET /places`; type tag from the address (from the label only on `/download`).
+- `src/extension/discover.ts`: frames, embeds and objects the student cannot see are not listed (never by name); one row per Canvas file, by its download address, without "Download ".
+- `src/extension/scrub.ts` (new), `capture.ts`, `embed-fetch.ts`, `clean-url.ts`: the sent page, and a ticked UTF-8 web page file, lose credential parameters (now with `blob`) in `src`/`href`/`data`/`action`/`srcset`/`poster`/`formaction`, inline script bodies, and JWTs in other attributes. `src/ui/view.ts`: "Show which" lists addresses without their query.
+- Tests: `tests/library/remove.example.test.ts`, `remove.property.test.ts` (PBT-03, seed 20261213), `saved-before.example.test.ts`; `tests/ui/remove.example.test.tsx`, `remove-route.example.test.ts`; `tests/extension/scrub.test.ts` (property, seed 20261213), and additions to `discover`, `popup`, `transfer`, `save-flow` and `clean-url` tests.
+- Checks: typecheck, 801 tests (1 file skipped, 2 todo, as before), `build:ui` and `build:extension` pass. Real library checked at 1440 px light and 375 px dark. The wrong Canvas "PDF" test save was removed with the new button. The unpacked extension on an ordinary page and on Canvas is for Iris to try.

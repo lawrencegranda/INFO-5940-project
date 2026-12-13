@@ -9,10 +9,17 @@ import { saveSelection } from './save-flow.ts';
 async function handleSave(message: SaveMessage): Promise<SaveReply> {
   try {
     const page = await collectPage(message.tabId);
+    if (
+      page.address !== message.pageAddress ||
+      (message.pageToken !== undefined && page.pageToken !== message.pageToken) ||
+      (message.documentId !== undefined && page.documentId !== message.documentId)
+    ) {
+      return { ok: false, pageChanged: true, error: 'The page changed. Review the current page before saving.' };
+    }
     const rows = await saveSelection(
       page,
       { course: message.course, selected: message.selected },
-      (address) => fetchEmbedInPage(message.tabId, address),
+      (address, options) => fetchEmbedInPage(message.tabId, address, options, page.pageToken, page.documentId),
     );
     return { ok: true, rows };
   } catch (error) {

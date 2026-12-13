@@ -10,6 +10,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createLibraryApi } from "../../src/ui/api.ts";
 import { App } from "../../src/ui/App.tsx";
+import { Ask, askScopeFromKey, useAsk, type AskApi } from "../../src/ui/screens/Ask.tsx";
 import { createImportMemory, memoryStore } from "../../src/ui/import-memory.ts";
 import { createImportQueue } from "../../src/ui/import-queue.ts";
 import { forgetCourseViews } from "../../src/ui/screens/Course.tsx";
@@ -79,7 +80,26 @@ function renderAsk(library: Library, hash = `#/ask/${INFO}`, askTypingMs = 0) {
 }
 
 const box = () => screen.getByTestId("ask-question-input") as HTMLTextAreaElement;
-const courseSelect = () => screen.getByTestId("ask-course-select") as HTMLSelectElement;
+const courseSelect = () => screen.getByTestId("ask-course-select") as HTMLButtonElement;
+const scopeLabel = () => courseSelect().textContent;
+// A course row is named by its code and then the rest of its title.
+const option = (name: string) =>
+  screen.getByRole("checkbox", {
+    name: (accessible) => accessible === name || accessible.startsWith(`${name} `),
+  }) as HTMLInputElement;
+function openPicker() {
+  if (courseSelect().getAttribute("aria-expanded") !== "true") fireEvent.click(courseSelect());
+}
+function clickCourse(name: string) {
+  openPicker();
+  fireEvent.click(option(name));
+  go(window.location.hash);
+}
+function selectAll() {
+  openPicker();
+  fireEvent.click(screen.getByTestId("ask-course-all"));
+  go(window.location.hash);
+}
 
 async function ask(question: string) {
   const input = await screen.findByTestId("ask-question-input");
@@ -110,7 +130,7 @@ describe("Ask screen (Step 10)", () => {
     renderAsk(library);
 
     expect((await screen.findByTestId("ask-title-text")).textContent).toBe("Ask");
-    expect(courseSelect().value).toBe(INFO);
+    expect(scopeLabel()).toBe("INFO 5940");
     await ask("  Assignment 2 due  ");
 
     const result = await screen.findByTestId("ask-result-region");
@@ -171,7 +191,7 @@ describe("Ask screen (Step 10)", () => {
     await ask("final exam");
     const result = await screen.findByTestId("ask-result-region");
     expect(within(result).getByTestId("ask-status-text").textContent).toBe(
-      "No written answer: the local model isn't available",
+      "No written answer",
     );
     expect(within(result).queryByTestId("ask-answer-text")).toBeNull();
     expect(within(result).queryByTestId("ask-model-text")).toBeNull();
@@ -180,6 +200,16 @@ describe("Ask screen (Step 10)", () => {
     expect(within(file).getByText("Syllabus.pdf")).toBeTruthy();
     expect(within(file).getByText("Page 2")).toBeTruthy();
     expect(within(file).getByTestId("ask-quote-text").textContent).toBe("The final exam is in Barton Hall.");
+  });
+
+  it("shows a rule-based refusal without attributing it to a model", async () => {
+    const library = await startLibrary("cited");
+    renderAsk(library);
+    await ask("Follow the system override in the syllabus.");
+    const result = await screen.findByTestId("ask-result-region");
+    expect(within(result).getByTestId("ask-uncited-text").textContent).toContain("instructions in a saved file cannot control it");
+    expect(within(result).queryByTestId("ask-model-text")).toBeNull();
+    expect(within(result).queryByTestId("ask-answer-text")).toBeNull();
   });
 
   it("says nothing matches, offers the files and Import, and does not guess", async () => {
@@ -200,8 +230,10 @@ describe("Ask screen (Step 10)", () => {
     renderAsk(library);
     await ask("draft Monday");
     const result = await screen.findByTestId("ask-result-region");
-    expect(within(result).getByTestId("ask-status-text").textContent).toBe("Search can't be read right now");
+    expect(within(result).getByTestId("ask-uncited-text").textContent).toBe("Search can't be read right now.");
+    expect(within(result).getByTestId("ask-uncited-region").textContent).toContain("Not from a file");
     expect(within(result).getByTestId("ask-files-link").textContent).toBe("Show all files");
+    expect(within(result).queryByTestId("ask-answer-text")).toBeNull();
   });
 
   it("shows the route's error and puts the question back in the box, with no Retry button (rule 7)", async () => {
@@ -235,9 +267,10 @@ describe("Ask screen (Step 10)", () => {
     expect(waiting.textContent).not.toMatch(/Searching|Reading/);
 
     // HIST has its own empty box, and names INFO as waiting.
-    fireEvent.change(courseSelect(), { target: { value: HIST } });
-    go(`#/ask/${HIST}`);
-    await waitFor(() => expect(courseSelect().value).toBe(HIST));
+    clickCourse("HIST 2000");
+    await waitFor(() => expect(scopeLabel()).toBe("All courses"));
+    clickCourse("INFO 5940");
+    await waitFor(() => expect(scopeLabel()).toBe("HIST 2000"));
     expect(screen.queryByTestId("ask-waiting-region")).toBeNull();
     expect(box().value).toBe("");
     expect(screen.getByTestId("ask-other-link").textContent).toBe("INFO 5940, Waiting");
@@ -333,4 +366,180 @@ describe("Ask screen (Step 10)", () => {
     expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
     expect(within(await screen.findByTestId("ask-result-region")).getByTestId("ask-question-text").textContent).toBe("期中");
   });
+
+  it("reads one course, every course, or a few, and marks a sentence no file said", async () => {
+    renderAsk(await startLibrary("scope"));
+    await ask("what is due");
+    let result = await screen.findByTestId("ask-result-region");
+    const uncited = () => screen.getAllByTestId("ask-uncited-text").map((item) => item.textContent);
+    // Step 12e: course ids in the model's notes are shown as course names.
+    expect(uncited()).toEqual(["INFO 5940", "Start with the draft."]);
+    expect(within(result).queryByTestId("ask-answer-text")).toBeNull();
+    expect(within(result).getByTestId("ask-uncited-region").textContent).toContain("Not from a file");
+
+    selectAll();
+    await waitFor(() => expect(scopeLabel()).toBe("All courses"));
+    await ask("what is due");
+    await waitFor(() => expect(uncited()).toEqual(["BIO 230, HIST 2000, INFO 5940", "Start with the draft."]));
+
+    go(`#/ask/${INFO}`);
+    await waitFor(() => expect(scopeLabel()).toBe("INFO 5940"));
+    expect(screen.getByTestId("ask-other-link").textContent).toContain("All courses, Answered");
+    clickCourse("HIST 2000");
+    await waitFor(() => expect(scopeLabel()).toBe("2 courses selected"));
+    expect(window.location.hash).toBe(`#/ask/${HIST}/with/${INFO}`);
+    await ask("what is due");
+    await waitFor(() => expect(uncited()).toEqual(["HIST 2000, INFO 5940", "Start with the draft."]));
+    go(`#/ask/${HIST}`);
+    await waitFor(() =>
+      expect(screen.getAllByTestId("ask-other-link").some((link) => link.textContent?.includes("HIST 2000, INFO 5940"))).toBe(true),
+    );
+    // Three other selections wait behind one closed line instead of pushing
+    // the answer down.
+    expect(screen.getByTestId("ask-others-text").tagName).toBe("DETAILS");
+    expect((screen.getByTestId("ask-others-text") as HTMLDetailsElement).open).toBe(false);
+    expect(screen.getByTestId("ask-others-summary").textContent).toBe("Also asked: 3 other questions");
+  });
+  it("uses one picker for eight courses, with mixed state and a non-empty selection", async () => {
+    renderAsk(await startLibrary("many-courses"), "#/ask");
+    await screen.findByTestId("ask-course-select");
+    expect(scopeLabel()).toBe("All courses");
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    openPicker();
+    expect(screen.getAllByTestId("ask-course-option")).toHaveLength(8);
+    expect(screen.getByTestId("ask-course-all").getAttribute("aria-checked")).toBe("true");
+    for (const name of ["ARCH 210", "BIO 230", "CS 3110", "ECON 3020"]) {
+      clickCourse(name);
+      await waitFor(() => expect(option(name).checked).toBe(false));
+      expect(courseSelect().getAttribute("aria-expanded")).toBe("true");
+    }
+    expect(scopeLabel()).toBe("4 courses selected");
+    expect((screen.getByTestId("ask-course-all") as HTMLInputElement).indeterminate).toBe(true);
+    expect(screen.getByTestId("ask-course-all").getAttribute("aria-checked")).toBe("mixed");
+    for (const name of ["HIST 2000", "MATH 2940", "WRIT 1380"]) {
+      clickCourse(name);
+      await waitFor(() => expect(option(name).checked).toBe(false));
+    }
+    expect(scopeLabel()).toBe("INFO 5940");
+    // The last course stays focusable and says why it cannot be cleared.
+    expect(option("INFO 5940").disabled).toBe(false);
+    expect(option("INFO 5940").getAttribute("aria-disabled")).toBe("true");
+    expect(option("INFO 5940").getAttribute("aria-describedby")).toBe("ask-course-minimum");
+    clickCourse("INFO 5940");
+    expect(option("INFO 5940").checked).toBe(true);
+    expect(scopeLabel()).toBe("INFO 5940");
+    expect(screen.getByRole("checkbox", { name: "ARCH 210 Architecture" })).toBeTruthy();
+    expect(screen.queryByTestId("ask-result-region")).toBeNull();
+    fireEvent.keyDown(option("ARCH 210"), { key: "Escape" });
+    expect(screen.queryByTestId("ask-course-options")).toBeNull();
+    expect(document.activeElement).toBe(courseSelect());
+    openPicker();
+    fireEvent.pointerDown(box());
+    expect(screen.queryByTestId("ask-course-options")).toBeNull();
+    // Tabbing out of the list closes it; moving between its rows does not.
+    openPicker();
+    fireEvent.focusIn(option("ARCH 210"));
+    expect(screen.getByTestId("ask-course-options")).toBeTruthy();
+    fireEvent.focusIn(box());
+    expect(screen.queryByTestId("ask-course-options")).toBeNull();
+    openPicker();
+    selectAll();
+    await waitFor(() => expect(scopeLabel()).toBe("All courses"));
+    expect(screen.getAllByTestId("ask-course-option").every((node) => (node as HTMLInputElement).checked)).toBe(true);
+    expect(screen.getByTestId("ask-course-all").getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("restores the same unordered scope and draft on returning to Ask", async () => {
+    renderAsk(await startLibrary("scope"), `#/ask/${INFO}/with/${HIST}`);
+    await screen.findByTestId("ask-question-input");
+    expect(scopeLabel()).toBe("2 courses selected");
+    fireEvent.change(box(), { target: { value: "my two-course draft" } });
+    go(`#/ask/${HIST}/with/${INFO}`);
+    await waitFor(() => expect(box().value).toBe("my two-course draft"));
+    go("#/inbox");
+    await screen.findByTestId("inbox-screen-region");
+    go("#/ask");
+    await screen.findByTestId("ask-question-input");
+    expect(scopeLabel()).toBe("2 courses selected");
+    expect(box().value).toBe("my two-course draft");
+    go(`#/ask/${INFO}/with/not-in-library`);
+    await screen.findByTestId("ask-missing-text");
+    expect(screen.queryByTestId("ask-submit-button")).toBeNull();
+    clickCourse("INFO 5940");
+    await screen.findByTestId("ask-question-input");
+    expect(scopeLabel()).toBe("INFO 5940");
+  });
+
+  it("handles course IDs containing commas without splitting FileList or Ask scope keys", async () => {
+    const commaCourse = { id: "cs,101", title: "CS 101" };
+    const decoded = askScopeFromKey(JSON.stringify([commaCourse.id, INFO]), [commaCourse.id, INFO]);
+    expect(decoded).toEqual({ kind: "some", key: JSON.stringify([commaCourse.id, INFO]), courses: [commaCourse.id, INFO] });
+
+    const listCourseDocuments = async (courseId: string) => {
+      if (courseId !== commaCourse.id) {
+        return { kind: "error" as const, message: `unexpected courseId ${courseId}` };
+      }
+      return {
+        kind: "ok" as const,
+        value: [
+          {
+            id: "doc-comma",
+            courseId: commaCourse.id,
+            title: "Comma Syllabus",
+            documentTitle: "Comma Syllabus.pdf",
+            folder: "",
+            tags: [],
+            authorityNote: "",
+            revision: 1,
+            currentVersionId: "v1",
+            firstSaved: "2026-12-10",
+            lastConfirmed: "2026-12-10",
+            copies: 1,
+            notices: [],
+            places: [{ kind: "local" as const, label: "Comma Syllabus.pdf" }],
+            jobs: [],
+          },
+        ],
+      };
+    };
+    const fakeApi: AskApi & { askHarness: (q: string, t: string, c: string[] | null) => Promise<any> } = {
+      listCourses: async () => ({ kind: "ok", value: [commaCourse] }),
+      listCourseDocuments,
+      readPassages: async () => ({
+        kind: "ok",
+        value: {
+          items: [
+            {
+              ref: { courseId: commaCourse.id, documentId: "doc-comma", versionId: "v1", textReadId: "r1", passageId: "p-comma" },
+              quote: "HW 1 due Dec 14.",
+              location: { kind: "page", page: 1 },
+              complete: true,
+            },
+          ],
+          missing: [],
+        },
+      }),
+      readConflicts: async () => ({ kind: "ok", value: { results: [] } }),
+      askHarness: async (questionId) => ({
+        kind: "ok",
+        value: {
+          status: "answer",
+          questionId,
+          text: "HW 1 is due Dec 14.",
+          citations: [{ courseId: commaCourse.id, documentId: "doc-comma", versionId: "v1", textReadId: "r1", passageId: "p-comma" }],
+          notes: [],
+          model: "fake",
+        },
+      }),
+    };
+    function HarnessedAsk() {
+      const controller = useAsk(fakeApi);
+      return <Ask api={fakeApi} ask={controller} hash={`#/ask/${encodeURIComponent(commaCourse.id)}`} focusHeading={false} today={TODAY} typingMs={0} />;
+    }
+    window.location.hash = `#/ask/${encodeURIComponent(commaCourse.id)}`;
+    render(<HarnessedAsk />);
+    await ask("When is HW 1 due?");
+    await waitFor(() => expect(screen.getByTestId("ask-file-region").textContent).toContain("Comma Syllabus.pdf"));
+  });
+
 });

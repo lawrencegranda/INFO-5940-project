@@ -4,7 +4,9 @@ import {
   applySave,
   decideSameDocument,
   latestSearchableText,
+  literalOverlap,
   recordAttempt,
+  REVIEW_AT,
   visibleInCourse,
 } from "../../src/library/rules.ts";
 
@@ -82,57 +84,28 @@ describe("text reads and courses", () => {
 });
 
 describe("same-document comparison", () => {
-  const thresholds = { literal: 0.6, semantic: 0.9 };
+  const decide = (overlap: number, sameCourse = true) =>
+    decideSameDocument({ sameCourse, overlap }).kind;
 
-  it("follows the overlap and semantic table", () => {
-    expect(
-      decideSameDocument({
-        sameCourse: true,
-        overlap: 0.2,
-        semantic: { kind: "score", value: 0.99 },
-        thresholds,
-      }).kind,
-    ).toBe("separate");
-    expect(
-      decideSameDocument({
-        sameCourse: true,
-        overlap: 0.8,
-        semantic: { kind: "score", value: 0.95 },
-        thresholds,
-      }).kind,
-    ).toBe("merge");
-    expect(
-      decideSameDocument({
-        sameCourse: true,
-        overlap: 0.8,
-        semantic: { kind: "score", value: 0.2 },
-        thresholds,
-      }).kind,
-    ).toBe("separate");
-    expect(
-      decideSameDocument({
-        sameCourse: true,
-        overlap: 0.8,
-        semantic: { kind: "missing" },
-        thresholds,
-      }).kind,
-    ).toBe("flag");
-    expect(
-      decideSameDocument({
-        sameCourse: false,
-        overlap: 1,
-        semantic: { kind: "score", value: 1 },
-        thresholds,
-      }).kind,
-    ).toBe("separate");
-    expect(
-      decideSameDocument({
-        sameCourse: true,
-        overlap: 1,
-        semantic: { kind: "score", value: 1 },
-        thresholds: { literal: null, semantic: null },
-      }).kind,
-    ).toBe("not-measured");
+  it("flags from 0.7 up, never merges, and keeps lower overlap separate", () => {
+    expect(REVIEW_AT).toBe(0.7);
+    expect(decide(1)).toBe("flag");
+    expect(decide(0.9)).toBe("flag");
+    expect(decide(0.8999)).toBe("flag");
+    expect(decide(0.7)).toBe("flag");
+    expect(decide(0.6999)).toBe("separate");
+    expect(decide(0)).toBe("separate");
+  });
+
+  it("never merges or flags across courses", () => {
+    expect(decide(1, false)).toBe("separate");
+    expect(decide(0.8, false)).toBe("separate");
+  });
+
+  it("scores empty text as 0", () => {
+    expect(literalOverlap("", "alpha beta")).toBe(0);
+    expect(literalOverlap("alpha beta", "")).toBe(0);
+    expect(literalOverlap("", "")).toBe(0);
   });
 });
 

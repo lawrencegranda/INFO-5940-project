@@ -77,7 +77,8 @@ it('a failed page transfer does not stop the file rows, and saving the same page
   expect(rows[0]).toMatchObject({ label: 'This page', outcome: 'Failed', detail: 'offline' });
   expect(rows[1]).toMatchObject({ label: 'Syllabus', outcome: 'Saved' });
   const again = await saveSelection({ ...page, embeds: [] }, { course, selected: [] }, readEmbed, { send });
-  expect(again[0].outcome).toBe('Saved');
+  // The same page bytes again: nothing changed (follow-up Step 3).
+  expect(again[0].outcome).toBe('Already saved, nothing changed');
 });
 
 it('reports a page that closes mid-capture as a cancelled capture', async () => {
@@ -105,4 +106,23 @@ it('shows Lawrence\'s wording for each reason, and the library log keeps the sho
   expect(row("couldn't download the file")).toBe("Not saved: Couldn't download the file.");
   expect(row('blocked embed')).toMatch(/^Not saved: Blocked embed/);
   expect(describeRow({ label: 'p', address: 'https://lms.example.edu/p', outcome: 'Saved', detail: null })).toBe('Saved');
+});
+
+it('tells the first save, a new copy and the same copy apart (follow-up Step 3)', async () => {
+  const one = { ...page, embeds: [] };
+  expect((await saveSelection(one, { course: null, selected: [] }, readEmbed, { send }))[0].outcome).toBe('Saved');
+  expect((await saveSelection(one, { course: null, selected: [] }, readEmbed, { send }))[0].outcome).toBe('Already saved, nothing changed');
+  const changed = { ...one, html: '<html><body>Week 3, changed</body></html>' };
+  expect((await saveSelection(changed, { course: null, selected: [] }, readEmbed, { send }))[0].outcome).toBe('Saved a new copy');
+});
+
+it('passes PDF-only to the in-page read and saves nothing when it is not a PDF', async () => {
+  const pdfPage: PageCapture = { ...page, embeds: [{ address: 'https://canvas.example.edu/pdf/1', label: 'View PDF', kind: 'file', pdfOnly: true }] };
+  const read = vi.fn(async () => ({ failureReason: "couldn't download the file" as const }));
+  const rows = await saveSelection(pdfPage, { course, selected: [pdfPage.embeds[0].address] }, read, { send });
+  expect(read).toHaveBeenCalledWith('https://canvas.example.edu/pdf/1', { pdfOnly: true });
+  expect(rows.map((r) => [r.label, r.outcome, r.detail])).toEqual([
+    ['This page', 'Saved', null],
+    ['View PDF', 'Not saved', "couldn't download the file"],
+  ]);
 });
