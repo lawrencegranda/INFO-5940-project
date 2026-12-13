@@ -6295,3 +6295,11 @@ make sure pushed."
 **Context**: Construction, status check for Iris.
 
 ---
+
+## Pull Request for the Audit Catch-up Branch
+**Timestamp**: 2026-12-13T15:24:00Z
+**User Input**: "(Create PR command from the app: create a ready pull request for `iris/audit-catch-up`, base branch `main`.) Answer to the base-branch question: construction branch (Recommended)"
+**AI Response**: Found that against `main` the branch would carry all 252 Construction commits (201 files), overlapping PR 15, while against `construction/01-functional-design` it adds only Iris's audit entries. Iris chose the shared branch. Pushed `iris/audit-catch-up` and opened a ready pull request into `construction/01-functional-design` with the entries from 2026-12-12T19:16:54Z onward that are not on the shared branch.
+**Context**: Construction, getting Iris's audit entries onto the shared branch.
+
+---
