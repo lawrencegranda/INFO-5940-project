@@ -8306,3 +8306,19 @@ Medium	Broader, unbiased brainstorm-question results are not yet visible in the 
 **Context**: Construction, team input on the Ask buddy.
 
 ---
+
+## Fun Elements: Draft PR 47 Opened for the Vote
+**Timestamp**: 2026-12-13T06:00:10Z
+**User Input**: "Yes, open it"
+**AI Response**: Made branch `iris/ask-buddy` off `lawrence/ask-course-picker` (PR 38's branch, at `116ae4b`) and moved the design over from the main checkout: the design note (renamed `ask-buddy.md`, now covering all three options and the vote), the Mochi mockup, the options page (`ask-buddy-options.html`) and this brainstorm's audit entries. Pushed and opened draft PR 47 into `lawrence/ask-course-picker` (docs only), requesting reviews from Chloe and Lawrence; the description asks each to comment Mochi, Tsuru, Margin doodles or Neither, says Iris closes the vote after two votes, and makes Mochi the default if nobody objects. Changed the comparison page's vote line from the group chat to PR 47 (republished as version 1797141603-2855; still private until Iris shares it).
+**Context**: Construction, team vote on the Ask buddy.
+
+---
+
+## Fun Elements: Draft PR 47 Opened for the Vote
+**Timestamp**: 2026-12-13T06:00:10Z
+**User Input**: "Yes, open it"
+**AI Response**: Made branch `iris/ask-buddy` off `lawrence/ask-course-picker` (PR 38's branch, at `116ae4b`) and moved the design over from the main checkout: the design note (renamed `ask-buddy.md`, now covering all three options and the vote), the Mochi mockup, the options page (`ask-buddy-options.html`) and this brainstorm's audit entries. Pushed and opened draft PR 47 into `lawrence/ask-course-picker` (docs only), requesting reviews from Chloe and Lawrence; the description asks each to comment Mochi, Tsuru, Margin doodles or Neither, says Iris closes the vote after two votes, and makes Mochi the default if nobody objects. Changed the comparison page's vote line from the group chat to PR 47 (republished as version 1797141603-2855; still private until Iris shares it).
+**Context**: Construction, team vote on the Ask buddy.
+
+---
