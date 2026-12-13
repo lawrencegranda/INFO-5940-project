@@ -7017,3 +7017,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, library screens Step 12 (Code Generation Part 1, approval gate); PR 38.
 
 ---
+
+## Full UI Audit Results; Step 12 Extended for Approval
+**Timestamp**: 2026-12-13T00:59:11Z
+**User Input**: (no new input; result of "Full UI Audit Against Every Screen")
+**AI Response**: Audited every screen at 1440 px light and 375 px dark in the real library, plus the popup. Mechanical checks passed on every screen: contrast, text size of 12 px or more, control size, control names, no horizontal overflow, hover limited to fine pointers. The ui-ux-pro-max knowledge-base guidance (minimal, accessible, clear hierarchy) matches the current design; its first, playful children's-app style suggestion was judged off-target and not used. The issues found are wording and naming, similar to the popup's. Extended Step 12: 12d readable names for saved web pages (Canvas, Ed and Gradescope page kinds; site plus path words otherwise) until titles are stored; 12e course names instead of ids in Ask notes ("cs-4780 or info-5940"); 12f one date style, with no year for this year; 12g text and HTML views fit short files; checks moved to 12h. A warmer palette stays a separate decision. Asked Iris to approve Step 12 (12a to 12h) before any code.
+**Context**: Construction, library screens Step 12 (Code Generation Part 1, approval gate); PR 38.
+
+---
