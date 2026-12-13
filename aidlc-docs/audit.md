@@ -7615,3 +7615,11 @@ I hit my usage limit while you were working, but it has reset now. Please contin
 **Context**: Construction, Code Generation Part 2, Step 8 and PR 38 wrap-up.
 
 ---
+
+## Step 6 Kept for Lawrence; Three Token-Bearing Canvas Saves Removed
+**Timestamp**: 2026-12-13T04:58:57Z
+**User Input**: "Step 6: Keep, ask Lawrence (Recommended)" and "Old saves: Remove all three (Recommended)" (Iris's answers to the two questions: what the follow-up PR does with step 6 now that Lawrence chose "pages as served" on #41, and whether to remove the three inbox saves that still hold Canvas tokens)
+**AI Response**: Kept step 6 as its own commit (`da377c2`); the drafts ask Lawrence on #38 to accept or veto it, with the evidence. In the scratch library's Inbox, removed with the Remove button: "Canvas file 15935324" (the `.xlsx` preview page saved as the file, 2 copies), "Canvas file 16272113" (the "This page" save of the PDF file page, 1 copy) and "Canvas file 15935324" (the "This page" save of the `.xlsx` file page, 3 copies). Each question named the file and its copies; each removal showed "Removed “…”."; the inbox went from 10 to 7. Database and disk checked: no rows left for the three, no orphaned reads, no original without a version or version without a file, and no stored copy holds a JWT-like value. A backup of the data folder from before these removals is in this session's scratchpad.
+**Context**: Construction, Code Generation Part 2, Steps 6 and 8.
+
+---
