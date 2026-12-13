@@ -6898,3 +6898,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Status check.
 
 ---
+
+## Status Check — Integration Next Steps
+**Timestamp**: 2026-12-13T21:56:06Z
+**User Input**: "anything i need to do now?"
+**AI Response**: "PR 50 merged into construction/01-functional-design (11de6a2). An integration note on issue 14 (comment 7681047934, posted by openbotgit) lists next steps; step 2 asks Iris and Chloe to land the append-only audit entries from PR 48 and from chloe/extraction. chloe/extraction is 8 commits ahead of the shared branch, all audit.md only (+72 -0, entries since the PR 43 merge). Proposed: merge the shared branch into chloe/extraction keeping shared audit.md bytes plus Chloe's new entries, run the append-only check, push, and open a docs-only PR. Step 1 (Iris lands PR 47, may fold in the upcomingLine fix) and step 3 (Safi: build and test, the flaky remove test) are not Chloe's."
+**Context**: Status check.
+
+---
