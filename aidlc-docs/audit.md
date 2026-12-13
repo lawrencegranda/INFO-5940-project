@@ -7049,3 +7049,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, PR 38 review of UI changes (Step 12 and the popup fixes).
 
 ---
+
+## Live Library Opened Beside the Chat
+**Timestamp**: 2026-12-13T01:15:40Z
+**User Input**: "can u also put it to the side so i can play around"
+**AI Response**: Sent the before/after page earlier. Now opened the running library (new build, `127.0.0.1:4310`) in a new tab of the browser pane beside the chat, so Iris can try it. The comparison page stays in the other tab.
+**Context**: Construction, PR 38 review of UI changes.
+
+---
