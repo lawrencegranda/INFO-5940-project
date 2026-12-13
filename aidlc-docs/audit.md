@@ -6818,3 +6818,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Coordination while Lawrence is unavailable.
 
 ---
+
+## PR 43 — Plan Update and Merge
+**Timestamp**: 2026-12-13T00:19:18Z
+**User Input**: "Yes, update and merge"
+**AI Response**: "Iris approved PR 43 at 8a11340 and decided Question 5 with Chloe (keep the whole passage as a fact's quote for this build). Recorded the Question 5 decision and Iris's three non-blocking notes (reading-as-item, final project part 2, yearless date before the save date) in the extraction plan, docs only. Then merged PR 43 into construction/01-functional-design. aidlc-state.md is left for Lawrence, per his rule."
+**Context**: Step 9d merge.
+
+---
