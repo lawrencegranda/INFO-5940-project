@@ -6634,3 +6634,195 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction. Audit catch-up for Iris's reviews of pull requests 32 and 33. No application code.
 
 ---
+
+## Teammate Question — Rule Path Names and Rebuild After Ollama
+**Timestamp**: 2026-12-12T23:09:25Z
+**User Input**: "@⁠⁨⁠C⁠h⁠l⁠o⁠e⁠⁩ Hi Chloe, I tested the deadline extraction with and without Ollama. With Ollama off, “Lab 4” is recognized, but “Lab report 4” is missed. Once Ollama is back, the missing deadline isn't automatically recovered unless the file is reprocessed. Is this expected behavior, or should we address it before the demo?"
+**AI Response**: "Confirmed both in code. (1) ruleFacts' ITEM_NAME accepts a fixed kind word directly before the number, so 'Lab 4' and 'Problem set 3' give facts but 'Lab report 4', 'Lab Report #4', 'Project proposal 2' and 'Reading response 5' give none without the model. (2) Facts are built once, after a read succeeds (Step 9b); with Ollama off only rule facts are saved, nothing re-drafts when the model returns, POST /jobs/:id/retry does nothing for a succeeded job, and the store does not record whether a document's facts were drafted with the model. Both are current design limits, not regressions. Drafted a reply proposing: a small rule-path fix (allow one word such as report/proposal/response between the item kind and its number) before the demo; and for the demo, start Ollama before importing, with a 'rebuild facts' step as a follow-up that needs a plan step and Lawrence's review (jobs/main/store). No code changed."
+**Context**: Teammate question about rule-path coverage and model recovery.
+
+---
+
+## PR 33 — Merged by Iris
+**Timestamp**: 2026-12-12T23:09:46Z
+**User Input**: "(none; found while answering the teammate question)"
+**AI Response**: "PR 33 (Step 9c) was approved and merged by irisli0926 at 2026-12-12T19:17:18Z as e4ea0e8. Iris's review notes a follow-up: RULED_OUT only checks the words right before a date, so 'Homework 3 is no longer due Oct 5.' and 'Assignment 5 is not due January 8.' still store the ruled-out date; she suggests an optional 'due' after 'not' / 'no longer'. She also notes the state file on the branch came from the shared branch's ac18ed6 commit. Proposed folding Iris's follow-up and the 'Lab report 4' gap into one plan step (9d)."
+**Context**: PR 33 merged; follow-up found.
+
+---
+
+## Step 9d — Plan Update
+**Timestamp**: 2026-12-12T23:10:38Z
+**User Input**: "Yes, plan Step 9d"
+**AI Response**: "Added Step 9d to u-01-extraction-code-generation-plan.md after Step 9c, in claims.ts only: RULED_OUT accepts up to three of be/due/held/on/by/the between the ruling-out words and the date (Iris's PR 33 follow-up); ITEM_NAME accepts one optional word from a fixed list (report, proposal, response, write-up, draft, reflection, memo, essay, checkpoint, milestone, presentation, part) and adds 'reading' as an item word (the teammate's 'Lab report 4' report); the subject key keeps the middle word. Added Question 6 (rebuilding facts when the model returns needs jobs/main/store, a team question; demo workaround is starting Ollama before importing). No code changed. Showed the diff and asked before committing."
+**Context**: Construction / Code Generation Part 1 update, Step 9d.
+
+---
+
+## Step 9d — Plan Commit and Start
+**Timestamp**: 2026-12-12T23:10:55Z
+**User Input**: "Yes, commit and build"
+**AI Response**: "Committed and pushed the Step 9d plan and Question 6, then started building Step 9d (tests first)."
+**Context**: Construction / Code Generation, Step 9d.
+
+---
+
+## Step 9d — Code Generation
+**Timestamp**: 2026-12-12T23:12:56Z
+**User Input**: "(none; continues 'Yes, commit and build')"
+**AI Response**: "Built Step 9d in src/library/knowledge/claims.ts only: RULED_OUT accepts up to three of be/due/held/on/by/the after the ruling-out words; ITEM_NAME accepts one listed middle word and 'reading' as an item word. Tests first: four example tests and the property test extended with 'not due' and 'no longer due'; three failed before the change, two guards already passed. Typecheck clean; 692 tests pass, 2 todo, on chloe/extraction; 733 pass, 2 todo, on construction/01-functional-design at 32301a1 with the change applied; property test also passes with FAST_CHECK_SEED=42 (Node 22.21). Step 9d checked in the plan. Showed the diff and asked before committing."
+**Context**: Construction / Code Generation Part 2, Step 9d.
+
+---
+
+## Step 9d — Commit
+**Timestamp**: 2026-12-12T23:13:17Z
+**User Input**: "Yes, commit and push"
+**AI Response**: "Committed and pushed Step 9d (claims.ts, its tests, the plan checkbox and notes, and audit entries) on chloe/extraction."
+**Context**: Construction / Code Generation Part 2, Step 9d.
+
+---
+
+## Step 9d — Shared Branch Merge and Pull Request
+**Timestamp**: 2026-12-12T23:16:22Z
+**User Input**: "Yes, open the PR"
+**AI Response**: "Merged origin/construction/01-functional-design (32301a1) into chloe/extraction. audit.md conflicted because team merges on the shared branch had reordered earlier entries; checked that all 476 entries at the merge base (5be8985) are still on the shared branch, then kept the shared file byte for byte (22 carriage-return bytes) and appended this branch's 6 new entries. No other conflicts. Typecheck clean; 733 tests pass, 2 todo (Node 22.21); tests/ui/ask.example.test.tsx failed 2 tests once in a full run, then passed three times alone and in a full rerun. Opening a pull request with Step 9d."
+**Context**: Construction / Code Generation, after Step 9d.
+
+---
+
+## Step 9d — Pull Request Opened
+**Timestamp**: 2026-12-12T23:16:42Z
+**User Input**: "(none; follows 'Yes, open the PR')"
+**AI Response**: "Opened https://github.com/lawrencegranda/INFO-5940-project/pull/43 from chloe/extraction into construction/01-functional-design with Step 9d and this branch's audit entries; the description asks Lawrence about Question 6. Waiting on review."
+**Context**: Construction / Code Generation, after Step 9d.
+
+---
+
+## Step 9d — PR 33 Reply Draft
+**Timestamp**: 2026-12-12T23:17:02Z
+**User Input**: "Yes, draft it"
+**AI Response**: "Drafted a reply to Iris on PR 33 in the scratchpad: her 'not due' catch is fixed in PR 43; 'not due until' keeps its date; the same PR covers 'Lab report 4'; the state file on the branch was the shared branch's own ac18ed6 commit. Not posted."
+**Context**: Construction / Code Generation, after Step 9d.
+
+---
+
+## Step 9d — PR 33 Reply Posted
+**Timestamp**: 2026-12-12T23:17:26Z
+**User Input**: "Yes, post it"
+**AI Response**: "Posted the reply to Iris on PR 33 (https://github.com/lawrencegranda/INFO-5940-project/pull/33#issuecomment-7661842527), pointing to PR 43 for the 'not due' fix."
+**Context**: Construction / Code Generation, after Step 9d.
+
+---
+
+## Status Check — Teammate Question Finished?
+**Timestamp**: 2026-12-12T23:18:04Z
+**User Input**: "did you actually finish this: @⁠⁨⁠C⁠h⁠l⁠o⁠e⁠⁩ Hi Chloe, I tested the deadline extraction with and without Ollama. With Ollama off, “Lab 4” is recognized, but “Lab report 4” is missed. Once Ollama is back, the missing deadline isn't automatically recovered unless the file is reprocessed. Is this expected behavior, or should we address it before the demo?"
+**AI Response**: "Not fully. Part 1 ('Lab report 4' missed without Ollama) is fixed in PR 43, which is open and not merged; files already read keep their old facts until read again. Part 2 (no automatic recovery when Ollama returns) is not fixed: it is open Question 6 for Lawrence because it needs jobs/main/store changes; the demo workaround is starting Ollama before importing. The reply to the teammate in the group chat has not been sent; Chloe sends it herself."
+**Context**: Status check on a teammate question.
+
+---
+
+## Question 6 — Deferred
+**Timestamp**: 2026-12-12T23:19:03Z
+**User Input**: "Not now"
+**AI Response**: "Did not plan the rebuild-when-Ollama-returns fix. Question 6 stays open for Lawrence; the demo workaround is starting Ollama before importing files."
+**Context**: Decision to defer Question 6.
+
+---
+
+## Teammate Reply Wording
+**Timestamp**: 2026-12-12T23:20:24Z
+**User Input**: "so i'll just reply sating for the demo, we will just use ollama??"
+**AI Response**: "Yes, with two additions: PR 43 fixes 'Lab report 4' for the no-model case, and files imported before Ollama was on (or before PR 43 merges) need re-importing. Gave a short reply for the group chat."
+**Context**: Wording of Chloe's reply to a teammate.
+
+---
+
+## Status Check — Lawrence's Requests
+**Timestamp**: 2026-12-12T23:22:38Z
+**User Input**: "did lawrence asked me to do something"
+**AI Response**: "Yes, two requests on GitHub. (1) PR 32, 2026-12-12T21:00:29Z: re-review the harness; Lawrence says the review points are addressed at 0e3b04f (no model searches the question and returns passages or no-evidence; uncited answers go under Not from a file; a deadline on the current read can be cited; one file read stops at 50 passages; num_ctx unchanged); tip is b6e5433 after a rebase. (2) PR 39, 2026-12-12T23:10:36Z: 'can you take over the review?' (Xiaolong's Step 12 checks docs PR). PR 32 still lists Chloe as a requested reviewer."
+**Context**: Status check.
+
+---
+
+## PR 32 — Re-review
+**Timestamp**: 2026-12-12T23:25:59Z
+**User Input**: "Re-review PR 32"
+**AI Response**: "Re-reviewed PR 32 at 5dd7530: typecheck clean; 734 tests pass, 2 todo (Node 22.21). Probes: no-model now retrieval-only or no-evidence (fixed); uncited answer moved to notes (fixed); deadline item carries passageId and can be cited (fixed). Context size still open: a 12-page syllabus opened with passages gives a 41,652-character prompt (9,952 tokens measured with the local gemma3:4b on Ollama 0.40.22); without num_ctx Ollama returns HTTP 400 (prompt longer than the available context), the gateway maps it to unavailable, and Ask returns retrieval-only saying no generated answer is available; with num_ctx 16384 the prompt is read and answered in 33 s. Drafted a re-review recommending a fix for point 3 before the demo; not posted."
+**Context**: Issue 29 review, second round.
+
+---
+
+## PR 32 — Ask Iris to Take Point 3
+**Timestamp**: 2026-12-12T23:26:57Z
+**User Input**: "can i have iris to look into this. cuz lawrence is not avilable now"
+**AI Response**: "Added a closing paragraph to the PR 32 re-review draft asking @irisli0926 to take point 3 while Lawrence is unavailable (she is already reviewing the PR's Ask screen), and asking @xiaolonglin1124-bit to say whether he would rather make the num_ctx change in his Ollama gateway. Offered to re-test against the local model after a fix. Not posted."
+**Context**: Issue 29 review, second round.
+
+---
+
+## PR 32 — Re-review Posted
+**Timestamp**: 2026-12-12T23:27:16Z
+**User Input**: "Yes, post it"
+**AI Response**: "Posted the PR 32 re-review (https://github.com/lawrencegranda/INFO-5940-project/pull/32#issuecomment-7661979453) at 5dd7530, unchanged since the re-review, asking Iris to take point 3 and Xiaolong whether he would rather change num_ctx in his gateway."
+**Context**: Issue 29 review, second round.
+
+---
+
+## PR 39 — Review
+**Timestamp**: 2026-12-12T23:53:12Z
+**User Input**: "Yes, review PR 39"
+**AI Response**: "Reviewed PR 39 (xiaolong/step-12-closeout at 3018457), which Lawrence asked Chloe to take over: docs only (README, model-search plan and summary, audit.md); audit.md extends the shared branch at 32301a1 with 9 entries and keeps 22 carriage-return bytes; no merge conflict. Its finding 2 is the 'Lab report 4' report: suggested an optional wording update pointing to PR 43 and Question 6. Noted that PR 39 and PR 43 both append to audit.md, so the second to merge needs the shared branch merged in. Drafted an approval in the scratchpad; not posted."
+**Context**: Review of a teammate's pull request on request.
+
+---
+
+## PR 39 — Approved
+**Timestamp**: 2026-12-12T23:53:49Z
+**User Input**: "Yes, approve it"
+**AI Response**: "Submitted a formal GitHub approval of PR 39 at 3018457 (unchanged since the review) with the drafted review text."
+**Context**: Review of a teammate's pull request on request.
+
+---
+
+## Correction — Retry, Re-import, and PR 39 Point 1
+**Timestamp**: 2026-12-12T23:54:37Z
+**User Input**: "(none; found after 'Yes, approve it' on PR 39)"
+**AI Response**: "After approving PR 39, found Lawrence's earlier CHANGES_REQUESTED review (2026-12-12T23:02:56Z), missed because only comments had been read. Points 2-6 are fixed at 3018457; High point 1 is only partly fixed (entries split, but User Input still paraphrased; Xiaolong says he prefers that). Also found Xiaolong's question to Chloe on issue 29 (comment 7660928611), which corrects two earlier claims made in this session: POST /jobs/:id/retry does recover facts (store.resetJob sets any job back to pending, and the read reruns the facts hook), and re-importing identical bytes does not add a version. Earlier entries in this log, the plan's Question 6, and the PR 39 approval text said the opposite. Fixed Question 6 in the plan; drafted a correction comment for PR 39 and a reply to Xiaolong on issue 29. Not posted."
+**Context**: Correction of earlier statements.
+
+---
+
+## Corrections Posted and Plan Fix Pushed
+**Timestamp**: 2026-12-12T23:55:06Z
+**User Input**: "Yes, post and push"
+**AI Response**: "Posted the PR 39 correction (https://github.com/lawrencegranda/INFO-5940-project/pull/39#issuecomment-7662359855) and the reply to Xiaolong on issue 29 (https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7662360065). Committed and pushed the Question 6 correction in the extraction plan on chloe/extraction, which joins PR 43."
+**Context**: Correction of earlier statements.
+
+---
+
+## PR 43 — Review Requested from Iris
+**Timestamp**: 2026-12-12T23:56:20Z
+**User Input**: "Yes, ask Iris"
+**AI Response**: "Requested a review of PR 43 (Step 9d) from @irisli0926 on GitHub."
+**Context**: Step 9d review.
+
+---
+
+## Lawrence's Open Items Reassigned
+**Timestamp**: 2026-12-12T23:58:38Z
+**User Input**: "yes if there's anything for lawrence that other menbers can do, just assign to other members"
+**AI Response**: "Found the items waiting on Lawrence and reassigned the ones teammates can do, each with a note that Lawrence can override: PR 42, Safi's question on using synthetic files, answered yes and asked Xiaolong to confirm, since it removes his scorer (https://github.com/lawrencegranda/INFO-5940-project/pull/42#issuecomment-7662408078). PR 39, the call on Lawrence's point 1 (verbatim User Input), asked of Iris; Xiaolong merges if she accepts (https://github.com/lawrencegranda/INFO-5940-project/pull/39#issuecomment-7662408259). PR 43, plan Question 5 (whole passage vs sentence quote), proposed that Chloe and Iris decide it (https://github.com/lawrencegranda/INFO-5940-project/pull/43#issuecomment-7662408429). Already assigned earlier: PR 32 point 3 to Iris and Xiaolong. Not reassigned: aidlc-state.md updates, which issue 14 gives to Lawrence; Question 6, deferred by Chloe. PR 41 already has Lawrence's go-ahead for Safi to merge."
+**Context**: Coordination while Lawrence is unavailable.
+
+---
+
+## PR 43 — Plan Update and Merge
+**Timestamp**: 2026-12-13T00:19:18Z
+**User Input**: "Yes, update and merge"
+**AI Response**: "Iris approved PR 43 at 8a11340 and decided Question 5 with Chloe (keep the whole passage as a fact's quote for this build). Recorded the Question 5 decision and Iris's three non-blocking notes (reading-as-item, final project part 2, yearless date before the save date) in the extraction plan, docs only. Then merged PR 43 into construction/01-functional-design. aidlc-state.md is left for Lawrence, per his rule."
+**Context**: Step 9d merge.
+
+---
