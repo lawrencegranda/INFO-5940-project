@@ -3,12 +3,11 @@ import { createCourseGate } from "../../src/library/course-gate.ts";
 import {
   createJobRunner,
   extractionNotConnected,
-  semanticScoreMissing,
 } from "../../src/library/jobs.ts";
 import { tempStore } from "./helpers.ts";
 
 describe("library use without a model", () => {
-  it("saves and reads a course file while extraction fails and no semantic score exists", async () => {
+  it("saves and reads a course file while extraction fails and no model is running", async () => {
     const { store, cleanup } = tempStore();
     try {
       const saved = store.save({
@@ -24,11 +23,9 @@ describe("library use without a model", () => {
       if (!saved.stored || !saved.jobId) {
         throw new Error("expected a stored file");
       }
-      await createJobRunner(
-        store,
-        extractionNotConnected,
-        semanticScoreMissing,
-      ).schedule(saved.jobId);
+      await createJobRunner(store, extractionNotConnected).schedule(
+        saved.jobId,
+      );
       const gate = createCourseGate(store);
       expect(gate.listCourses().map((course) => course.id)).toEqual([
         "info-5940",

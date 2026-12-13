@@ -1,9 +1,7 @@
 import type {
   MemoryRow,
   SameDocumentDecision,
-  SemanticScore,
   TextReadStatus,
-  Thresholds,
 } from "./domain.ts";
 
 export type IncomingSave = {
@@ -90,26 +88,24 @@ export function visibleInCourse(
   return documentCourseId !== null && documentCourseId === requestedCourseId;
 }
 
+// Word overlap at or above MERGE_AT merges two saves in one course; at or
+// above REVIEW_AT they stay separate with a review flag (PR 42, measured on
+// 2026-12-12: real duplicates 0.949 to 0.997, unrelated files 0.22 to 0.57).
+export const MERGE_AT = 0.9;
+export const REVIEW_AT = 0.7;
+
 export function decideSameDocument(input: {
   sameCourse: boolean;
   overlap: number;
-  semantic: SemanticScore;
-  thresholds: Thresholds;
 }): SameDocumentDecision {
-  if (input.thresholds.literal === null || input.thresholds.semantic === null) {
-    return { kind: "not-measured" };
-  }
   if (!input.sameCourse) {
     return { kind: "separate" };
   }
-  if (input.overlap < input.thresholds.literal) {
-    return { kind: "separate" };
-  }
-  if (input.semantic.kind !== "score") {
-    return { kind: "flag" };
-  }
-  if (input.semantic.value >= input.thresholds.semantic) {
+  if (input.overlap >= MERGE_AT) {
     return { kind: "merge" };
+  }
+  if (input.overlap >= REVIEW_AT) {
+    return { kind: "flag" };
   }
   return { kind: "separate" };
 }

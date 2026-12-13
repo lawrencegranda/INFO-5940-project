@@ -36,26 +36,11 @@ export type DocumentMetadata = {
   expectedRevision: number;
 };
 
-export type SemanticScore =
-  | { kind: "missing" }
-  | { kind: "unconfident" }
-  | { kind: "score"; value: number };
-
-export type Thresholds = {
-  literal: number | null;
-  semantic: number | null;
-};
-
-export const UNMEASURED_THRESHOLDS: Thresholds = {
-  literal: null,
-  semantic: null,
-};
-
+// Two saves in one course are compared by word overlap only (PR 42).
 export type SameDocumentDecision =
   | { kind: "separate" }
   | { kind: "merge" }
-  | { kind: "flag" }
-  | { kind: "not-measured" };
+  | { kind: "flag" };
 
 export type SaveInput = {
   place: SourcePlace;
