@@ -8364,3 +8364,11 @@ git push origin --delete \\
 **Context**: Construction, Iris's review of PR 50.
 
 ---
+
+## Who Fixes PR 50
+**Timestamp**: 2026-12-13T20:35:00Z
+**User Input**: "fixing pr50 should not be mine right"
+**AI Response**: Confirmed: PR 50 is Lawrence's (author and owner of M-03 API and Workflow, which includes the Ask harness), so the fixes are his. Iris's only part is the shared edge on her M-02 Ask screen: agreeing on the model-off card wording (point 3) and resolving the two `Ask.tsx` overlaps with PR 47 if PR 47 merges second. Committed locally, not pushed.
+**Context**: Construction, ownership of PR 50 follow-ups.
+
+---
