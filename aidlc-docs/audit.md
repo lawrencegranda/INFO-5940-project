@@ -7655,3 +7655,11 @@ I hit my usage limit while you were working, but it has reset now. Please contin
 **Context**: Construction, Code Generation Part 2, Step 8 (publishing) and PR 38 wrap-up.
 
 ---
+
+## Drafts Published: PR 38 Updated, Follow-up PR 46 Opened, Comments Posted
+**Timestamp**: 2026-12-13T05:05:50Z
+**User Input**: (no new input; carrying out "Publish all")
+**AI Response**: Pushed `iris/pr38-integration` to `lawrence/ask-course-picker` (fast-forward `e3f374d..116ae4b`). Pushed this branch as `iris/remove-and-capture-followups` and opened draft [PR #46](https://github.com/lawrencegranda/INFO-5940-project/pull/46) against `lawrence/ask-course-picker`, assigned to Iris, with review requests to `lawrencegranda` and `safi902`; no "Generated with" footer. Replaced PR 38's checklist and the old verification note with the real results (linking #46). Posted the comment to Lawrence on PR 38 (approval, the two `aidlc-state.md` lines, updating #32 onto construction, the token commit), to Safi on PR 46 (what was added on top of #41, other-site items, the `popup.test.ts` fix), and to Xiaolong on PR 39 (original Chinese messages with the English after them). Ticked step 8 in the plan.
+**Context**: Construction, Code Generation Part 2, Step 8 complete; PR 38 wrap-up posted.
+
+---
