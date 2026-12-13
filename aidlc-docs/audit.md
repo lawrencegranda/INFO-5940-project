@@ -8322,3 +8322,11 @@ Medium	Broader, unbiased brainstorm-question results are not yet visible in the 
 **Context**: Construction, team vote on the Ask buddy.
 
 ---
+
+## Fun Elements: How Reviewers Open the Options Page
+**Timestamp**: 2026-12-13T06:02:03Z
+**User Input**: "所以那他们两个要怎么样看这些 comparison 呢？你是说这个 Picker Ask Buddy 他们没有办法看吗？那他怎么挑啊？"
+**AI Response**: Explained that the claude.ai page is private until Iris shares it. Because the repository is public, the options page in the PR can be shown through htmlpreview.github.io with no sign-in; opened it in the browser and confirmed it renders and animates. Replaced the claude.ai link in PR 47's description with that preview link, with downloading the file as the fallback. Sharing the claude.ai page is no longer needed.
+**Context**: Construction, team vote on the Ask buddy.
+
+---
