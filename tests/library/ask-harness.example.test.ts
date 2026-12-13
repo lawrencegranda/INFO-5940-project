@@ -2613,6 +2613,25 @@ describe("Ask harness", () => {
         { questionId: "q-implicit-quiz", text: "When is Quiz 1?", courses: [course.id] },
       );
       expect(implicitQuizDate).toMatchObject({ status: "answer", text: "", citations: [] });
+
+      const midterm1WrongDate = await runAskHarness(
+        store,
+        script([
+          { action: "answer", text: "Midterm 1 is on December 12, 2026.", passageIds: [midtermPid], notes: [] },
+          { action: "answer", text: "Midterm 1 is on December 12, 2026.", passageIds: [midtermPid], notes: [] },
+        ]),
+        { questionId: "q-midterm-1-wrong", text: "When is Midterm Exam 1?", courses: [course.id] },
+      );
+      expect(midterm1WrongDate).toMatchObject({ status: "answer", text: "", citations: [] });
+
+      const quizCoverDoc = saveNamed("Syllabus Addendum", "Quiz 1 covers lectures through December 12, 2026. Review session is on December 16, 2026.");
+      const quizCoverPid = store.selectedRead(quizCoverDoc.documentId)!.passages[0].passageId;
+      const quizCoverOk = await runAskHarness(
+        store,
+        script([{ action: "answer", text: "It covers lectures through December 12, 2026.", passageIds: [quizCoverPid], notes: [] }]),
+        { questionId: "q-quiz-cover", text: "What topics are on Quiz 1?", courses: [course.id] },
+      );
+      expect(quizCoverOk).toMatchObject({ status: "answer", citations: [{ passageId: quizCoverPid }] });
     } finally {
       cleanup();
     }

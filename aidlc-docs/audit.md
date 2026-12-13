@@ -8441,3 +8441,16 @@ git push origin --delete \\
 **Recorded At**: 2026-12-13T21:34:00Z
 **Outcome**: `agy` (`gemini-4-hydrogen-xhigh`, `--mode plan`) verified that multiline `gradeWeights`, `"final exam"` normalization, `asksAcrossCourses`, `strictSlash`, and AI-DLC `819/819` records were resolved on `109568c`, and flagged 1 High (`"Midterm Exam"` / `"Midterm Exam 1"` canonical mapping), 1 Medium (bounded `"posted on"` stripping), and 3 Low items (parenthetical stripping order, implicit-subject `:exam-date` fallback, and `"Midterm Exam"` regression tests). Fixed all 5 items in `src/library/ask-harness.ts` and `tests/library/ask-harness.example.test.ts` and re-ran full local CI (`typecheck`, `819/819` tests across 77 files, `build:ui`, `build:extension`, `git diff --check` — all passed).
 **Context**: Construction, U-01 Ask hardening. Running final `agy` confirmation check before merge.
+
+---
+
+## PR #50 Final `agy` Medium Remediation (`09be63f`) & Full CI (`819/819`)
+**Recorded At**: 2026-12-13T21:40:30Z
+**User Input**:
+> only we want to fix correctness big bugs or mistakes, not nits.
+
+**Outcome**: Verified `agy` (`gemini-4-hydrogen-xhigh`) reported 0 Critical and 0 High findings on `09be63f`, plus 2 Medium correctness bugs. Fixed both Medium bugs in `src/library/ask-harness.ts`:
+- Guarded the implicit-subject `:exam-date` fallback so it only triggers on single-exam *when* questions (`asksExamWhen`) with an exam-subject clause (`it` / `the exam|midterm|final|quiz|prelim`) and not on review-session/coverage/posting-date sentences, while extending the negative-date skip to `"not the ... exam date"` / `"not held/scheduled on"`.
+- Aligned numbered `Midterm 1` / `Midterm Exam 1` `:exam-date` grounding with `claims.ts` (`midterm:exam-date` and `:deadline`).
+Added regression coverage in `tests/library/ask-harness.example.test.ts` and re-ran full local CI (`typecheck`, `819/819` tests across 77 files, `build:ui`, `build:extension`, `git diff --check` — all passed).
+**Context**: Construction, U-01 Ask hardening. Running final `agy` confirmation check before merging PR #50.

@@ -2216,7 +2216,7 @@ function findUnsupportedClaims(
   }
   const coursesInEvidence = store.listCourses().filter((course) => citedCourses.includes(course.id));
   for (const rawLine of answerText.split(/[;\n]+|(?<=[.!?])\s+|\s+and\s+(?=[A-Z]{2,6}[-\s]+\d{2,5}\b)/)) {
-    if (/\b(?:not the\b[^\n]*\bdue date|not due on)\b/i.test(rawLine)) continue;
+    if (/\b(?:not the\b[^\n]*\b(?:due|exam)\s*date|not (?:due|held|scheduled) on)\b/i.test(rawLine)) continue;
     const withoutParens = rawLine.replace(/\([^)]*\b(?:originally|former deadline|old deadline|was due|previously|posted on|posting date)\b[^)]*\)/gi, "");
     if (/\b(?:originally|former deadline|old deadline|was due|previously|lists?\b[^\n]*\bas due)\b/i.test(withoutParens) && !/\b(?:now|extended|moved)\b/i.test(withoutParens)) continue;
     const dateExpr = "(?:(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:tember|t)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\s+\\d{1,2}(?:,\\s*20\\d{2})?|\\d{1,2}\\/\\d{1,2}(?:\\/20\\d{2})?|20\\d{2}-\\d{2}-\\d{2})";
@@ -2230,12 +2230,19 @@ function findUnsupportedClaims(
     const possibleCourses = coursesInEvidence.filter((course) => matchesExplicitCourse(line, course));
     const explicitDates = extractNormalizedDates(line, true);
     if (claims.length === 0 && explicitDates.size > 0) {
-      const effectiveItems = statedItems.length > 0 ? statedItems : questionItems.length === 1 ? questionItems : [];
+      const asksExamWhen = /\b(?:when|due|deadline|date|day)\b/i.test(question);
+      const implicitExamLine = statedItems.length === 0
+        && questionItems.length === 1
+        && asksExamWhen
+        && /^(?:it|the\s+(?:exam|midterm|final|quiz|prelim))\b/i.test(line)
+        && !/\b(?:review\s+session|updated|covers?|through|posted|posting\s+date)\b/i.test(line);
+      const effectiveItems = statedItems.length > 0 ? statedItems : implicitExamLine ? questionItems : [];
       const examItems = effectiveItems.filter((item) => /\b(?:midterm|final|quiz|exam|prelim)\b/i.test(item.label));
       for (const item of examItems) {
         const current = deadlineRows.filter((row) => (possibleCourses.length === 0 || possibleCourses.some((c) => c.id === row.courseId))
-          && row.subject.endsWith(":exam-date")
-          && item.patterns.some((pattern) => pattern.test(row.subject.replace(/[_-]+/g, " "))));
+          && (row.subject.endsWith(":exam-date") || row.subject.endsWith(":deadline"))
+          && (item.patterns.some((pattern) => pattern.test(row.subject.replace(/[_-]+/g, " ")))
+            || (/\bmidterm\b/i.test(item.label) && row.subject === "midterm:exam-date")));
         if (current.length > 0 && ![...explicitDates].some((d) => current.some((row) => rowCited(row) && (d.length === 10 ? row.date === d : row.date.slice(5) === d)))) {
           unsupported.push(`${item.label} exam date ${[...explicitDates].join(", ")}`);
         }
