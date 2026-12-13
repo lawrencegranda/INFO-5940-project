@@ -233,3 +233,12 @@ Plan: `aidlc-docs/construction/plans/u-01-remove-and-capture-followups-code-gene
 - `src/extension/scrub.ts` (new), `capture.ts`, `embed-fetch.ts`, `clean-url.ts`: the sent page, and a ticked UTF-8 web page file, lose credential parameters (now with `blob`) in `src`/`href`/`data`/`action`/`srcset`/`poster`/`formaction`, inline script bodies, and JWTs in other attributes. `src/ui/view.ts`: "Show which" lists addresses without their query.
 - Tests: `tests/library/remove.example.test.ts`, `remove.property.test.ts` (PBT-03, seed 20261213), `saved-before.example.test.ts`; `tests/ui/remove.example.test.tsx`, `remove-route.example.test.ts`; `tests/extension/scrub.test.ts` (property, seed 20261213), and additions to `discover`, `popup`, `transfer`, `save-flow` and `clean-url` tests.
 - Checks: typecheck, 801 tests (1 file skipped, 2 todo, as before), `build:ui` and `build:extension` pass. Real library checked at 1440 px light and 375 px dark. The wrong Canvas "PDF" test save was removed with the new button. The unpacked extension on an ordinary page and on Canvas is for Iris to try.
+
+## Ask buddy: Mochi (Iris, 2026-12-13)
+
+Plan: `aidlc-docs/construction/plans/u-01-ask-buddy-code-generation-plan.md`, approved by Iris. Design: `functional-design/ask-buddy.md`; screen rule 29. Branch stacked on PR #32 (PR #47). No backend, route, result-type or reducer change; no new dependency.
+
+- `src/ui/mochi.tsx` (new): the mockup's sprites as data and a `Mochi` component (`waiting`, `running`, `holding`, `napping`; `data-testid="ask-buddy"`, `data-pose`), plus `buddyPose`, `waitingLines`, `upcomingLine`, `useRotatingLine`, `useFirstShowing` and `forgetHops` (tests).
+- `src/ui/screens/Ask.tsx`: `Waiting` shows Mochi instead of the clock and adds the rotating line (`ask-buddy-line`); `Result` shows Mochi holding the answer and napping in the model-off card. The model-off sentence now starts "Mochi is napping."; the waiting card's second sentence moved into the rotating line.
+- `src/ui/styles.css`, `src/ui/tokens.css`: the `mochi-` keyframes inside `prefers-reduced-motion: no-preference`, the buddy column, and `--mochi-ink`.
+- Tests: `tests/ui/mochi.example.test.tsx` (new, 10) and three Mochi cases in `tests/ui/ask.example.test.tsx`; the existing 15 Ask tests pass unchanged.

@@ -8338,3 +8338,19 @@ Medium	Broader, unbiased brainstorm-question results are not yet visible in the 
 **Context**: Construction / U-01 / Code Generation Part 1, Ask buddy (M-02 Library UI).
 
 ---
+
+## Ask Buddy — Build Plan Approved
+**Timestamp**: 2026-12-13T15:55:00Z
+**User Input**: "Approve, build it"
+**AI Response**: Recorded Iris's approval of the complete Ask buddy (Mochi) code generation plan and started Code Generation Part 2 on `iris/ask-buddy-v2`.
+**Context**: Construction / U-01 / Code Generation, Ask buddy plan approved.
+
+---
+
+## Ask Buddy — Code Generation Complete
+**Timestamp**: 2026-12-13T16:40:00Z
+**User Input**: "Approve, build it"
+**AI Response**: Built Steps 1–5 of the approved plan. Created `src/ui/mochi.tsx` and `tests/ui/mochi.example.test.tsx`; modified `src/ui/screens/Ask.tsx`, `src/ui/styles.css`, `src/ui/tokens.css` and `tests/ui/ask.example.test.tsx` (three Mochi cases; the 15 existing Ask tests unchanged). Typecheck clean; `npm test` 78 files, 805 passed on Node 22.22.3. A deliberate break (hop on every showing) made the revisit test fail. Checked the built page with the test library's fake model: waiting, the wheel after 30 s with the card the same height, dark mode, the answer hop, no hop on return, 375 px, and the model-off nap. Reduced motion and a real local-model answer were not checked in a browser. Updated screen rule 29, the code summary, the plan's verification record and `aidlc-state.md`. Next: force-push over `iris/ask-buddy`, refresh PR 47, mark it ready and request Lawrence's review.
+**Context**: Construction / U-01 / Code Generation Part 2, Ask buddy (M-02 Library UI).
+
+---

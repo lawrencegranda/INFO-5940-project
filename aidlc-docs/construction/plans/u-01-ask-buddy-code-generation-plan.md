@@ -4,7 +4,7 @@
 **Unit:** U-01 Local Course Copilot, M-02 Library UI (owner: Iris)
 **Branch:** `iris/ask-buddy`, targeting `lawrence/ask-harness` (PR #47, stacked on PR #32)
 **Design:** [`ask-buddy.md`](../u-01/functional-design/ask-buddy.md) and [`ask-buddy-mochi-mockup.html`](../u-01/functional-design/ask-buddy-mochi-mockup.html)
-**Status:** Awaiting Iris's approval. No application code is written until this plan is approved.
+**Status:** Approved by Iris on 2026-12-13 ("Approve, build it"). Steps 1–5 done; Code Generation review and Lawrence's integration review pending.
 
 ## Intent and scope
 
@@ -33,11 +33,11 @@ Rules carried over from the design note:
 
 ## Files and numbered generation sequence
 
-- [ ] **Step 1 — Mochi component.** Create `src/ui/mochi.tsx`: the sprite rows and palette from the mockup as typed data, a `Mochi` component with `pose: "waiting" | "running" | "holding" | "napping"` and `hop: boolean`, rendering `<svg aria-hidden="true">` with `<rect>`s (frames stacked and switched by CSS classes), plus `data-testid="ask-buddy"` and `data-pose`. Also export the pure helpers the tests use: `buddyPose(elapsedMs)`, `buddyLines(...)` and a page-session record of which answers already hopped (`firstShowing(questionId)`).
-- [ ] **Step 2 — Styles.** Add a `.mochi` block to `src/ui/styles.css` with the mockup's keyframes, prefixed `mochi-`, all inside `@media (prefers-reduced-motion: no-preference)` so reduced motion gets the still frames. Add the `--mochi-ink` token next to the theme tokens. Widen `.ask-state`'s first column for the buddy only where Mochi is shown, and keep the existing `ask-dots` and elapsed styles.
-- [ ] **Step 3 — Wire into Ask.** Modify `src/ui/screens/Ask.tsx` in place. In `Waiting`, swap `ClockIcon` for `Mochi` (waiting or running by elapsed time), and replace the fixed muted sentence with the rotating line (7 s, no rotation under reduced motion). Pass the course colour and, for one course, the upcoming-date line from `items`. In `Result`, show `Mochi` holding (hop once) beside the answer, and napping in the retrieval-only card. Error, no-evidence and search-unavailable cards are unchanged. All existing test IDs stay.
-- [ ] **Step 4 — Tests.** Add `tests/ui/mochi.example.test.tsx` and extend `tests/ui/ask.example.test.tsx`: the waiting card shows `data-pose="waiting"`, then `"running"` once 30 s have passed (injected clock); an answer shows `"holding"` with the hop class the first time and without it after leaving and coming back; retrieval-only shows `"napping"` and the napping line; error and no-evidence show no buddy; the art is `aria-hidden` and the title is still the only `role="status"`; under mocked reduced motion the line doesn't rotate. A unit test checks the date line never uses an item whose files disagree. Existing Ask tests must still pass unchanged.
-- [ ] **Step 5 — Checks and documentation.** Run `npm run typecheck` and `npm test`. Look at the four moments in the real app in light and dark at 1440 px and 375 px, with and without reduced motion. Update `frontend-components.md` (Ask), `code/code-summary.md`, this plan's checkboxes, `audit.md` and `aidlc-state.md`. Refresh PR 47's description, take it out of draft and ask Lawrence to review it before merging into PR #32.
+- [x] **Step 1 — Mochi component.** Create `src/ui/mochi.tsx`: the sprite rows and palette from the mockup as typed data, a `Mochi` component with `pose: "waiting" | "running" | "holding" | "napping"` and `hop: boolean`, rendering `<svg aria-hidden="true">` with `<rect>`s (frames stacked and switched by CSS classes), plus `data-testid="ask-buddy"` and `data-pose`. Also export the pure helpers the tests use: `buddyPose(elapsedMs)`, `buddyLines(...)` and a page-session record of which answers already hopped (`firstShowing(questionId)`).
+- [x] **Step 2 — Styles.** Add a `.mochi` block to `src/ui/styles.css` with the mockup's keyframes, prefixed `mochi-`, all inside `@media (prefers-reduced-motion: no-preference)` so reduced motion gets the still frames. Add the `--mochi-ink` token next to the theme tokens. Widen `.ask-state`'s first column for the buddy only where Mochi is shown, and keep the existing `ask-dots` and elapsed styles.
+- [x] **Step 3 — Wire into Ask.** Modify `src/ui/screens/Ask.tsx` in place. In `Waiting`, swap `ClockIcon` for `Mochi` (waiting or running by elapsed time), and replace the fixed muted sentence with the rotating line (7 s, no rotation under reduced motion). Pass the course colour and, for one course, the upcoming-date line from `items`. In `Result`, show `Mochi` holding (hop once) beside the answer, and napping in the retrieval-only card. Error, no-evidence and search-unavailable cards are unchanged. All existing test IDs stay.
+- [x] **Step 4 — Tests.** Add `tests/ui/mochi.example.test.tsx` and extend `tests/ui/ask.example.test.tsx`: the waiting card shows `data-pose="waiting"`, then `"running"` once 30 s have passed (injected clock); an answer shows `"holding"` with the hop class the first time and without it after leaving and coming back; retrieval-only shows `"napping"` and the napping line; error and no-evidence show no buddy; the art is `aria-hidden` and the title is still the only `role="status"`; under mocked reduced motion the line doesn't rotate. A unit test checks the date line never uses an item whose files disagree. Existing Ask tests must still pass unchanged.
+- [x] **Step 5 — Checks and documentation.** Run `npm run typecheck` and `npm test`. Look at the four moments in the real app in light and dark at 1440 px and 375 px, with and without reduced motion. Update `frontend-components.md` (Ask), `code/code-summary.md`, this plan's checkboxes, `audit.md` and `aidlc-state.md`. Refresh PR 47's description, take it out of draft and ask Lawrence to review it before merging into PR #32.
 
 ## Extension compliance at planning
 
@@ -48,3 +48,11 @@ Rules carried over from the design note:
 - INFO5940-07: plan names files and tests; results are recorded in Step 5, not claimed now.
 - PBT (partial): the pose and line helpers are small, finite functions, so example tests cover them; no new property test is planned.
 - Content validation: plain Markdown and one table; no diagrams.
+
+## Verification record (2026-12-13)
+
+- `npm run typecheck` clean; `npm test` 78 files, 805 passed, on Node 22.22.3 (the team's supported version is 22.23.3, not run here).
+- The existing 15 Ask tests pass unchanged. A deliberate break (Mochi hopping on every showing) makes the new revisit test fail, so that test guards the one-hop rule.
+- Built page with the test library (`tests/ui/ask-library.ts`, fake model): waiting at 1024 px light (88 px, course colour on the stash), the switch to the wheel after 30 s with the card the same height, dark mode, the answer with the hop, no hop after leaving and coming back, 375 px dark (64 px, no sideways scroll), and the model-off nap.
+- Not checked in a browser: reduced motion (the pane can't emulate it; the still frame is the CSS default and the line is covered by a test), and a real local-model answer.
+- Wording changes from the plan: the second waiting line is "It all runs on this laptop, so nothing leaves it."; the fixed sentence "On this laptop this can take a minute." stays above the rotating line (an existing test asserts it); the model-off card keeps its sentence after "Mochi is napping."

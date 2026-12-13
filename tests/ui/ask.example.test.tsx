@@ -12,6 +12,7 @@ import { createLibraryApi } from "../../src/ui/api.ts";
 import { App } from "../../src/ui/App.tsx";
 import { createImportMemory, memoryStore } from "../../src/ui/import-memory.ts";
 import { createImportQueue } from "../../src/ui/import-queue.ts";
+import { forgetHops } from "../../src/ui/mochi.tsx";
 import { forgetCourseViews } from "../../src/ui/screens/Course.tsx";
 import type { Scenario, Started } from "./ask-library.ts";
 
@@ -119,6 +120,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   forgetCourseViews();
+  forgetHops();
   window.location.hash = "";
   for (const child of running.splice(0)) child.stdin.end();
 });
@@ -459,4 +461,60 @@ describe("Ask screen (Step 10)", () => {
     expect(scopeLabel()).toBe("INFO 5940");
   });
 
+});
+
+describe("Mochi, the Ask buddy", () => {
+  it("waits beside the question, holds the answer up with one hop, and stays still on a later visit", async () => {
+    const library = await startLibrary("held");
+    renderAsk(library);
+    await ask("final exam");
+
+    const waiting = await screen.findByTestId("ask-waiting-region");
+    const buddy = within(waiting).getByTestId("ask-buddy");
+    expect(buddy.getAttribute("data-pose")).toBe("waiting");
+    expect(buddy.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    // The clock is gone; the title is still the only thing announced.
+    expect(within(waiting).getAllByRole("status")).toHaveLength(1);
+    expect(within(waiting).getByTestId("ask-buddy-line").textContent).toBe(
+      "Mochi is rummaging through INFO 5940's files.",
+    );
+    expect(within(waiting).getByTestId("ask-buddy-line").getAttribute("aria-live")).toBeNull();
+
+    library.child.stdin.write("release\n");
+    const result = await screen.findByTestId("ask-result-region");
+    const holding = within(result).getByTestId("ask-buddy");
+    expect(holding.getAttribute("data-pose")).toBe("holding");
+    expect(holding.getAttribute("data-hop")).toBe("true");
+    expect(within(result).getByTestId("ask-answer-text").textContent).toBe("Barton Hall 200.");
+
+    // Coming back to the same answer: Mochi holds it up without hopping.
+    go("#/inbox");
+    await screen.findByTestId("inbox-screen-region");
+    go(`#/ask/${INFO}`);
+    const again = within(await screen.findByTestId("ask-result-region")).getByTestId("ask-buddy");
+    expect(again.getAttribute("data-pose")).toBe("holding");
+    expect(again.getAttribute("data-hop")).toBeNull();
+  });
+
+  it("naps when the local model is off, and still lists the passages", async () => {
+    const library = await startLibrary("retrieval-only");
+    renderAsk(library);
+    await ask("final exam");
+    const result = await screen.findByTestId("ask-result-region");
+    expect(within(result).getByTestId("ask-buddy").getAttribute("data-pose")).toBe("napping");
+    expect(result.textContent).toContain("Mochi is napping.");
+    expect(await within(result).findByTestId("ask-file-region")).toBeTruthy();
+  });
+
+  it("stays out of errors and of answers that found nothing", async () => {
+    for (const scenario of ["error", "no-evidence"] as const) {
+      const library = await startLibrary(scenario);
+      renderAsk(library);
+      await ask("draft Monday");
+      const result = await screen.findByTestId("ask-result-region");
+      expect(within(result).queryByTestId("ask-buddy")).toBeNull();
+      cleanup();
+      forgetCourseViews();
+    }
+  });
 });
