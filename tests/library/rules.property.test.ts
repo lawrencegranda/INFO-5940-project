@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { MemoryRow, SemanticScore } from "../../src/library/domain.ts";
+import type { MemoryRow } from "../../src/library/domain.ts";
 import {
   applySave,
   decideSameDocument,
@@ -118,51 +118,23 @@ describe("property: search, course boundary, and thresholds", () => {
     );
   });
 
-  it("uses both thresholds before a merge", () => {
+  it("decides by word overlap alone: merge at 0.9, flag at 0.7, separate below or across courses", () => {
     fc.assert(
       fc.property(
-        fc.integer({ min: 0, max: 100 }),
-        fc.integer({ min: 0, max: 100 }),
-        fc.integer({ min: 0, max: 100 }),
-        fc.integer({ min: 0, max: 100 }),
+        fc.double({ min: 0, max: 1, noNaN: true }),
         fc.boolean(),
-        fc.constantFrom<SemanticScore["kind"]>(
-          "missing",
-          "unconfident",
-          "score",
-        ),
-        (
-          overlap,
-          semantic,
-          literalThreshold,
-          semanticThreshold,
-          sameCourse,
-          semanticKind,
-        ) => {
-          const decision = decideSameDocument({
-            sameCourse,
-            overlap,
-            semantic:
-              semanticKind === "score"
-                ? { kind: "score", value: semantic }
-                : { kind: semanticKind },
-            thresholds: {
-              literal: literalThreshold,
-              semantic: semanticThreshold,
-            },
-          });
-          if (!sameCourse || overlap < literalThreshold) {
+        (overlap, sameCourse) => {
+          const decision = decideSameDocument({ sameCourse, overlap });
+          if (!sameCourse || overlap < 0.7) {
             expect(decision.kind).toBe("separate");
-          } else if (semanticKind !== "score") {
+          } else if (overlap < 0.9) {
             expect(decision.kind).toBe("flag");
-          } else if (semantic >= semanticThreshold) {
-            expect(decision.kind).toBe("merge");
           } else {
-            expect(decision.kind).toBe("separate");
+            expect(decision.kind).toBe("merge");
           }
         },
       ),
-      { seed, numRuns: 80 },
+      { seed, numRuns: 200 },
     );
   });
 });
