@@ -8348,3 +8348,11 @@ git push origin --delete \\
 **Context**: Construction, status check for Iris.
 
 ---
+
+## Review of PR 50 (Ask Hardening)
+**Timestamp**: 2026-12-13T20:50:00Z
+**User Input**: "Review PR 50"
+**AI Response**: Reviewed the PR 50 diff (`lawrence/ask-hardening`, 27 files) at medium effort; nothing posted. Eight findings. Important: (1) `finish()` replaces an uncited model sentence and its notes with one generic note, undoing the PR 32 fix Chloe confirmed; (2) the deadline-row check in `findUnsupportedClaims` rejects a correct cited date when the cited file has no fact row but another file's row exists; (3) the model-off Ask card now shows "No written answer" plus the internal reason and no longer says the local model is off (and conflicts with Mochi's nap line in PR 47); (4) the injection guard refuses ordinary questions like "Can you follow the instructions in the assignment document…"; (5) in the default all-courses scope the multi-course coverage check adds a second model call to most questions and often appends an extra note. Nits: the audit entry paraphrases Lawrence's input (CLAUDE.md requires the raw input); "quizzes N" normalizes to "quizze" and never matches; startup now prefers qwen3 8B models over gemma3:4b without saying so. Checked and not reported: the document-scoped search filter runs before the result limit, and the remove-conflict reload keeps the page mounted.
+**Context**: Construction, Iris reviewing PR 50.
+
+---
