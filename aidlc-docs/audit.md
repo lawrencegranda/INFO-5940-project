@@ -8354,3 +8354,11 @@ Medium	Broader, unbiased brainstorm-question results are not yet visible in the 
 **Context**: Construction / U-01 / Code Generation Part 2, Ask buddy (M-02 Library UI).
 
 ---
+
+## Ask Buddy — PR 47 Updated and Ready for Review
+**Timestamp**: 2026-12-13T16:48:00Z
+**User Input**: "Approve, build it"
+**AI Response**: Force-pushed the rebuilt branch over `iris/ask-buddy` (from `cc14d17` to `0a6636d`, with a lease on the old head; base `lawrence/ask-harness` at `5aa6a17`). PR 47 now shows 14 files and is mergeable. Retitled it "Ask buddy: Mochi keeps students company while Ask waits", rewrote the description (moments, changes, checks, what was not checked, the rebuild note), marked it ready and requested Lawrence's review; Chloe is also listed as a reviewer.
+**Context**: Construction / U-01 / Code Generation, Ask buddy handed to review.
+
+---
