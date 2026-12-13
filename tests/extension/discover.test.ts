@@ -39,3 +39,67 @@ it('marks files on another site as blocked and audio or video as media', () => {
 it('does not list the page itself, even with a fragment or a token', () => {
   expect(findEmbeds(doc('<iframe src="/courses/1/pages/week-3?token=x#top"></iframe>'), page)).toEqual([]);
 });
+
+// Step 8 Canvas findings (2026-12-11): a file's name link opens Canvas's HTML
+// preview and its download icon is the file, two URLs for one file; and
+// Canvas adds a hidden post_message_forwarding frame. Synthetic markup only.
+it('lists a preview link and a download icon for the same file as one row that fetches the download', () => {
+  const embeds = findEmbeds(doc(`
+    <a class="inline_disabled preview_in_overlay" href="/courses/1/files/42?wrap=1">Milestone.pdf</a>
+    <a class="file_download_btn" href="/courses/1/files/42/download?download_frd=1">Download Milestone.pdf</a>
+    <a href="/courses/1/files/43/download?download_frd=1">Download</a>
+    <a href="/courses/1/files/43?wrap=1&amp;location=syllabus">Syllabus.pdf</a>
+    <a href="/courses/1/files/44?wrap=1">Reading.pdf</a>
+  `), page);
+  expect(embeds).toEqual([
+    { address: 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1', label: 'Milestone.pdf', kind: 'file' },
+    { address: 'https://canvas.example.edu/courses/1/files/43/download?download_frd=1', label: 'Syllabus.pdf', kind: 'file' },
+    { address: 'https://canvas.example.edu/courses/1/files/44?wrap=1', label: 'Reading.pdf', kind: 'file' },
+  ]);
+});
+
+it('does not merge files with different ids or on different sites', () => {
+  const embeds = findEmbeds(doc(`
+    <a href="/courses/1/files/42?wrap=1">A.pdf</a>
+    <a href="/courses/2/files/42/download">B.pdf</a>
+    <a href="https://other.example/courses/1/files/42/download">C.pdf</a>
+  `), page);
+  expect(embeds.map((e) => e.label)).toEqual(['A.pdf', 'B.pdf', 'C.pdf']);
+});
+
+it('skips hidden frames but keeps visible ones', () => {
+  const embeds = findEmbeds(doc(`
+    <iframe src="https://sso.example.com/post_message_forwarding?token=x" title="post_message_forwarding" style="display:none;"></iframe>
+    <iframe src="/frames/a" hidden></iframe>
+    <iframe src="/frames/b" style="visibility: hidden"></iframe>
+    <iframe src="/frames/c" width="0" height="0"></iframe>
+    <embed src="/frames/d.pdf" style="DISPLAY: NONE">
+    <iframe src="/frames/visible" title="Reading" width="600"></iframe>
+  `), page);
+  expect(embeds).toEqual([{ address: 'https://canvas.example.edu/frames/visible', label: 'Reading', kind: 'file' }]);
+});
+
+// Step 8 arXiv finding (2026-12-12): a "View PDF" link to /pdf/N has no file
+// extension. Such links are listed as PDF-only: they are saved only if the
+// download really is a PDF. Synthetic markup only.
+it('lists a same-site link that says PDF, or has a /pdf/ path, as a PDF-only file', () => {
+  const embeds = findEmbeds(doc(`
+    <a href="/pdf/1234.5678">View PDF</a>
+    <a href="/papers/42/get">Download pdf</a>
+    <a href="/archive/pdf/99">Paper 99</a>
+    <a href="https://other.example/pdf/1">View PDF</a>
+    <a href="/pdfs-and-more">Resources</a>
+    <a href="/about">About PDF accessibility</a>
+  `), page);
+  expect(embeds).toEqual([
+    { address: 'https://canvas.example.edu/pdf/1234.5678', label: 'View PDF', kind: 'file', pdfOnly: true },
+    { address: 'https://canvas.example.edu/papers/42/get', label: 'Download pdf', kind: 'file', pdfOnly: true },
+    { address: 'https://canvas.example.edu/archive/pdf/99', label: 'Paper 99', kind: 'file', pdfOnly: true },
+    { address: 'https://canvas.example.edu/about', label: 'About PDF accessibility', kind: 'file', pdfOnly: true },
+  ]);
+});
+
+it('a link already known to be a file is not marked PDF-only', () => {
+  const embeds = findEmbeds(doc('<a href="/files/notes.docx">Notes (not a PDF)</a>'), page);
+  expect(embeds).toEqual([{ address: 'https://canvas.example.edu/files/notes.docx', label: 'Notes (not a PDF)', kind: 'file' }]);
+});
