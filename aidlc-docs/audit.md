@@ -8355,3 +8355,29 @@ git push origin --delete \\
 
 **Outcome**: Stopped the running Qwen token diagnostic and retained completed results. The latest published PR #50 head is `d4d5a39`, with 818 tests and both builds passing. The read-only review returned NOT MERGE-READY with two High and six Medium findings. Reproduced the four grounding failures recorded in the evaluation and saved the resulting source changes and the follow-up plan in a local commit. The focused run before the last fact-drafting edits passed 35 of 36 tests. The remaining deadline-conflict UI check, final CI, both-model verification, and a fresh independent review remain open. No merge or shared state transition.
 **Context**: Construction, U-01 Ask hardening pause.
+
+---
+
+## PR #50 Resume & Temporary Compute Pause
+**Recorded At**: 2026-12-13T20:10:16Z
+**User Input**:
+> gather context, state, and continue. stay aligned and follow AI-DLC.
+
+**Follow-Up User Input**:
+> pause everything. i need the memory and compute for a bit
+
+**Outcome**: Diagnosed the failing deadline-conflict UI test (`tests/ui/ask.example.test.tsx`) as an outdated fake-gateway fixture in `tests/ui/ask-library.ts` (`case "differ"`) that returned a single-sided `"December 16."` answer without citing the conflicting Ed post, which the new conflict guard in `4caf187` properly rejected. Updated the fixture to cite both sources and state the conflict, then passed full local CI (`typecheck`, `818/818` tests across 77 files, `build:ui`, `build:extension`). Upon the pause request, cancelled the in-flight Qwen evaluation and unloaded `qwen3-vl:8b-instruct` (`7.9 GB`) from Ollama memory.
+**Context**: Construction, U-01 Ask hardening.
+
+---
+
+## PR #50 Final CI, Live Model, Token-Probe, & Browser Verification
+**Recorded At**: 2026-12-13T20:55:00Z
+**User Input**:
+> continue with it
+
+**Outcome**: Committed the `tests/ui/ask-library.ts` fixture fix (`29efaea`) and completed full verification on that code:
+- **Live Model Evaluation (`qwen3-vl:8b-instruct` & `gemma3:4b`):** `qwen3-vl:8b-instruct` scored `23/23` on the 23-question brainstorm/trap suite (`L01`/`L02` fell back cleanly to `retrieval-only` at the 60s timeout); `gemma3:4b` answered `B01`–`B11` (11/11), guarded `B12`, handled `U01`–`U09` (9/9), and answered `L01` (`4,771` prompt tokens), with `B13`/`U10`/`L02` small-model limits documented in `ask-hardening-eval.md`.
+- **Token-Context Measurements (`ASK_TOKEN_PROBE=1`, `num_ctx = 16,384`):** `L01` used `4,706` prompt tokens (`24,459` request bytes); `L02` used `8,194` prompt tokens (`26,367` request bytes).
+- **Live Browser Captures (`29efaea`):** Verified `02-scanned-pdf-after.png`, `04-override-after.png`, `05-rubric-after.png`, and `06-two-course-deadlines-after.png` in headless Chromium.
+**Context**: Construction, U-01 Ask hardening. Ready for independent CLI subagent review before merging PR #50.
