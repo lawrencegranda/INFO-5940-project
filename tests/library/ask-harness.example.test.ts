@@ -211,4 +211,68 @@ describe("Ask harness", () => {
       cleanup();
     }
   });
+
+  it("passes all selected courses in scope and pre-retrieves scoped passages", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const a = await filed(store, info, "Office hours are Tuesdays 2 PM in Gates Hall.");
+      await filed(store, cs, "Midterm exam is closed book.");
+      const gateway = script([
+        {
+          action: "answer",
+          text: "Office hours are Tuesdays 2 PM in Gates Hall.",
+          passageIds: [a.passageId],
+          notes: [],
+        },
+      ]);
+      const result = await runAskHarness(store, gateway, {
+        questionId: "q-scope",
+        text: "What are the office hours for INFO 5940?",
+        courses: null,
+      });
+      expect(result).toMatchObject({
+        status: "answer",
+        text: "Office hours are Tuesdays 2 PM in Gates Hall.",
+      });
+      const firstCall = gateway.calls[0];
+      expect(firstCall?.scope).toEqual({
+        kind: "course",
+        courseId: `${cs.id}, ${info.id}`,
+      });
+      expect(firstCall?.passages.map((p) => p.passageId)).toContain(a.passageId);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("accepts text fallback on search and reports missing query accurately", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const { passageId } = await filed(store, info, "Bring a scientific calculator.");
+      const gateway = script([
+        { action: "search", courseId: info.id, text: "calculator" },
+        { action: "search", courseId: info.id },
+        {
+          action: "answer",
+          text: "Bring a scientific calculator.",
+          passageIds: [passageId],
+          notes: [],
+        },
+      ]);
+      const result = await runAskHarness(store, gateway, {
+        questionId: "q-search-fallback",
+        text: "anything",
+        courses: [info.id],
+      });
+      expect(result).toMatchObject({
+        status: "answer",
+        text: "Bring a scientific calculator.",
+      });
+      expect(gateway.calls[1]?.prompt).toContain("Bring a scientific calculator.");
+      expect(gateway.calls[2]?.prompt).toContain("Search requires a non-empty query string.");
+      expect(gateway.calls[2]?.prompt).not.toContain("That course is not selected.");
+    } finally {
+      cleanup();
+    }
+  });
 });

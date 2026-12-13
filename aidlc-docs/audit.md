@@ -8029,3 +8029,45 @@ I hit my usage limit while you were working, but it has reset now. Please contin
 
 ---
 
+## AI-DLC Alignment and Plan Observability Confirmation
+**Timestamp**: 2026-12-13T10:55:10Z
+**User Input**: "1. make sure you are following and loading AI-DLC
+2. and make sure to have a state and align to the plan so we stay aligned and observable"
+**AI Response**: Loaded the AI-DLC audit and state update procedure, kept `aidlc-docs/aidlc-state.md` untouched on `lawrence/ask-harness` per Issue #29 until PR #32 merges into `construction/01-functional-design`, preserved strictly append-only `aidlc-docs/audit.md` history (`-0` deletions), and aligned progress checkpoints against `plans/revised-integration-plan.md`.
+**Context**: Construction, U-01 stabilization on `lawrence/ask-harness` (#32).
+
+---
+
+## Integration Checkpoint Pause Before Ask Repair
+**Timestamp**: 2026-12-13T11:08:14Z
+**User Input**: "great work. continue.
+
+before starting Ask reliability repair, pause and lmk where we are"
+**AI Response**: Completed Steps 1–3 on `lawrence/ask-harness` (merged `construction/01-functional-design` `c5b239f` at `c1282d9`, merged PR #38 at `acbf3db`, retargeted #46 and #47 and deleted `lawrence/ask-course-picker`, and merged PR #46 with `scrub.ts` and #45 flag-only duplicate detection preserved at `deda967`). Reproduced the baseline Ask UI failure in browser (`01-baseline-ask-failure.png`), implemented the local pre-retrieval repair in `src/library/ask-harness.ts` (`771` passing tests, `7/7` live `qwen3-vl:8b-instruct` checks, and post-fix browser UI captures `02-postfix-ask-answered.png` and `03-postfix-ask-two-courses.png`), and paused before committing Step 4 while `gemma3:4b` downloaded.
+**Context**: Construction, U-01 Ask reliability repair checkpoint on `lawrence/ask-harness`.
+
+---
+
+## Comparative Architecture Experiment and Verdict (ModelGateway vs. Native Tools vs. LangGraph.js)
+**Timestamp**: 2026-12-13T11:46:32Z
+**User Input**: "read the following and experiment.
+
+ 
+pasted-text.txt
+
+then, depending on the results, you can implement whichever you think is better, or keep current local changes. make sure to save progress in case we think current is best. we want to choose the best direction."
+**AI Response**: Saved the local patch before experimenting, completed pulling `gemma3:4b`, and ran a 9-question live-Ollama benchmark (7 answerable single-/multi-course questions Q1–Q7 plus unselected-course trap Q8 and missing-fact trap Q9) across four architectures: (1) baseline harness `deda967`: `1/7` on `gemma3:4b` and `0/7` on `qwen3-vl:8b-instruct`; (2) local pre-retrieval fix over `ModelGateway`: `6/7` initial -> `7/7` after prompt tightening (`14.7s` avg) on `gemma3:4b`, and `7/7` answerable + `2/2` boundaries (`18.2s` avg, 1 step/question) on `qwen3-vl:8b-instruct`; (3) native Ollama `/api/chat` `tools`: `0/7` on `gemma3:4b` (HTTP 400 `gemma3:4b does not support tools`) and `5/7` (`27.3s` avg) on `qwen3-vl:8b-instruct`; (4) LangGraph.js (`@langchain/langgraph` + `ChatOllama`) in an isolated scratch bench: incompatible with `gemma3:4b` tools and `5/7` (`33.1s` avg) on `qwen3-vl:8b-instruct` (skipping tools on Q1 and Q7). Verdict: keep and refine the local pre-retrieval harness over `ModelGateway` (`src/library/ask-harness.ts`), preserving M-06 contracts, `fakeGateway` tests, and zero new runtime dependencies. Verified `npm run typecheck` and `npm test` (`77` files, `771` passed) and removed temporary experiment scratch.
+**Context**: Construction, U-01 Ask architecture decision and repair on `lawrence/ask-harness`.
+
+---
+
+## Step 4 Commit, AI-DLC Benchmark Record, Push, and Unbiased Brainstorm Audit Request
+**Timestamp**: 2026-12-13T12:20:40Z
+**User Input**: "go ahead and commit, and record in the audit the tests that we ran and the veredict. follow AI-DLC. maybe even save results/tests in a file or similar, whatever AI-DLC says/permits. push.
+
+then, go ahead and review with the brainstorming exercise we did earlier. what are the questions people might answer? do we support most? test on those. many questions. unbiased. we want to see if ur architecture is able to generalize. also test on questions we know it should not be able to answer (but related / similar), to see if it makes stuff up or not."
+**AI Response**: Recorded the comparative benchmark and verdict in `aidlc-docs/construction/u-01/code/ask-harness-benchmark.md`, updated `aidlc-docs/construction/plans/u-01-ask-harness-code-generation-plan.md`, appended these verbatim audit records (`-0` deletions), verified full CI (`typecheck`, `771` tests, `build:ui`, `build:extension`), committed Step 4 on `lawrence/ask-harness`, and pushed to `origin/lawrence/ask-harness` before running the unbiased brainstorm-coverage and abstention evaluation.
+**Context**: Construction, U-01 Step 4 closeout on `lawrence/ask-harness` (#32).
+
+---
+
