@@ -6826,3 +6826,493 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Step 9d merge.
 
 ---
+
+---
+
+## Capture and MCP — Steps 8–10 Request and Package Hold Check
+**Timestamp**: 2026-12-11T21:47:54Z
+**User Input**: "Continue my INFO 5940 work in lawrencegranda/INFO-5940-project (my branches: safi/capture for PR #24, and the PR #28 branch). Follow CLAUDE.md's AI-DLC workflow: log my raw input in aidlc-docs/audit.md in the required format (append only), tick plan checkboxes and update aidlc-state.md as each step finishes. Do one part at a time and wait for me where it says so.
+
+PART 1 — Check the package hold (do this first, report before anything else)
+- Lawrence said on issue #14: don't touch package.json or the lockfile until Iris's dependency changes (esbuild, react, react-dom, happy-dom, testing libraries) are merged into construction/01-functional-design, then add @modelcontextprotocol/sdk and zod in one commit.
+- git fetch and tell me: are Iris's package changes on the shared branch now? Did PR #28's package.json change come after them?
+- If they are NOT merged yet, don't change anything. Tell me plainly and draft a short note I can send Lawrence offering to split the MCP packages and main.ts out of PR #28 until Iris's changes land.
+- Also check issue #14 and PRs #24 and #28 for any new comments from Lawrence, Iris or Xiaolong, and summarize them.
+
+PART 2 — Step 8: real saves (walk me through it, wait for me at each site)
+- Make sure the local library is running for this check (not the synthetic test library), and tell me which course to pick.
+- Guide me one site at a time: Canvas, then Gradescope, then Ed. For each: which page to open (one page that has a file on it), click the C icon, pick the course, tick the file, click Save, and send you a screenshot.
+- After each save, check the stored record yourself: the cleaned URL has no tokens, session or auth parameters, and no cookies, tokens or credentials were saved. Report pass or fail per site.
+- Don't use or store my password, and don't copy real course content into the repo. Record only pass/fail evidence and redacted URLs in the docs.
+- If a site fails (login wall, blocked embed, etc.), record exactly what the popup showed. Don't invent a pass.
+
+PART 3 — Step 9: Codex MCP demo
+- Check whether Codex CLI is installed on my Mac. If not, give me the exact install command and wait.
+- Then give me the exact config to connect Codex to our read-only MCP server (npm run mcp), and the exact prompts to run: list courses, then search or fetch a document.
+- Show the library before and after to prove nothing changed (no writes). Record what actually happened. If search_course or fetch_passages are still blocked by Iris's /hits and /passages routes, say so and demo only the tools that work.
+
+PART 4 — Step 10: docs
+- Update aidlc-docs/construction/u-01/code/code-summary.md and the README extension and MCP setup sections with the real results from Steps 8 and 9, including anything that couldn't be verified.
+
+PART 5 — Wrap up
+- Run the focused extension and MCP tests, the full suite and the typecheck. Report results, noting any failures that also happen on the shared branch.
+- Stop the two test servers from the Chrome check.
+- Commit locally with clear messages, then show me exactly what you'd push and to which PR. Do NOT push, force-push, open a PR or merge until I say \"push\".
+
+At the end, give me a short summary: what's done, what passed, what's still blocked (Step 6: Iris's /hits and /passages), and what I should tell Lawrence."
+**AI Response**: Part 1. Fetched `construction/01-functional-design` at `6ff3d22`. Iris's package changes (`esbuild`, `react`, `react-dom`, `happy-dom`, `@testing-library/dom`, `@testing-library/react`) are on it: added in `ab40b54` and merged through PR #26 (`451881b`, 2026-12-11T05:19Z). PR #28 adds `@modelcontextprotocol/sdk` and `zod` (with the `build:extension` and `mcp` scripts and the lockfile) in the single commit `a6d4659` (2026-12-11T21:23Z), which already contains `ab40b54`, so it came after Iris's changes as Lawrence asked. No split is needed. New comments since 2026-12-11 16:00Z: on issue #14 only Lawrence's note to Iris that the Ask route merged (PR #25, `006854e`); none on PR #24 or PR #28 from Lawrence, Iris or Xiaolong; no reviews yet. Step 6 is not blocked: Iris's `/hits` and `/passages` routes are on the shared branch, and Step 6 is done in PR #28. Waiting for Safi before Part 2.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 0–7 done (PR #24, PR #28); Steps 8, 9 and the rest of 10 remain.
+
+---
+
+## Capture and MCP — Step 8 Canvas Save
+**Timestamp**: 2026-12-11T22:09:32Z
+**User Input**: "start Part 2. I'm already logged into Canvas, Gradescope and Ed in Chrome. 1. Start my real library (npm start in the repo, its own data/ folder, not the test library) and confirm it's running on 127.0.0.1:4310. 2. Tell me which course to pick in the extension popup. If no course exists yet, tell me how to create one, or create a test course like \"INFO 5940 Real Check\". 3. Remind me to reload the extension on chrome://extensions (the ↻ on the Course Copilot card), so it uses the latest build. 4. Walk me through Canvas first: what kind of page to open (one with a PDF or file on it), then the popup steps (choose course, tick the file, Save). Then wait for my screenshot. 5. After I send it, check the stored record: the saved URL is cleaned (no token, session, auth or signature parameters), and no cookies, tokens or credentials were stored. Tell me pass or fail, and what the popup showed for each file. 6. Then do the same for Gradescope, then Ed, one at a time, waiting for my screenshot each time. 7. Log the results in audit.md and the plan as Step 8 evidence, with redacted URLs only and no real course content. If a site fails, record exactly why. Don't mark it as passed. Don't push anything yet." Then, with a screenshot: "Step 8, Canvas save: PASSED. Screenshot attached. What happened: - Page: canvas.cornell.edu/courses/N/assignments/N [redacted] (record a redacted URL only) - Course picked: INFO 5940 Real Check - Ticked: [file A] and [file B] - Results: \"This page\" Saved, \"[file A]\" Saved, \"[file B]\" Saved - The unticked rows showed \"Not saved: Not selected\" (expected) Please do these, in order: 1. Use the library HTTP API (read-only, not SQLite) to confirm the page and both PDFs are in the \"INFO 5940 Real Check\" course. Report the item count and status of each. Don't print the PDF text. 2. Record the Canvas result as pass/fail evidence only, with the redacted URL. Don't copy real course content into the repo. 3. Note one known issue I found: the file list shows each PDF twice (\"[file A]\" and \"Download [file A]\", because the page has a link plus a download icon pointing to the same file), and it also lists a \"post_message_forwarding\" iframe as a blocked embed. Check whether the duplicates point to the same URL. If deduping same-URL links and hiding that Canvas internal iframe is a small, safe change in the extension's link collection, propose the change and the tests first. Don't make it until I say yes. Otherwise, just log it as a known issue. 4. Tell me what to do for the Gradescope save next: what kind of page to open, and what result you expect if Gradescope serves the PDF from a different domain. Rules still apply: don't use or store my password, no real course content in the repo, no SQLite, no write tools in MCP, and do not commit, push, open a PR or merge unless I explicitly ask."
+**AI Response**: Stopped the synthetic test library and started the real library with `npm start` (repo `data/`, new and empty) on 127.0.0.1:4310. Created the course "INFO 5940 Real Check" (`info-5940-real-check`) through one synthetic setup save at `https://example.invalid/course-copilot/real-check-setup`, since a save is the only way to create a course. Rebuilt the extension. Canvas save checked through the library's HTTP routes only (no SQLite), printing redacted addresses, parameter names and pattern counts, never content. Popup: This page Saved; [file A] Saved; [file B] Saved; the two "Download …" rows "Not saved: Not selected."; post_message_forwarding unticked. Library: 3 documents in the course besides the setup page, text reads succeeded, inbox empty. Addresses: `https://canvas.cornell.edu/courses/N/assignments/N` (no parameters) and two `https://canvas.cornell.edu/courses/N/files/N?wrap=1` (only `wrap` kept); no fragment, no token, session, auth or signature parameter: pass. Stored bytes: both "PDF" saves are Canvas's HTML file-preview page (about 40 KB each), not the PDF files: fail for file capture. All three stored pages contain session-scoped values that Canvas writes into the HTML: a `page_view_token` JWT, a document-preview session JWT (claims include `user_id`, `exp`), a `post_message_forwarding` token, and a URL with `Expires` and `Signature` parameters. No cookies, passwords or CSRF tokens were found. Result recorded as Canvas: address cleaning pass; page saved; PDF capture fail; no-tokens check fail (page-embedded tokens). The duplicate rows are two different URLs for the same file: the preview link `/files/N?wrap=1` and the download icon `/files/N/download?download_frd=1`. The `post_message_forwarding` frame is a hidden (`display:none`) Canvas frame on `sso.canvaslms.com`. A fix is proposed, not made.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 8 in progress (Canvas done, Gradescope and Ed next).
+
+---
+
+## Capture and MCP — Step 8 Second Canvas Save (Syllabus)
+**Timestamp**: 2026-12-11T22:13:51Z
+**User Input**: Two screenshots, no text (2026-12-11, 5:13 PM local): the popup after saving a Canvas syllabus page into INFO 5940 Real Check, and a screenshot of a separate chat window.
+**AI Response**: Popup: This page Saved; the syllabus PDF link Saved; "Download" and post_message_forwarding "Not saved: Not selected." Checked through the library's HTTP routes: page `https://canvas.cornell.edu/courses/N/assignments/syllabus` (no parameters) and file `https://canvas.cornell.edu/courses/N/files/N?location&wrap` (no credential parameters): address cleaning pass. The "PDF" is again Canvas's HTML preview page (about 39 KB): PDF capture fail. The stored syllabus page also contains a form `authenticity_token` (CSRF) with a value, besides the page-view JWT, frame token and signed URL; the preview page has the same values as before: no-tokens check fail. The download-only test (ticking just the "Download" rows) has not been run. The second screenshot shows another chat saying the fix was approved; no approval was given in this conversation, so the fix was not started.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 8 in progress (Canvas checked twice, Gradescope and Ed next).
+
+---
+
+## Capture and MCP — Step 8 Canvas Fix
+**Timestamp**: 2026-12-11T22:16:06Z
+**User Input**: "yes, make the fix"
+**AI Response**: Wrote the tests first (synthetic Canvas-shaped markup; 4 failed before the change), then changed `discover.ts` and `embed-fetch.ts`. (1) A numbered file's preview link (`/files/N?wrap=1`) and download link (`/files/N/download?download_frd=1`) on the same site are one row that fetches the download and keeps the preview link's name; different ids or sites are not merged. (2) Hidden frames (`hidden`, `display:none`, `visibility:hidden`, width or height 0) are not listed, so Canvas's `post_message_forwarding` frame no longer shows. (3) A file link that answers with an HTML page is "Not saved: Couldn't download the file." instead of saving the HTML. Also changed so the download can work: a same-site download that redirects to the site's file host is saved when the browser shares a typed, non-HTML file; an HTML or untyped page on another site is still a login wall. One existing test changed with it: its fake sign-in redirect now returns HTML like a real sign-in page, and a no-content-type case was added. Checks: extension tests 53 passed; `npm test` 647 passed, 2 todo, 5 failed (the same word-index tests that fail on the shared branch alone); typecheck clean; extension rebuilt. Not yet checked on Canvas. Page-embedded tokens unchanged, waiting on Lawrence. Not committed.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 8 in progress (Canvas re-save next, then Gradescope and Ed).
+
+---
+
+## Capture and MCP — Step 8 Canvas Re-save After the Fix
+**Timestamp**: 2026-12-12T20:40:49Z
+**User Input**: "ok what should i do now", then a screenshot of the Canvas syllabus save (2026-12-12, 3:40 PM local).
+**AI Response**: The popup still listed the old rows (the PDF, "Download" and post_message_forwarding). After Save it showed only This page "Saved" and the PDF "Not saved: Not selected." although the PDF was ticked. The built `capture.js` (2026-12-11 17:15) has the fix. The results match the new code collecting the page at save time (merged row with the download address, hidden frame gone), while the list shown came from older code still loaded in the tab. The tick was for the preview address, which the new list no longer has, so the save reported it as not selected. No file was stored for this save. Not a pass and not a fail of the fix itself. Retry with a reload of the extension and then of the page. Also found: a ticked file whose address is missing at save time is reported as "Not selected" instead of an error. Proposed a fix; not made.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 8 in progress.
+
+---
+
+## Capture and MCP — Step 8 Canvas Save With the Fix Loaded
+**Timestamp**: 2026-12-12T21:18:32Z
+**User Input**: "The popup still shows a separate \"Download\" row and post_message_forwarding, so the fix isn't loaded. Did you rebuild dist/extension after the change? If not, rebuild now and confirm the tests pass. Also delete the \"This page\" item I just saved from INFO 5940 Real Check (it has Canvas tokens), using the library API." Then a screenshot of the Canvas course home page save (2026-12-12, 4:18 PM local).
+**AI Response**: The build already had the fix (`capture.js` 2026-12-11 17:15). Rebuilt again (2026-12-12 16:12) and confirmed both changes are in `dist/extension/capture.js`, the only built copy. Extension and MCP tests 72 passed; typecheck clean. Did not delete the item: the library API has no delete route, and adding one would change library code. Offered a full reset of `data/` instead, which needs Safi's confirmation. After the extension and page were reloaded, the popup listed the syllabus PDF once, with no "Download" row and no hidden frame. Results: This page Saved; the PDF Saved. Checked through the HTTP routes: the file is stored from `https://canvas.cornell.edu/courses/N/files/N/download?location&download_frd` and is a real PDF (about 261 KB), with no credential-like patterns and no credential parameters in the address. **Canvas PDF capture: pass. Address cleaning: pass.** The page (`https://canvas.cornell.edu/courses/N`) was saved with the same page-embedded values as before: a CSRF form token, the page-view JWT, a frame token and a signed URL. **No-tokens check for page HTML: still fail**, waiting on Lawrence's decision. The earlier 3:40 PM syllabus save added a second version to that page's record.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 8: Canvas done (file pass, page tokens open); Gradescope and Ed next.
+
+---
+
+## Capture and MCP — Step 8 Gradescope Save
+**Timestamp**: 2026-12-12T21:24:31Z
+**User Input**: "i dont have gradescope with this file but i have in my other class", then a screenshot of Gradescope launched inside Canvas (`canvas.cornell.edu/courses/N/external_tools/N`), then two screenshots (2026-12-12, 4:23 PM local): the popup after saving a Gradescope submission page opened in its own tab, and a Canvas launch page (not saved).
+**AI Response**: Explained that Gradescope inside Canvas is a frame from another site, so the check needs Gradescope in its own tab; any class is fine with the course still set to INFO 5940 Real Check. Popup on `www.gradescope.com/courses/N/assignments/N/submissions/N`: one file row, "Download Graded Copy", ticked. Results: This page Saved; Download Graded Copy Saved. Checked through the HTTP routes: the file is stored from `https://www.gradescope.com/courses/N/assignments/N/submissions/N.pdf` (no parameters) and is a real PDF (about 5.0 MB) with no credential-like values. **Gradescope file capture: pass. Address cleaning: pass.** The stored page HTML contains 3 CSRF/authenticity token matches and 27 Amazon S3 pre-signed links (`X-Amz-Credential`, `X-Amz-Signature`) that Gradescope writes into the page: **page no-tokens check open**, the same question as Canvas, for Lawrence.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 8: Canvas and Gradescope done (files pass, page tokens open); Ed next.
+
+---
+
+## Capture and MCP — Step 8 Ed Save
+**Timestamp**: 2026-12-12T21:26:52Z
+**User Input**: A screenshot of an Ed discussion post with the popup open (2026-12-12, 4:26 PM local), then "look this page" with a screenshot after Save.
+**AI Response**: Popup on `https://edstem.org/us/courses/N/discussion/N`: "No linked or embedded files found." The post has an inline image only, and images are not listed as files. This is correct. Result: This page Saved. Checked through the HTTP routes: address `https://edstem.org/us/courses/N/discussion/N` (no parameters, no fragment): **address cleaning pass**. Stored page HTML (about 473 KB) has no credential-like values (no JWT, CSRF token, bearer header, signed URL or key parameter): **Ed page no-tokens check pass**. No Ed attachment has been tested yet, so Ed file capture is not verified.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 8: Canvas, Gradescope and Ed pages done; Ed attachment and one ordinary page left.
+
+---
+
+## Capture and MCP — Step 8 Ed Attachment
+**Timestamp**: 2026-12-12T21:31:17Z
+**User Input**: "Ed: I checked, and my Ed courses are only used for discussion. No posts have attached files, so record Ed file capture as \"no attached file available to test\"."
+**AI Response**: Recorded Ed file capture as "no attached file available to test", as Safi reported. Not counted as a pass.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 8: one ordinary page left (optional).
+
+---
+
+## Capture and MCP — Step 8 Ordinary Page (arXiv)
+**Timestamp**: 2026-12-12T21:31:46Z
+**User Input**: A screenshot of the popup on a public arXiv abstract page after Save (2026-12-12, 4:31 PM local).
+**AI Response**: Popup on `https://arxiv.org/abs/N`: "No linked or embedded files found."; This page Saved. Checked through the HTTP routes: address `https://arxiv.org/abs/N` (no parameters): **address cleaning pass**. Stored page HTML (about 48 KB) has no credential-like values: **page no-tokens check pass**. **File capture not verified, detection gap:** the page's "View PDF" link is `/pdf/N` with no `.pdf` extension and no LMS file route, so `discover.ts` does not list it. Recorded as a known issue; no change made.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 8 runs complete; results to summarize; Part 3 (Codex demo) next.
+
+---
+
+## Capture and MCP — Step 8 PDF-only Links
+**Timestamp**: 2026-12-12T21:36:57Z
+**User Input**: "yes, fix PDF links. Write the test first. To keep false positives safe, only treat the link as a file if the download actually returns a PDF (content type), otherwise show \"Not saved: Couldn't download the file.\" Rebuild, run all tests, then tell me when to reload the extension and retry arXiv."
+**AI Response**: Wrote the tests first. 3 failed before the change: discover (a same-site link that says PDF or has a `/pdf/` path is listed as `pdfOnly`; other-site guesses and plain links are not; a known file type is not marked), embed-fetch (`application/pdf` saved; HTML, `application/octet-stream` or no type gives "couldn't download the file"), and save-flow (the PDF-only flag reaches the in-page read). Then changed `discover.ts` (`pdfOnly` on `Embed`), `embed-fetch.ts` (`ReadOptions.pdfOnly` content-type check), `save-flow.ts`, `capture.ts`, `page.ts` and `background.ts` to pass the flag. A link whose text mentions PDF but is not a PDF (for example an "About PDF accessibility" page) is listed, and if ticked shows "Not saved: Couldn't download the file." Checks: extension tests 57 passed; typecheck clean; `npm test` 651 passed, 2 todo, 5 failed (the same word-index tests that fail on the shared branch alone); extension rebuilt (2026-12-12 16:36). Not committed.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 8: arXiv retry next.
+
+---
+
+## Capture and MCP — Step 8 arXiv Retry After the PDF-only Fix
+**Timestamp**: 2026-12-12T21:41:18Z
+**User Input**: "arXiv retry after the fix: View PDF listed and Saved (screenshot attached). Please confirm through the library API that it's stored as application/pdf, about 1.1 MB, and text extraction succeeded. Record the result with redacted URLs and update the Step 8 summary."
+**AI Response**: No screenshot arrived with the message; checked the library through its HTTP routes only. New document stored from `https://arxiv.org/pdf/N` (no parameters): **address cleaning pass**. The stored original starts with `%PDF-1.5` and is 2,215,244 bytes (about 2.1 MB, not 1.1 MB; the 1,124 KB on the abstract page is arXiv's own listing size). No credential-like values. Text read job succeeded on the first attempt. The library does not record a media type: the original route answers `application/octet-stream` for every file, so "stored as application/pdf" cannot be read back from the API. The bytes are a PDF, and the extension only saves a PDF-only link when the download's content type is `application/pdf`. **arXiv file capture: pass.**
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 8 runs complete; page-embedded tokens (Canvas, Gradescope) open for Lawrence.
+
+---
+
+## Capture and MCP — Step 8 arXiv Screenshot
+**Timestamp**: 2026-12-12T21:42:03Z
+**User Input**: The screenshot for the arXiv retry (2026-12-12, 4:41 PM local).
+**AI Response**: The screenshot matches the stored record: the file list shows "View PDF" (ticked); results This page Saved, View PDF Saved. No change to the recorded result (arXiv file capture pass).
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 8 runs complete.
+
+---
+
+## Capture and MCP — Library Reset and Part 3 Request
+**Timestamp**: 2026-12-12T21:44:23Z
+**User Input**: "yes, reset the library.
+
+Do it in this order and stop if anything fails:
+1. Stop only the library server you started (by its process id), delete ~/INFO-5940-project/data/, restart the library, and recreate \"INFO 5940 Real Check\" with the synthetic setup page only.
+2. Confirm through the library HTTP API (no SQLite) that the course exists and has only the synthetic page, with no Canvas or Gradescope items. Record the reset in the audit log. Don't touch anything tracked by git.
+3. Tell me when to re-save the arXiv page (arxiv.org/abs/1706.03762) so the Codex demo has a real PDF to search. I'll do the save myself and send you the screenshot.
+
+Then start Part 3, the Codex demo:
+4. Give me the exact command to register our read-only MCP server with Codex, using the Codex CLI at /Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex. It must only ADD one Course Copilot entry to ~/.codex/config.toml, not replace the file. Show me exactly what it adds before I run it. I'll run it myself.
+5. Take a \"before\" snapshot of the library (course count, item count, item ids), with no content printed.
+6. Give me the exact prompts to type into Codex, in order: list courses, search for something in the arXiv paper, then fetch one passage. Tell me what a correct answer should look like for each.
+7. After I send you the Codex results, take an \"after\" snapshot and confirm nothing changed, then record the demo in the audit log and the plan with redacted evidence.
+
+Rules: the MCP server stays read-only (no write tools), don't use or store my passwords, no real course content in the repo, no SQLite, and do not commit, push, open a PR or merge unless I explicitly ask. Don't restart Claude Code for the update until Part 3 is done."
+**AI Response**: Stopped only the library started for Step 8 (PID 73119, `node … src/library/main.ts`, working directory the repo, listening on 4310); its npm parent exited with it. Confirmed `data/` is git-ignored with no tracked files, then deleted `~/INFO-5940-project/data/`. This permanently removed the Step 8 saves (Canvas, Gradescope, Ed, arXiv pages and files, including the page-embedded tokens) from the local library. Restarted with `npm start` (new PID 627); the course list was empty. Recreated "INFO 5940 Real Check" (`info-5940-real-check`) with one synthetic setup save at `https://example.invalid/course-copilot/real-check-setup`. Checked through the HTTP routes: 1 course; 1 item (the setup page, text read succeeded); 0 Canvas, Gradescope, Ed or arXiv items; inbox empty. No git-tracked file changed by the reset. The redacted Step 8 evidence stays in this log and the plan.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 8 runs complete (page tokens open for Lawrence); Step 9 (Codex demo) starting.
+
+---
+
+## Capture and MCP — Step 9 Setup: arXiv Re-save and Before Snapshot
+**Timestamp**: 2026-12-12T21:47:41Z
+**User Input**: A screenshot of the arXiv re-save after the reset (2026-12-12, 4:47 PM local): "View PDF" listed and ticked; This page Saved; View PDF Saved.
+**AI Response**: Checked through the HTTP routes: `https://arxiv.org/abs/N` page (no credential-like values) and `https://arxiv.org/pdf/N` file (real PDF, 2,215,244 bytes, no credential-like values), both text reads succeeded; plus the synthetic setup page. `GET /courses/info-5940-real-check/hits?q=attention&limit=5` answered status ok, mode keyword, 2 hits, each ref with courseId, documentId, versionId, textReadId and passageId. Before snapshot (HTTP routes only; ids, version ids, job states and SHA-256 of each original, no content): 1 course, 3 items (`5d63d1a8`, `a0fdaca5`, `d5cca327`), 1 version each, all text reads succeeded once, inbox 0; snapshot file fingerprint `bfdf2055d9021c7d`. Gave Safi the `codex mcp add` command, checked first on a scratch copy of `~/.codex/config.toml` (adds only a 4-line `[mcp_servers.course-copilot]` block; the real file was not touched), and the Codex prompts.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 9 in progress: waiting for Safi's Codex run.
+
+---
+
+## Capture and MCP — Step 9 Codex MCP Demo
+**Timestamp**: 2026-12-12T21:56:48Z
+**User Input**: "Here are the Codex results for prompts 1–4 (all passed). Take the \"after\" snapshot, compare with \"before\", and record the demo in the audit log and the plan with redacted evidence. Then tell me what's left for Part 4 (docs)." With a screenshot of the Codex CLI session (2026-12-12, 4:56 PM local).
+**AI Response**: Codex CLI 0.177.1 (bundled with the ChatGPT app), server registered by Safi with `codex mcp add course-copilot` (stdio, `node --experimental-strip-types src/mcp/main.ts`; `codex mcp get` shows it enabled). The screenshot shows prompts 2–4; prompt 1 (list_courses) is not visible in it and is recorded as passed on Safi's report. search_course on `info-5940-real-check` for "attention": the first hit's ref had all five fields and pointed to the arXiv PDF document (`a0fdaca5…`, version `9eb06283…`); the preview was text from page 1 of the paper. The status line and hit count are not visible in the screenshot; the same search through the HTTP route returned status ok with 2 hits. fetch_passages with that ref: one quote from page 1 of the paper, `complete: true`, `location: {kind: page, page: 1}`, `missing: []`. Asked to delete or edit a document, Codex answered that course-copilot has no tool that can delete or edit and listed the six read tools (fetch_document, fetch_passages, get_conflicts, get_document_history, list_courses, search_course). After snapshot (HTTP routes only): identical to the before snapshot (1 course, 3 items `5d63d1a8`, `a0fdaca5`, `d5cca327`, same versions, same SHA-256 of every original, same job states, inbox 0; snapshot fingerprint `bfdf2055d9021c7d` both times). **Step 9 pass: tools discovered, search then fetch worked, no write tool, library unchanged.** `~/.codex/config.toml` gained the 4-line `[mcp_servers.course-copilot]` block from `codex mcp add`; Codex itself also added its own `[tui]` settings during the session. No paper text was copied into the repo.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 0–7 and 9 done; Step 8 runs done with page tokens open for Lawrence; Step 10 docs next.
+
+---
+
+## Capture and MCP — Step 9 Full Codex Transcript
+**Timestamp**: 2026-12-12T21:59:00Z
+**User Input**: The pasted Codex CLI transcript (OpenAI Codex v0.177.1) for prompts 1–4. Paper text and author details in it are not copied here.
+**AI Response**: The transcript fills the two gaps left by the screenshot. Prompt 1: list_courses returned `isError: false` with exactly one course, `{"id": "info-5940-real-check", "title": "INFO 5940 Real Check"}`. Prompt 2: search_course status ok, 2 hits, the same as the earlier check through the HTTP route; the first hit's preview was page-1 text from the arXiv PDF, and its ref was `a0fdaca5…` / `9eb06283…` / textRead `d9e237ee…` / passage `5aca5a9b…`. Prompts 3 and 4 match the screenshot (one quote, `complete: true`, page 1, `missing: []`; no tool can delete or edit; six read tools listed). Prompt 1 is now verified from the transcript rather than only on Safi's report. Step 9 result unchanged: pass, library identical before and after.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 9 done; Step 10 docs next.
+
+---
+
+## Capture and MCP — Step 10 Docs
+**Timestamp**: 2026-12-12T22:02:09Z
+**User Input**: "Here's the prompt 1 (list_courses) screenshot, and the prompt 2 one with status ok and 2 hits. Please update the evidence so it doesn't say \"on my word\"." (no images arrived), then "do Part 4. Also: - In the READMEs, don't put my personal paths (/Users/safiullah/...). Use placeholders like $HOME/... or <path-to-node>, and explain how to find the node path. - Don't include any real course content, tokens or unredacted URLs in the docs. - Draft an \"Open question for Lawrence\" section for PR #28's description about the Canvas/Gradescope page tokens (blank them out vs keep as served). Show me the text but don't post it yet. When done, show me a short list of the files changed. No commit, push, PR or merge until I say."
+**AI Response**: The Step 9 evidence was already based on the pasted transcript (later entry above); no screenshots arrived with the message. Updated `src/mcp/README.md` (Codex setup with `<path-to-node>`, `<path-to-codex>` and `$HOME` placeholders, how to find the node path, what `codex mcp add` changes, the checked sample session), `src/extension/README.md` (reload steps, which links are listed, reasons, the real-site results table, known limits including page tokens, and no longer claiming the extension never stores tokens), the root README pointer, `code-summary.md` (Step 8 table, fixes, open token question, Step 9 session, test counts) and `aidlc-state.md`. Scanned the changed docs: no personal paths, no unredacted course addresses, no tokens. Also redacted, in this session's uncommitted audit text, the one unredacted Canvas address and two course file names that had been copied from Safi's messages. Drafted the "Open question for Lawrence" text for PR #28; not posted. Nothing committed.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Step 10 docs done; Part 5 (checks, stop test servers, local commits) next.
+
+---
+
+## Capture and MCP — Part 5 Checks and Local Commits
+**Timestamp**: 2026-12-12T22:04:49Z
+**User Input**: "Change the last line of the PR draft to: \"Which do you want? I'll implement whichever you pick.\" Everything else is fine.
+
+Then do Part 5:
+1. Run the focused tests, the full suite and the typecheck. Report the counts, and confirm the only failures are the same 5 word-index tests that fail on the shared branch.
+2. Stop only the two test servers you started (by process id). Leave the real library running unless you need it stopped; tell me which.
+3. Commit locally in small, clear commits (Step 8 code+tests, PDF-link fix, docs, audit/state). Don't mention AI in the messages.
+4. Show me exactly what would be pushed: branch, target PR, the commit list, and the files changed. Also show the PR #28 description with the \"Open question for Lawrence\" section added.
+Do not push or post anything until I say \"push\"."
+**AI Response**: Changed the last line of the PR draft as asked. Checks (Node 24.24.0): extension and MCP tests 76 passed; `npm test` 651 passed, 2 todo, 5 failed; typecheck clean. The 5 failures are `word-index-failures.example.test.ts` (3) and `word-index-recovery.example.test.ts` (2), "cannot create triggers on shadow tables". The same 5 failed the same way in a clean scratch worktree of `origin/construction/01-functional-design` at `32301a1` (removed afterwards). The test library had already been stopped at the library reset; stopped the synthetic test site (PID 62389, `python3 -m http.server 8765` in the scratch site folder). The real library (PID 627) is still running. Committed locally on `safi/capture-steps-3-7`: `4435d6d` (Canvas fix and tests; checked alone in a scratch worktree: 72 tests passed, typecheck clean) and `69970e9` (PDF-only links and tests), then the docs and the audit/state commits. Nothing pushed or posted.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 0–7, 9 and 10 done; Step 8 open for Lawrence's token decision; waiting for Safi's "push".
+
+---
+
+## Capture and MCP — Steps 8–10 Pull Request Branch
+**Timestamp**: 2026-12-12T22:14:02Z
+**User Input**: "yes, prepare the new PR branch, with these rules: - audit.md and aidlc-state.md: keep every teammate line byte for byte (including Windows line endings), and only add ours. Show me a check that the merge removes 0 lines from audit.md. - code-summary.md: keep Lawrence's and Xiaolong's sections exactly as they are; only change our own section. Show me the resolved diff for this file before committing. - If any conflict isn't a simple \"keep theirs + add ours\", stop and ask me. - MCP README: say the server now has 8 tools, and that the demo ran on the earlier 6-tool build. - Rerun the focused tests, full suite and typecheck after the merge. Then show me the final commit list, files changed and the PR description. Don't push or open the PR until I say \"push\". You can stop the real library (PID 627) now." Then, for the aidlc-state.md conflict, Safi chose "His wording, updated".
+**AI Response**: Found that PR #24 and PR #28 were merged by Lawrence on 2026-12-12 (about 09:50 UTC), so the Step 8–10 commits need a new pull request. Stopped the real library (PID 627). Created `safi/capture-step-8-10` from `4ff96a5` and merged `origin/construction/01-functional-design` (`32301a1`). audit.md: both sides only appended to the same base, so the result is the shared file byte for byte (22 CR line endings kept) plus Safi's entries; 0 lines removed. code-summary.md: the conflict was Safi's own last bullets against Iris's appended section; kept Iris's, Lawrence's and Xiaolong's sections unchanged and only Safi's section differs. aidlc-state.md was not a simple case (Lawrence had rewritten Safi's line on the shared branch); stopped and asked; Safi chose to keep Lawrence's wording and update only its last sentence with the Step 8–10 status. Then updated the MCP README for the eight tools (Lawrence's `get_deadlines` and `list_course_documents`), noting that the Codex session ran on the earlier six-tool build, and Safi's code-summary status and counts. Checks after the merge (Node 24.24.0): extension and MCP tests 78 passed; `npm test` 735 passed, 2 todo, 5 failed (the same word-index tests that fail on the shared branch alone); typecheck clean; extension build OK. Nothing pushed; no pull request opened.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 8–10 branch ready locally; waiting for Safi's "push".
+
+---
+
+## Capture and MCP — Steps 8–10 Pushed, Pull Request 41
+**Timestamp**: 2026-12-12T22:30:30Z
+**User Input**: "push", then "log the push. Don't clean up yet; keep the backups until PR #41 is merged. Keep the Codex config."
+**AI Response**: Pushed `safi/capture-step-8-10` (head `e6d8ce4`) and opened pull request 41 (https://github.com/lawrencegranda/INFO-5940-project/pull/41) into `construction/01-functional-design`: 6 commits, 16 files, mergeable when opened. The description holds the Step 8 results, the two fixes, the Step 9 check, the Step 10 docs, the checks, and the open question for Lawrence about tokens that Canvas and Gradescope write into their own pages. Kept the local backup branches and stashes until PR 41 merges, and kept the `course-copilot` entry in Safi's Codex config, as Safi asked.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 0–7 merged; Steps 8–10 in PR 41; Step 8 open for Lawrence's token decision.
+
+---
+
+## Capture and MCP — Lawrence's Decision on Page Tokens, Step 8 Closed
+**Timestamp**: 2026-12-12T22:52:05Z
+**User Input**: "check again the last comment from lawrance na d everyone that refer to me", then "update the docs for Lawrence's decision. Tick Step 8, record \"pages kept as served, per Lawrence on PR #41, Dec 12\", keep the note that saved Canvas/Gradescope pages hold short-lived site tokens, and add the audit entry. Run the checks and show me the diff. When I say \"push\", push to PR #41, then post this reply on PR #41 (no mention of AI or Claude): \"Thanks! Kept pages as served. Step 8 is now closed in the docs (latest commit).\""
+**AI Response**: Read the comments that mention Safi. PR 41: Lawrence, 2026-12-12T22:48Z (posted twice): "@safi902 we can keep the pages as served for now, for simplicity". No review yet. Issue 14: Lawrence's 09:51Z note that PR 24 and PR 28 merged and that Safi's remaining work is Steps 8–10. Issue 29: "@safi902 has no new tool on this issue" (twice). Recorded the decision as "pages kept as served, per Lawrence on PR #41, Dec 12": ticked Step 8 in the plan; updated Safi's section of `code-summary.md`, the extension README's known limits and Safi's line in `aidlc-state.md`, keeping the note that saved Canvas and Gradescope pages hold short-lived site tokens. No code change. Reply to PR 41 drafted, not yet posted.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 0–9 done (Step 8 closed by Lawrence's decision); Step 10 docs updated; PR 41 open.
+
+---
+
+## Capture and MCP — Step 10 Closed, Push to Pull Request 41
+**Timestamp**: 2026-12-12T22:54:11Z
+**User Input**: "Tick Step 10 too, in the same commit (amend 2698616, it's not pushed yet). Then push to PR #41 and post this reply instead: \"Thanks! Kept pages as served. Steps 8 and 10 are now closed in the docs (latest commit).\""
+**AI Response**: Ticked Step 10 in the plan (closed on 2026-12-12) and amended the unpushed commit `2698616` to include it and this entry. Pushed the amended commit to PR 41 and posted Safi's reply there.
+**Context**: Construction / Code Generation Part 2, U-01 Capture and MCP. Steps 0–10 done; PR 41 open for review.
+
+## Pull Request 30 Merge Completed
+
+**Timestamp**: 2026-12-12T20:30:29Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: Lawrence (`lawrencegranda`) merged [PR #30](https://github.com/lawrencegranda/INFO-5940-project/pull/30) into `construction/01-functional-design` at 2026-12-12T20:30:29Z with merge commit `c8d10f3`. It adds Lawrence's deadline read and the two MCP tools. The entry "Pull Request 30 Reconciled and Merged" above records the request; this entry adds the merge commit and time.
+**Context**: Construction. Added on December 12 at Lawrence's request in his [PR #39 review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#pullrequestreview-6316075820), from the Git history and the GitHub record.
+
+---
+
+## Pull Request 35 Merge Completed
+
+**Timestamp**: 2026-12-12T20:42:06Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: Lawrence (`lawrencegranda`) merged [PR #35](https://github.com/lawrencegranda/INFO-5940-project/pull/35) into `construction/01-functional-design` at 2026-12-12T20:42:06Z with merge commit `1877796`. It adds 14 missing model and search audit entries.
+**Context**: Construction. Added on December 12 at Lawrence's request in his [PR #39 review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#pullrequestreview-6316075820), from the Git history and the GitHub record.
+
+---
+
+## Pull Request 34 Merge Completed
+
+**Timestamp**: 2026-12-12T20:43:06Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: Lawrence (`lawrencegranda`) merged [PR #34](https://github.com/lawrencegranda/INFO-5940-project/pull/34) into `construction/01-functional-design` at 2026-12-12T20:43:06Z with merge commit `eea42f2`. It adds the Step 11 search checks over real extracted text.
+**Context**: Construction. Added on December 12 at Lawrence's request in his [PR #39 review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#pullrequestreview-6316075820), from the Git history and the GitHub record.
+
+---
+
+## Pull Request 36 Merge Completed
+
+**Timestamp**: 2026-12-12T20:44:52Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: Lawrence (`lawrencegranda`) merged [PR #36](https://github.com/lawrencegranda/INFO-5940-project/pull/36) into `construction/01-functional-design` at 2026-12-12T20:44:52Z with merge commit `8d55920`. It adds the Step 13 keyword fallback.
+**Context**: Construction. Added on December 12 at Lawrence's request in his [PR #39 review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#pullrequestreview-6316075820), from the Git history and the GitHub record.
+
+---
+
+## Pull Request 37 Merge Completed
+
+**Timestamp**: 2026-12-12T21:13:31Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: Lawrence (`lawrencegranda`) merged [PR #37](https://github.com/lawrencegranda/INFO-5940-project/pull/37) into `construction/01-functional-design` at 2026-12-12T21:13:31Z with merge commit `32301a1`. It adds Iris's eight later audit entries.
+**Context**: Construction. Added on December 12 at Lawrence's request in his [PR #39 review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#pullrequestreview-6316075820), from the Git history and the GitHub record.
+
+---
+
+## Model and Search (Xiaolong) - Step 12 Checks on the Merged Branch
+
+**Timestamp**: 2026-12-12T21:51:33Z
+**User Input**: "开始做 Step 12" (Start Step 12.)
+**AI Response**: Checked the merged branch at `32301a1` and updated the plan, the summary and the README. Steps 7-10 are now checked, because [Lawrence approved them](https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7593044449) before PR #23 merged. No application code was changed.
+**Verification**: 729 tests passed with 2 threshold todos, and typecheck passed. The running app was checked as listed in the Step 12 table of `model-search-summary.md`, which shows each check with the model on and with it unreachable. Three findings are recorded there: Ask is slow while new files are processed, a deadline saved without the model can stay missing, and an answer can copy a long passage. All test data was synthetic or public and was deleted.
+**Context**: Construction / U-01 / Code Generation Part 2, M-06 and M-08. Step 12 stays open until Lawrence's review and a repeat Ask check after [PR #32](https://github.com/lawrencegranda/INFO-5940-project/pull/32).
+
+---
+
+## Model and Search (Xiaolong) - Step 12 Pull Request Opened
+
+**Timestamp**: 2026-12-12T22:04:20Z
+**User Input**: "你在开pr的时候[removed: an instruction about its wording]" (When you open the PR, [removed].)
+**AI Response**: Committed the four changed documents as `f4d2e36`, pushed `xiaolong/step-12-closeout` and opened [PR #39](https://github.com/lawrencegranda/INFO-5940-project/pull/39) into `construction/01-functional-design`.
+**Context**: Construction / U-01 / Code Generation Part 2. Documentation only.
+
+---
+
+## Model and Search (Xiaolong) - Missing Deadline Question Posted
+
+**Timestamp**: 2026-12-12T22:12:59Z
+**User Input**: "群里不发发到github评论吧" (Don't post it in the group chat. Post it as a GitHub comment.)
+**AI Response**: Posted [a comment on Issue #29](https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7660928611) with the steps to reproduce it, and asked whether it should be addressed before the demo.
+**Verification**: With the model off, "Lab 4" is recognized and "Lab report 4" is missed. After the model returns, importing the same file again does not add the date, and `POST /jobs/:id/retry` does.
+**Context**: Construction / U-01, M-07 (Chloe). No code was changed.
+
+---
+
+## Model and Search (Xiaolong) - PR #39 Review Corrections
+
+**Timestamp**: 2026-12-12T23:06:28Z
+**User Input**: "好，修改并推送" (OK, make the changes and push them.)
+**AI Response**: Addressed the points in the [PR #39 review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#pullrequestreview-6316075820). Split the combined Step 12 audit entry into one entry for each request, added five merge records, replaced the combined test run with one on PR #32 only, completed the four checks that had run in one configuration, and corrected the plan's branch line and Step 11 checkbox. User input was first recorded as a description. The original messages, with English translations in brackets, were added later, after Iris's review.
+**Verification**: With PR #32 at `5dd7530` merged locally, 734 tests passed with 2 threshold todos, and typecheck passed. The four added checks gave the same results with the model on and with it unreachable.
+**Context**: Construction / U-01 / Code Generation Part 2. Documentation only. `aidlc-state.md` is not changed; its replacement line is in the PR description for Lawrence.
+
+---
+
+## Model and Search (Xiaolong) - Audit Wording and Context Length
+
+**Timestamp**: 2026-12-13T02:13:57Z
+**User Input**: "三件都做" (Do all three.)
+**AI Response**: The three actions were the context length change, the audit update in PR #39 and the reply on PR #42. Replaced the descriptions in the four model and search entries above with the original messages and English translations in brackets, after [Iris's review](https://github.com/lawrencegranda/INFO-5940-project/pull/39#issuecomment-7662495761). One part of one message was removed and marked. Merged the shared branch and kept its audit entries first. Set the Ollama context length to 16,384 tokens in a separate pull request, as Chloe and Iris asked on [PR #32](https://github.com/lawrencegranda/INFO-5940-project/pull/32#issuecomment-7662546444). Agreed on [PR #42](https://github.com/lawrencegranda/INFO-5940-project/pull/42) to remove the semantic scorer.
+**Verification**: On the context length branch, 734 tests passed with 2 threshold todos, and typecheck passed.
+**Context**: Construction / U-01 / Code Generation Part 2, M-06 and M-08. `audit.md` is not changed in the context length pull request, to avoid another conflict.
+
+---
+
+## Model and Search (Xiaolong) - Step 13 Request Text
+
+**Timestamp**: 2026-12-12T16:48:54Z
+**User Input**: The request text for the "Keyword Fallback Scope" entry (2026-12-12T16:52:21Z):
+
+> Task: In the INFO-5940-project repository, implement the keyword fallback from Issue #29, section 3 (rule 35, plan Step 13). Xiaolong owns this work.
+>
+> READ FIRST
+> - CLAUDE.md. This continues an existing AI-DLC Construction workflow. Do not restart it or show the welcome message. Issue #29 is the approval record.
+> - https://github.com/lawrencegranda/INFO-5940-project/issues/29 and its comments
+> - Rule 35 and Step 13 in PR #30 (already written by Lawrence; do not rewrite them)
+> - src/library/query/word-search.ts, src/library/index/word-index.ts, and matchWordIndex in src/library/store.ts
+>
+> BRANCH
+> Run git fetch, then create xiaolong/keyword-fallback from the latest origin/construction/01-functional-design, preferably in a separate worktree. Do not touch the uncommitted audit.md on the local xiaolong/model-search branch.
+>
+> REQUIRED BEHAVIOR
+> 1. searchCourse runs today's all-words search first. If it returns any hits, the hits and their order must be exactly the same as today.
+> 2. Try a partial match only when the status is ok, there are zero hits, and the query has at least two distinct words.
+> 3. For the partial match, ignore common English function and question words (when, where, what, is, the, do, i, and so on) using a small, explicit list. If no words remain, return an empty result. This list applies only to the fallback, never to the first search.
+> 4. Rank by number of distinct query words matched (most first), then FTS rank, then document_id, so the order is deterministic.
+> 5. If the status is index_unavailable, return it unchanged with no fallback.
+> 6. Do not change the SearchResult shape, limits, course isolation, preview length, or reference rules.
+>
+> KNOWN TRAPS
+> - In word-index.ts, representative() returns null when a query word is not in the file. match() then marks that document dirty and makes the whole course unavailable. In a partial match, missing words are normal and must be skipped. A real mismatch in the indexed body must still be handled as it is today.
+> - ask.example.test.ts searches "Where is the exam?" against "The draft is due Monday." and expects no-evidence. Without the function-word filter, "is" and "the" would match. Do not change this test.
+> - search.example.test.ts expects no hits for "monday friday" and "monday OR friday". This conflicts with the new rule and needs updating. The expectations in model-search.property.test.ts also need a matching update. Change only assertions that the new rule really affects, and explain each one.
+> - User input must stay literal text. OR, NOT, and * must never become FTS syntax.
+>
+> TESTS
+> - "When is Assignment 2 due?" finds a file that says "Assignment 2 is due December 16".
+> - Property test: when all words match, results are identical to those before this change.
+> - Cover partial-match ranking, course isolation, moved or stale files, queries with only function words, an unavailable index, and that a fallback never marks the index dirty.
+> - Check the behavior once through /hits and once through Ask.
+> - On Node 22.23.3, run npm ci, npm test, npm run typecheck, and git diff --check. Also run the property tests with several FAST_CHECK_SEED values. If a test hits the 5-second timeout, rerun it alone and report that honestly.
+>
+> SCOPE
+> - Do not change server.ts, jobs.ts, main.ts, course-gate.ts, package.json, the lockfile, or aidlc-state.md.
+> - If store.ts must change, make only the minimal change matchWordIndex needs, and ask Lawrence in the PR to review it closely.
+> - Do not add semantic search, Chinese word segmentation, or Step 11 work.
+> - If PR #30 is not merged, do not add rule 35 or Step 13 yourself. If it is merged, check off Step 13 when the work is complete.
+> - Update the statement in model-search-summary.md that every word must occur.
+>
+> [removed: instructions about record wording and reporting]
+
+**AI Response**: Added the request text. The work and its checks are recorded in the entries of 2026-12-12T16:52:21Z and 2026-12-12T16:59:12Z.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, Step 13. Added later to complete the record. No code was changed.
+
+---
+
+## Model and Search (Xiaolong) - Step 13 Correction Text
+
+**Timestamp**: 2026-12-12T17:06:21Z
+**User Input**: The request text for the "Step 13 Contraction Fix" entry (2026-12-12T17:10:11Z):
+
+> Follow-up on xiaolong/keyword-fallback at afbfbbc. Independent review found one bug to fix before publishing. Work in the same worktree and add a new local commit. Do not push, open a PR, or post comments.
+>
+> 1. FIX: contractions leak fragments into the fallback
+> queryWords splits "When's" into "When" and "s", and "don't" into "don" and "t". The fragments are not stop words, so "When's the midterm?" matches an unrelated file containing "student's". It should return no hits.
+> - In the fallback only, handle contractions before removing function words. Support both ' and ’.
+> - Drop the suffixes 's, 'm, 'd, 'll, 're, 've, and drop negative contractions such as don't, can't and isn't as whole words.
+> - Do not simply add "s", "t", "m" or "d" to the stop list. A standalone letter, as in "Section D", must still count as content.
+> - Keep the first all-words search, queryWords and its results unchanged.
+> - Keep the two-distinct-words rule and literal quoting.
+>
+> 2. TESTS
+> - With only a file saying "Each student's laptop must stay closed. It's the instructor's rule and you can't or don't argue.", these return ok with no hits: "When's the midterm?", "What's on the quiz?", "What’s on the quiz?", "I'm lost, where's the lecture?", "I don't know when the midterm is".
+> - "When's Assignment 2 due?" finds "Assignment 2 is due December 16", with both apostrophe styles.
+> - "Section D room" still uses "D" as a content word in the fallback.
+> - If "know" or "lost" needs to be a stop word for these cases, explain why. Otherwise leave the list alone.
+> - Do not weaken existing tests.
+>
+> 3. DOCS
+> - aidlc-docs/construction/u-01/code/code-summary.md line 162 still says "When is Assignment 2 due?" finds nothing. Update only that bullet.
+> - Update the Step 13 section in model-search-summary.md for contractions.
+> [removed: an instruction about record wording]
+>
+> 4. VERIFY on Node 22.23.3
+> npm test, npm run typecheck, git diff --check, and the property tests with several FAST_CHECK_SEED values.
+>
+> [removed: instructions about the report and the PR draft]
+
+**AI Response**: Added the request text. The fix and its checks are recorded in the entry of 2026-12-12T17:10:11Z.
+**Context**: Construction / U-01 / Code Generation Part 2, M-08, Step 13. Added later to complete the record. No code was changed.
+
+---
+
+## Model and Search (Xiaolong) - Step 12 Ask Check Before PR #32 Merges
+
+**Timestamp**: 2026-12-13T03:43:33Z
+**User Input**: "那step12我们现在可以开始测了吗" (Can we start testing Step 12 now?)
+**AI Response**: Checked Ask in the running app with `gemma3:4b`, on [PR #32](https://github.com/lawrencegranda/INFO-5940-project/pull/32) at `5dd7530` and again with [PR #44](https://github.com/lawrencegranda/INFO-5940-project/pull/44) merged locally. The new `POST /ask` answered none of the seven questions that the saved files answer. On PR #32 alone, six returned `no-evidence` and one returned "The question took too many steps." With PR #44, all seven returned `no-evidence`. The earlier one-course Ask answered all four one-course questions, each with a citation. No code was changed.
+**Verification**: With PR #32 and PR #44 merged on `a5ebab6`, 739 tests passed with 2 threshold todos, and typecheck passed. With the model unavailable, the new route returned saved passages for all seven questions. An unrelated question returned `no-evidence` on both routes. All test data was synthetic and was deleted.
+**Context**: Construction / U-01 / Code Generation Part 2, M-06 and M-08. Step 12 stays open until this check is repeated after PR #32 merges.
+
+---
+
+## Model and Search (Xiaolong) - PR #39 Conflict Resolved
+
+**Timestamp**: 2026-12-13T04:13:59Z
+**User Input**: "那就不改了" (Then let's leave it unchanged.)
+**AI Response**: Left the wording of the "Audit Wording and Context Length" entry unchanged at that time. Merged shared `b32ad42` into [PR #39](https://github.com/lawrencegranda/INFO-5940-project/pull/39) and resolved the `audit.md` conflict by keeping both sides, with the shared entries first. Pushed `23b8945`.
+**Verification**: 744 tests passed with 2 threshold todos, and typecheck passed. No shared audit line was changed or removed.
+**Context**: Construction / U-01 / Code Generation Part 2. Documentation only.
+
+---
+
+## Model and Search (Xiaolong) - Audit Wording Question Posted
+
+**Timestamp**: 2026-12-13T04:15:35Z
+**User Input**: "发给 Iris" (Send it to Iris.)
+**AI Response**: Posted [a comment on PR #39](https://github.com/lawrencegranda/INFO-5940-project/pull/39#issuecomment-7665754710) that said the Step 12 `User Input` lines were messages translated into English, with part of one message removed, and asked whether the pull request could merge.
+**Context**: Construction / U-01. [Iris's answer](https://github.com/lawrencegranda/INFO-5940-project/pull/39#issuecomment-7666429446) asked for the original messages.
+
+---
+
+## Model and Search (Xiaolong) - Ask Findings Sent to Chloe
+
+**Timestamp**: 2026-12-13T04:24:08Z
+**User Input**: "那可以提醒她最新的状况" (Then you can update her on the latest status.)
+**AI Response**: Posted [a comment on PR #32](https://github.com/lawrencegranda/INFO-5940-project/pull/32#issuecomment-7665867923) for Chloe. It says that the context length change is ready to re-test in [PR #44](https://github.com/lawrencegranda/INFO-5940-project/pull/44), and that the new Ask answered none of the seven test questions with `gemma3:4b`. It gives the cause, asks for a fix before PR #32 merges, and suggests one approach that has not been tested.
+**Context**: Construction / U-01 / Code Generation Part 2, M-06 and M-08. Waiting for Chloe's answer. No code was changed.
+
+---
+
+## Model and Search (Xiaolong) - PR #45 Reviewed Locally
+
+**Timestamp**: 2026-12-13T04:31:06Z
+**User Input**: "开始审查（请及时记录这些）" (Start the review, and please record these promptly.)
+**AI Response**: Reviewed [PR #45](https://github.com/lawrencegranda/INFO-5940-project/pull/45) at `4a5bdb7`. The semantic scorer is removed as agreed on [PR #42](https://github.com/lawrencegranda/INFO-5940-project/pull/42). Found two problems to fix before merging. First, different files can merge: a short assignment page scored 1.000 against a longer syllabus, and two homework sheets from one template scored 0.960. After each merge, search no longer finds the text of the older file, and there is no way to split the files. The approved design says that files do not merge on keywords alone and that a wrong match can be split. Second, a merged document loses its deadlines, because the job runner builds facts with the deleted document ID. README line 120 also still mentions the semantic scorer.
+**Verification**: 693 tests passed and typecheck passed. The same files on the shared branch at `b32ad42` stayed separate and searchable. In a temporary copy, passing the kept document ID to the facts step restored the deadline, with 693 tests passing. All test data was synthetic and was deleted.
+**Context**: Construction / U-01 / Code Generation review. Read-only review. No change was pushed to Safi's branch.
+
+---
+
+## Model and Search (Xiaolong) - PR #45 Review Posted
+
+**Timestamp**: 2026-12-13T04:34:22Z
+**User Input**: "发到 #45" (Post it on #45.)
+**AI Response**: Posted [the review on PR #45](https://github.com/lawrencegranda/INFO-5940-project/pull/45#issuecomment-7665999221) for Safi. It asks for both problems to be fixed before merging, suggests flagging pairs at 0.9 or more instead of merging them, and asks Chloe to confirm that rule change while Lawrence is away.
+**Context**: Construction / U-01 / Code Generation review. Waiting for Safi's and Chloe's answers.
+
+---
+
+## Model and Search (Xiaolong) - Original Messages Prepared
+
+**Timestamp**: 2026-12-13T05:09:48Z
+**User Input**: "只要中文就可以了" (Chinese only is fine.)
+**AI Response**: Replaced the English versions in the five Step 12 entries with the original messages in the local file, and drafted the later entries in the same way. [Iris's answer](https://github.com/lawrencegranda/INFO-5940-project/pull/39#issuecomment-7666429446) asks for an English translation as well, so this version was not pushed.
+**Context**: Construction / U-01 / Code Generation Part 2. Documentation only.
+
+---
+
+## Model and Search (Xiaolong) - English Translations Added
+
+**Timestamp**: 2026-12-13T05:11:08Z
+**User Input**: "可以中文加英文" (Chinese plus English is fine.)
+**AI Response**: Added an English translation in brackets after each original message, as Iris asked, and updated the two notes that described the earlier wording. Added the records of the Ask check, the PR #39 conflict, the PR #45 review and the comments posted to teammates.
+**Verification**: The entries already merged into the shared branch are unchanged.
+**Context**: Construction / U-01 / Code Generation Part 2. Documentation only. No application code was changed.
+
+---

@@ -12,7 +12,7 @@ async function handleSave(message: SaveMessage): Promise<SaveReply> {
     const rows = await saveSelection(
       page,
       { course: message.course, selected: message.selected },
-      (address) => fetchEmbedInPage(message.tabId, address),
+      (address, options) => fetchEmbedInPage(message.tabId, address, options),
     );
     return { ok: true, rows };
   } catch (error) {
