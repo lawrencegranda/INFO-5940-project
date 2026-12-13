@@ -75,7 +75,7 @@ Ask and its model gateway, MCP search and tools (`src/mcp/`), the extension (`sr
 - [x] **Step 5.** Check that no file under `src/` imports `semantic-score`, and that Ask's model gateway is unchanged.
 - [x] **Step 6.** Run `npm run typecheck` and `npm test` (no `todo` left in the library suite) and the extension and MCP tests. Result on Node 22.23.3 / npm 10.9.9: typecheck clean; 67 test files, 693 passed, 0 todo, 0 failed (744 before, minus 68 deleted scorer tests, plus 15 duplicate tests and 2 more rule tests).
 - [x] **Step 7.** Update the README library section, the code summary, the U-01 plan TODOs and Safi's state line; append the audit entries.
-- [ ] **Step 8.** Show Safi the diff, the deleted files and the check results. No push or pull request until Safi says "push".
+- [x] **Step 8.** Show Safi the diff, the deleted files and the check results. No push or pull request until Safi says "push".
 
 ## Acceptance (from pull request 42)
 
