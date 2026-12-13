@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { buildFacts, modelNotConnected } from "../../../src/library/knowledge/build.ts";
 import { textExtractor } from "../../../src/library/extraction/extractor.ts";
 import { createJobRunner } from "../../../src/library/jobs.ts";
 import type { FactDraft, LibraryStore } from "../../../src/library/store.ts";
@@ -293,6 +294,55 @@ describe("rebuilding facts and summaries", () => {
       ]);
       expect(store.saveFacts(saved.documentId, saved.versionId, [{ ...deadline, passage: 1 }], today))
         .toMatchObject({ saved: false });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("rejects saving facts when expectedTextReadId no longer matches after re-extraction", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = await savedAndRead(store);
+      const { textReadId } = store.listCitablePassagesWithRead(saved.versionId);
+      expect(textReadId).toBeTruthy();
+      const today = new Date().toISOString().slice(0, 10);
+      store.recordExtraction(
+        saved.versionId,
+        {
+          status: "success",
+          text: "Re-extracted page 1.\n",
+          reason: null,
+          passages: [{ text: "Re-extracted page 1.\n", location: { kind: "page", page: 1 } }],
+        },
+        today,
+      );
+      expect(store.saveFacts(saved.documentId, saved.versionId, [deadline], today, textReadId)).toEqual({
+        saved: false,
+        reason: "The document's extracted text changed before facts were saved.",
+      });
+      expect(store.listFacts("info-5940")).toEqual([]);
+
+      // Also verify buildFacts rejects when a re-read occurs while drafting facts.
+      const racingGateway = {
+        async generate() {
+          store.recordExtraction(
+            saved.versionId,
+            {
+              status: "success",
+              text: "Homework 3 is due Friday, December 11.\n",
+              reason: null,
+              passages: [{ text: "Homework 3 is due Friday, December 11.\n", location: { kind: "page", page: 1 } }],
+            },
+            today,
+          );
+          return modelNotConnected.generate({} as never);
+        },
+      };
+      const built = await buildFacts(store, racingGateway, saved.documentId, saved.versionId, today);
+      expect(built).toEqual({
+        status: "refused",
+        reason: "The document's extracted text changed before facts were saved.",
+      });
     } finally {
       cleanup();
     }

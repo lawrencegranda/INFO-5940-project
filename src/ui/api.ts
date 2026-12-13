@@ -13,6 +13,7 @@ import type {
 import type { CourseConflicts } from "../library/knowledge/conflicts.ts";
 import type { FilingResult } from "../library/knowledge/filing.ts";
 import type { AskResult } from "../library/ask.ts";
+import type { HarnessResult } from "../library/ask-harness.ts";
 import type {
   EvidenceRef,
   FetchedPassage,
@@ -31,6 +32,7 @@ import type {
 
 export type {
   AskResult,
+  HarnessResult,
   Course,
   CourseConflicts,
   EvidenceRef,
@@ -55,7 +57,13 @@ export type {
 export type ApiResult<T> =
   | { kind: "ok"; value: T }
   | { kind: "not-found" }
-  | { kind: "conflict"; revision: number }
+  | {
+      kind: "conflict";
+      revision: number;
+      copies?: number;
+      documentRevision?: number;
+      currentVersionId?: string | null;
+    }
   | { kind: "error"; message: string };
 
 export type SaveRequest = {
@@ -85,6 +93,7 @@ export const LIBRARY_UNREACHABLE =
 export const paths = {
   saves: () => "/saves",
   metadata: (documentId: string) => `/documents/${seg(documentId)}/metadata`,
+  remove: (documentId: string) => `/documents/${seg(documentId)}/remove`,
   filingSuggestion: (documentId: string) =>
     `/documents/${seg(documentId)}/filing-suggestion`,
   inbox: () => "/inbox",
@@ -99,6 +108,7 @@ export const paths = {
   conflicts: (courseId: string) => `/courses/${seg(courseId)}/conflicts`,
   passages: (courseId: string) => `/courses/${seg(courseId)}/passages`,
   ask: (courseId: string) => `/courses/${seg(courseId)}/ask`,
+  askHarness: () => "/ask",
   hits: (courseId: string, query: string, limit: number) =>
     `/courses/${seg(courseId)}/hits?q=${encodeURIComponent(query)}&limit=${limit}`,
   job: (jobId: string) => `/jobs/${seg(jobId)}`,
@@ -144,12 +154,25 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
       const body = (await response.json().catch(() => null)) as {
         error?: unknown;
         revision?: unknown;
+        copies?: unknown;
+        documentRevision?: unknown;
+        currentVersionId?: unknown;
       } | null;
       if (response.status === 404) {
         return { kind: "not-found" };
       }
       if (response.status === 409 && typeof body?.revision === "number") {
-        return { kind: "conflict", revision: body.revision };
+        return {
+          kind: "conflict",
+          revision: body.revision,
+          ...(typeof body.copies === "number" ? { copies: body.copies } : {}),
+          ...(typeof body.documentRevision === "number"
+            ? { documentRevision: body.documentRevision }
+            : {}),
+          ...(body.currentVersionId === null || typeof body.currentVersionId === "string"
+            ? { currentVersionId: body.currentVersionId }
+            : {}),
+        };
       }
       const message =
         typeof body?.error === "string" && body.error !== ""
@@ -187,6 +210,35 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
     // US-09, US-10. Sends every field. A stale revision comes back as `conflict`.
     editMetadata(documentId: string, metadata: DocumentMetadata) {
       return call<MetadataSaved>(paths.metadata(documentId), post(metadata), json);
+    },
+    // Follow-up Step 1. Removes the document and every saved copy of it. A
+    // document that is already gone is `not-found`. If `expectedCopies` is
+    // given and more copies arrived, returns `conflict` with the new count.
+    removeDocument(
+      documentId: string,
+      expectedCopies?: number,
+      expected?: {
+        expectedRevision?: number;
+        expectedCurrentVersionId?: string | null;
+      },
+    ) {
+      const payload: {
+        expectedCopies?: number;
+        expectedRevision?: number;
+        expectedCurrentVersionId?: string | null;
+      } = {};
+      if (expectedCopies !== undefined) payload.expectedCopies = expectedCopies;
+      if (expected?.expectedRevision !== undefined) {
+        payload.expectedRevision = expected.expectedRevision;
+      }
+      if (expected?.expectedCurrentVersionId !== undefined) {
+        payload.expectedCurrentVersionId = expected.expectedCurrentVersionId;
+      }
+      return call<{ removed: true }>(
+        paths.remove(documentId),
+        post(payload),
+        json,
+      );
     },
     // US-09. Only for an unfiled document; a filed or missing one is `not-found`.
     filingSuggestion(documentId: string) {
@@ -236,6 +288,12 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
     // request id. A course the library does not have is `not-found`.
     ask(courseId: string, questionId: string, text: string) {
       return call<AskResult>(paths.ask(courseId), post({ questionId, text }), json);
+    },
+    // The harness. `courses` null omits the field, which reads every course.
+    // One id or several is the set the screen selected.
+    askHarness(questionId: string, text: string, courses: string[] | null) {
+      const body = courses === null ? { questionId, text } : { questionId, text, courses };
+      return call<HarnessResult>(paths.askHarness(), post(body), json);
     },
     getJob(jobId: string) {
       return call<LibraryJob>(paths.job(jobId), undefined, json);

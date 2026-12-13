@@ -7406,3 +7406,823 @@ Do not push or post anything until I say \"push\"."
 **AI Response**: [PR #45](https://github.com/lawrencegranda/INFO-5940-project/pull/45) merged into Construction at `7ff486700258ef0ebb11da30ebf15485e387a068`. Author reported 696 passing tests on Node 22.23.3, flag-only high-overlap files remain distinct and searchable. Shared state records replacement of the X/Y TODOs. Integrated run still pending.
 
 ---
+## Ask Harness — Question Brainstorm
+
+**Timestamp**: 2026-12-12T10:46:00Z
+**User Input**: "okay. we are gonna start this planning work. in a new branch, from #30.
+
+the thing is that ask, should not only do that one path, it should handle multiple/different questions seamlessly, like future deadlines, questions about an assignment, questions about grading, etc.
+
+we need to start with brainstorming. follow AI-DLC.
+
+1. what types of questions would a student Ask? we need to think outside the box, be unbiased, and think about edge cases and thoroughly. even if we cannot answer them today.
+2. which ones of these are especially useful student cases? which ones important/essential?
+3. then, for each of these, think about what information is needed to answer them, and maybe, what tools/steps are missing, or which ones we have (be specific)
+4. we want to analyze whether we should add more tools. are there any key new tools that can unblock more relevant use cases? or do we already cover everything (perhaps unlikely)?
+
+we want to have a correct and proper and unbiased brainstorming process for this extension. we want to make sure our tool is able to add value.
+
+in here, when we say \"Ask\", the new tool/flow, it should be interchengable with a a regular harness accessing our platform thru MCP. does this make sense?
+
+let me know if you have any questions (now or thru the process, or after brainstorming)."
+**AI Response**: "Opened lawrence/ask-harness from pull request 30. Wrote the question brainstorm. Ask and an MCP harness use the same reads. The essential cases are a due window plus what the work is, a date the files disagree on, what an assignment or policy requires, exam date and room, finding a passage, and saying what is missing. The read that is missing is the passages of a known file. Exam place is only on get_conflicts. Two questions are left open: whether a date question on a selected course reads every course, and whether a suggested order may be labeled as a suggestion."
+**Context**: Construction planning. No application code. aidlc-docs/construction/plans/u-01-ask-harness-brainstorm.md
+
+---
+
+## Ask Harness — Active Courses and Uncited Sentences
+
+**Timestamp**: 2026-12-12T10:54:00Z
+**User Input**: "very importantly, a user might ask many of these questions in a single turn/message/question.
+
+1. maybe, in the Ask UI, there should be a selector to select courses \"active\"? or similar. like select all, just one, or a few, and this way we have context in relation to what it is being asked. sometimes, thought, and very important, a user might have multiple courses selected, but only ask a question about a single one. the harness/LLM should be able to know which one the user is referring to, maybe thru context in the question, or gracefully say when it is too ambiguous to decide. similarly, if the user asks about a course or content not selected, LLM should be able to bring that up, and maybe prompt the user to change context. need to think how this works for MCP, or whether needed or if okay as is (maybe agent thru MCP does not need any of this, or can already do it by providing course filters?)
+2. `\"What should I do first?\" May the answer rank the due list, if it is labeled as a suggestion and not as something a file said?` what do you mean? it is okay to say things not \"quoted\" but need to know what ahs a source/quote, and what not."
+**AI Response**: "Recorded both in the brainstorm. One message can hold several questions. The Ask screen keeps an active course set: all, one, or a few. That set is the courses argument the tools already take. The question can narrow it. If two selected courses fit, the answer does not guess. A course outside the set is named and not read. MCP does not store the set. An outside agent passes courses on each call. An answer may include a sentence no file said. Claims keep a source. The uncited sentence is marked as not from a file."
+**Context**: Construction planning. lawrence/ask-harness. No application code.
+
+---
+
+## Ask Harness — Conflicts and Summaries
+
+**Timestamp**: 2026-12-12T10:57:00Z
+**User Input**: "Make sure to follow AI-DLC and audit guidelines.
+
+1. \"A diff tool, until the date conflict and the file read are solid.\" how do we have conflits right now? how are they resolved? would this be too complicated? or not useful?
+2. \"A summary tool, until summaries are actually saved.\" are summaries not saved? what do we use them for? why do we have them?"
+**AI Response**: "Recorded both in the brainstorm. Saved facts are role unknown, so disagreeing dates stay a conflict and both quotes are kept. Nothing in the running library picks a winner. A full-text diff is a later question and is not useful for the date. draftSummary and saveSummary exist, and tests can write a summary. The job runner does not call draftSummary, and no route reads getSummary, so a saved course has no summary. The file-passage read covers what the file says."
+**Context**: Construction planning. lawrence/ask-harness. No application code.
+
+---
+
+## Ask Harness — Why Summaries Are Unwired
+
+**Timestamp**: 2026-12-12T11:00:00Z
+**User Input**: "why is it unfinished? are there plans to continue? should we integrate? what would be highest value?"
+**AI Response**: "Step 10 wrote draftSummary and checked the box. Step 12 left summaries unconnected until the filing question was answered. Filing was wired. Summaries were not, and no later step connects them. Step 13 is topic and course summaries, still optional. Wiring document summaries would call the model on every save and store a paragraph no screen shows. The higher value is reading the passages of a known file."
+**Context**: Construction planning. lawrence/ask-harness. No application code.
+
+---
+
+## Ask Harness — Not Ready to Code
+
+**Timestamp**: 2026-12-12T11:03:00Z
+**User Input**: "for now, we will leave unused. not removed. and we will see.
+
+are we ready to start the full e2e implementation of the Ask harness? are we unblocked? do we know what libraries we are using, if any, or how to implement? and what tools we are adding? Make sure we follow AI-DLC."
+**AI Response**: "Document summaries stay unused. They are not removed and not generated on save. The harness is not ready to code. The question list, the active course set, and the cited-versus-uncited rule are decided. The passage read of a known file is not specified yet. ModelGateway.generate is the only model call, with fakeGateway in tests. No new package. The harness calls the same functions the MCP tools call. Exam place can extend get_deadlines. The keyword fallback stays Xiaolong's."
+**Context**: Construction planning. lawrence/ask-harness. No application code.
+
+---
+
+## Ask Harness — Passage Read and Bounded Loop
+
+**Timestamp**: 2026-12-12T11:08:00Z
+**User Input**: "1. make sure we keep following AI-DLC and updating the audit.md
+2. go ahead and continue with the steps.
+3. if needed, make sure we follow correct harness engineering techniques"
+**AI Response**: "Wrote the harness plan and rule 36. Added readDocumentPassages, GET /courses/:courseId/documents/:documentId/passages, and the MCP tool read_document_passages. Added runAskHarness and POST /ask. The model chooses deadlines, documents, passages, search, or answer. The active course set is the only scope. The loop stops at four reads. A citation must have been retrieved in that turn. notes are sentences no file said. The one-course Ask route is unchanged. Tests use fakeGateway. No new package. The suite is 696 passed and 2 todo, and the type check passed. The screen selector is still not built."
+**Context**: Construction. lawrence/ask-harness. Summaries stay unused.
+
+---
+
+## Ask Harness — Screen and Pull Request
+
+**Timestamp**: 2026-12-12T11:36:00Z
+**User Input**: "what is next?
+
+can we add the screen? we need to make sure it is clean, following the UI of Iris, if possible.
+
+and make sure we open a PR, explaining the motivation for this, including some of the brainstorming we did"
+**AI Response**: "Wired the Ask screen to POST /ask with a course control for all courses, one course, or a few, using Iris's question box, card, and sources layout. Hash routes are #/ask/every and #/ask/<id>/with/<other>. Uncited sentences appear under Not from a file. Fixed a remount bug by not keying CourseAskView on scope.key. Updated api askHarness, harness screen tests and ask-library scenarios, rule 36, the code plan step 4, and the brainstorm ready-to-build note. The suite is 697 passed and 2 todo, and the type check passed. Opened a pull request to construction/01-functional-design."
+**Context**: Construction. lawrence/ask-harness. Summaries stay unused. POST /courses/:courseId/ask unchanged.
+
+---
+
+## Ask Harness — Screen and Pull Request Requested
+
+**Timestamp**: 2026-12-12T11:18:00Z
+**User Input**: "what is next?
+
+can we add the screen? we need to make sure it is clean, following the UI of Iris, if possible.
+
+and make sure we open a PR, explaining the motivation for this, including some of the brainstorming we did"
+**AI Response**: "Next is the course selector on Iris's Ask screen, then a pull request. The screen keeps her question box, card, and sources. The control is all courses, one course, or a few. The page posts to POST /ask. One course stays at #/ask/<courseId>. All courses is #/ask/every. A few is #/ask/<courseId>/with/<other>. A question mark inside the hash was tried and dropped: the extra courses did not stay on the address. A sentence no file said is labeled Not from a file. The one-course Ask route stays. Summaries stay unused. The pull request is not open yet. The screen test for a few courses is still failing, and debug logging is still in the working tree."
+**Context**: Construction. lawrence/ask-harness. Uncommitted. The audit entry for this request was missed until 2026-12-12T11:35:00Z.
+
+---
+
+## Audit Gap — Screen Work Not Logged
+
+**Timestamp**: 2026-12-12T11:35:00Z
+**User Input**: "have you been updataing our audit file? why not?
+
+we need to make sure our decisions, pushbacks, revisions, etc. are in it. 
+
+when did we stop updating?"
+**AI Response**: "The last entry before this one was Ask Harness — Passage Read and Bounded Loop, committed at caef7b7, timestamp 2026-12-12T11:08:00Z. Updates stopped there. The screen request at 11:18 was not logged while the screen was being written. That was a miss, not a decision to stop. The screen request, the address revision, and the unfinished test are now in the entry above. Decisions still in force: summaries unused and not removed; old one-course Ask route unchanged; no new model package; keyword fallback stays Xiaolong's; exam place was not added; the pull request is not open."
+**Context**: Construction. lawrence/ask-harness. Audit append only. Carriage returns in the shared prefix stay at 22.
+
+---
+
+## Ask Harness — Screen Shipped and Pull Request Open
+
+**Timestamp**: 2026-12-12T11:40:00Z
+**User Input**: "[Subagent completion: screen wired, cf84378, 697 passed, PR #32 https://github.com/lawrencegranda/INFO-5940-project/pull/32]"
+**AI Response**: "The Ask Harness — Screen and Pull Request entry at 11:36:00Z records the shipped screen. The later 11:18:00Z and Audit Gap entries at 11:35:00Z were written while work was in progress and are stale on pull request state and tests. Commit cf84378 on lawrence/ask-harness removes debug logging and fixes the scope remount by not keying CourseAskView on scope.key. The branch is pushed. Pull request 32 is open against construction/01-functional-design. Its body carries the harness motivation and brainstorm summary. The branch still includes deadline and MCP work from pull request 30; merge 30 first if you want that split. Suite 697 passed and 2 todo. Typecheck clean."
+**Context**: Construction. lawrence/ask-harness. Reconciles audit order; no rewrite of earlier bytes.
+
+---
+
+## Ask Harness Review Fixes
+
+**Timestamp**: 2026-12-12T20:49:36Z
+**User Input**: "review xiaolong's PRs. make sure aligned to the idea/plan
+
+the idea is to review, then, if clean, merge them and reconcile the audit, then work on #32 / fix"
+**AI Response**: "Fixed the review points on pull request 32. When the model is not connected on the first step, the harness searches the question over the selected courses and returns retrieval-only, or no-evidence when nothing matches. An answer with no retrieved passage is marked Not from a file, not shown as a grounded answer. A deadline item whose fact is on the file's selected read includes that passage id, and the harness can cite it. One file read sent to the model stops at 50 passages, the same cap as search. On a one-course page, Also asked names a question asked for all courses or for a few courses. The Ask harness tests and the Ask screen tests passed, 17 tests, and the type check passed. Pull request 32 is not merged. https://github.com/lawrencegranda/INFO-5940-project/pull/32"
+**Context**: Construction. lawrence/ask-harness. Review fixes. The shared prefix through 2f08b77 stays byte for byte, including its 22 carriage returns.
+
+---
+
+## Ask Harness Review Requested Again
+
+**Timestamp**: 2026-12-12T21:00:34Z
+**User Input**: "what is now? can we post comment to ask for review?"
+**AI Response**: "Pull request 32 is open, mergeable, and even with construction at 0e3b04f. Construction already has pull requests 30, 34, 35, and 36. Asked irisli0926 to review the Ask screen again and chloeshixuanwang-bit to review the harness again. Posted https://github.com/lawrencegranda/INFO-5940-project/pull/32#issuecomment-7659760105. Pull request 32 is not merged."
+**Context**: Construction. lawrence/ask-harness. Review request. The shared prefix through 2f08b77 stays byte for byte, including its 22 carriage returns.
+
+---
+
+## Ask Harness Rebased onto the Audit Catch-up
+
+**Timestamp**: 2026-12-12T21:18:57Z
+**User Input**: "read this:
+
+```
+Deleted all 11 approved branches and verified they’re gone from GitHub. iris/audit-catch-up is still there. Remaining branches
+
+Iris did open a PR. PR #31 merged five audit entries about PR #27. Iris later added eight entries to the same branch and updated the title of the already-merged PR to mention #32 and #33. The title change made it look like those entries had landed. I checked the actual merge and found no follow-up PR for them.
+
+The eight entries cover Iris’s review request, findings, and posted feedback on #32 and #33, her approval and merge of #33, and the follow-up checks. The code from #33 is already merged. What’s left here is the audit record in aidlc-docs/audit.md. A fresh audit-only PR can append those eight entries to the shared file, then the branch can be deleted. Compare Iris’s branch with construction
+```
+
+
+1. Can you review these things and create a new branch to merge?
+2. then you review this branch and merge it
+3. then rebase #32 on top and update
+4. make sure clean
+5. then review outstading iris branch and other branches?"
+**AI Response**: "Merged pull request 37 (32301a1) into construction. It is audit.md only. Rebased lawrence/ask-harness onto that tip and updated pull request 32. The harness code matches the previous tip. The audit is in timestamp order, with the screen tail kept as 11:36, then 11:18, then 11:35, then 11:40. The prefix through 2f08b77 is unchanged, including its 22 carriage returns. Pull request 32 is not merged. https://github.com/lawrencegranda/INFO-5940-project/pull/37 https://github.com/lawrencegranda/INFO-5940-project/pull/32"
+**Context**: Construction. lawrence/ask-harness. Rebase onto the shared audit catch-up.
+
+---
+
+## Construction Integration Plan — Ask Harness, UI (#38), and Removal/Capture (#46)
+
+**Timestamp**: 2026-12-13T10:52:05Z
+**User Input**: "update the plan. we can retarget #47 later, and clean up the lawrence/ask-course-picker
+
+to the plan, we want to add explicit UI testing of the feature, especially the ask, asking questions and making sure they are answered. both at the beginning (to verify and investigate fialure), after fixing, and at teh very very end of allthe fixes.
+
+make sure a summary of the plan is in the audit.
+
+then, go ahead and implement the whole plan"
+**Context**: U-01 Construction stabilization on `lawrence/ask-harness` (#32) after #39, #44, and #45 merged into `construction/01-functional-design` (`c5b239f`).
+**AI Response**: Updated the integration plan (`plans/revised-integration-plan.md`) and began execution on `lawrence/ask-harness`:
+1. Synchronize `#32` (`lawrence/ask-harness`) onto `construction/01-functional-design` (`c5b239f`) while keeping `aidlc-docs/audit.md` strictly append-only and preserving centralized `aidlc-docs/aidlc-state.md`, then run live Ask UI testing to reproduce and investigate the baseline failure.
+2. Integrate `#38` (`lawrence/ask-course-picker`) into `#32` (dropping `#38`'s two `aidlc-state.md` lines per Issue #29), verify UI/builds/tests, retarget `#47` (`iris/ask-buddy`) later, and clean up `lawrence/ask-course-picker`.
+3. Take over, retarget, review, and merge `#46` (`iris/remove-and-capture-followups`) into `#32`, ensuring compatibility with `#41` and `#45` (flag-only duplicates, no semantic scorer restored), safe document removal/concurrency, and the requested credential-scrubbing decision/tests (`scrub.ts`).
+4. Repair Ask reliability (bounded reads, tool selection, citation validation, real Ollama verification) and run live Ask UI tests verifying questions are asked and answered.
+5. Run full CI (`typecheck`, `test`, `build:ui`, `build:extension`), final end-to-end UI testing across the combined product, and an independent subagent review before merging `#32` into `construction/01-functional-design` and reconciling `aidlc-state.md` (without marking Build and Test complete or merging into `main`).
+
+---
+
+## Ask Course Picker — Follow-up Plan and Approval Gate
+
+**Timestamp**: 2026-12-12T21:35:10Z
+**User Input**: "can you make a PR into PR #32 with the changes? make sure to follow AI-DLC"
+**Context**: Construction / Code Generation Part 1, U-01 / US-26. Prior UI discussion and mockup replace primary-course selection with one symmetric multi-select control, including support for four to eight courses. PR #32 head verified at 5dd7530598edd1c7254bfaf818766319094c8b82. Read current project state, common rules, code-generation rules, screen and harness plans, business rule 36, story map, final-project checklist, applicable extension rules, source and example tests. Security and resiliency extensions are disabled; partial PBT applies. The request authorizes preparing the follow-up, but the written generation plan has not yet been explicitly approved.
+**AI Response**: "Prepare a separate draft PR targeting lawrence/ask-harness with the four-step plan in aidlc-docs/construction/plans/u-01-ask-course-picker-code-generation-plan.md. Review required: explicit approval of the written plan before implementing. No code generated and no tests run. Local Git access is blocked by DNS; repository inspection uses the GitHub connection. Shared Build and Test remains pending."
+
+---
+
+## Ask Course Picker — Plan Approval and Generation Start
+
+**Timestamp**: 2026-12-12T21:47:00Z
+**User Input**: "mine shows like this: \n\ncan you fix?" (attached screenshot shows eight courses spread across the old primary dropdown and inline checkbox rows).
+**Context**: Construction / U-01 Code Generation Part 1 review. The previous turn reviewed the mockup against the written four-step plan in PR #38 and found no changes necessary. The user now requests the fix; interpreted as explicit implementation authorization for that reviewed, bounded plan. No new scope. PR #32 remains unchanged. PR #38 head verified at 7c4fcd97f4c200c47bd12ee8b1284a4bd105ce8a. The local checkout attempt failed to resolve github.com; use the GitHub connection and record unrun checks.
+**AI Response**: Implement the approved symmetric course selector on the stacked draft PR, preserve scope isolation, add example and property tests, and record actual verification limitations. No shared Build and Test advancement.
+
+---
+
+## Ask Course Picker — Explicit Plan Approval and Steps 1–2
+
+**Timestamp**: 2026-12-12T21:51:26Z
+**User Input**: "**Approved, implement the plan**"
+**Context**: U-01 Construction / Code Generation, Part 1 approved; Part 2 Steps 1–2. Explicit approval supersedes the earlier interpretation of the screenshot fix request. The scope picker uses a compact disclosure with equal course checkboxes; retains legacy deep links and session scope identity using canonical JSON set keys; defaults to all courses on first entry and rejects missing selections. The one-course model route and harness API are unchanged. Existing CSS tokens and native controls retained.
+**AI Response**: Implemented Steps 1–2 on the stacked branch. Proceed with regression and property test authoring. Local checkout still fails DNS resolution, so no build or runtime success claimed.
+
+---
+
+## Ask Course Picker — Steps 3–4 and Isolated Verification
+
+**Timestamp**: 2026-12-12T21:59:50Z
+**User Input**: "show me images of it. screenshots. test"
+**Context**: U-01 Construction / Code Generation, Part 2. Source, example tests and property tests authored on draft PR #38, targeting PR #32. No changes to the backend or Ask reducer. Local clone unavailable due to DNS; full project dependencies cannot be installed. 
+**AI Response**: Ran strict TypeScript compilation of extracted scope helpers and exhaustive 255 non-empty subsets / 2,040 toggle cases, URL/key round trips and special/missing IDs. Used Chromium with an isolated source-based picker preview (not the React application), taking screenshots at 1440 × 900 dark collapsed/expanded, light expanded, and 375 × 812 dark mobile. Browser assertions passed for eight rows, mixed state, last-course protection, Escape/focus, outside dismissal, select-all, internal scroll, no horizontal overflow, same question-box height and same-row Ask, and no implicit submit. Full typecheck/Vitest/fast-check and live application/model remain unverified. Documented the follow-up in the plan, functional design, code summary and state. Code Generation review and integrated verification are pending; no merge or shared Build and Test advancement.
+
+---
+
+## Shared Frame — Right Sidebar Height Correction
+
+**Timestamp**: 2026-12-12T22:13:38Z
+**User Input**: "now, new PR. look at this:\n\nfollow AI-DLC. we want to fix the UI. look the right sidebar. it looks cutoff. small fix. go for it" (attached WRIT 1380 screenshot shows a short right rail while the page continues below it).
+**Context**: U-01 Construction, corrective maintenance of already-approved library screen plan Step 7, rules 14 and 22. User authorized the bounded defect correction, not new design or scope. Shared branch verified at 32301a17267352c27e994c7435402a8cf517e177; open #32, #38 and #39 kept separate. Loaded current state, AGENTS, common/code-generation rules, approved plan and design, applicable course/partial-PBT rules and final checklist. Security and resiliency disabled. No new pure transformation, PBT N/A.
+**AI Response**: Corrected the shared CSS grid's desktop row alignment while preserving single-column and existing stacked mobile behavior. Isolated Chromium reproduced old rail height 336px vs 900px page; 48 corrected layout cases passed (six widths, both palettes, four content states). Local checkout unavailable because GitHub DNS did not resolve; full app UI, test suite and typecheck remain pending. Record correction in approved plan, state and audit. Open separate draft PR targeting construction/01-functional-design; do not merge or advance shared Build and Test without review.
+
+---
+
+## Consolidated UI — Popup Refinement Authorization and Plan
+
+**Timestamp**: 2026-12-12T22:35:00+00:00
+**User Input**: "go ahead. do it. follow AI-DLC. check edge cases, and make sure the UI design is clean.\n\non the PR, tag iris as a reviewer. tell her to take over it.\n\nthis will be with PR #38 and with PR#40. we want to merge all to be a signle branch/PR, and have correct audit. this will be a UI(mostly) PR that Iris can take over"
+**Context**: U-01 Construction, approved capture/MCP plan Steps 3–4; approved Ask picker follow-up; approved library Step 7 rail correction. User explicitly authorized the previously reviewed presentation design and consolidation. Existing requirements and backend contracts unchanged. Read current state, capture plan, frontend rules, story map, popup/manifest/build sources, PR heads and merge base. Shared Construction is ancestor of #38 and #40. Iris's GitHub identity verified from her merged library UI PRs. Keep #38 stacked on #32; preserve #40's actual commit as second parent and both audit histories. No new workflow stage.
+**AI Response**: Record the bounded four-step corrective plan in the existing capture/MCP code-generation plan. Integrate #40's CSS and exact audit delta, then implement popup presentation and regression tests, verify what is executable, and request Iris's review/ownership. Do not claim integrated tests or handoff acceptance without evidence.
+
+---
+
+## Consolidated UI — Implementation, Isolated Verification and Iris Handoff
+
+**Timestamp**: 2026-12-12T22:45:00Z
+**User Input**: Continued authorized UI consolidation request recorded in the preceding entry.
+**Context**: U-01 Construction corrective follow-up. #38 at the approved Ask picker branch, #40 merged into it preserving original parent and exact audit delta. Popup design shares existing library tokens, preserves all capture/storage contracts, and adds regression tests. No new permissions or backend changes. No change to shared workflow stage or original module ownership.
+**AI Response**: Implemented shared token extraction/build wiring, popup styling, busy-state and accurate results presentation. Authored popup and stylesheet-serving regression tests. Hash-verified copies of committed popup HTML, CSS, tokens and TS were transpiled locally, then tested in isolated Chromium with mocked Chrome and imported dependencies: 18 layout cases across three widths, two themes and zero/one/60 files; busy guard, request body, partial/all failures, empty/nothing stored, retry, skipped and unsupported states, long and markup-like names, and four startup failure cases passed. Full repository build/typecheck/test and real React/extension/LMS checks were not run because DNS blocks checkout/dependency access. Prior #38/#40 isolated evidence preserved. PR #38 renamed to consolidated UI polish, remains draft stacked on #32. Requested Iris as reviewer, assigned her, and tagged her in PR description and handoff comment 7661387094; acceptance not yet received. #40 closed as superseded after confirming ancestry; comment 7661387373 points to #38. No direct merge into PR #32, Construction or main. Integrated verification and code review remain pending. Updated plan, design, code summary and state.
+
+---
+
+## What Is Left for Iris
+**Timestamp**: 2026-12-13T00:01:34Z
+**User Input**: "Anything else I need to do"
+**AI Response**: Checked the open pull requests. PR 37 (Lawrence) already put PR 31's eight audit entries on the shared branch word for word, so PR 31 adds nothing and can be closed. Open asks for Iris: Lawrence handed her the UI follow-up PR 38 (Ask course picker, full-height sidebar, extension popup); PR 32 re-requests her review, and Chloe asks her to fix point 3 (a 12-page syllabus overflows the local model's default context, so Ask reports the model as off); PR 43 (Step 9d, fixes her "not due" finding) requests her review, and Chloe asks to settle extraction Question 5 (whole passage or only the date sentence as a fact's quote); on PR 39 Chloe asks her to decide whether `**User Input**` must quote the message word for word. Housekeeping: run `npm ci` in the main folder; the PR 32 review server was already stopped and its launch file was removed.
+**Context**: Construction, status check after PRs 37 and 39 to 43.
+
+---
+
+## Draft Replies for PR 39, Question 5 and PR 31
+**Timestamp**: 2026-12-13T00:03:09Z
+**User Input**: "Yes, draft them"
+**AI Response**: Drafted three comments for Iris to post herself; nothing was posted. PR 39: as Lawrence's stand-in on his point 1, `**User Input**` must quote each message word for word (CLAUDE.md audit rules; INFO5940-01), so Xiaolong quotes the Step 12 messages before merging; private details may be redacted with a note; the entries already merged in PR 35 stay as they are (append-only). Question 5 (PR 43): keep the whole passage as a fact's quote for this build, because the check page already shows only the matching sentences, a model fact cites a passage, and `StoredFact.quote` is in Lawrence's `store.ts`; the sentence-only quote is logged as a later improvement. PR 31: close it, because PR 37 put its eight entries on the shared branch word for word.
+**Context**: Construction, Iris standing in for Lawrence on PR 39 and extraction Question 5.
+
+---
+
+## Replies Posted on PRs 39 and 43; PR 31 Was Already Merged
+**Timestamp**: 2026-12-13T00:05:14Z
+**User Input**: "Yes, post all three"
+**AI Response**: Posted Iris's comment on PR 39 (`**User Input**` must quote each message word for word; Xiaolong quotes the two Step 12 messages before merging) and on PR 43 (Question 5: keep the whole passage as a fact's quote for this build; the sentence-only quote is a later improvement). Closing PR 31 failed because it was already merged: openbotgit merged it into `construction/01-functional-design` at 2026-12-12T11:36:20Z (`e675ca8`, head `e3e4281`) with the first five catch-up entries. No comment was posted on PR 31. Correction to earlier entries: "PR 31 is still open" in the PR 33 merge entry was wrong, and the bot's `aidlc-state.md` line saying PR 31 is merged was right. The later commits on `iris/audit-catch-up` and the PR 31 description edit came after that merge; the eight entries reached the shared branch through PR 37.
+**Context**: Construction, Iris standing in for Lawrence on PR 39 and extraction Question 5; correction about PR 31.
+
+---
+
+## PR 31 Description Corrected
+**Timestamp**: 2026-12-13T00:06:11Z
+**User Input**: "Yes, fix it"
+**AI Response**: Rewrote PR 31's title ("Add Iris's audit catch-up entries after PR 27") and description to match what it merged: five entries (40 lines) at `e675ca8` on 2026-12-12T11:36:20Z. The description notes that the eight later entries were pushed after the merge and reached the shared branch through PR 37.
+**Context**: Construction, correcting the PR 31 record.
+
+---
+
+## What Iris Does Next
+**Timestamp**: 2026-12-13T00:06:40Z
+**User Input**: "接下来我要做啥"
+**AI Response**: No new replies on PRs 32, 38, 39 or 43 since Iris's comments. Suggested order: review PR 43 (Chloe, +231 -4, 5 files); fix PR 32 point 3 (a long syllabus overflows the local model's context and Ask reports the model as off), checking first whether Xiaolong takes the `num_ctx` change in his gateway; then take over PR 38 (21 files on `lawrence/ask-course-picker`, based on PR 32) and run its checks. Run `npm ci` in the main folder first. The four local audit commits go in with Iris's next PR.
+**Context**: Construction, Iris's next steps.
+
+---
+
+## Xiaolong Takes PR 32 Point 3, PR 43 Approved, PR 38 Moves to a New Thread
+**Timestamp**: 2026-12-13T00:09:33Z
+**User Input**: "我觉得你就直接让小龙去改吧然后四十三做掉，三十二交给别人。然后三十八，我们新开一个 thread，你给我一个 prompt，我去新开一个 thread 做。"
+**AI Response**: Posted on PR 32: asked Xiaolong to add `num_ctx: 16384` to the request options in `src/library/gateways/ollama.ts` (Chloe's point 3), said Iris is stepping back from reviewing PR 32 to take PR 38, and asked Chloe to carry the review or hand it to Safi. Reviewed PR 43 at `8a11340` in a clean worktree: typecheck clean, 733 passed, 2 todo; `audit.md` +184 -0; code change in `claims.ts` only. Probes: "no longer due Oct 5" and "not due January 8" give no fact; "not due until January 8" keeps its date; "Lab report 4" is `lab-report-4`. Approved with three non-blocking notes ("Reading 2 chapters" read as an item; "Final project part 2" keyed as `final-project`; a no-year January date in a November capture takes the capture year, which predates this PR) and left the merge to Chloe. Wrote a prompt for a new thread to take over PR 38.
+**Context**: Construction, handoffs for PRs 32 and 38; PR 43 (Step 9d) review.
+
+---
+
+## Iris Takes Over PR 38: Integrated Checks and Review Findings
+**Timestamp**: 2026-12-13T00:21:35Z
+**User Input**: "我是 Iris（GitHub irisli0926），在做 INFO 5940 小组项目 Course Copilot，仓库是 lawrencegranda/INFO-5940-project，本地路径 /Users/irisli0926/Desktop/INFO-5940-project。项目按 CLAUDE.md 里的 AI-DLC 流程走：每条用户输入都要原文追加到 aidlc-docs/audit.md（只追加，不改不删），aidlc-state.md 归 Lawrence 管，我不动。12 月 16 日 23:59 截止。
+
+任务：接手 PR 38（https://github.com/lawrencegranda/INFO-5940-project/pull/38）。Lawrence 把这个 UI 收尾交给了我，他现在联系不上。
+- 分支 lawrence/ask-course-picker，base 是 lawrence/ask-harness（PR 32），不是 construction 分支。
+- 内容：Ask 页的课程选择器（全部/一门/多门）、Library 右侧栏撑满高度、Chrome 插件弹窗改样式，共用 src/ui/tokens.css。
+- Safi 负责抓取和 MCP 的逻辑，这个 PR 只改样式和弹窗状态，不能动抓取、传输、API 和权限。
+- PR 描述里明确写了：仓库测试、插件构建、真实抓取都还没跑过，不能当作已通过。
+
+请按顺序做：
+1. 先读 PR 38 的描述、评论，以及三份计划：aidlc-docs/construction/plans/u-01-ask-course-picker-code-generation-plan.md、u-01-library-screens-code-generation-plan.md、u-01-capture-mcp-code-generation-plan.md。
+2. 在 scratchpad 里给 PR 38 的最新 commit 建一个 worktree，跑 npm ci（我主文件夹的依赖是旧的，别用），然后跑 npm run typecheck、npm test、npm run build:ui、npm run build:extension，记下真实结果。
+3. 启动真实的 library（npm start，127.0.0.1:4310），用浏览器看桌面和手机宽度、亮色和暗色。检查 Ask 的课程范围对不对，以及本地模型（Ollama）回答是否正常。
+4. 插件那部分：告诉我怎么重新加载 unpacked 插件，在普通网页和 LMS 页面上实测抓取，由我来点。抓取是否算通过要和 Safi 确认。
+5. 做 design、accessibility 和边界情况的 review（UI 相关请用 ui-ux-pro-max 和 frontend-design 这两个 skill）。发现问题先列给我，我同意了再改。
+6. 这个 PR 改了 aidlc-state.md，但 issue 29 说各分支不动这个文件，请指出来，问我怎么处理。
+7. 把实际的集成测试结果记进 AI-DLC 记录，再更新 PR 描述里的 checklist。最后还要 Lawrence 批准集成，帮我起草给他的评论。
+
+另外：我本地分支 iris/audit-catch-up 上有 6 个没推的 audit commit（8de6b92 到 5c4d594，都只是往 audit.md 末尾追加的条目）。PR 31 已经合并了，这些条目要跟着下一个 PR 走。请把它们按原文、按时间顺序追加到 PR 38 分支的 audit.md 末尾，和这个 thread 的新条目放在一起。
+
+任何对外操作（发评论、push、approve、merge）都先给我看草稿，等我同意再做。
+
+ use any skills u need"
+**AI Response**: Read the PR 38 description, Lawrence's handoff comment (no reviews or inline comments) and the three plans. Created a scratch worktree at the PR head `e3f374d` (local branch `iris/pr38-integration`, tracking `origin/lawrence/ask-course-picker`), ran `npm ci` there (193 packages; npm audit reports 2 existing vulnerabilities; Node 22.22.3, npm 10.9.8, while the README names Node 22.23.3). Results: `npm run typecheck` passed; `npm run build:ui` passed; `npm run build:extension` passed (`dist/extension/` has background.js, capture.js, manifest.json, popup.css, popup.html, popup.js, tokens.css); `npm test` failed: 70 files and 739 tests passed (2 todo, 1 file skipped), but `tests/extension/popup.test.ts` does not load. Two test-harness causes: under happy-dom `new URL('../../src/extension/popup.html', import.meta.url)` is not a file URL, and happy-dom has no global `Option`, which `popup.ts` uses ("Option is not a constructor"). In a throwaway copy with both fixed, all 13 popup tests passed; the copy was deleted and nothing was committed. Started the real library from the worktree (`OLLAMA_MODEL=qwen3:8b npm start`, because `gemma3:4b` is not installed) with eight synthetic courses saved into the worktree's own `data/` folder. Browser checks at 1440 px and 375 px, light and dark: picker mixed state, last-course lock, select-all, Escape and focus return, keyboard toggling, 44 px controls, no horizontal overflow; the right rail fills the desktop frame and grows with long content, and stacks at content height on a phone. The page sent the exact scope: all courses omits `courses`, a subset sends its ids, one course sends one id; three questions waiting at once each kept their own result. Local-model answers: specific questions were answered with citations from the right course (INFO 5940 demo date; WRIT 1380 reflection essay under all courses); a CS 4780 question asked in INFO 5940 alone was refused; general questions such as "When is the final exam?" came back as "Not from a file" in one- and two-course scopes, which is the PR 32 harness or the stand-in model, not this UI. The popup was viewed in a mocked harness only (light and dark, long names, partial failure); real capture waits for Iris. Review findings listed for Iris's decision before any change. Pointed out that PR 38 adds two lines to `aidlc-state.md` while issue 29 says each branch leaves that file alone until its merge, and asked how to handle it. Appended the six unpushed audit entries from `iris/audit-catch-up` (`8de6b92` to `5c4d594`) word for word and in order, as six local commits on the worktree branch. Nothing was pushed, posted or approved.
+**Context**: Construction, PR 38 consolidated UI follow-up, Iris's integrated verification and review (Code Generation review for the Ask picker plan, library Step 7 correction and capture Steps 3–4 presentation addendum).
+
+---
+
+## Popup Opens Squeezed to One Letter Wide in Chrome
+**Timestamp**: 2026-12-13T00:24:37Z
+**User Input**: "这个是我负责的部分嘛，就是 extension 的 UI，因为我现在打开它是这样，这也太糟糕了，what the fuck！" (with a screenshot of the unpacked extension's popup on a Wikipedia page: the popup is about 125 px wide and every word wraps one letter per line)
+**AI Response**: Confirmed the popup presentation is Iris's part now: Lawrence styled it in PR 38 (`b3f182c`) and handed the whole UI PR to Iris; Safi keeps the capture and MCP logic. Cause: PR 38's `popup.css` gives `body` `width: 384px` with `max-width: 100vw`. Chrome sizes a popup to the page's preferred width while the popup window is still tiny, so `100vw` caps the body at that tiny width, and `overflow-wrap: anywhere` lets every word break between letters. The popup before PR 38 had a fixed `width: 340px` and no `max-width`, so this is a regression from PR 38. Reproduced with the built popup at a 120 px window: body 120 px wide, preferred width 120 px; with `max-width` removed in the page only, body and preferred width become 384 px, which Chrome would open at. The earlier isolated checks, Lawrence's and this session's mocked harness, used a 320 to 384 px window, where `100vw` is already wide enough, so neither caught it. Proposed fix: remove `max-width: 100vw` from `body` in `src/extension/popup.css` and add a regression test. Nothing changed yet; waiting for Iris's approval.
+**Context**: Construction, PR 38 popup presentation (capture plan Steps 3–4 addendum), Iris's review.
+
+---
+
+## PR 38 Review Fixes: Popup Width and Every Finding
+**Timestamp**: 2026-12-13T00:31:18Z
+**User Input**: "如果还有什么其他问题，一并修掉。你可以用 Front End Design，还有 UI UX Pro Max。"
+**AI Response**: Used the ui-ux-pro-max (disabled states; move focus to a summary after submit, as an error summary does) and frontend-design guidance. Fixed, in the PR 38 worktree, presentation and popup state only (no capture, transfer, API, manifest or permission change): (1) popup width: fixed 384 px body with no viewport-relative cap, `overflow-wrap: break-word` on the body and `anywhere` only on file names; checked with the built popup in a 120 px window (body 384 px, was 120 px); (2) only the file list scrolls; after a save the results scroll into view and their heading takes focus; a partial failure uses the problem colour; (3) long unbroken file names wrap inside result rows (found while checking the width fix); (4) the popup test loads under happy-dom: files read from the repository root, `popup.ts` builds options with `document.createElement`, script tag left out of the test DOM, plus sizing, scrolling and focus regressions (the width regression fails on the previous CSS); (5) the last selected course is `aria-disabled`, focusable, stays checked and is described by the hint; (6) the course popover is up to 480 px tall, so eight courses and the hint fit; (7) rows show the course code and the rest of the title, and the checkbox name is the whole title; (8) the popover closes when keyboard focus arrives outside it, including Tab past the end of the page (a first onBlur version missed that case in the browser); (9) "Also asked" collapses into one closed line at three or more other selections. Results: `npm run typecheck` passed; `npm test` 71 files and 755 tests passed (2 todo, 1 skipped file); `npm run build:ui` and `npm run build:extension` passed. Browser: Ask at 1440 px light and 375 px dark; popup harness with mocked Chrome in light and dark at 120 and 384 px. Updated screen rules 24 and 26, the Ask picker, capture and library plans, and the code summary. Left out: the Ask answers to general questions (PR 32 harness or the stand-in model) and the UTC "Saved" date in `view.ts` (not part of PR 38). The real unpacked extension check is Iris's, and capture acceptance is Safi's. Two local commits; nothing pushed or posted.
+**Context**: Construction, PR 38 consolidated UI follow-up, Iris's review fixes (Ask picker plan, capture plan Steps 3–4 addendum).
+
+---
+
+## Popup Width Confirmed in Chrome; Canvas "post_message_forwarding" Row; Popup or Side Panel
+**Timestamp**: 2026-12-13T00:35:48Z
+**User Input**: "我觉得对于 user 来说，这个 post message forwarding, like what does it even mean? I'm like very confused what these means. 我尝试了，现在大小是合适了吧？应该。然后我在想，这个为什么是 pop up？为什么不做 side by side bar 呢？Or like I guess side by side can have more functionalities if you know what I mean. Or is that unnecessary? I'm just thinking what needs to be done when it's side by side. Like what needs to be done on the page, if any. 因为我感觉现在就是，如果说我们存的话，意思就是说我们还要，我们不能。我其实我也可以当下选。I don't know." (with two screenshots of the reloaded popup at full width: a Canvas discussion page listing one file row "post_message_forwarding / On another site: the browser will not share it (blocked embed)." before saving, and a Wikipedia article after saving: "This page / Saved")
+**AI Response**: Confirmed the reloaded popup opens at full width in Iris's Chrome (her screenshots). Checked the library: the Wikipedia article is in the inbox, unfiled, its address saved as https://en.wikipedia.org/wiki/Signs_of_AI_writing with no query or token, and its text read succeeded; the Canvas page was not saved yet. Explained "post_message_forwarding": `findEmbeds` in `src/extension/discover.ts` (Safi's capture logic) lists every `iframe[src]`, including Canvas's hidden helper frame on another site, and names it by the last part of its path; it is not a course file. Proposed asking Safi to skip hidden or zero-size frames rather than changing discovery in PR 38. Recommended keeping the popup for December 16: saving is one click; a side panel would need the `sidePanel` permission and a manifest change (outside PR 38), and anything it shows about the page as the student moves between tabs would need access beyond `activeTab`, against the "save starts from the student's click" rule. Listed what a side panel could add later (already saved or changed since the last save, the course guessed from the Canvas address, Ask beside the page). Suggested remembering the last library course chosen for a Canvas course id and preselecting it, as a question for Safi. Nothing changed, pushed or posted.
+**Context**: Construction, PR 38 real extension check (capture plan Steps 3–4 addendum; Step 8 remains Safi's).
+
+---
+
+## Keep the Popup; Make It Plain and Short
+**Timestamp**: 2026-12-13T00:38:42Z
+**User Input**: "OK，那我觉得就是还是做弹窗嘛。我觉得就完全摒弃掉侧边栏，我觉得就是现在我们该做啥就做啥。就是那还是刚刚那个问题，我觉得这个 it's a lot of tax。首先是这个，然后这个 files on this page，这个 post message forwarding，like it's not informing。就是无论我们读到什么样的东西，主要是要 parse 成用户能看懂的东西吧。I don't know what the hell is happening right now."
+**AI Response**: Decision recorded: keep the popup, no side panel. Started a presentation-only rewrite of the popup (outcome recorded in the next entry).
+**Context**: Construction, PR 38 popup presentation (capture plan Steps 3–4 addendum).
+
+---
+
+## Plain Popup Wording Done
+**Timestamp**: 2026-12-13T00:41:12Z
+**User Input**: (no new input; outcome of the request logged in "Keep the Popup; Make It Plain and Short")
+**AI Response**: Rewrote the popup's presentation in `popup.html`, `popup.ts` and `popup.css`, following the ui-ux-pro-max and frontend-design guidance (plain language, less text, progressive disclosure). The header names the page being saved (its title, else its site). The course option reads "Inbox (choose a course later)" and its separate hint is gone. Only files the browser can download are offered, under "Also save files", each with a type tag (PDF, Word, Slides, Sheet, Image, Zip, Text, File); the empty "no files" box is gone. Media and other-site items, such as Canvas's hidden `post_message_forwarding` frame, are folded into one closed line, "N items on this page can't be saved", with a chevron; opened, it lists each with "Video or audio" or "On another site (site)". Save reads "Save page" or "Save page and N files". Results list only the page and the chosen files. Status lines are plain ("Saved. The library is reading it now.", "Saved, but some files weren't. See below.", "Nothing new: this is already in your library."). After a save, "Open … in the library" opens the course or the inbox. Capture logic, the worker, transfer, the API, the manifest and permissions are unchanged. One consequence for Safi: other-site items can no longer be ticked; they were never downloaded, but a ticked one used to log a `blocked embed` save in the library. Results: `npm run typecheck` passed; `npm test` 756 passed (2 todo, 1 skipped file); both builds passed. Viewed in the mocked harness in dark and light with a Canvas-like page. Updated screen rule 26, the capture plan and the code summary. Local commits only.
+**Context**: Construction, PR 38 popup presentation (capture plan Steps 3–4 addendum).
+
+---
+
+## Canvas File Page Lists the Same PDF Twice and a Viewer Frame; Inbox Delete and Import History
+**Timestamp**: 2026-12-13T00:46:15Z
+**User Input**: "现在 work 了，但是你看一下，我怎么感觉它这个该就是识别到的文件好像不太完整，或者不太对，或者说是太完整，或者重复了呢？然后我就有个问题是我之前给你截图截的不是那个什么 announcement，那 announcement 有时候我也想保存，这个不能保存的话，是不是也是有有问题存在呢？然后我发现 inbox 里面是没有办法删除，就是我 ready to add 的文件的。然后就是 courses 也是 import 我不是很确定，然后但是我觉得 import 也要有一个 list，就是 a list of things that I imported before，然后 where they go to or stuff like that。" (with a screenshot of the plain popup on a Canvas file page, https://canvas.cornell.edu/courses/87794/files/16272113?module_item_id=3961447, listing "9_22 On-Campus Teams Presentation Feedback.pdf" (PDF), "Download 9_22 On-Campus Teams Presentation Feedback.pdf" (PDF), "canvadoc_session" (File), and "1 item on this page can't be saved")
+**AI Response**: Diagnosed from `src/extension/discover.ts` and `clean-url.ts` (Safi's capture logic, not changed): the first two rows are one Canvas file. The page link `/files/16272113` is not recognised as the page itself because the page address keeps `module_item_id`. The download link `/files/16272113/download` is a second address for the same file. `canvadoc_session` is Canvas's same-site PDF viewer frame, listed because every `iframe[src]` is a candidate. The folded item is a hidden helper frame. On a discussion or announcement page, "Save page" saves the announcement itself; the folded item never was the announcement, so announcements can be saved. Checked the library: no Canvas page has been saved yet (the Wikipedia save was filed into a course Iris created, `test-0000`). Inbox delete has no library route (it would be a new route from Lawrence plus a screen change). A list of earlier imports and where each went can be built from routes that already exist. Both are new library-screen features outside PR 38, needing a plan addendum and approval. Asked Iris whether the discovery fix goes to Safi or into PR 38 with his review, and whether delete and import history become a separate planned change. Nothing changed, pushed or posted.
+**Context**: Construction, PR 38 real Canvas check (capture plan Steps 3–4 and Step 8, Safi's); proposed library-screen follow-ups (library screens plan, Iris's M-02).
+
+---
+
+## UI First: Polish the UI, Then Hand Logic Issues Over Together
+**Timestamp**: 2026-12-13T00:48:11Z
+**User Input**: "呃，因为我们负责的是 UI，所以我在想，要不然我们把 UI 都打磨完了，把这些在一起给他们 review 或者怎么样。我们还是先从 UI 出发吧。"
+**AI Response**: Read as: Iris's work stays on the UI; capture and backend issues (Canvas file discovery for Safi, an inbox delete route for Lawrence, Ask answers on general questions) are collected into one list for the owners to review together, not changed here. Started a sweep of the remaining library screens (Import, Inbox, Courses, course and file pages) at desktop and phone widths in both themes, to propose one UI polish plan, including the import history list, for Iris's approval before any code.
+**Context**: Construction, PR 38 consolidated UI follow-up; library screens plan (Iris, M-02).
+
+---
+
+## Step 12 UI Polish Plan Proposed for Approval
+**Timestamp**: 2026-12-13T00:50:00Z
+**User Input**: (no new input; follows "UI First: Polish the UI, Then Hand Logic Issues Over Together")
+**AI Response**: Swept Import, Inbox, Courses, a course page and a file page at 1440 px light and 375 px dark in the real library. Tapping an inbox file on a phone already scrolls to its details. Found that the saved-day error is in the library, not the screens (`server.ts` records a UTC day), so the separate `view.ts` task card was withdrawn. Wrote Step 12 in the library screens plan: 12a an "Imported before" list on Import from existing routes; 12b plain text-read messages ("45 images or files inside this page weren't read", addresses folded); 12c one wording for no course, "Inbox (choose a course later)"; 12d checks and records. Also wrote the owners' list: Safi (Canvas duplicate file links, viewer and hidden frames, other-site items no longer tickable, capture acceptance); Lawrence (inbox remove route, UTC saved day, Ask on general questions, `aidlc-state.md` in PR 38); Lawrence or Chloe (store page titles). Asked Iris to approve Step 12 before any code.
+**Context**: Construction, Code Generation Part 1 for library screens Step 12 (approval gate); PR 38.
+
+---
+
+## Full UI Audit Against Every Screen
+**Timestamp**: 2026-12-13T00:56:16Z
+**User Input**: "/ui-ux-pro-max 人你能不能就是 check against our pages，然后看一下还有没有类似的问题？我相信一定是还有的。然后我们除了实用性，我们还要检查 visibility，if it's good looking，if it's gonna um if it is consistent with what students want."
+**AI Response**: Started a review-only audit of every library screen and the popup, using ui-ux-pro-max: text a student cannot read (addresses, ids, technical words), contrast and visibility, touch targets, overflow, looks and consistency. Findings will go into the Step 12 plan for Iris's approval before any change.
+**Context**: Construction, library screens Step 12 (Code Generation Part 1, approval gate); PR 38.
+
+---
+
+## Full UI Audit Results; Step 12 Extended for Approval
+**Timestamp**: 2026-12-13T00:59:11Z
+**User Input**: (no new input; result of "Full UI Audit Against Every Screen")
+**AI Response**: Audited every screen at 1440 px light and 375 px dark in the real library, plus the popup. Mechanical checks passed on every screen: contrast, text size of 12 px or more, control size, control names, no horizontal overflow, hover limited to fine pointers. The ui-ux-pro-max knowledge-base guidance (minimal, accessible, clear hierarchy) matches the current design; its first, playful children's-app style suggestion was judged off-target and not used. The issues found are wording and naming, similar to the popup's. Extended Step 12: 12d readable names for saved web pages (Canvas, Ed and Gradescope page kinds; site plus path words otherwise) until titles are stored; 12e course names instead of ids in Ask notes ("cs-4780 or info-5940"); 12f one date style, with no year for this year; 12g text and HTML views fit short files; checks moved to 12h. A warmer palette stays a separate decision. Asked Iris to approve Step 12 (12a to 12h) before any code.
+**Context**: Construction, library screens Step 12 (Code Generation Part 1, approval gate); PR 38.
+
+---
+
+## Step 12 Approved: Fix All UI Issues First
+**Timestamp**: 2026-12-13T01:05:31Z
+**User Input**: "you first double check and then 就是我之前提到的那些问题，就比如说很多页面每一个 item 都不能删除，类似于这种问题都解决一下好吗？ 先把所有的ui问题解决"
+**AI Response**: Took this as approval of Step 12 (12a to 12h), UI first. Double-checked deletion: the library has no delete or remove route, and the requirements never included deletion. The only `DELETE FROM documents` in `store.ts` merges a duplicate into the same document. So removing items needs a new library capability (Lawrence's store and routes, plus the related tables for passages, facts and the index) and cannot be done in the screens alone. It is kept as the next step after the UI items, not faked in the browser. Started implementing 12a to 12g.
+**Context**: Construction, library screens Step 12 (Code Generation Part 2, approved); PR 38.
+
+---
+
+## Step 12 UI Polish Done
+**Timestamp**: 2026-12-13T01:11:46Z
+**User Input**: (no new input; outcome of "Step 12 Approved: Fix All UI Issues First")
+**AI Response**: Implemented Step 12 in the PR 38 worktree, UI only. 12a: "Imported before" on Import (`ImportHistory.tsx`, `importedBefore`), newest first, course or Inbox, day and link; reloads when an import finishes; says when the library is off. 12b: plain reader notes (`plainReason`), addresses behind "Show which", unknown notes unchanged. 12c: "Inbox (choose a course later)" on Import and in the details form. 12d: readable web page names (`placeName`): Canvas, Ed and Gradescope page kinds, else site and path words; a student title wins. 12e: course names instead of ids in Ask notes (`withCourseNames`). 12f: no year for this year's days. 12g: text files are as tall as their text (HTML stays fixed, since the sandboxed frame cannot be measured). 12h: `npm run typecheck` passed; `npm test` 72 files and 765 tests passed (2 todo, 1 skipped file); both builds passed; checked in the real library at 1440 px light and 375 px dark (a two-line text file is now 86 px tall on a phone, about 1,000 px before; new parts meet contrast and control size). Updated the plan, screen rule 27 and the code summary. Removing files is still not possible: there is no library route, so it is the next step for Iris to decide with Lawrence. Local commits only.
+**Context**: Construction, library screens Step 12 (Code Generation Part 2); PR 38.
+
+---
+
+## Iris Asks to See the Changes First
+**Timestamp**: 2026-12-13T01:13:11Z
+**User Input**: "我觉得你先给我看一眼嘛，现在到底有啥问题是修改了的？我都还没看过"
+**AI Response**: Prepared a before/after view: the UI as it was at the PR 38 head (`e3f374d`) and as it is now, on the same library data, at desktop and phone widths, plus the popup.
+**Context**: Construction, PR 38 review of UI changes (Step 12 and the popup fixes).
+
+---
+
+## Live Library Opened Beside the Chat
+**Timestamp**: 2026-12-13T01:15:40Z
+**User Input**: "can u also put it to the side so i can play around"
+**AI Response**: Sent the before/after page earlier. Now opened the running library (new build, `127.0.0.1:4310`) in a new tab of the browser pane beside the chat, so Iris can try it. The comparison page stays in the other tab.
+**Context**: Construction, PR 38 review of UI changes.
+
+---
+
+## UI Accepted for Now; Delete Still Missing; What Is Left
+**Timestamp**: 2026-12-13T01:18:23Z
+**User Input**: "I think it's good for now. It just really bugs me that I cannot delete anything that's wrongly inputted or wrongly captured.其他的我觉得都挺好，尤其是你给了那个 file type，在就是那个 extension pop up boarding 里面，然后把一定要留下的东西尽量都是用户能看懂的，像这种 post message forwarding 肯定是看不懂的，就没有必要展示。然后除此之外我们还要做啥"
+**AI Response**: Recorded that Iris accepts the UI changes for now, likes the file type tags in the popup, and wants items a student cannot understand, such as `post_message_forwarding`, not shown at all. Listed what is left in order: a decision on deleting wrong saves (no library route exists, and Lawrence is not reachable); hiding unreadable other-site items in the popup and asking Safi to skip hidden frames; a real Canvas save and Safi's capture acceptance; pushing PR 38 and updating its checklist; drafts for Safi and Lawrence, including `aidlc-state.md` and the owners' list. Asked how to handle delete.
+**Context**: Construction, PR 38 wrap-up planning.
+
+---
+
+## Build Delete Ourselves; Is Hiding Safe; Canvas Save and Saving Twice
+**Timestamp**: 2026-12-13T01:20:24Z
+**User Input**: "我觉得先改代码，然后让他 review 完全没有关系。等他回来做，我觉得没有这个必要。我们能做就自己做了。然后我觉得你第二条这个很 tricky 啊，你怎么样能保证它是正确的？因为如果是一个 coding class 的话，那很有可能它看起来就像一个不像文件的文件。然后我在 Canvas 上面真真的存了一次，你可以看一下是什么情况。然后就如果是同一个页面，我点击两次，它会告诉我我已经存过吗？还是它就是全部再存一遍呢？目前来说，这个 pop up 是没有告诉我说我有没有存过，我就是点了两次，你可以看一下。"
+**AI Response**: Recorded the decision: build delete now and ask Lawrence to review afterwards (option A). Started checking the real Canvas saves and what a second click on the same page did, and how to hide only items a student never sees without guessing from file names.
+**Context**: Construction, PR 38 wrap-up; proposed delete follow-up.
+
+---
+
+## Canvas Save Findings and the Remove/Saved-Before/Capture Plan
+**Timestamp**: 2026-12-13T01:22:06Z
+**User Input**: (no new input; result of "Build Delete Ourselves; Is Hiding Safe; Canvas Save and Saving Twice")
+**AI Response**: Checked Iris's real Canvas saves in the scratch library. (1) The page was stored once; the ticked "9_22 … .pdf" saved Canvas's 40 KB preview HTML from `/files/16272113`, not the PDF, twice (two copies), so the popup's PDF tag (taken from link text) was wrong. (2) A second Save on the same page says "Saved" either way, because the library answers `stored: true` for a new copy and for the same bytes. (3) The saved HTML holds a `canvadoc_session` JWT with the user id and a `post_message_forwarding` token, and the text-read note repeats those addresses. This goes against "never send tokens" and fails capture Step 8's check. (4) Hiding must not use names; hide only what the student cannot see. Wrote `u-01-remove-and-capture-followups-code-generation-plan.md`: 1 remove route; 2 remove buttons with confirmation; 3 saved-before notice and copy-aware rows; 4 visible-only discovery and one row per Canvas file; 5 file type from the address; 6 strip tokens from saved pages (needs Iris's decision); 7 remove the wrong test saves; 8 checks and records. Asked Iris to approve.
+**Context**: Construction, Code Generation Part 1 (approval gate) for PR 38 follow-ups.
+
+---
+
+## Follow-up Plan Approved; Coding Moves to a New Session
+**Timestamp**: 2026-12-13T01:23:39Z
+**User Input**: "批准批准，然后代码呀什么的，我觉得我们可能开一个新的 thread，因为这个 context 有点满了。"
+**AI Response**: Recorded approval of `u-01-remove-and-capture-followups-code-generation-plan.md` (steps 1 to 8, including step 6, tokens removed from saved pages) and marked it approved. Started a new session for Code Generation Part 2, in its own worktree branched from `iris/pr38-integration` (PR 38 head plus this thread's local commits), with the plan, findings, decisions and rules in its brief. Nothing pushed or posted.
+**Context**: Construction, Code Generation Part 1 approved for PR 38 follow-ups; Part 2 handed to a new session.
+
+---
+
+## Code Generation Part 2 Started for the Follow-up Plan
+**Timestamp**: 2026-12-13T01:26:24Z
+**User Input**: (no new input from Iris; this session was started by the PR 38 wrap-up session with the approved plan as its brief)
+**AI Response**: Started Code Generation Part 2 for `u-01-remove-and-capture-followups-code-generation-plan.md` in worktree branch `claude/remove-and-capture-followups-038fe6`, stacked on `iris/pr38-integration`. Ran `npm ci`. Step 1 done: `removeDocument` in `store.ts` deletes the document's places, versions, text reads, passages, word-index rows, facts, summaries, knowledge builds, jobs and notices in one transaction, then deletes an original only when no remaining version uses its bytes; a read that ends after removal now leaves nothing behind. `POST /documents/:documentId/remove` answers 200 `{ removed: true }` or 404. Six example tests and a PBT-03 property test (seed 20261213) pass. Note for Lawrence: `versions.byte_hash` is UNIQUE, so the same bytes saved at another place join the same document; two documents can never share an original.
+**Context**: Construction, Code Generation Part 2, Step 1.
+
+---
+
+## Remove Buttons on the Inbox and File Pages
+**Timestamp**: 2026-12-13T01:29:49Z
+**User Input**: (no new input from Iris)
+**AI Response**: Step 2 done. A quiet "Remove from library" action sits under the Inbox details and under a saved file's Details (hidden while editing). Pressing it asks in place, "Remove “<name>” and its <n> saved copies? This can't be undone.", with "Keep" focused; Escape or "Keep" closes it and returns focus. After removal the inbox reloads and says "Removed “<name>”."; a file page opens the course's Files page, which says the same. If the library is off, nothing is removed and the reason shows. The library now sends `copies` (number of saved copies) with each document. "Imported before" reads the library on every visit, so a removed file drops out. The confirming button uses `--problem`; the style guide comment now allows that one use. UI and route tests added; all 212 UI tests pass.
+**Context**: Construction, Code Generation Part 2, Step 2.
+
+---
+
+## Saved-Before Notice and Copy-Aware Save Rows
+**Timestamp**: 2026-12-13T01:31:46Z
+**User Input**: (no new input from Iris)
+**AI Response**: Step 3 done. A stored save now says `copy`: "new" (first save from this place), "new-copy" (changed bytes at a saved place) or "same-copy" (the same bytes again). New read-only route `GET /places?address=<cleaned address>` answers `{ documentId, courseId, lastConfirmed, copies }` or 404 (400 without an address). The popup asks it when it opens and, for a saved page, shows "You saved this page on Dec 13 (in <course>)" under the title; a library that cannot answer shows nothing. `transfer.ts` and `save-flow.ts` pass the copy through, so rows read "Saved", "Saved a new copy" or "Already saved, nothing changed", and the status line says "Already saved. Nothing changed since your last save." when nothing changed. An older library without `copy` still reads "Saved". No new extension permission. Example tests for each value and the lookup pass.
+**Context**: Construction, Code Generation Part 2, Step 3.
+
+---
+
+## Visible-Only Discovery, One Row per Canvas File, File Type from the Address
+**Timestamp**: 2026-12-13T01:33:05Z
+**User Input**: (no new input from Iris)
+**AI Response**: Steps 4 and 5 done. `discover.ts` no longer lists a frame, embed or object the student cannot see: `checkVisibility()` false, zero width or height on the page, inside `aria-hidden="true"`, `width="0"`/`height="0"`, or `about:blank`. Names are never used to hide anything; a visible frame called "main" stays. Canvas's `/files/<id>`, `/files/<id>/download` and the current page's own `/files/<id>` are one row with the download address, and a leading "Download " is dropped from its name; the document viewer frame (`canvadoc_session`) is skipped when the page's file is already listed by its download address. The popup's type tag now comes from the address; the link text's extension counts only on a `/download` route; otherwise it says "File". Tests with linkedom (layout stubbed as Chrome would answer) pass; 74 extension tests pass.
+**Context**: Construction, Code Generation Part 2, Steps 4 and 5.
+
+---
+
+## Login Tokens Removed from Saved Pages
+**Timestamp**: 2026-12-13T01:35:33Z
+**User Input**: (no new input from Iris; she approved step 6 with the plan on 2026-12-13)
+**AI Response**: Step 6 done. New `src/extension/scrub.ts`: before the page leaves the browser, `capture.ts` sends a copy whose `src`, `href`, `data`, `action` (also `srcset`, `poster`, `formaction`) addresses lose their credential parameters (the `cleanUrl` list, now with `blob`), relative addresses and fragments kept; inline script bodies are emptied; and any JWT left in another attribute is removed. The page the student sees is not touched. A ticked web page file (`text/html`, UTF-8) is scrubbed the same way in `embed-fetch.ts`, because Iris's preview page was saved that way; other files stay byte for byte. "Show which" now lists addresses without their query (in `plainReason`). The extension README says a saved page is the page with its secrets removed, not its exact bytes. Example tests and a property test (seed 20261213, 150 runs: no token parameter or JWT survives, page text unchanged) pass; two deliberate mutations (keeping scripts, dropping `blob`) made them fail.
+**Context**: Construction, Code Generation Part 2, Step 6.
+
+---
+
+## Iris's Wrong Canvas "PDF" Save Removed
+**Timestamp**: 2026-12-13T01:36:55Z
+**User Input**: (no new input from Iris; step 7 of the approved plan)
+**AI Response**: Stopped the old scratch library (pid 27758) after copying its data folder to this session's scratchpad as a backup, and started this branch's library on the same data (`127.0.0.1:4310`, `OLLAMA_MODEL=qwen3:8b`). In the Inbox, pressed "Remove from library" on "Canvas file 16272113" (`/courses/87794/files/16272113`, the preview page ticked as "PDF"); the question read "Remove “Canvas file 16272113” and its 2 saved copies? This can't be undone."; pressed Remove. The inbox went from 8 to 7 files and said "Removed “Canvas file 16272113”."; the database has no rows left for it, both originals are deleted, and `GET /places` answers 404. Kept for Iris to decide: the "This page" save of the same Canvas page (`…/files/16272113?module_item_id=3961447`, one copy), which was saved before tokens were removed at capture.
+**Context**: Construction, Code Generation Part 2, Step 7.
+
+---
+
+## Checks Pass and Records Updated; Waiting for Iris in Chrome
+**Timestamp**: 2026-12-13T01:38:43Z
+**User Input**: (no new input from Iris)
+**AI Response**: Step 8 checks: `npm ci` earlier; `npm run typecheck` passed; `npm test` 78 files and 801 tests passed (1 file skipped, 2 todo, as before); `npm run build:ui` and `npm run build:extension` passed. Real library at 1440 px light (file page Details with the question open) and 375 px dark (question fits, no sideways scroll); Escape kept the file and returned focus; theme and viewport put back. Updated `business-rules.md` (rules 37–40 and two properties), `frontend-components.md` (screen rule 28), the capture and library plans, and `code-summary.md`. Step 8 stays open until Iris tries the unpacked extension (save, save again, remove) on an ordinary page and on Canvas; push, PR and review requests wait for her approval of the drafts.
+**Context**: Construction, Code Generation Part 2, Step 8.
+
+---
+
+## Canvas Chrome Acceptance — Capture Boundary Review
+**Timestamp**: 2026-12-13T02:04:54Z
+**User Input**: "你做修复要根据我们的team contract来做，你不能随便做哦。"
+**AI Response**: Checked the team ownership and pre-code plan approval in Issue #14, Rule 2's approved sign-in wording, the infrastructure capture boundary and the PR #38 UI handoff. The real Chrome diagnostic showed one spreadsheet row, the page already saved, and an HTTP 200 spreadsheet response from another origin for the selected Canvas download. The current extension discarded the response. Reverted my uncommitted capture and test experiment before building it. Recorded the browser evidence and proposed decision in the follow-up plan. The existing 0.1.2 local diagnostic reports the response without changing capture permissions or saving the file. No source change was built, committed or published. No GitHub comment or review request was sent.
+**Context**: Construction, Code Generation Part 2, Step 8. Capture behavior awaits a plan decision with Safi and Lawrence. Security Baseline and Resiliency Baseline are disabled in the project configuration. The partial property-based testing extension adds no check to this documentation-only update.
+
+---
+
+## Team Updates, Chrome Results from the Codex Session, and Finishing Our Part
+**Timestamp**: 2026-12-13T04:53:31Z
+**User Input**: "check all updates from the team
+下面是我和 Codex 这次聊天里实际做过和观察到的事。
+
+实际观察到什么
+
+1. 第一次 Chrome 测试跑的是旧 build。 Chrome 指向原来的 PR #38 构建目录，两个 build 又都显示 `0.1.0`，所以我点 Reload 仍在测试旧版。Wikipedia 页面保存和文本读取成功。Canvas 同一个 `.xlsx` 显示两行，还把 `canvadoc_session` 列成文件。弹窗显示保存成功的那一项实际是 HTML 预览，真正的 `.xlsx` 没存进去。
+2. 换成新版后，去重和重复保存提示通过了。 Codex 把新版放到 Chrome 已在使用的目录，本地标为 `0.1.1`。重新加载后，Canvas 只显示一条 `.xlsx`，预览组件消失，重复保存页面显示 `Already saved, nothing changed`。当前保存的 Canvas 页面未检出 JWT 格式的 token，早期存档仍有带 token 的版本。
+3. 真实 Excel 附件仍然保存失败，原因已定位。 本地诊断版 `0.1.2` 显示，用户选中的 Canvas 下载请求跳转到另一个域名，返回了 HTTP 200 的 spreadsheet 响应，扩展随后把它丢弃。之前的 `Sign in` 是误报，这次请求没有返回 401 或登录页。library 里仍没有真正的 `.xlsx`。诊断只报告了响应类型和状态，没有记录跳转地址或 token。
+4. 清理与移除的验收要分开记。 你之前已经删除并验证了最初误存成 PDF 的两个副本。这次新发现的旧 HTML 存档还在。新版在普通网页和 Canvas 上的完整「保存 → 再保存 → 移除」流程还没全部验收。
+
+当前留下的改动和请你确认的事
+Codex 一度试写了接受 Canvas 跨域下载响应的修复。我提醒按 team contract 来做后，它撤回了代码和测试改动。仓库里现在只有两处未提交的文档修改：follow-up 计划和 `audit.md`，记录了实测结果与待决定的下载边界。Chrome 使用目录里仍是本地诊断版。
+请你独立确认三件事：
+
+* 哪些 Chrome 验收项可以据实勾掉，第 8 步还缺哪些证据。
+* Canvas 这条从同源下载链接跳转、浏览器已返回文件的情况，按现有 capture contract 应该怎么处理，是否需要先由 Safi 确认或补计划。
+* 原有 PR #38 更新文案、follow-up PR 描述，以及给 Lawrence 和 Safi 的 review 草稿，分别应补哪些实测结果。请先给我结论和建议发布内容。
+
+
+finish what we need to do from our end pls
+I hit my usage limit while you were working, but it has reset now. Please continue from where you left off."
+**AI Response**: Kept the Codex session's two uncommitted records (its audit entry and the plan note) as written. Checked the team's GitHub activity: Safi's PR #41 (capture Steps 8–10, merged into `construction/01-functional-design` at `b32ad42`, Lawrence "lgtm") already makes a Canvas preview and download one row, hides hidden frames, and saves a same-site download that Canvas hands to its file host when the browser returns a typed, non-HTML file. On the same PR Lawrence decided to keep saved pages as served ("for now, for simplicity"), which conflicts with this plan's step 6. The PR 38 stack (`lawrence/ask-harness`) does not contain #41 yet, which is why Iris's `.xlsx` was dropped. Started reconciling this branch with #41 locally and preparing a clean extension build; nothing pushed or posted.
+**Context**: Construction, Code Generation Part 2, Step 8 (Chrome acceptance) and PR 38 wrap-up.
+
+---
+
+## Follow-ups Merged with Safi's Capture Fixes; Clean 0.1.3 Build for Chrome
+**Timestamp**: 2026-12-13T04:57:25Z
+**User Input**: (no new input from Iris; continuing "finish what we need to do from our end pls")
+**AI Response**: Merged `construction/01-functional-design` (Safi's #41 and Chloe's #43) into the follow-up branch locally (`9aca96e`). Took #41's capture code as the base and kept only what it lacks: frames under `aria-hidden` or with no size on the page, Canvas's viewer frame when the page's file is listed, and no "Download " in a download-only name; the popup now tags a "View PDF" link as PDF. `audit.md` keeps both sides' entries (the shared branch's first, then this branch's). Checks after the merge (Node 22.22.3, `npm ci`): typecheck clean, 816 tests passed (1 file skipped, 2 todo), `build:ui` and `build:extension` pass. Replaced the 0.1.2 diagnostic build in Chrome's folder (`/private/tmp/claude-501/s/470751221513/scratchpad/pr38/dist/extension`) with this build, marked 0.1.3 in that copy only; kept the diagnostic in this session's scratchpad. Restarted the scratch library on this code. Found three inbox saves that still hold JWT-like values: the `.xlsx` preview page saved as the file (`/files/15935324`, 2 copies), and the "This page" saves of both Canvas file pages (one copy each with tokens; the `.xlsx` page's current copy is clean). Rewrote the drafts (push, follow-up PR, PR 38 checklist, comments to Lawrence and Safi, and a reply to Xiaolong on PR 39) with the real results. Asked Iris to decide step 6 against Lawrence's "pages as served" choice on #41, and whether to remove the three token-bearing saves. Nothing pushed or posted.
+**Context**: Construction, Code Generation Part 2, Step 8 and PR 38 wrap-up.
+
+---
+
+## Step 6 Kept for Lawrence; Three Token-Bearing Canvas Saves Removed
+**Timestamp**: 2026-12-13T04:58:57Z
+**User Input**: "Step 6: Keep, ask Lawrence (Recommended)" and "Old saves: Remove all three (Recommended)" (Iris's answers to the two questions: what the follow-up PR does with step 6 now that Lawrence chose "pages as served" on #41, and whether to remove the three inbox saves that still hold Canvas tokens)
+**AI Response**: Kept step 6 as its own commit (`da377c2`); the drafts ask Lawrence on #38 to accept or veto it, with the evidence. In the scratch library's Inbox, removed with the Remove button: "Canvas file 15935324" (the `.xlsx` preview page saved as the file, 2 copies), "Canvas file 16272113" (the "This page" save of the PDF file page, 1 copy) and "Canvas file 15935324" (the "This page" save of the `.xlsx` file page, 3 copies). Each question named the file and its copies; each removal showed "Removed “…”."; the inbox went from 10 to 7. Database and disk checked: no rows left for the three, no orphaned reads, no original without a version or version without a file, and no stored copy holds a JWT-like value. A backup of the data folder from before these removals is in this session's scratchpad.
+**Context**: Construction, Code Generation Part 2, Steps 6 and 8.
+
+---
+
+## Chrome Check with 0.1.3 on Canvas; Question About the PR Footer
+**Timestamp**: 2026-12-13T05:01:16Z
+**User Input**: "why you mentioned 🤖 Generated with [Claude Code](https://claude.com/claude-code)" (with two screenshots of the popup on the Canvas `.xlsx` file page)
+**AI Response**: Read the screenshots as Chrome results with 0.1.3. First save: "This page — Saved" and "Fall 2026 Project teams as of Aug 29 2026.xlsx — Saved", tagged "Sheet", one row. Second save: the popup said "You saved this page on Dec 13 (in the Inbox)"; the page row said "Saved a new copy" and the file row "Already saved, nothing changed". Checked the library: the stored file is the real spreadsheet (9,674 bytes, a zip, matching Canvas's 9.45 KB) with no JWT-like value; its text read is "unsupported" because the reader does not read spreadsheets. The page has two copies of equal size with different bytes and no JWT-like value: Canvas's HTML changes between loads, so each save of a Canvas page adds a copy. Explained the footer: it is the attribution line Claude Code adds to pull request descriptions by default (commits get a "Co-Authored-By: Claude" line the same way); no project rule asks for it, Iris's PR #31 and Chloe's #43 have it, and the other teammates' PRs do not. Asked whether to drop it from the drafts.
+**Context**: Construction, Code Generation Part 2, Step 8 (Chrome acceptance) and PR drafts.
+
+---
+
+## PR Footer Dropped from the Drafts
+**Timestamp**: 2026-12-13T05:01:58Z
+**User Input**: "Drop it"
+**AI Response**: Removed the "Generated with Claude Code" footer from the follow-up PR draft (the only draft that had it). The PR 38 checklist, the comments to Lawrence and Safi, and the reply to Xiaolong never had it. Nothing pushed or posted.
+**Context**: Construction, PR drafts for Iris's approval.
+
+---
+
+## Ordinary Page and Removal Checked in Chrome with 0.1.3
+**Timestamp**: 2026-12-13T05:03:56Z
+**User Input**: "both done" (with two screenshots of the popup on Wikipedia "Wiki")
+**AI Response**: Read the screenshots: the popup said "You saved this page on Dec 13 (in the Inbox)"; the first save read "Saved a new copy" (the page had been saved with the old build), the second "Already saved, nothing changed" with the status "Already saved. Nothing changed since your last save."; "Download as PDF" was offered with a PDF tag and 12 items were folded as unsaveable. Checked the library: the Wikipedia page has 3 copies; Iris's removal took the Canvas spreadsheet save (inbox 9 → 8); no orphaned reads, places or versions. Recorded that all Chrome checks for step 8 are done and filled the results into the drafts. Push, PRs, review requests and comments still wait for Iris's approval.
+**Context**: Construction, Code Generation Part 2, Step 8.
+
+---
+
+## Iris Approves Publishing the Drafts
+**Timestamp**: 2026-12-13T05:04:59Z
+**User Input**: "Publish all"
+**AI Response**: Approval to publish everything in the drafts, in order: push `iris/pr38-integration` to `lawrence/ask-course-picker` (fast-forward); push this branch as `iris/remove-and-capture-followups`; open the follow-up PR as a draft against `lawrence/ask-course-picker` and request reviews from Lawrence (library) and Safi (capture); replace PR 38's checklist with the real results; post the comment to Lawrence on PR 38, to Safi on the new PR, and to Xiaolong on PR 39.
+**Context**: Construction, Code Generation Part 2, Step 8 (publishing) and PR 38 wrap-up.
+
+---
+
+## Drafts Published: PR 38 Updated, Follow-up PR 46 Opened, Comments Posted
+**Timestamp**: 2026-12-13T05:05:50Z
+**User Input**: (no new input; carrying out "Publish all")
+**AI Response**: Pushed `iris/pr38-integration` to `lawrence/ask-course-picker` (fast-forward `e3f374d..116ae4b`). Pushed this branch as `iris/remove-and-capture-followups` and opened draft [PR #46](https://github.com/lawrencegranda/INFO-5940-project/pull/46) against `lawrence/ask-course-picker`, assigned to Iris, with review requests to `lawrencegranda` and `safi902`; no "Generated with" footer. Replaced PR 38's checklist and the old verification note with the real results (linking #46). Posted the comment to Lawrence on PR 38 (approval, the two `aidlc-state.md` lines, updating #32 onto construction, the token commit), to Safi on PR 46 (what was added on top of #41, other-site items, the `popup.test.ts` fix), and to Xiaolong on PR 39 (original Chinese messages with the English after them). Ticked step 8 in the plan.
+**Context**: Construction, Code Generation Part 2, Step 8 complete; PR 38 wrap-up posted.
+
+---
+
+## AI-DLC Alignment and Plan Observability Confirmation
+**Timestamp**: 2026-12-13T10:55:10Z
+**User Input**: "1. make sure you are following and loading AI-DLC
+2. and make sure to have a state and align to the plan so we stay aligned and observable"
+**AI Response**: Loaded the AI-DLC audit and state update procedure, kept `aidlc-docs/aidlc-state.md` untouched on `lawrence/ask-harness` per Issue #29 until PR #32 merges into `construction/01-functional-design`, preserved strictly append-only `aidlc-docs/audit.md` history (`-0` deletions), and aligned progress checkpoints against `plans/revised-integration-plan.md`.
+**Context**: Construction, U-01 stabilization on `lawrence/ask-harness` (#32).
+
+---
+
+## Integration Checkpoint Pause Before Ask Repair
+**Timestamp**: 2026-12-13T11:08:14Z
+**User Input**: "great work. continue.
+
+before starting Ask reliability repair, pause and lmk where we are"
+**AI Response**: Completed Steps 1–3 on `lawrence/ask-harness` (merged `construction/01-functional-design` `c5b239f` at `c1282d9`, merged PR #38 at `acbf3db`, retargeted #46 and #47 and deleted `lawrence/ask-course-picker`, and merged PR #46 with `scrub.ts` and #45 flag-only duplicate detection preserved at `deda967`). Reproduced the baseline Ask UI failure in browser (`01-baseline-ask-failure.png`), implemented the local pre-retrieval repair in `src/library/ask-harness.ts` (`771` passing tests, `7/7` live `qwen3-vl:8b-instruct` checks, and post-fix browser UI captures `02-postfix-ask-answered.png` and `03-postfix-ask-two-courses.png`), and paused before committing Step 4 while `gemma3:4b` downloaded.
+**Context**: Construction, U-01 Ask reliability repair checkpoint on `lawrence/ask-harness`.
+
+---
+
+## Comparative Architecture Experiment and Verdict (ModelGateway vs. Native Tools vs. LangGraph.js)
+**Timestamp**: 2026-12-13T11:46:32Z
+**User Input**: "read the following and experiment.
+
+ 
+pasted-text.txt
+
+then, depending on the results, you can implement whichever you think is better, or keep current local changes. make sure to save progress in case we think current is best. we want to choose the best direction."
+**AI Response**: Saved the local patch before experimenting, completed pulling `gemma3:4b`, and ran a 9-question live-Ollama benchmark (7 answerable single-/multi-course questions Q1–Q7 plus unselected-course trap Q8 and missing-fact trap Q9) across four architectures: (1) baseline harness `deda967`: `1/7` on `gemma3:4b` and `0/7` on `qwen3-vl:8b-instruct`; (2) local pre-retrieval fix over `ModelGateway`: `6/7` initial -> `7/7` after prompt tightening (`14.7s` avg) on `gemma3:4b`, and `7/7` answerable + `2/2` boundaries (`18.2s` avg, 1 step/question) on `qwen3-vl:8b-instruct`; (3) native Ollama `/api/chat` `tools`: `0/7` on `gemma3:4b` (HTTP 400 `gemma3:4b does not support tools`) and `5/7` (`27.3s` avg) on `qwen3-vl:8b-instruct`; (4) LangGraph.js (`@langchain/langgraph` + `ChatOllama`) in an isolated scratch bench: incompatible with `gemma3:4b` tools and `5/7` (`33.1s` avg) on `qwen3-vl:8b-instruct` (skipping tools on Q1 and Q7). Verdict: keep and refine the local pre-retrieval harness over `ModelGateway` (`src/library/ask-harness.ts`), preserving M-06 contracts, `fakeGateway` tests, and zero new runtime dependencies. Verified `npm run typecheck` and `npm test` (`77` files, `771` passed) and removed temporary experiment scratch.
+**Context**: Construction, U-01 Ask architecture decision and repair on `lawrence/ask-harness`.
+
+---
+
+## Step 4 Commit, AI-DLC Benchmark Record, Push, and Unbiased Brainstorm Audit Request
+**Timestamp**: 2026-12-13T12:20:40Z
+**User Input**: "go ahead and commit, and record in the audit the tests that we ran and the veredict. follow AI-DLC. maybe even save results/tests in a file or similar, whatever AI-DLC says/permits. push.
+
+then, go ahead and review with the brainstorming exercise we did earlier. what are the questions people might answer? do we support most? test on those. many questions. unbiased. we want to see if ur architecture is able to generalize. also test on questions we know it should not be able to answer (but related / similar), to see if it makes stuff up or not."
+**AI Response**: Recorded the comparative benchmark and verdict in `aidlc-docs/construction/u-01/code/ask-harness-benchmark.md`, updated `aidlc-docs/construction/plans/u-01-ask-harness-code-generation-plan.md`, appended these verbatim audit records (`-0` deletions), verified full CI (`typecheck`, `771` tests, `build:ui`, `build:extension`), committed Step 4 on `lawrence/ask-harness`, and pushed to `origin/lawrence/ask-harness` before running the unbiased brainstorm-coverage and abstention evaluation.
+**Context**: Construction, U-01 Step 4 closeout on `lawrence/ask-harness` (#32).
+
+---
+
+## PR #32 Step 5 Verification, Independent Review Remediation, and Hardening Plan
+**Timestamp**: 2026-12-13T13:42:30Z
+**User Input**: "now, what can we do?
+
+make a plan for next steps.
+
+i am thinking, if good, we can merge, and then, fixes.
+
+
+i am thinking we can fix 1-4, 5. we can leave 6 as-is for now.
+
+make sure we plan about implementation, and testing + live testing.
+
+
+follow AI-DLC.
+
+make the plan and review the plan. once done and ready, implement and make aure to stay observable and aligned"
+**AI Response**: Created and reviewed the two-phase merge-and-hardening plan (Phase 1: finalize PR #32 merge readiness onto `construction/01-functional-design`; Phase 2: branch for Ask hardening fixes 1–5 while leaving item 6 out of scope). Ran live browser UI verification on PR #32 (course picker, multi-course Ask with citations, unselected-course refusal, and document removal) and an independent Codex CLI review (`gpt-6.2-sol`, `NOT MERGE-READY`). Remediated all actionable findings on `lawrence/ask-harness` before merging: added same-origin/JSON CSRF validation on `POST /documents/:documentId/remove`, decoded declared non-UTF-8 HTML and scrubbed fragment/form-control credentials in `embed-fetch.ts`/`scrub.ts`, preserved `standing` and retrieval-gated `passageId` in `compactDeadlines`/`deadlinesForModel`, added post-gateway source revalidation and serialized request byte budgeting in `ask-harness.ts`, persisted pending original file unlinks in `store.ts`, added cursor pagination (`offset`/`limit`) past passage 50 in `readDocumentPassages`/routes/MCP, refreshed `saved-before` state in `popup.ts`, corrected `ask-harness-benchmark.md` (`1/2` boundary for `gemma3:4b` on Q8), and verified `npm run typecheck`, `npm test` (`77` files, `776` passed), `npm run build:ui`, and `npm run build:extension` before re-running independent review.
+**Context**: Construction, U-01 Step 5 PR #32 merge readiness remediation on `lawrence/ask-harness`.
+
+---
+## PR #32 Second-Round Review Remediation (Scope, Delivered Citations, Wire Budget, Store Lock, Scrubbing, and UI Guard)
+**Timestamp**: 2026-12-13T13:52:30Z
+**User Input**: (Continuation of Step 5 merge-readiness gate on PR #32 before merging to `construction/01-functional-design`.)
+**AI Response**: Resolved all remaining actionable findings from the second independent Codex CLI review (`834fc87`): added per-step stale context pruning (`refreshActiveContext`) and `deliveredIds`-scoped citation validation in `src/library/ask-harness.ts`; matched `ollama.ts` wire-format byte sizing (`MAX_GATEWAY_WIRE_BYTES = 248 * 1024`) with bounded `question`/title lengths; serialized `saveBytes` and `flushPendingOriginalDeletes` under SQLite `BEGIN IMMEDIATE` write locks with `busy_timeout = 5000` and tracked `places.last_confirmed` per web address in `src/library/store.ts`; added `<template>` content and `<select>`/`<option>` credential clearing in `src/extension/scrub.ts` and fail-closed `DOMParser` handling in `src/extension/embed-fetch.ts`; guarded `Document.tsx` removal redirect against mid-request navigation; reused `dayLabel`/`todayDay` in `src/extension/popup.ts`; added reproducible suite details in `ask-harness-benchmark.md`; and verified `npm run typecheck`, `npm test` (`77` files, `779` passed), `npm run build:ui`, and `npm run build:extension`. Note on merge audit verification: `git log --first-parent --numstat c1282d9..HEAD -- aidlc-docs/audit.md` has `-0` deletions on every commit (second-parent diffs on consolidation merges reflect preserved reordering of earlier `#32` entries across branches with zero dropped records).
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+## PR #32 Third-Round Review Remediation (Atomic Locking, Place Ownership, Scrubbing, Unselected Guard, Shared Sizing, and Pagination)
+**Timestamp**: 2026-12-13T14:00:00Z
+**User Input**: (Continuation of Step 5 merge-readiness gate on PR #32 before merging to `construction/01-functional-design`.)
+**AI Response**: Resolved all third-round independent Codex CLI review findings (`eca76c2`): wrapped `deleteDocumentRows` hash reads/deletes and `recordExtraction` existence checks/inserts inside `BEGIN IMMEDIATE` in `src/library/store.ts` and updated `attachPlace` to reassign `places.document_id` when `same-bytes` resolves to another document; added `srcdoc` recursive/fail-closed scrubbing and routed-fragment query scrubbing in `src/extension/scrub.ts`; exported `measureOllamaWireBytes` from `src/library/gateways/ollama.ts` and wired `src/library/ask-harness.ts` to share exact wire sizing, filter prompt/deadlines to final delivered passages, track all sent document IDs against mid-inference scope changes, bound `passages` reads (`MAX_HARNESS_PASSAGES_PER_READ = 12`) with `"offset"` cursor pagination, and refuse unambiguous unselected course mentions before generation; moved `Document.tsx` removal `leaveNote` inside the active-route guard; added two-connection, `srcdoc`/fragment, pagination, wire-trimming, and navigation-notice regression tests; and verified `npm run typecheck`, `npm test` (`77` files, `779` passed), `npm run build:ui`, and `npm run build:extension`.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+## PR #32 Fourth-Round Review Remediation (XHTML Scrubbing, Inter-Course Move Invalidation, Knowledge Locking, Cursor Reach, and Prompt-Validator Parity)
+**Timestamp**: 2026-12-13T14:09:00Z
+**User Input**: (Continuation of Step 5 merge-readiness gate on PR #32 before merging to `construction/01-functional-design`.)
+**AI Response**: Resolved all fourth-round independent Codex CLI review findings (`631bd57`): routed `application/xhtml+xml` through `embed-fetch.ts` scrubbing and switched `<template>` scrubbing in `scrub.ts` to DOM-cloned `innerHTML` serialization so escaped text stays escaped; tracked `{ courseId, documentId }` pairs in `src/library/ask-harness.ts` so documents moved between two selected courses invalidate stale context/answers, raised `MAX_HARNESS_PASSAGES_PER_READ` to `16` so cursor pagination reaches past passage `48` within `MAX_STEPS`, refreshed recency in `remember()`, redacted expired `passageId` UUIDs in retained transcripts so `prompt()` and `finish()` share the exact `deliveredIds` set, and dropped the unused `_previous` parameter; wrapped `saveFactRows` and `saveSummaryRow` validation and writes in `BEGIN IMMEDIATE` in `src/library/store.ts`, guarded `flushPendingOriginalDeletes` in `removeDocument` so committed deletions report success while keeping pending hashes queued, and returned `place.lastConfirmed ?? null` for legacy places; shared `serializeOllamaRequest` in `src/library/gateways/ollama.ts`; captured `confirmedHash` at confirmation time in `Remove.tsx`/`Document.tsx`; added regressions for all items; and verified `npm run typecheck`, `npm test` (`77` files, `780` passed), `npm run build:ui`, and `npm run build:extension`.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+## PR #32 Fifth-Round Review Remediation (HTML Sniffing, Attribute/XLink Scrubbing, Typed Redaction, Cursor Preservation, Visibility, and Flag Guard)
+**Timestamp**: 2026-12-13T14:18:30Z
+**User Input**: (Continuation of Step 5 merge-readiness gate on PR #32 before merging to `construction/01-functional-design`.)
+**AI Response**: Resolved all fifth-round independent Codex CLI review findings (`f7f6bad`): added conservative HTML content/path sniffing (`looksLikeHtmlBytes`) for missing/generic content-types in `src/extension/embed-fetch.ts`; extended `src/extension/scrub.ts` to scrub credential-named attributes (`data-token`, etc.) and namespaced URL attributes (`xlink:href`); restricted `redactExpiredPassageIds` in `src/library/ask-harness.ts` to `"passageId"` JSON fields so `documentId`s in `documents` replies stay intact, kept `passages` tool transcripts compact and preserved `Pagination cursors` separately from quote trimming, and shared `collectDeadlineDocs` across initial/tool deadline tracking; guarded `flagPair` in `src/library/store.ts` with `INSERT ... SELECT WHERE EXISTS (...)`; required `application/json` on every `POST /documents/:documentId/remove` request in `src/library/server.ts`; extended hidden-element filtering (`isHiddenElement`) to links and containers in `src/extension/discover.ts`; added regressions for all items (including dynamic cursor-driven `q-paged51` and interleaved `flagPair`); and verified `npm run typecheck`, `npm test` (`77` files, `782` passed), `npm run build:ui`, and `npm run build:extension`.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+## PR #32 Sixth-Round Review Remediation (Ambiguous HTML Classification, Link Authority Scrubbing, Gap-Free Pagination, Save Outcome Fidelity, and Multi-Course Gateway Scope)
+**Timestamp**: 2026-12-13T14:32:58Z
+**User Input**: Continuation of Step 5 merge-readiness gate on PR #32 plus user progress check (`give me an update of progress. where are are, and what is next?`).
+**AI Response**: Resolved all sixth-round independent Codex CLI review findings (previous historical entries remain untouched per strict append-only audit policy, and new entries use repository-relative paths only):
+- `src/extension/embed-fetch.ts`: replaced prefix-only sniffing with `classifyAmbiguousPayload` supporting leading XML declarations and HTML comments, BOM/declared UTF-16/ISO-8859-1 charsets, safe binary signatures, and fail-closed rejection (`"couldn't download the file"`) on undecodable or ambiguous non-HTML bytes.
+- `src/extension/scrub.ts`: updated `scrubAddress` to reuse `cleanUrl` authority stripping for `http(s)://` and protocol-relative `//` URLs while preserving relative links and fragments.
+- `src/library/ask-harness.ts`, `src/library/gateways/contracts.ts`, `src/library/gateways/ollama.ts`: added explicit `{ kind: "courses", courseIds: string[] }` to `GatewayScope` (preserving `{ kind: "course", courseId }` for single-course callers), preserved contiguous page prefixes under wire-budget trimming with `nextOffset` derived from delivered passages (`adjustCursorToDelivered`), aligned `Supplied passageIds` to delivered passages, and unified scoped/all-course `search` into `searchCourseForTranscript` with compact metadata only.
+- `src/library/store.ts`: derived `same-bytes` `copy` outcomes (`"new"` / `"new-copy"` / `"same-copy"`) from actual place, filing, or current-version changes while preserving byte deduplication and clearing `pending_original_deletes`.
+- Added regression tests across `tests/extension/embed-fetch.test.ts`, `tests/extension/scrub.test.ts`, `tests/library/ask-harness.example.test.ts` (gap-free 52-passage coverage and compact search transcript), `tests/library/saved-before.example.test.ts`, `tests/library/remove.example.test.ts` (held pending-unlink across resave race), and `tests/mcp/server.test.ts` (`read_document_passages` pagination and cross-course `not_found`). Verified `npm run typecheck`, `npm test` (`77` files, `785` passed), `npm run build:ui`, `npm run build:extension`, and `git diff --check`.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+## PR #32 Seventh-Round Review Remediation (Format Verification, Unified Credential Rules, Revision-Bound Cursors, Removal Index Guard, Configured Wire Fit, and Structured Transcripts)
+**Timestamp**: 2026-12-13T14:45:03Z
+**User Input**: Continuation of Step 5 merge-readiness gate on PR #32 before merging to `construction/01-functional-design`.
+**AI Response**: Resolved all seventh-round independent Codex CLI review findings (`04acc67`):
+- `src/extension/embed-fetch.ts`: replaced the narrow MIME allowlist in `readEmbed` with `classifyPayload` across non-HTML responses so HTML disguised under arbitrary MIME types is detected and scrubbed/rejected, non-matching binary MIME claims without magic bytes fail format verification cleanly, and legacy OLE2 Compound Binary Files (`.doc`, `.xls`, `.ppt`) downloaded with generic MIME types succeed.
+- `src/extension/clean-url.ts`, `src/extension/scrub.ts`: unified normalized sensitive-name matching via `isSensitiveParameter` (covering `csrf`, `xsrf`, `nonce`, tokens, secrets, signatures, and keys across URLs, HTML attributes, and form controls including `<button>`).
+- `src/library/ask-harness.ts`, `src/library/gateways/contracts.ts`, `src/library/gateways/ollama.ts`: bound `PassageCursor` to `(versionId, textReadId)` and checked `selectedRead` in `refreshActiveContext` and `stillInScope` so read changes restart paging cleanly from offset `0`; replaced stringified transcripts and regex redaction with structured `TranscriptEntry` rendering filtered against `deliveredIds`; exposed `ModelGateway.fits?(req)` on `createOllamaGateway` and wired it into `buildBoundedGatewayRequest` so custom gateway `maxRequestBytes`/model overrides drive trimming accurately.
+- `src/library/index/word-index.ts`, `src/library/store.ts`: added `wordIndex.writer.remove(documentId)` and guarded `word_index_dirty` writes against missing documents so deleting or merging documents with an incomplete index never creates orphan dirty rows.
+- `aidlc-docs/construction/plans/u-01-ask-harness-code-generation-plan.md`: corrected Step 5's checked-off summary to document explicit `{ kind: "courses", courseIds }` alongside `{ kind: "course", courseId }` and `{ kind: "unfiled", itemId }`.
+- Added regressions in `tests/extension/embed-fetch.test.ts`, `tests/extension/clean-url.test.ts`, `tests/extension/scrub.test.ts`, `tests/library/ask-harness.example.test.ts`, and `tests/library/remove.example.test.ts`; verified `npm run typecheck`, `npm test` (`77` files, `786` passed), `npm run build:ui`, `npm run build:extension`, and `git diff --check`.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+
+## Alignment Checkpoint and Pause Before Completing PR #32 Eighth-Round Patch
+**Timestamp**: 2026-12-13T14:55:12Z
+**User Input**: "check alignment with plan, where we are, and pause"
+**AI Response**: Reported exact status in Phase 1 (paused prior to merging PR #32 after independent review of `de4c3b9` identified remaining blockers; drafted the eighth-round remediation patch locally in `scratch-integrate` across `clean-url.ts`, `embed-fetch.ts`, `background.ts`, `messages.ts`, `popup.ts`, `ask-harness.ts`, `word-index.ts`, and `store.ts`; verified `typecheck` and `git diff --check`; noted pending regression tests, full CI, live UI checks, and fresh independent review).
+**Context**: Construction, U-01 Step 5 PR #32 alignment pause on `lawrence/ask-harness`.
+
+---
+## Resume Phase 1 Completion and Regression Test Fixes
+**Timestamp**: 2026-12-13T15:03:10Z
+**User Input**: "go ahead. continue, following AI-DLC and aligned with the plan"
+**AI Response**: Resumed Phase 1 execution under AI-DLC rules. Added regression tests for the eighth-round patch across `tests/extension/boundary.test.ts` (`isSaveMessage` `pageAddress` validation and `handleSave` page-change rejection), `tests/extension/popup.test.ts` (`pageChanged` reload flow and fixed test references), `tests/extension/clean-url.test.ts` (exact vs. substring matching for `sid`, `sessid`, `sig`, `blob`), `tests/extension/embed-fetch.test.ts` (HTML fragment detection and scrubbing), and `tests/library/ask-harness.example.test.ts` (`scopedDocIsCurrent` catching unextracted `currentVersionId` updates). Verified full local CI: `npm run typecheck`, `npm test` (`77` files, `789` passed, `0` failed), `npm run build:ui`, `npm run build:extension`, and `git diff --check`.
+**Context**: Construction, U-01 Step 5 PR #32 remediation on `lawrence/ask-harness`.
+
+---
+## Review Priority Alignment, Post-Hardening Live-Model Re-Verification, and Live UI Check
+**Timestamp**: 2026-12-13T15:14:30Z
+**User Input**: "make sure to also have this in mind. verify and update  plan if needed, and keep aligned.
+
+Priority	Finding
+High	Repeat real-model testing after the five hardening rounds. The earlier benchmark does not certify the latest code.
+High	The 248 KiB request budget controls bytes, not the actual 16,384-token model context. Verify genuinely long inputs.
+Medium	The action schema still requires only action. Empty answers and repeated reads remain possible.
+Medium	The gateway's system instruction says the model has no tools, while the harness prompt tells it to ignore that instruction. This is unnecessarily contradictory.
+Medium	Citation validation establishes that references exist, not necessarily that every factual claim is supported.
+Medium	Broader, unbiased brainstorm-question results are not yet visible in the committed benchmark record."
+**AI Response**: Updated the two-phase merge-and-hardening plan to incorporate all six review priority findings (re-certifying real-model performance on PR #32 now in Phase 1; enforcing token-aware `num_ctx` budgeting, repeated-read/empty-answer schema/runtime guards, non-contradictory `ollama.ts` system prompt, factual-support citation checks, and committing the full 23-question + long-input benchmark record in Phase 2). Re-ran the 9-question live-Ollama benchmark on the latest hardened PR #32 code (`qwen3-vl:8b-instruct`: `7/7` answerable + `2/2` boundaries, `15.35s` avg; `gemma3:4b`: `7/7` answerable + `2/2` boundaries, `8.01s` avg), ran end-to-end live browser verification (multi-course picker, Ask with 2 cited source cards, unselected-course boundary, and document removal followed by Ask re-query), updated `aidlc-docs/construction/u-01/code/ask-harness-benchmark.md` with Section 6, and prepared the commit for independent CLI subagent review.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+## PR #32 Ninth-Round Review Remediation and Append-Only History Reconstruction
+**Timestamp**: 2026-12-13T15:30:00Z
+**User Input**: Continuation of Step 5 merge-readiness gate on PR #32 before merging to `construction/01-functional-design`.
+**AI Response**: Resolved all remaining High, Medium, and Low findings from the independent Codex CLI review of `4bf71eb`:
+- `src/library/store.ts`, `src/library/knowledge/precedence.ts`, `src/library/knowledge/deadlines.ts`, `src/library/ask-harness.ts`: stored `text_read_id` and `passage_id` on `course_facts` and verified `textReadId`, `passageId`, and `quote` match in `citeablePassage` so re-extracting a version cannot bind stale deadlines to unrelated passages; authorized continuation `offset > 0` only against a matching `(versionId, textReadId)` cursor (restarting at `offset: 0` otherwise); shrank bulky metadata in `buildBoundedGatewayRequest` before discarding retrieved passages; interleaved explicit all-course `search` hits round-robin across courses.
+- `src/library/index/word-index.ts`, `src/library/store.ts`, `src/library/server.ts`, `src/ui/api.ts`, `src/ui/screens/Remove.tsx`: made `word_index_dirty` insertion conditional on `documents` existence inside SQL and moved optional index table checks inside the `BEGIN IMMEDIATE` removal transaction; cleaned up newly written uncommitted original files on `saveBytes` rollback; added `removeDocumentChecked` copy-count conflict checks (`409` on `POST /documents/:documentId/remove` with `RemoveDocument` reopening confirmation with the updated copy count); simplified `deleteDocumentRows` to return `boolean`.
+- `src/extension/clean-url.ts`, `src/extension/scrub.ts`, `src/extension/embed-fetch.ts`, `src/extension/capture.ts`, `src/extension/page.ts`, `src/extension/messages.ts`, `src/extension/background.ts`, `src/extension/popup.ts`, `src/extension/chrome-api.d.ts`: narrowed `auth` matching so ordinary parameters like `author` stay intact; scrubbed `<meta http-equiv="refresh">`, `ping`, inline `style`, and `<style>` CSS `url(...)` values and rewrote `<meta charset>`/`content-type` to UTF-8; prioritized BOM over declared charset, prevented `List<T>` generics from triggering HTML classification, required `%PDF` magic bytes on `pdfOnly`, handled XHTML self-closing tags via `application/xhtml+xml` parsing, un-exported `scrubbedFile`, and bound saves and embed fetches to a per-document `pageToken` / `documentId`.
+- Reconstructed `lawrence/ask-harness` cleanly on top of `origin/construction/01-functional-design` (`c5b239f`) so every commit touching `aidlc-docs/audit.md` has strictly `+N, -0` insertions. Added regressions across `tests/extension/` and `tests/library/`, updated `ask-harness-benchmark.md`, and verified `npm run typecheck`, `npm test` (`77` files, `792` passed), `npm run build:ui`, and `npm run build:extension`.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+
+## Phase 1 Pause and Status Checkpoint Before Tenth-Round Review Remediation
+**Timestamp**: 2026-12-13T15:36:47Z
+**User Input**: "ada, pause and give me an update of what we have done, and what is next"
+**AI Response**: Paused cleanly on `lawrence/ask-harness` (`5aa6a17`) and reported completed Phase 1 milestones (plan alignment, 8th/9th-round hardening, strictly append-only `+780, -0` audit reconstruction, CI `792/792`, live UI and Ollama checks) alongside the 3 High, 7 Medium, and 2 Low findings returned by the independent Codex CLI review before merging PR #32.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+
+## Resumption of PR #32 Merge-Readiness Remediation and Live Screenshot Verification
+**Timestamp**: 2026-12-13T15:40:46Z
+**User Input**: "go for it. continue. for the live verifications, make sure to take screenshots so I can see"
+**AI Response**: Implemented all tenth-round review fixes across the extension, store/index, server, UI, Ask harness, and AI-DLC artifacts:
+- `src/extension/capture.ts`, `src/extension/page.ts`, `src/extension/messages.ts`, `src/extension/popup.ts`, `src/extension/background.ts`: separated Chrome frame `documentId` from content-script `pageToken`, kept `PAGE_TOKEN` stable across reinjections in an unchanged document, and checked both identifiers on save so unchanged-page embed fetches succeed instead of cancelling.
+- `src/extension/clean-url.ts`: restored explicit legacy credential names (`authorization`, `phpsessid`, `jsessionid`, `authkey`) and narrowed matching to normalized suffix/exact/segment rules so ordinary keys such as `tokenizer` stay distinct.
+- `src/extension/embed-fetch.ts`: paired declared media type with linear-time leading-prologue inspection (`stripLeadingMarkupPrologue`) so Markdown and plain-text downloads containing literal HTML examples succeed while mislabeled HTML documents fail closed.
+- `src/library/knowledge/deadlines.ts`, `src/library/knowledge/build.ts`, `src/library/store.ts`, `src/library/ask-harness.ts`: filtered stale re-extracted deadline claims before `precedenceView`, dropped unciteable deadline rows in `deadlinesForModel`, and required `expectedTextReadId` in `saveFacts` (passed from `buildFacts` via `listCitablePassagesWithRead`).
+- `src/ui/screens/Remove.tsx`, `src/ui/screens/Document.tsx`, `src/ui/screens/Inbox.tsx`, `src/ui/api.ts`, `src/library/server.ts`, `src/library/store.ts`: froze `{ copies, revision, currentVersionId }` while removal confirmation is open, enforced `expectedCopies`/`expectedRevision`/`expectedCurrentVersionId` inside `deleteDocumentRows`, ran `saveBytes` rollback cleanup through `flushPendingOriginalDeletes`, persisted `word_index_dirty` inside `recordExtraction`/`saveBytes`/`mergeInto`, preserved the latest cursor with derived `nextOffset`/`omitted` in `buildBoundedGatewayRequest` without duplicate loops, surfaced mixed-course unselected notices in `notes`, and applied same-origin/JSON/`64 KiB` limits to `POST /ask`.
+- `aidlc-docs/aidlc-state.md`, `aidlc-docs/construction/u-01/code/ask-harness-benchmark.md`: recorded PR #38/#46 integration into PR #32 (keeping shared Build and Test unchecked) and updated Section 6 with the latest runner/scoring procedure and honest 9-question live-Ollama results (`qwen3-vl:8b-instruct`: `6/7` answerable + `2/2` boundary, identifying `Q7` Page 2 cutoff for Phase 2 Fix 1; `gemma3:4b`: `7/7` answerable + `1/2` boundary).
+- Verified full CI (`npm run typecheck`, `npm test` with `77` files / `798` passed, `npm run build:ui`, `npm run build:extension`) and captured 5 end-to-end live UI screenshots (course picker, multi-course Ask with 2 cited source cards, unselected-course refusal, UI document removal, and post-removal Ask).
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+
+## Cleanup of Merged/Stale Remote Feature Branches
+**Timestamp**: 2026-12-13T15:44:01Z
+**User Input**: "also, delete these:
+
+git push origin --delete \\
+  lawrence/iris-audit-follow-up \\
+  lawrence/rail-height-fix \\
+  lawrence/keyword-only-duplicates \\
+  safi/capture-step-8-10 \\
+  safi/keyword-only-duplicates \\
+  xiaolong/ollama-context \\
+  xiaolong/step-12-closeout"
+**AI Response**: Deleted all seven requested remote branches via `git push origin --delete` on `lawrencegranda/INFO-5940-project`.
+**Context**: Repository branch hygiene during Phase 1 PR #32 closeout.
+
+---

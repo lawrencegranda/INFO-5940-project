@@ -28,12 +28,35 @@ const PDF_SEGMENT = /(^|\/)pdf(\/|$)/i;
 const NUMBERED_FILE = /^(.*\/files\/\d+)(\/download)?$/;
 
 // A frame the student cannot see (such as Canvas's post_message_forwarding)
-// is page plumbing, not something to save.
-function hiddenFrame(element: Element): boolean {
+// is page plumbing, not something to save. Only what the page shows decides
+// this, never the item's name: a coding class's files may not look like files
+// (follow-up plan Step 4). The size check needs a real layout engine, so it
+// runs only where the browser offers checkVisibility().
+function isHiddenElement(element: Element): boolean {
   if (element.hasAttribute('hidden')) return true;
-  const style = (element.getAttribute('style') ?? '').toLowerCase().replace(/\s+/g, '');
-  if (/(^|;)display:none/.test(style) || /(^|;)visibility:hidden/.test(style)) return true;
-  return element.getAttribute('width') === '0' || element.getAttribute('height') === '0';
+  if (element.closest('[hidden], [aria-hidden="true"]')) return true;
+  for (let cur: Element | null = element; cur; cur = cur.parentElement) {
+    const style = (cur.getAttribute('style') ?? '').toLowerCase().replace(/\s+/g, '');
+    if (/(^|;)display:none/.test(style) || /(^|;)visibility:hidden/.test(style)) return true;
+  }
+  if (element.getAttribute('width') === '0' || element.getAttribute('height') === '0') return true;
+  const shown = element as Element & { checkVisibility?: () => boolean };
+  if (typeof shown.checkVisibility === 'function') {
+    if (!shown.checkVisibility()) return true;
+    const box = element.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) return true;
+  }
+  return false;
+}
+
+// Canvas's document viewer shows the file of the page it sits on. When that
+// file already has a row (by its download link), the viewer is not listed
+// again (follow-up plan Step 4).
+const CANVAS_VIEWER = /\/canvadoc_session$/;
+
+// A download link's text often starts with "Download"; the file's name does not.
+function withoutDownload(label: string): string {
+  return label.replace(/^download\s+/i, '').trim() || label;
 }
 
 function absolute(raw: string | null, base: string): URL | null {
@@ -91,18 +114,27 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
         return;
       }
       numbered.set(fileId, { key, download });
+      if (download) embed.label = withoutDownload(embed.label);
     }
     found.set(key, embed);
   };
-  for (const link of doc.querySelectorAll('a[href]')) add(link.getAttribute('href'), link.textContent, false, false);
+  for (const link of doc.querySelectorAll('a[href]')) {
+    if (isHiddenElement(link)) continue;
+    add(link.getAttribute('href'), link.textContent, false, false);
+  }
+  const pageFile = NUMBERED_FILE.exec(page.pathname);
+  const pageFileListed = pageFile !== null && numbered.has(page.origin + pageFile[1]);
   for (const frame of doc.querySelectorAll('iframe[src], embed[src]')) {
-    if (!hiddenFrame(frame)) add(frame.getAttribute('src'), frame.getAttribute('title'), false, true);
+    if (isHiddenElement(frame)) continue;
+    const src = absolute(frame.getAttribute('src'), pageAddress);
+    if (src && pageFileListed && CANVAS_VIEWER.test(src.pathname)) continue;
+    add(frame.getAttribute('src'), frame.getAttribute('title'), false, true);
   }
   for (const object of doc.querySelectorAll('object[data]')) {
-    if (!hiddenFrame(object)) add(object.getAttribute('data'), object.getAttribute('title'), false, true);
+    if (!isHiddenElement(object)) add(object.getAttribute('data'), object.getAttribute('title'), false, true);
   }
   for (const media of doc.querySelectorAll('video[src], audio[src], video source[src], audio source[src]')) {
-    add(media.getAttribute('src'), media.getAttribute('title'), true, false);
+    if (!isHiddenElement(media)) add(media.getAttribute('src'), media.getAttribute('title'), true, false);
   }
   return [...found.values()];
 }

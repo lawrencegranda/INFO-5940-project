@@ -12,6 +12,7 @@ import {
   newCourseId,
   originalView,
   parseTags,
+  plainReason,
 } from "../../src/ui/view.ts";
 import { tempStore } from "../library/helpers.ts";
 import {
@@ -237,6 +238,20 @@ describe("new course ids (PBT-03)", () => {
         },
       ),
       { seed, numRuns: 300 },
+    );
+  });
+});
+
+// Step 12b (PBT-03): the plain reason keeps the library's count and every
+// listed address, for any count.
+describe("plain reasons", () => {
+  it("keeps the count for any number of files (property)", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 2, max: 100000 }), fc.array(fc.webUrl(), { minLength: 1, maxLength: 3 }), (count, urls) => {
+        const shown = plainReason(`${count} embedded files were not read: ${urls.join(", ")}.`);
+        return shown.text === `${count} images or files inside this page weren't read.` && shown.details.length === urls.length;
+      }),
+      { seed, numRuns: 200 },
     );
   });
 });

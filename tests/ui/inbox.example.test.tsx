@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   ApiResult,
   Course,
@@ -11,6 +11,14 @@ import type {
 } from "../../src/ui/api.ts";
 import { Inbox, type InboxApi } from "../../src/ui/screens/Inbox.tsx";
 
+// Dates this year are shown without the year (Step 12f), so the tests fix
+// "today" to the fixtures' year. Only Date is faked; timers stay real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-12T12:00:00") });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 afterEach(cleanup);
 
 const INFO = { id: "info-5940", title: "INFO 5940" };
@@ -84,10 +92,10 @@ describe("inbox list and details", () => {
     render(<Inbox api={stubApi()} />);
     const row = await screen.findByTestId("inbox-item-row");
     expect(row.textContent).toContain("Week 3 reading");
-    expect(row.textContent).toContain("Saved Dec 1, 2026");
+    expect(row.textContent).toContain("Saved Dec 1");
     const detail = screen.getByTestId("inbox-detail-region");
     expect(within(detail).getByRole("heading", { name: "Week 3 reading" })).toBeTruthy();
-    expect(detail.textContent).toContain("Saved Dec 1, 2026");
+    expect(detail.textContent).toContain("Saved Dec 1");
     expect(detail.textContent).not.toContain("Saved again");
     expect(screen.getByTestId("inbox-job-text-read-status-text").textContent).toBe(
       "Ready to search",
@@ -102,7 +110,7 @@ describe("inbox list and details", () => {
     });
     render(<Inbox api={api} />);
     const detail = await screen.findByTestId("inbox-detail-region");
-    expect(detail.textContent).toContain("Saved again Dec 5, 2026");
+    expect(detail.textContent).toContain("Saved again Dec 5");
   });
 
   it("puts unreadable files first and lets the student pick another file", async () => {

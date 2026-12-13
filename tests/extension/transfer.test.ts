@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { transfer } from '../../src/extension/transfer.ts';
+import { outcomeOf, transfer } from '../../src/extension/transfer.ts';
 
 const save = { place: { kind: 'web' as const, address: 'https://example.org/file?token=secret' }, bytesBase64: 'YQ==' };
 const response = (stored: boolean) => Response.json({ stored }, { status: stored ? 201 : 200 });
@@ -58,4 +58,15 @@ it('reports a failure when both tries stall', async () => {
   const send = vi.fn(() => new Promise<Response>(() => {}));
   await expect(transfer(save, send as unknown as typeof fetch, 20)).rejects.toThrow('did not answer');
   expect(send).toHaveBeenCalledTimes(2);
+});
+
+it('passes the library\'s copy through in the popup\'s words (follow-up Step 3)', async () => {
+  const send = vi.fn().mockResolvedValue(Response.json({ stored: true, copy: 'same-copy' }));
+  expect(await transfer(save, send)).toBe('Already saved, nothing changed');
+  expect(outcomeOf({ stored: true, copy: 'new' })).toBe('Saved');
+  expect(outcomeOf({ stored: true, copy: 'new-copy' })).toBe('Saved a new copy');
+  expect(outcomeOf({ stored: true, copy: 'same-copy' })).toBe('Already saved, nothing changed');
+  // An older library sends no copy.
+  expect(outcomeOf({ stored: true })).toBe('Saved');
+  expect(outcomeOf({ stored: false, copy: 'new' })).toBe('Nothing stored');
 });
