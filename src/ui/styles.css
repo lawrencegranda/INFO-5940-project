@@ -7,7 +7,7 @@
    - Text colours: --text and --muted in the main area; --on-nav and
      --on-nav-muted play the same two roles on the navigation panel. --accent
      marks what can be clicked. --problem is used for the small problem icon
-     and nothing else. Course colours mean course only (screen rule 16).
+     and the one button that removes a file, and nothing else. Course colours mean course only (screen rule 16).
    System fonts only: the page is local and loads nothing from the network.
 
    Each colour is `light-dark(light, dark)`. Auto follows the system setting;
@@ -294,6 +294,12 @@ h3 {
   color: var(--text);
 }
 
+/* Only the button that confirms a removal (follow-up Step 2). */
+.button-danger {
+  background: var(--problem);
+  color: var(--on-problem);
+}
+
 /* A text-only action that sits on a line of text: no box. */
 .link-button {
   display: inline-flex;
@@ -322,6 +328,9 @@ h3 {
   }
   .button-secondary:hover:not(:disabled) {
     background: var(--hover);
+  }
+  .button-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--problem) 86%, var(--text));
   }
   .link-button:hover:not(:disabled) {
     text-decoration: underline;
@@ -2735,5 +2744,70 @@ h3 {
   }
   .ask-file {
     padding: 14px var(--space-4) var(--space-1);
+  }
+}
+
+/* ---- Remove from library (follow-up Step 2) --------------------------------
+   The action is quiet: muted text, the colour of a problem only once the
+   student asks to remove. The question replaces the action in place. */
+
+.remove-trigger {
+  color: var(--muted);
+}
+
+.details .remove {
+  margin-top: var(--space-3);
+}
+
+.remove-ask {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.remove-question {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.remove-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.remove-actions .button {
+  flex: 1 1 8rem;
+}
+
+.remove-problem {
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+/* "Removed “name”." after a removal, at the top of the page it lands on. */
+.removed-note {
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.removed-note:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .remove-ask {
+    animation: remove-ask-in 160ms var(--ease-out);
+  }
+  @keyframes remove-ask-in {
+    from {
+      opacity: 0;
+      transform: translateY(-2px);
+    }
   }
 }

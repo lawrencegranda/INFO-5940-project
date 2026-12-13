@@ -154,6 +154,6 @@ select:disabled { color: var(--muted); }
 .embed-name, .row strong { overflow-wrap: anywhere; }
 .row strong { font-weight: var(--weight-strong); }
 .row span { color: var(--muted); }
-.row-saved .row-icon { color: var(--accent); }
+.row-saved .row-icon, .row-saved-a-new-copy .row-icon { color: var(--accent); }
 .row-failed .row-icon, .row-not-saved .row-icon,
 .row-failed .row-copy > span, .row-not-saved .row-copy > span { color: var(--problem); }

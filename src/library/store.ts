@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type {
@@ -10,12 +10,15 @@ import type {
   PassageLocation,
   SaveInput,
   SaveResult,
+  SavedPlace,
   SourcePlace,
   TextReadStatus,
 } from "./domain.ts";
 import { placeKey } from "./domain.ts";
 import {
   openWordIndex,
+  WORD_INDEX_DIRTY_TABLE,
+  WORD_INDEX_TABLE,
   type WordIndexReader,
   type WordIndexRebuild,
   type WordIndexRefresh,
@@ -35,6 +38,9 @@ export type StoredDocument = {
   currentVersionId: string | null;
   firstSaved: string | null;
   lastConfirmed: string | null;
+  // How many saved copies (versions) the document has, so the page can say
+  // what a removal takes with it (follow-up plan Step 2).
+  copies: number;
   notices: Array<{ kind: string; message: string }>;
   // Where the file came from, oldest first, so the page can name it (issue 14,
   // 2026-12-09). A web file shows its cleaned address. A local file shows its
@@ -155,6 +161,11 @@ export type LibraryStore = {
   listInbox(): StoredDocument[];
   listCourseDocuments(courseId: string): StoredDocument[];
   getDocument(documentId: string): StoredDocument | null;
+  // The document saved from this exact (cleaned) web address, or null.
+  findWebPlace(address: string): SavedPlace | null;
+  // Removes one document and everything that belongs only to it, in one
+  // transaction (follow-up plan Step 1). False when there is no such document.
+  removeDocument(documentId: string): boolean;
   updateMetadata(documentId: string, input: DocumentMetadata): MetadataUpdate;
   listVersions(documentId: string): StoredVersion[];
   openBytes(versionId: string): Uint8Array | null;
@@ -405,6 +416,31 @@ export function openStore(dataDir: string): LibraryStore {
         documentsWhere(database, "documents.id = ?", documentId)[0] ?? null
       );
     },
+    findWebPlace(address) {
+      const place = database
+        .prepare("SELECT document_id AS documentId FROM places WHERE kind = 'web' AND identity = ?")
+        .get(address) as { documentId: string } | undefined;
+      if (!place) return null;
+      const document = documentsWhere(database, "documents.id = ?", place.documentId)[0];
+      if (!document) return null;
+      return {
+        documentId: document.id,
+        courseId: document.courseId,
+        lastConfirmed: document.lastConfirmed,
+        copies: document.copies,
+      };
+    },
+    removeDocument(documentId) {
+      const hashes = deleteDocumentRows(database, documentId);
+      if (hashes === null) {
+        return false;
+      }
+      // The deleted rows took the entry with them; this also clears any
+      // in-memory "out of date" mark for the document.
+      refreshIndex(documentId);
+      removeUnusedOriginals(database, dataDir, hashes);
+      return true;
+    },
     updateMetadata(documentId, input) {
       return applyMetadata(database, documentId, input);
     },
@@ -453,6 +489,10 @@ export function openStore(dataDir: string): LibraryStore {
       });
     },
     recordExtraction(versionId, draft, day) {
+      // A read that ends after its document was removed leaves nothing behind.
+      if (!database.prepare("SELECT 1 FROM versions WHERE id = ?").get(versionId)) {
+        return;
+      }
       const readId = randomUUID();
       const passages = passagesForDraft(draft);
       database
@@ -685,6 +725,7 @@ function saveBytes(
       firstSaved: version.first_saved,
       lastConfirmed: version.last_confirmed,
       jobId: null,
+      copy: "same-copy",
     };
   }
 
@@ -725,7 +766,75 @@ function saveBytes(
     firstSaved: day,
     lastConfirmed: day,
     jobId,
+    copy: decision.kind === "new-version" ? "new-copy" : "new",
   };
+}
+
+// Deletes the document's own rows and returns the byte hashes its versions
+// used, or null when the document does not exist. Courses, capture logs and
+// other documents are never touched.
+function deleteDocumentRows(
+  database: DatabaseSync,
+  documentId: string,
+): string[] | null {
+  if (!database.prepare("SELECT 1 FROM documents WHERE id = ?").get(documentId)) {
+    return null;
+  }
+  const hashes = (
+    database
+      .prepare("SELECT byte_hash FROM versions WHERE document_id = ?")
+      .all(documentId) as Array<{ byte_hash: string }>
+  ).map((row) => row.byte_hash);
+  const versionsOf = "SELECT id FROM versions WHERE document_id = ?";
+  const readsOf = `SELECT id FROM text_reads WHERE version_id IN (${versionsOf})`;
+  const statements = [
+    `DELETE FROM passages WHERE text_read_id IN (${readsOf})`,
+    `DELETE FROM text_reads WHERE version_id IN (${versionsOf})`,
+    "DELETE FROM course_facts WHERE document_id = ?",
+    "DELETE FROM document_summaries WHERE document_id = ?",
+    "DELETE FROM knowledge_builds WHERE document_id = ?",
+    "DELETE FROM jobs WHERE document_id = ?",
+    "DELETE FROM notices WHERE document_id = ?",
+    "DELETE FROM places WHERE document_id = ?",
+    "DELETE FROM versions WHERE document_id = ?",
+    "DELETE FROM documents WHERE id = ?",
+  ];
+  for (const table of [WORD_INDEX_TABLE, WORD_INDEX_DIRTY_TABLE]) {
+    if (
+      database
+        .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?")
+        .get(table)
+    ) {
+      statements.push(`DELETE FROM ${table} WHERE document_id = ?`);
+    }
+  }
+  database.exec("BEGIN");
+  try {
+    for (const statement of statements) {
+      database.prepare(statement).run(documentId);
+    }
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+  return hashes;
+}
+
+// An original file is deleted only when no remaining version uses its bytes.
+function removeUnusedOriginals(
+  database: DatabaseSync,
+  dataDir: string,
+  hashes: string[],
+): void {
+  for (const hash of new Set(hashes)) {
+    const used = database
+      .prepare("SELECT 1 FROM versions WHERE byte_hash = ?")
+      .get(hash);
+    if (!used) {
+      rmSync(join(dataDir, "originals", hash), { force: true });
+    }
+  }
 }
 
 function loadRows(database: DatabaseSync): MemoryRow[] {
@@ -845,7 +954,9 @@ function documentsWhere(
               documents.tags AS tagsJson, documents.authority_note AS authorityNote,
               documents.revision AS revision,
               versions.id AS currentVersionId, versions.first_saved AS firstSaved,
-              versions.last_confirmed AS lastConfirmed
+              versions.last_confirmed AS lastConfirmed,
+              (SELECT COUNT(*) FROM versions AS saved
+               WHERE saved.document_id = documents.id) AS copies
        FROM documents
        LEFT JOIN courses ON courses.id = documents.course_id
        LEFT JOIN versions ON versions.document_id = documents.id AND versions.current = 1
@@ -869,6 +980,7 @@ function documentsWhere(
     currentVersionId: row.currentVersionId,
     firstSaved: row.firstSaved,
     lastConfirmed: row.lastConfirmed,
+    copies: row.copies,
     notices: database
       .prepare(
         "SELECT kind, message FROM notices WHERE document_id = ? ORDER BY id",

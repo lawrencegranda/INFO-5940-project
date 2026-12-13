@@ -7,8 +7,8 @@ import type { SaveReply } from '../../src/extension/messages.ts';
 import type { SaveRow } from '../../src/extension/save-flow.ts';
 import type { Embed } from '../../src/extension/discover.ts';
 
-const mocks = vi.hoisted(() => ({ fetchCourses: vi.fn(), collectPage: vi.fn() }));
-vi.mock('../../src/extension/library.ts', () => ({ fetchCourses: mocks.fetchCourses, LIBRARY_ORIGIN: 'http://127.0.0.1:4310' }));
+const mocks = vi.hoisted(() => ({ fetchCourses: vi.fn(), fetchSavedBefore: vi.fn(), collectPage: vi.fn() }));
+vi.mock('../../src/extension/library.ts', () => ({ fetchCourses: mocks.fetchCourses, fetchSavedBefore: mocks.fetchSavedBefore, LIBRARY_ORIGIN: 'http://127.0.0.1:4310' }));
 vi.mock('../../src/extension/page.ts', () => ({ collectPage: mocks.collectPage }));
 
 // happy-dom replaces URL, so build the path from the repository root as the
@@ -48,6 +48,7 @@ beforeEach(() => {
   document.body.innerHTML = html.split('<body>')[1].split('</body>')[0].replace(/<script[^>]*><\/script>/g, '');
   query.mockResolvedValue([{ id: 12 }]);
   mocks.fetchCourses.mockResolvedValue([course]);
+  mocks.fetchSavedBefore.mockResolvedValue(null);
   vi.stubGlobal('chrome', { tabs: { query }, runtime: { sendMessage } });
 });
 
@@ -136,6 +137,12 @@ describe('extension popup presentation and save controls', () => {
     expect(fileType(as('https://c.example/files/12/download', 'Rubric.docx'))).toBe('Word');
     expect(fileType(as('https://c.example/w14.pptx'))).toBe('Slides');
     expect(fileType(as('https://c.example/files/12/download', 'Week 3 notes'))).toBe('File');
+    // Follow-up Step 5: a preview page named like a PDF is not a PDF.
+    expect(fileType(as('https://canvas.example.edu/courses/1/files/16272113', '9_22 Feedback.pdf'))).toBe('File');
+    expect(fileType(as('https://canvas.example.edu/courses/1/files/16272113/download?download_frd=1', '9_22 Feedback.pdf'))).toBe('PDF');
+    expect(fileType(as('https://c.example/handout.docx', 'Handout.pdf'))).toBe('Word');
+    expect(fileType(as('https://c.example/lab/main', 'main.pdf'))).toBe('File');
+    expect(fileType(as('not an address', 'x.pdf'))).toBe('File');
   });
 
   it('renders many and unbroken or markup-like file names as plain text', async () => {
@@ -235,5 +242,48 @@ describe('extension popup presentation and save controls', () => {
     expect(el('save-controls').getAttribute('aria-busy')).toBe('false');
     save().click();
     expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('says when this page was saved before, under its title, and asks with the cleaned address', async () => {
+    mocks.fetchSavedBefore.mockResolvedValue({ documentId: 'd1', courseId: course.id, lastConfirmed: '2026-12-13', copies: 2 });
+    mocks.collectPage.mockResolvedValue({ address: 'https://course.example/page?session_id=abc#top', html: '<title>Week 14</title>', embeds: [] });
+    await import('../../src/extension/popup.ts');
+    await vi.waitFor(() => expect(el('saved-before').hidden).toBe(false));
+    expect(mocks.fetchSavedBefore).toHaveBeenCalledWith('https://course.example/page');
+    expect(el('saved-before').textContent).toMatch(/^You saved this page on Dec 13(, 2026)? \(in INFO 5940 Applied Generative AI\)$/);
+  });
+
+  it('says nothing about earlier saves when the page is new or the library cannot tell', async () => {
+    await open([file]);
+    expect(mocks.fetchSavedBefore).toHaveBeenCalledTimes(1);
+    expect(el('saved-before').hidden).toBe(true);
+  });
+
+  it('words an earlier save in the inbox, another year, or an unknown course', async () => {
+    const { savedBeforeText } = await import('../../src/extension/popup.ts');
+    const today = new Date(2026, 11, 13);
+    const place = { documentId: 'd', copies: 1 };
+    expect(savedBeforeText({ ...place, courseId: null, lastConfirmed: '2026-12-01' }, [course], today)).toBe('You saved this page on Dec 1 (in the Inbox)');
+    expect(savedBeforeText({ ...place, courseId: course.id, lastConfirmed: '2025-09-02' }, [course], today)).toBe('You saved this page on Sep 2, 2025 (in INFO 5940 Applied Generative AI)');
+    expect(savedBeforeText({ ...place, courseId: 'gone', lastConfirmed: null }, [course], today)).toBe('You saved this page before (in a course)');
+  });
+
+  it('tells a new copy from the same copy saved again', async () => {
+    await open([file]);
+    boxes()[0].click();
+    await saveWith([row('This page', 'Already saved, nothing changed'), row(file.label, 'Saved a new copy')]);
+    expect(resultRows().map(item => item.textContent)).toEqual(['This pageAlready saved, nothing changed', 'Lecture notes.pdfSaved a new copy']);
+    expect(resultRows()[1].className).toBe('row row-saved-a-new-copy');
+    expect(resultRows()[0].className).toBe('row row-already-saved-nothing-changed');
+    expect(status()).toBe('Saved. The library is reading it now.');
+    expect(el('open-library').hidden).toBe(false);
+  });
+
+  it('says so when nothing changed since the last save', async () => {
+    await open([file]);
+    await saveWith([row('This page', 'Already saved, nothing changed')]);
+    expect(status()).toBe('Already saved. Nothing changed since your last save.');
+    expect(el('status').classList.contains('error')).toBe(false);
+    expect(el('open-library').hidden).toBe(false);
   });
 });

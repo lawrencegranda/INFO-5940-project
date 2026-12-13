@@ -87,6 +87,7 @@ export const LIBRARY_UNREACHABLE =
 export const paths = {
   saves: () => "/saves",
   metadata: (documentId: string) => `/documents/${seg(documentId)}/metadata`,
+  remove: (documentId: string) => `/documents/${seg(documentId)}/remove`,
   filingSuggestion: (documentId: string) =>
     `/documents/${seg(documentId)}/filing-suggestion`,
   inbox: () => "/inbox",
@@ -190,6 +191,11 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
     // US-09, US-10. Sends every field. A stale revision comes back as `conflict`.
     editMetadata(documentId: string, metadata: DocumentMetadata) {
       return call<MetadataSaved>(paths.metadata(documentId), post(metadata), json);
+    },
+    // Follow-up Step 1. Removes the document and every saved copy of it. A
+    // document that is already gone is `not-found`.
+    removeDocument(documentId: string) {
+      return call<{ removed: true }>(paths.remove(documentId), { method: "POST" }, json);
     },
     // US-09. Only for an unfiled document; a filed or missing one is `not-found`.
     filingSuggestion(documentId: string) {

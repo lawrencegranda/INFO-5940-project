@@ -31,7 +31,9 @@ import {
   type JobTone,
   type OriginalView,
 } from "../view.ts";
+import { leaveNote } from "../leave-note.ts";
 import { DocumentDetails } from "./Metadata.tsx";
+import { RemoveDocument, removedNote } from "./Remove.tsx";
 
 export type RetryJob = (jobId: string) => Promise<ApiResult<LibraryJob>>;
 
@@ -314,6 +316,7 @@ export type DocumentApi = Pick<
   | "readConflicts"
   | "retryJob"
   | "editMetadata"
+  | "removeDocument"
 >;
 
 type DocumentPage = {
@@ -514,6 +517,20 @@ export function CourseDocument(props: {
         onMoved={(course) => {
           window.location.hash = course ? documentHref(course.id, documentId) : "#/inbox";
         }}
+        removal={
+          <RemoveDocument
+            api={api}
+            documentId={documentId}
+            name={name}
+            copies={load.value.versions.length}
+            onRemoved={(removed) => {
+              // Back to the course's files, which say what was removed.
+              leaveNote(removedNote(removed));
+              window.location.hash = filesHref(courseId);
+            }}
+            testIdPrefix="document"
+          />
+        }
       />
 
       {dates.length > 0 ? (

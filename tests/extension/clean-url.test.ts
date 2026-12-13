@@ -41,3 +41,9 @@ it('adding a credential to an address does not change the cleaned address', () =
     expect(cleanUrl(plain)).toBe(plain);
   }));
 });
+
+it("drops Canvas's document viewer session (blob) and keeps other parameters", () => {
+  expect(cleanUrl('https://canvas.example.edu/api/v1/canvadoc_session?blob=eyJhbGciOiJIUzI1NiJ9.eyJ1IjoxfQ.sig'))
+    .toBe('https://canvas.example.edu/api/v1/canvadoc_session');
+  expect(cleanUrl('https://canvas.example.edu/files/1/download?download_frd=1&blob=x')).toBe('https://canvas.example.edu/files/1/download?download_frd=1');
+});

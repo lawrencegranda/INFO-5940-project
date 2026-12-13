@@ -3,6 +3,7 @@ import { FILE_EXTENSION, FILE_ROUTE } from './discover.ts';
 // Reads one selected embed inside the page (content script), so the request
 // is same-origin and the student's own LMS session applies. The bytes go back
 // to the extension worker; this code never contacts the library.
+import { scrubTree } from './scrub.ts';
 
 // Business rule 2: the reasons a browser records for an embed with no bytes.
 export type MissingReason = 'blocked embed' | 'login wall' | 'empty file' | 'cancelled capture' | 'not selected';
@@ -67,5 +68,19 @@ export async function readEmbed(address: string, pageOrigin: string, send: typeo
   if (options.pdfOnly && !type.startsWith('application/pdf')) return { failureReason: "couldn't download the file" };
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.byteLength === 0) return { failureReason: 'empty file' };
-  return { bytesBase64: toBase64(bytes) };
+  const contentType = response.headers.get('content-type') ?? '';
+  return { bytesBase64: toBase64(isHtml ? scrubbedFile(bytes, contentType) : bytes) };
+}
+
+// Follow-up plan Step 6: a saved web page (an HTML file) loses its login
+// tokens the same way the page itself does. Only UTF-8 pages are rewritten, so
+// no text changes encoding; DOMParser exists in the page, where this runs.
+export function scrubbedFile(bytes: Uint8Array, contentType: string): Uint8Array {
+  const charset = /charset=([^;]+)/i.exec(contentType)?.[1]?.trim().replace(/"/g, '').toLowerCase();
+  if ((charset && charset !== 'utf-8' && charset !== 'utf8') || typeof DOMParser === 'undefined') return bytes;
+  const text = new TextDecoder('utf-8').decode(bytes);
+  const parsed = new DOMParser().parseFromString(text, 'text/html');
+  scrubTree(parsed.documentElement);
+  const doctype = /^\s*<!doctype[^>]*>/i.exec(text)?.[0].trim();
+  return new TextEncoder().encode((doctype ? doctype + '\n' : '') + parsed.documentElement.outerHTML);
 }

@@ -14,7 +14,18 @@ export const ATTEMPT_TIMEOUT_MS = 30_000;
 
 type TryError = Error & { retryable?: boolean };
 
-async function attempt(send: typeof fetch, body: string, timeoutMs: number): Promise<'Saved' | 'Nothing stored'> {
+// What one save did, in the words the popup shows (follow-up plan Step 3).
+// A library that does not send `copy` yet is read as a plain "Saved".
+export type TransferOutcome = 'Saved' | 'Saved a new copy' | 'Already saved, nothing changed' | 'Nothing stored';
+
+export function outcomeOf(result: { stored: boolean; copy?: unknown }): TransferOutcome {
+  if (!result.stored) return 'Nothing stored';
+  if (result.copy === 'new-copy') return 'Saved a new copy';
+  if (result.copy === 'same-copy') return 'Already saved, nothing changed';
+  return 'Saved';
+}
+
+async function attempt(send: typeof fetch, body: string, timeoutMs: number): Promise<TransferOutcome> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<never>((_, reject) => {
@@ -36,7 +47,7 @@ async function attempt(send: typeof fetch, body: string, timeoutMs: number): Pro
     }
     const result = await response.json();
     if (typeof result?.stored !== 'boolean') throw new Error('Invalid save response');
-    return result.stored ? 'Saved' as const : 'Nothing stored' as const;
+    return outcomeOf(result);
   })();
   request.catch(() => {}); // an abandoned try may still reject after the timeout
   try {
@@ -50,7 +61,7 @@ export async function transfer(
   save: WebSave,
   send: typeof fetch = fetch,
   timeoutMs: number = ATTEMPT_TIMEOUT_MS,
-): Promise<'Saved' | 'Nothing stored'> {
+): Promise<TransferOutcome> {
   const body = JSON.stringify({ ...save, place: { kind: 'web', address: cleanUrl(save.place.address) } });
   for (let tries = 1; ; tries++) {
     try {

@@ -7857,3 +7857,175 @@ then, go ahead and implement the whole plan"
 
 ---
 
+## Build Delete Ourselves; Is Hiding Safe; Canvas Save and Saving Twice
+**Timestamp**: 2026-12-13T01:20:24Z
+**User Input**: "我觉得先改代码，然后让他 review 完全没有关系。等他回来做，我觉得没有这个必要。我们能做就自己做了。然后我觉得你第二条这个很 tricky 啊，你怎么样能保证它是正确的？因为如果是一个 coding class 的话，那很有可能它看起来就像一个不像文件的文件。然后我在 Canvas 上面真真的存了一次，你可以看一下是什么情况。然后就如果是同一个页面，我点击两次，它会告诉我我已经存过吗？还是它就是全部再存一遍呢？目前来说，这个 pop up 是没有告诉我说我有没有存过，我就是点了两次，你可以看一下。"
+**AI Response**: Recorded the decision: build delete now and ask Lawrence to review afterwards (option A). Started checking the real Canvas saves and what a second click on the same page did, and how to hide only items a student never sees without guessing from file names.
+**Context**: Construction, PR 38 wrap-up; proposed delete follow-up.
+
+---
+
+## Canvas Save Findings and the Remove/Saved-Before/Capture Plan
+**Timestamp**: 2026-12-13T01:22:06Z
+**User Input**: (no new input; result of "Build Delete Ourselves; Is Hiding Safe; Canvas Save and Saving Twice")
+**AI Response**: Checked Iris's real Canvas saves in the scratch library. (1) The page was stored once; the ticked "9_22 … .pdf" saved Canvas's 40 KB preview HTML from `/files/16272113`, not the PDF, twice (two copies), so the popup's PDF tag (taken from link text) was wrong. (2) A second Save on the same page says "Saved" either way, because the library answers `stored: true` for a new copy and for the same bytes. (3) The saved HTML holds a `canvadoc_session` JWT with the user id and a `post_message_forwarding` token, and the text-read note repeats those addresses. This goes against "never send tokens" and fails capture Step 8's check. (4) Hiding must not use names; hide only what the student cannot see. Wrote `u-01-remove-and-capture-followups-code-generation-plan.md`: 1 remove route; 2 remove buttons with confirmation; 3 saved-before notice and copy-aware rows; 4 visible-only discovery and one row per Canvas file; 5 file type from the address; 6 strip tokens from saved pages (needs Iris's decision); 7 remove the wrong test saves; 8 checks and records. Asked Iris to approve.
+**Context**: Construction, Code Generation Part 1 (approval gate) for PR 38 follow-ups.
+
+---
+
+## Follow-up Plan Approved; Coding Moves to a New Session
+**Timestamp**: 2026-12-13T01:23:39Z
+**User Input**: "批准批准，然后代码呀什么的，我觉得我们可能开一个新的 thread，因为这个 context 有点满了。"
+**AI Response**: Recorded approval of `u-01-remove-and-capture-followups-code-generation-plan.md` (steps 1 to 8, including step 6, tokens removed from saved pages) and marked it approved. Started a new session for Code Generation Part 2, in its own worktree branched from `iris/pr38-integration` (PR 38 head plus this thread's local commits), with the plan, findings, decisions and rules in its brief. Nothing pushed or posted.
+**Context**: Construction, Code Generation Part 1 approved for PR 38 follow-ups; Part 2 handed to a new session.
+
+---
+
+## Code Generation Part 2 Started for the Follow-up Plan
+**Timestamp**: 2026-12-13T01:26:24Z
+**User Input**: (no new input from Iris; this session was started by the PR 38 wrap-up session with the approved plan as its brief)
+**AI Response**: Started Code Generation Part 2 for `u-01-remove-and-capture-followups-code-generation-plan.md` in worktree branch `claude/remove-and-capture-followups-038fe6`, stacked on `iris/pr38-integration`. Ran `npm ci`. Step 1 done: `removeDocument` in `store.ts` deletes the document's places, versions, text reads, passages, word-index rows, facts, summaries, knowledge builds, jobs and notices in one transaction, then deletes an original only when no remaining version uses its bytes; a read that ends after removal now leaves nothing behind. `POST /documents/:documentId/remove` answers 200 `{ removed: true }` or 404. Six example tests and a PBT-03 property test (seed 20261213) pass. Note for Lawrence: `versions.byte_hash` is UNIQUE, so the same bytes saved at another place join the same document; two documents can never share an original.
+**Context**: Construction, Code Generation Part 2, Step 1.
+
+---
+
+## Remove Buttons on the Inbox and File Pages
+**Timestamp**: 2026-12-13T01:29:49Z
+**User Input**: (no new input from Iris)
+**AI Response**: Step 2 done. A quiet "Remove from library" action sits under the Inbox details and under a saved file's Details (hidden while editing). Pressing it asks in place, "Remove “<name>” and its <n> saved copies? This can't be undone.", with "Keep" focused; Escape or "Keep" closes it and returns focus. After removal the inbox reloads and says "Removed “<name>”."; a file page opens the course's Files page, which says the same. If the library is off, nothing is removed and the reason shows. The library now sends `copies` (number of saved copies) with each document. "Imported before" reads the library on every visit, so a removed file drops out. The confirming button uses `--problem`; the style guide comment now allows that one use. UI and route tests added; all 212 UI tests pass.
+**Context**: Construction, Code Generation Part 2, Step 2.
+
+---
+
+## Saved-Before Notice and Copy-Aware Save Rows
+**Timestamp**: 2026-12-13T01:31:46Z
+**User Input**: (no new input from Iris)
+**AI Response**: Step 3 done. A stored save now says `copy`: "new" (first save from this place), "new-copy" (changed bytes at a saved place) or "same-copy" (the same bytes again). New read-only route `GET /places?address=<cleaned address>` answers `{ documentId, courseId, lastConfirmed, copies }` or 404 (400 without an address). The popup asks it when it opens and, for a saved page, shows "You saved this page on Dec 13 (in <course>)" under the title; a library that cannot answer shows nothing. `transfer.ts` and `save-flow.ts` pass the copy through, so rows read "Saved", "Saved a new copy" or "Already saved, nothing changed", and the status line says "Already saved. Nothing changed since your last save." when nothing changed. An older library without `copy` still reads "Saved". No new extension permission. Example tests for each value and the lookup pass.
+**Context**: Construction, Code Generation Part 2, Step 3.
+
+---
+
+## Visible-Only Discovery, One Row per Canvas File, File Type from the Address
+**Timestamp**: 2026-12-13T01:33:05Z
+**User Input**: (no new input from Iris)
+**AI Response**: Steps 4 and 5 done. `discover.ts` no longer lists a frame, embed or object the student cannot see: `checkVisibility()` false, zero width or height on the page, inside `aria-hidden="true"`, `width="0"`/`height="0"`, or `about:blank`. Names are never used to hide anything; a visible frame called "main" stays. Canvas's `/files/<id>`, `/files/<id>/download` and the current page's own `/files/<id>` are one row with the download address, and a leading "Download " is dropped from its name; the document viewer frame (`canvadoc_session`) is skipped when the page's file is already listed by its download address. The popup's type tag now comes from the address; the link text's extension counts only on a `/download` route; otherwise it says "File". Tests with linkedom (layout stubbed as Chrome would answer) pass; 74 extension tests pass.
+**Context**: Construction, Code Generation Part 2, Steps 4 and 5.
+
+---
+
+## Login Tokens Removed from Saved Pages
+**Timestamp**: 2026-12-13T01:35:33Z
+**User Input**: (no new input from Iris; she approved step 6 with the plan on 2026-12-13)
+**AI Response**: Step 6 done. New `src/extension/scrub.ts`: before the page leaves the browser, `capture.ts` sends a copy whose `src`, `href`, `data`, `action` (also `srcset`, `poster`, `formaction`) addresses lose their credential parameters (the `cleanUrl` list, now with `blob`), relative addresses and fragments kept; inline script bodies are emptied; and any JWT left in another attribute is removed. The page the student sees is not touched. A ticked web page file (`text/html`, UTF-8) is scrubbed the same way in `embed-fetch.ts`, because Iris's preview page was saved that way; other files stay byte for byte. "Show which" now lists addresses without their query (in `plainReason`). The extension README says a saved page is the page with its secrets removed, not its exact bytes. Example tests and a property test (seed 20261213, 150 runs: no token parameter or JWT survives, page text unchanged) pass; two deliberate mutations (keeping scripts, dropping `blob`) made them fail.
+**Context**: Construction, Code Generation Part 2, Step 6.
+
+---
+
+## Iris's Wrong Canvas "PDF" Save Removed
+**Timestamp**: 2026-12-13T01:36:55Z
+**User Input**: (no new input from Iris; step 7 of the approved plan)
+**AI Response**: Stopped the old scratch library (pid 27758) after copying its data folder to this session's scratchpad as a backup, and started this branch's library on the same data (`127.0.0.1:4310`, `OLLAMA_MODEL=qwen3:8b`). In the Inbox, pressed "Remove from library" on "Canvas file 16272113" (`/courses/87794/files/16272113`, the preview page ticked as "PDF"); the question read "Remove “Canvas file 16272113” and its 2 saved copies? This can't be undone."; pressed Remove. The inbox went from 8 to 7 files and said "Removed “Canvas file 16272113”."; the database has no rows left for it, both originals are deleted, and `GET /places` answers 404. Kept for Iris to decide: the "This page" save of the same Canvas page (`…/files/16272113?module_item_id=3961447`, one copy), which was saved before tokens were removed at capture.
+**Context**: Construction, Code Generation Part 2, Step 7.
+
+---
+
+## Checks Pass and Records Updated; Waiting for Iris in Chrome
+**Timestamp**: 2026-12-13T01:38:43Z
+**User Input**: (no new input from Iris)
+**AI Response**: Step 8 checks: `npm ci` earlier; `npm run typecheck` passed; `npm test` 78 files and 801 tests passed (1 file skipped, 2 todo, as before); `npm run build:ui` and `npm run build:extension` passed. Real library at 1440 px light (file page Details with the question open) and 375 px dark (question fits, no sideways scroll); Escape kept the file and returned focus; theme and viewport put back. Updated `business-rules.md` (rules 37–40 and two properties), `frontend-components.md` (screen rule 28), the capture and library plans, and `code-summary.md`. Step 8 stays open until Iris tries the unpacked extension (save, save again, remove) on an ordinary page and on Canvas; push, PR and review requests wait for her approval of the drafts.
+**Context**: Construction, Code Generation Part 2, Step 8.
+
+---
+
+## Canvas Chrome Acceptance — Capture Boundary Review
+**Timestamp**: 2026-12-13T02:04:54Z
+**User Input**: "你做修复要根据我们的team contract来做，你不能随便做哦。"
+**AI Response**: Checked the team ownership and pre-code plan approval in Issue #14, Rule 2's approved sign-in wording, the infrastructure capture boundary and the PR #38 UI handoff. The real Chrome diagnostic showed one spreadsheet row, the page already saved, and an HTTP 200 spreadsheet response from another origin for the selected Canvas download. The current extension discarded the response. Reverted my uncommitted capture and test experiment before building it. Recorded the browser evidence and proposed decision in the follow-up plan. The existing 0.1.2 local diagnostic reports the response without changing capture permissions or saving the file. No source change was built, committed or published. No GitHub comment or review request was sent.
+**Context**: Construction, Code Generation Part 2, Step 8. Capture behavior awaits a plan decision with Safi and Lawrence. Security Baseline and Resiliency Baseline are disabled in the project configuration. The partial property-based testing extension adds no check to this documentation-only update.
+
+---
+
+## Team Updates, Chrome Results from the Codex Session, and Finishing Our Part
+**Timestamp**: 2026-12-13T04:53:31Z
+**User Input**: "check all updates from the team
+下面是我和 Codex 这次聊天里实际做过和观察到的事。
+
+实际观察到什么
+
+1. 第一次 Chrome 测试跑的是旧 build。 Chrome 指向原来的 PR #38 构建目录，两个 build 又都显示 `0.1.0`，所以我点 Reload 仍在测试旧版。Wikipedia 页面保存和文本读取成功。Canvas 同一个 `.xlsx` 显示两行，还把 `canvadoc_session` 列成文件。弹窗显示保存成功的那一项实际是 HTML 预览，真正的 `.xlsx` 没存进去。
+2. 换成新版后，去重和重复保存提示通过了。 Codex 把新版放到 Chrome 已在使用的目录，本地标为 `0.1.1`。重新加载后，Canvas 只显示一条 `.xlsx`，预览组件消失，重复保存页面显示 `Already saved, nothing changed`。当前保存的 Canvas 页面未检出 JWT 格式的 token，早期存档仍有带 token 的版本。
+3. 真实 Excel 附件仍然保存失败，原因已定位。 本地诊断版 `0.1.2` 显示，用户选中的 Canvas 下载请求跳转到另一个域名，返回了 HTTP 200 的 spreadsheet 响应，扩展随后把它丢弃。之前的 `Sign in` 是误报，这次请求没有返回 401 或登录页。library 里仍没有真正的 `.xlsx`。诊断只报告了响应类型和状态，没有记录跳转地址或 token。
+4. 清理与移除的验收要分开记。 你之前已经删除并验证了最初误存成 PDF 的两个副本。这次新发现的旧 HTML 存档还在。新版在普通网页和 Canvas 上的完整「保存 → 再保存 → 移除」流程还没全部验收。
+
+当前留下的改动和请你确认的事
+Codex 一度试写了接受 Canvas 跨域下载响应的修复。我提醒按 team contract 来做后，它撤回了代码和测试改动。仓库里现在只有两处未提交的文档修改：follow-up 计划和 `audit.md`，记录了实测结果与待决定的下载边界。Chrome 使用目录里仍是本地诊断版。
+请你独立确认三件事：
+
+* 哪些 Chrome 验收项可以据实勾掉，第 8 步还缺哪些证据。
+* Canvas 这条从同源下载链接跳转、浏览器已返回文件的情况，按现有 capture contract 应该怎么处理，是否需要先由 Safi 确认或补计划。
+* 原有 PR #38 更新文案、follow-up PR 描述，以及给 Lawrence 和 Safi 的 review 草稿，分别应补哪些实测结果。请先给我结论和建议发布内容。
+
+
+finish what we need to do from our end pls
+I hit my usage limit while you were working, but it has reset now. Please continue from where you left off."
+**AI Response**: Kept the Codex session's two uncommitted records (its audit entry and the plan note) as written. Checked the team's GitHub activity: Safi's PR #41 (capture Steps 8–10, merged into `construction/01-functional-design` at `b32ad42`, Lawrence "lgtm") already makes a Canvas preview and download one row, hides hidden frames, and saves a same-site download that Canvas hands to its file host when the browser returns a typed, non-HTML file. On the same PR Lawrence decided to keep saved pages as served ("for now, for simplicity"), which conflicts with this plan's step 6. The PR 38 stack (`lawrence/ask-harness`) does not contain #41 yet, which is why Iris's `.xlsx` was dropped. Started reconciling this branch with #41 locally and preparing a clean extension build; nothing pushed or posted.
+**Context**: Construction, Code Generation Part 2, Step 8 (Chrome acceptance) and PR 38 wrap-up.
+
+---
+
+## Follow-ups Merged with Safi's Capture Fixes; Clean 0.1.3 Build for Chrome
+**Timestamp**: 2026-12-13T04:57:25Z
+**User Input**: (no new input from Iris; continuing "finish what we need to do from our end pls")
+**AI Response**: Merged `construction/01-functional-design` (Safi's #41 and Chloe's #43) into the follow-up branch locally (`9aca96e`). Took #41's capture code as the base and kept only what it lacks: frames under `aria-hidden` or with no size on the page, Canvas's viewer frame when the page's file is listed, and no "Download " in a download-only name; the popup now tags a "View PDF" link as PDF. `audit.md` keeps both sides' entries (the shared branch's first, then this branch's). Checks after the merge (Node 22.22.3, `npm ci`): typecheck clean, 816 tests passed (1 file skipped, 2 todo), `build:ui` and `build:extension` pass. Replaced the 0.1.2 diagnostic build in Chrome's folder (`/private/tmp/claude-501/s/470751221513/scratchpad/pr38/dist/extension`) with this build, marked 0.1.3 in that copy only; kept the diagnostic in this session's scratchpad. Restarted the scratch library on this code. Found three inbox saves that still hold JWT-like values: the `.xlsx` preview page saved as the file (`/files/15935324`, 2 copies), and the "This page" saves of both Canvas file pages (one copy each with tokens; the `.xlsx` page's current copy is clean). Rewrote the drafts (push, follow-up PR, PR 38 checklist, comments to Lawrence and Safi, and a reply to Xiaolong on PR 39) with the real results. Asked Iris to decide step 6 against Lawrence's "pages as served" choice on #41, and whether to remove the three token-bearing saves. Nothing pushed or posted.
+**Context**: Construction, Code Generation Part 2, Step 8 and PR 38 wrap-up.
+
+---
+
+## Step 6 Kept for Lawrence; Three Token-Bearing Canvas Saves Removed
+**Timestamp**: 2026-12-13T04:58:57Z
+**User Input**: "Step 6: Keep, ask Lawrence (Recommended)" and "Old saves: Remove all three (Recommended)" (Iris's answers to the two questions: what the follow-up PR does with step 6 now that Lawrence chose "pages as served" on #41, and whether to remove the three inbox saves that still hold Canvas tokens)
+**AI Response**: Kept step 6 as its own commit (`da377c2`); the drafts ask Lawrence on #38 to accept or veto it, with the evidence. In the scratch library's Inbox, removed with the Remove button: "Canvas file 15935324" (the `.xlsx` preview page saved as the file, 2 copies), "Canvas file 16272113" (the "This page" save of the PDF file page, 1 copy) and "Canvas file 15935324" (the "This page" save of the `.xlsx` file page, 3 copies). Each question named the file and its copies; each removal showed "Removed “…”."; the inbox went from 10 to 7. Database and disk checked: no rows left for the three, no orphaned reads, no original without a version or version without a file, and no stored copy holds a JWT-like value. A backup of the data folder from before these removals is in this session's scratchpad.
+**Context**: Construction, Code Generation Part 2, Steps 6 and 8.
+
+---
+
+## Chrome Check with 0.1.3 on Canvas; Question About the PR Footer
+**Timestamp**: 2026-12-13T05:01:16Z
+**User Input**: "why you mentioned 🤖 Generated with [Claude Code](https://claude.com/claude-code)" (with two screenshots of the popup on the Canvas `.xlsx` file page)
+**AI Response**: Read the screenshots as Chrome results with 0.1.3. First save: "This page — Saved" and "Fall 2026 Project teams as of Aug 29 2026.xlsx — Saved", tagged "Sheet", one row. Second save: the popup said "You saved this page on Dec 13 (in the Inbox)"; the page row said "Saved a new copy" and the file row "Already saved, nothing changed". Checked the library: the stored file is the real spreadsheet (9,674 bytes, a zip, matching Canvas's 9.45 KB) with no JWT-like value; its text read is "unsupported" because the reader does not read spreadsheets. The page has two copies of equal size with different bytes and no JWT-like value: Canvas's HTML changes between loads, so each save of a Canvas page adds a copy. Explained the footer: it is the attribution line Claude Code adds to pull request descriptions by default (commits get a "Co-Authored-By: Claude" line the same way); no project rule asks for it, Iris's PR #31 and Chloe's #43 have it, and the other teammates' PRs do not. Asked whether to drop it from the drafts.
+**Context**: Construction, Code Generation Part 2, Step 8 (Chrome acceptance) and PR drafts.
+
+---
+
+## PR Footer Dropped from the Drafts
+**Timestamp**: 2026-12-13T05:01:58Z
+**User Input**: "Drop it"
+**AI Response**: Removed the "Generated with Claude Code" footer from the follow-up PR draft (the only draft that had it). The PR 38 checklist, the comments to Lawrence and Safi, and the reply to Xiaolong never had it. Nothing pushed or posted.
+**Context**: Construction, PR drafts for Iris's approval.
+
+---
+
+## Ordinary Page and Removal Checked in Chrome with 0.1.3
+**Timestamp**: 2026-12-13T05:03:56Z
+**User Input**: "both done" (with two screenshots of the popup on Wikipedia "Wiki")
+**AI Response**: Read the screenshots: the popup said "You saved this page on Dec 13 (in the Inbox)"; the first save read "Saved a new copy" (the page had been saved with the old build), the second "Already saved, nothing changed" with the status "Already saved. Nothing changed since your last save."; "Download as PDF" was offered with a PDF tag and 12 items were folded as unsaveable. Checked the library: the Wikipedia page has 3 copies; Iris's removal took the Canvas spreadsheet save (inbox 9 → 8); no orphaned reads, places or versions. Recorded that all Chrome checks for step 8 are done and filled the results into the drafts. Push, PRs, review requests and comments still wait for Iris's approval.
+**Context**: Construction, Code Generation Part 2, Step 8.
+
+---
+
+## Iris Approves Publishing the Drafts
+**Timestamp**: 2026-12-13T05:04:59Z
+**User Input**: "Publish all"
+**AI Response**: Approval to publish everything in the drafts, in order: push `iris/pr38-integration` to `lawrence/ask-course-picker` (fast-forward); push this branch as `iris/remove-and-capture-followups`; open the follow-up PR as a draft against `lawrence/ask-course-picker` and request reviews from Lawrence (library) and Safi (capture); replace PR 38's checklist with the real results; post the comment to Lawrence on PR 38, to Safi on the new PR, and to Xiaolong on PR 39.
+**Context**: Construction, Code Generation Part 2, Step 8 (publishing) and PR 38 wrap-up.
+
+---
+
+## Drafts Published: PR 38 Updated, Follow-up PR 46 Opened, Comments Posted
+**Timestamp**: 2026-12-13T05:05:50Z
+**User Input**: (no new input; carrying out "Publish all")
+**AI Response**: Pushed `iris/pr38-integration` to `lawrence/ask-course-picker` (fast-forward `e3f374d..116ae4b`). Pushed this branch as `iris/remove-and-capture-followups` and opened draft [PR #46](https://github.com/lawrencegranda/INFO-5940-project/pull/46) against `lawrence/ask-course-picker`, assigned to Iris, with review requests to `lawrencegranda` and `safi902`; no "Generated with" footer. Replaced PR 38's checklist and the old verification note with the real results (linking #46). Posted the comment to Lawrence on PR 38 (approval, the two `aidlc-state.md` lines, updating #32 onto construction, the token commit), to Safi on PR 46 (what was added on top of #41, other-site items, the `popup.test.ts` fix), and to Xiaolong on PR 39 (original Chinese messages with the English after them). Ticked step 8 in the plan.
+**Context**: Construction, Code Generation Part 2, Step 8 complete; PR 38 wrap-up posted.
+
+---
+

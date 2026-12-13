@@ -2,9 +2,10 @@
 // Save, and one result row per item the student chose. Nothing is saved until
 // the student clicks Save. Presentation only: what is read from the page, how
 // it is saved and what the library is sent are the worker's and capture's.
-import type { Course } from '../library/domain.ts';
+import type { Course, SavedPlace } from '../library/domain.ts';
+import { cleanUrl } from './clean-url.ts';
 import type { Embed } from './discover.ts';
-import { fetchCourses, LIBRARY_ORIGIN } from './library.ts';
+import { fetchCourses, fetchSavedBefore, LIBRARY_ORIGIN } from './library.ts';
 import type { SaveMessage, SaveReply } from './messages.ts';
 import { collectPage } from './page.ts';
 import { describeRow, type SaveRow } from './save-flow.ts';
@@ -43,6 +44,25 @@ export function pageTitle(html: string, address: string): string {
   }
 }
 
+// "Dec 13", or "Dec 13, 2025" for another year. `day` is YYYY-MM-DD.
+function shortDay(day: string, today: Date): string {
+  const [year, month, date] = day.split('-').map(Number);
+  const when = new Date(year, month - 1, date);
+  if (Number.isNaN(when.getTime())) return day;
+  return when.toLocaleDateString('en-US', year === today.getFullYear()
+    ? { month: 'short', day: 'numeric' }
+    : { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// The line under the page title when this page is already in the library
+// (follow-up plan Step 3).
+export function savedBeforeText(place: SavedPlace, courses: Course[], today = new Date()): string {
+  const when = place.lastConfirmed ? ` on ${shortDay(place.lastConfirmed, today)}` : ' before';
+  const course = courses.find((item) => item.id === place.courseId);
+  const where = place.courseId === null ? 'in the Inbox' : course ? `in ${course.title}` : 'in a course';
+  return `You saved this page${when} (${where})`;
+}
+
 // A short type for a file, from its name or address: PDF, Word, Slides…
 const TYPES: [RegExp, string][] = [
   [/\.pdf$/i, 'PDF'],
@@ -54,15 +74,25 @@ const TYPES: [RegExp, string][] = [
   [/\.(txt|md|html?)$/i, 'Text'],
 ];
 
+// Follow-up plan Step 5: the type comes from the address, because that is
+// what is saved. The link text's extension counts only on a download route
+// (`.../download`), whose address has none; otherwise the tag is "File". A
+// preview page named "Notes.pdf" is not a PDF (finding 2).
 export function fileType(embed: Embed): string {
   let path = '';
   try {
     path = new URL(embed.address).pathname;
   } catch {
-    // Keep the label only.
+    return 'File';
+  }
+  // A "View PDF" link is saved only if it really is a PDF (capture Step 8).
+  if (embed.pdfOnly) return 'PDF';
+  const named = /\/download$/i.test(path) ? embed.label : '';
+  for (const [pattern, type] of TYPES) {
+    if (pattern.test(path)) return type;
   }
   for (const [pattern, type] of TYPES) {
-    if (pattern.test(path) || pattern.test(embed.label)) return type;
+    if (named && pattern.test(named)) return type;
   }
   return 'File';
 }
@@ -154,7 +184,7 @@ function rowIcon(row: SaveRow): SVGSVGElement {
   circle.setAttribute('r', '7');
   const path = document.createElementNS(ns, 'path');
   const problem = row.outcome === 'Failed' || row.outcome === 'Not saved';
-  path.setAttribute('d', row.outcome === 'Saved' ? 'm6.5 10 2.5 2.5 4.5-5' :
+  path.setAttribute('d', row.outcome === 'Saved' || row.outcome === 'Saved a new copy' ? 'm6.5 10 2.5 2.5 4.5-5' :
     problem ? 'M10 6v4.5m0 3h.01' : 'M7 10h6');
   svg.append(circle, path);
   return svg;
@@ -181,11 +211,13 @@ function renderRows(reply: SaveReply, course: Course | null): void {
   const rows = reply.rows.filter(chosenRow);
   const results = $('results');
   let saved = 0;
+  let unchanged = 0;
   let failed = 0;
   for (const row of rows) {
     const item = document.createElement('li');
-    item.className = 'row row-' + row.outcome.toLowerCase().replace(/\s+/g, '-');
-    if (row.outcome === 'Saved') saved += 1;
+    item.className = 'row row-' + row.outcome.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, '');
+    if (row.outcome === 'Saved' || row.outcome === 'Saved a new copy') saved += 1;
+    if (row.outcome === 'Already saved, nothing changed') unchanged += 1;
     if (row.outcome === 'Failed' || row.outcome === 'Not saved') failed += 1;
     const copy = document.createElement('div');
     copy.className = 'row-copy';
@@ -201,7 +233,7 @@ function renderRows(reply: SaveReply, course: Course | null): void {
   const link = $<HTMLAnchorElement>('open-library');
   link.href = LIBRARY_ORIGIN + '/#/' + (course ? 'courses/' + encodeURIComponent(course.id) : 'inbox');
   link.textContent = course ? `Open ${course.title} in the library` : 'Open the inbox in the library';
-  link.hidden = saved === 0;
+  link.hidden = saved === 0 && unchanged === 0;
   // The results sit below Save; bring them into view and put focus on their
   // heading, as an error summary does, so each item's outcome is read next.
   if (rows.length > 0) {
@@ -212,7 +244,22 @@ function renderRows(reply: SaveReply, course: Course | null): void {
   else if (saved > 0 && failed > 0) show("Saved, but some files weren't. See below.", true);
   else if (failed > 0) show('Nothing was saved. See below.', true);
   else if (saved > 0) show('Saved. The library is reading it now.');
+  else if (unchanged > 0) show('Already saved. Nothing changed since your last save.');
   else show('Nothing new: this is already in your library.');
+}
+
+async function showSavedBefore(address: string, courses: Course[]): Promise<void> {
+  let cleaned: string;
+  try {
+    cleaned = cleanUrl(address);
+  } catch {
+    return; // Not a web page: nothing to look up.
+  }
+  const place = await fetchSavedBefore(cleaned);
+  if (!place) return;
+  const line = $('saved-before');
+  line.textContent = savedBeforeText(place, courses);
+  line.hidden = false;
 }
 
 // Disable the entire set while its snapshot is being saved.
@@ -241,6 +288,7 @@ async function main(): Promise<void> {
     title.title = page.address;
     title.hidden = false;
     renderEmbeds(page.embeds);
+    void showSavedBefore(page.address, courses);
   } catch (error) {
     $('save-controls').setAttribute('aria-busy', 'false');
     show(error instanceof Error ? error.message : String(error), true);
