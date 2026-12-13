@@ -6884,3 +6884,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, Iris standing in for Lawrence on PR 39 and extraction Question 5.
 
 ---
+
+## Replies Posted on PRs 39 and 43; PR 31 Was Already Merged
+**Timestamp**: 2026-12-13T00:05:14Z
+**User Input**: "Yes, post all three"
+**AI Response**: Posted Iris's comment on PR 39 (`**User Input**` must quote each message word for word; Xiaolong quotes the two Step 12 messages before merging) and on PR 43 (Question 5: keep the whole passage as a fact's quote for this build; the sentence-only quote is a later improvement). Closing PR 31 failed because it was already merged: openbotgit merged it into `construction/01-functional-design` at 2026-12-12T11:36:20Z (`e675ca8`, head `e3e4281`) with the first five catch-up entries. No comment was posted on PR 31. Correction to earlier entries: "PR 31 is still open" in the PR 33 merge entry was wrong, and the bot's `aidlc-state.md` line saying PR 31 is merged was right. The later commits on `iris/audit-catch-up` and the PR 31 description edit came after that merge; the eight entries reached the shared branch through PR 37.
+**Context**: Construction, Iris standing in for Lawrence on PR 39 and extraction Question 5; correction about PR 31.
+
+---
