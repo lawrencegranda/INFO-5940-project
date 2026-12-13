@@ -8468,3 +8468,13 @@ Added regression coverage in `tests/library/ask-harness.example.test.ts` and re-
 **Recorded At**: 2026-12-13T21:45:19Z
 **Outcome**: Merged [PR #50](https://github.com/lawrencegranda/INFO-5940-project/pull/50) (`lawrence/ask-hardening` -> `construction/01-functional-design`) via `--merge` at commit `a61aff3` and deleted the feature branch. Reconciled `aidlc-docs/aidlc-state.md` on `construction/01-functional-design`, keeping `Build and Test` unchecked for the shared integrated run, live capture/Ask/MCP smoke tests, and team sign-off.
 **Context**: Construction, U-01 Ask hardening merge & shared AI-DLC state reconciliation.
+
+---
+
+## Flaky Remove Test Fixed in the Test (`safi/fix-flaky-remove-test`)
+**Recorded At**: 2026-12-13T23:30:00Z
+**User Input**:
+> Open a PR for the flaky-test fix in tests/ui/remove.example.test.tsx (already in my working tree). Why: Chloe flagged this test as flaky, and Lawrence needs a stable suite before the final Build and Test.
+
+**Outcome**: Chloe reported `tests/ui/remove.example.test.tsx` failing intermittently in her review of PR #47. Run alone on Node 22.23.3 it passed 20 of 20; under 8-way parallel load 5 of 24 runs failed, across five different tests, each time because the remove question was gone right after clicking "Remove from library". Cause: the details render after an async load, outside `act()`, so React runs their effects in a later scheduler task; `RemoveDocument`'s mount effect sets it to idle, and when the test clicked first that effect closed the question. Confirmed by disabling that effect temporarily (32 of 32 loaded runs passed; reverted). Fix in the test only: a `findReady` helper waits one `setImmediate` turn after the control appears, used at the 11 clicks after an async load. No skip, no retry, no app code change. Checks on `dde8e0d` with Node 22.23.3 / npm 10.9.9: typecheck clean; full suite 77 files, 819 passed, 0 failed; the remove test 50 of 50 sequential and 64 of 64 under 8-way load. `Remove.tsx` is unchanged; an optional app-side guard is left to Lawrence.
+**Context**: Construction, U-01 Build and Test preparation.
