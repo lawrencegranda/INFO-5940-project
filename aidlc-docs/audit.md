@@ -7073,3 +7073,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, PR 38 wrap-up; proposed delete follow-up.
 
 ---
+
+## Canvas Save Findings and the Remove/Saved-Before/Capture Plan
+**Timestamp**: 2026-12-13T01:22:06Z
+**User Input**: (no new input; result of "Build Delete Ourselves; Is Hiding Safe; Canvas Save and Saving Twice")
+**AI Response**: Checked Iris's real Canvas saves in the scratch library. (1) The page was stored once; the ticked "9_22 … .pdf" saved Canvas's 40 KB preview HTML from `/files/16272113`, not the PDF, twice (two copies), so the popup's PDF tag (taken from link text) was wrong. (2) A second Save on the same page says "Saved" either way, because the library answers `stored: true` for a new copy and for the same bytes. (3) The saved HTML holds a `canvadoc_session` JWT with the user id and a `post_message_forwarding` token, and the text-read note repeats those addresses. This goes against "never send tokens" and fails capture Step 8's check. (4) Hiding must not use names; hide only what the student cannot see. Wrote `u-01-remove-and-capture-followups-code-generation-plan.md`: 1 remove route; 2 remove buttons with confirmation; 3 saved-before notice and copy-aware rows; 4 visible-only discovery and one row per Canvas file; 5 file type from the address; 6 strip tokens from saved pages (needs Iris's decision); 7 remove the wrong test saves; 8 checks and records. Asked Iris to approve.
+**Context**: Construction, Code Generation Part 1 (approval gate) for PR 38 follow-ups.
+
+---
