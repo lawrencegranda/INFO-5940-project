@@ -7478,3 +7478,11 @@ Do not push or post anything until I say \"push\"."
 **Context**: Construction, status check for Iris.
 
 ---
+
+## Should the Ask Box and the Navigation Stay Sticky
+**Timestamp**: 2026-12-13T16:55:00Z
+**User Input**: "One more question. Do you think on ask page the typing box should stay sticky or not? I guess in that case, the nav bar as well for every page."
+**AI Response**: Checked `src/ui/styles.css` and screen rule 23 on `iris/ask-buddy`. Today the desktop navigation panel is already sticky (`.nav`, full height), the phone top bar scrolls away (`position: static` under 46rem), and the Ask box is not sticky (rule 23). Recommended keeping all three: Ask is one question and one result, so after asking the student reads the answer and sources, and a sticky box with its course picker (about 130 px, more with a phone keyboard) would cover them; "Ask another question" already brings focus back to the box. On a phone the top bar is about 145 px tall, so pinning it would cost about a sixth of the screen on every page. A slim pinned bar of only the four screens is the option if phone navigation feels far away, but it is a design change best left until after the deadline. No change made.
+**Context**: Construction, UI design question (screen rules 14 and 23).
+
+---
