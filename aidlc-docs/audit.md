@@ -6993,3 +6993,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, PR 38 real Canvas check (capture plan Steps 3–4 and Step 8, Safi's); proposed library-screen follow-ups (library screens plan, Iris's M-02).
 
 ---
+
+## UI First: Polish the UI, Then Hand Logic Issues Over Together
+**Timestamp**: 2026-12-13T00:48:11Z
+**User Input**: "呃，因为我们负责的是 UI，所以我在想，要不然我们把 UI 都打磨完了，把这些在一起给他们 review 或者怎么样。我们还是先从 UI 出发吧。"
+**AI Response**: Read as: Iris's work stays on the UI; capture and backend issues (Canvas file discovery for Safi, an inbox delete route for Lawrence, Ask answers on general questions) are collected into one list for the owners to review together, not changed here. Started a sweep of the remaining library screens (Import, Inbox, Courses, course and file pages) at desktop and phone widths in both themes, to propose one UI polish plan, including the import history list, for Iris's approval before any code.
+**Context**: Construction, PR 38 consolidated UI follow-up; library screens plan (Iris, M-02).
+
+---
