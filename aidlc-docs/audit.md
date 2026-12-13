@@ -7113,3 +7113,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, Code Generation Part 2, Step 3.
 
 ---
+
+## Visible-Only Discovery, One Row per Canvas File, File Type from the Address
+**Timestamp**: 2026-12-13T01:33:05Z
+**User Input**: (no new input from Iris)
+**AI Response**: Steps 4 and 5 done. `discover.ts` no longer lists a frame, embed or object the student cannot see: `checkVisibility()` false, zero width or height on the page, inside `aria-hidden="true"`, `width="0"`/`height="0"`, or `about:blank`. Names are never used to hide anything; a visible frame called "main" stays. Canvas's `/files/<id>`, `/files/<id>/download` and the current page's own `/files/<id>` are one row with the download address, and a leading "Download " is dropped from its name; the document viewer frame (`canvadoc_session`) is skipped when the page's file is already listed by its download address. The popup's type tag now comes from the address; the link text's extension counts only on a `/download` route; otherwise it says "File". Tests with linkedom (layout stubbed as Chrome would answer) pass; 74 extension tests pass.
+**Context**: Construction, Code Generation Part 2, Steps 4 and 5.
+
+---

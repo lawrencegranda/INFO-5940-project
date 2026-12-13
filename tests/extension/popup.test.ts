@@ -137,6 +137,12 @@ describe('extension popup presentation and save controls', () => {
     expect(fileType(as('https://c.example/files/12/download', 'Rubric.docx'))).toBe('Word');
     expect(fileType(as('https://c.example/w14.pptx'))).toBe('Slides');
     expect(fileType(as('https://c.example/files/12/download', 'Week 3 notes'))).toBe('File');
+    // Follow-up Step 5: a preview page named like a PDF is not a PDF.
+    expect(fileType(as('https://canvas.example.edu/courses/1/files/16272113', '9_22 Feedback.pdf'))).toBe('File');
+    expect(fileType(as('https://canvas.example.edu/courses/1/files/16272113/download?download_frd=1', '9_22 Feedback.pdf'))).toBe('PDF');
+    expect(fileType(as('https://c.example/handout.docx', 'Handout.pdf'))).toBe('Word');
+    expect(fileType(as('https://c.example/lab/main', 'main.pdf'))).toBe('File');
+    expect(fileType(as('not an address', 'x.pdf'))).toBe('File');
   });
 
   it('renders many and unbroken or markup-like file names as plain text', async () => {

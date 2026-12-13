@@ -74,15 +74,23 @@ const TYPES: [RegExp, string][] = [
   [/\.(txt|md|html?)$/i, 'Text'],
 ];
 
+// Follow-up plan Step 5: the type comes from the address, because that is
+// what is saved. The link text's extension counts only on a download route
+// (`.../download`), whose address has none; otherwise the tag is "File". A
+// preview page named "Notes.pdf" is not a PDF (finding 2).
 export function fileType(embed: Embed): string {
   let path = '';
   try {
     path = new URL(embed.address).pathname;
   } catch {
-    // Keep the label only.
+    return 'File';
+  }
+  const named = /\/download$/i.test(path) ? embed.label : '';
+  for (const [pattern, type] of TYPES) {
+    if (pattern.test(path)) return type;
   }
   for (const [pattern, type] of TYPES) {
-    if (pattern.test(path) || pattern.test(embed.label)) return type;
+    if (named && pattern.test(named)) return type;
   }
   return 'File';
 }
