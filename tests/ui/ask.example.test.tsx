@@ -191,7 +191,7 @@ describe("Ask screen (Step 10)", () => {
     await ask("final exam");
     const result = await screen.findByTestId("ask-result-region");
     expect(within(result).getByTestId("ask-status-text").textContent).toBe(
-      "No written answer: the local model isn't available",
+      "No written answer",
     );
     expect(within(result).queryByTestId("ask-answer-text")).toBeNull();
     expect(within(result).queryByTestId("ask-model-text")).toBeNull();

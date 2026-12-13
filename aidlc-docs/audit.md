@@ -8319,3 +8319,12 @@ git push origin --delete \\
 **User Input**: "go for it, contnue"
 **AI Response**: Added and verified a failing date regression before changing the implementation. A Gemma probe reproduced a direct saved-note override and attribution of Problem Set 4 material to an unread scan. The same probe found the new deadline extension and refused the unselected course. Preserved explicit years, required calendar context for ambiguous slash dates, and added rule-based notices for a request to obey a saved override and a direct question about a uniquely named unread source. Kept normal report and course questions on their existing paths. Added regression checks and started re-verification of both models and the browser UI.
 **Context**: Construction, U-01 Ask hardening implementation and verification. Shared Build and Test remains open. The original screenshot request and branch deletion request already have separate entries above.
+
+---
+
+## PR #50 Independent Review Findings and Reproduction
+**Recorded At**: 2026-12-13T19:29:37Z
+**Input**: Read-only review of `5d94470` and the real-model benchmark in progress.
+**Outcome**: The independent CLI review returned NOT MERGE-READY with three High, five Medium, and one Low finding group. Confirmed the behavior before applying changes. Seven regression cases failed on `5d94470` and passed on the follow-up: named-course scoping, submission evidence, readable-file citation matching, resuming a trimmed document-list read, normalized deadline year and posting-date separation, the one-course context fallback, and rule-fact preservation under model request limits. The Gemma run independently reproduced a named submission claim using general assignment instructions. Kept explicitly labeled notes supported by business rule 36 and stopped converting uncited model answer prose into those notes. The UI shows the actual retrieval fallback reason and uses no model attribution for deterministic notices.
+**Verification**: Node 22.23.3 typecheck, all 814 tests across 77 files with two workers, both builds, and diff checks passed. The first parallel run timed out in an unchanged removal property test under concurrent host load. New live-model results, repeat browser evidence, and an independent review of the new head remain open. No merge or shared Build and Test transition.
+**Context**: Construction, U-01 Ask hardening review follow-up.

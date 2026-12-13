@@ -911,7 +911,8 @@ function Result(props: {
   } else if (result?.status === "retrieval-only") {
     body = (
       <>
-        <StateHead tone="info" title="No written answer: the local model isn't available" />
+        <StateHead tone="info" title="No written answer" />
+        <p className="ask-muted">{result.reason}</p>
         <p className="ask-muted">
           Here are the passages in {name}'s files that match your question. Read them to find the answer.
         </p>

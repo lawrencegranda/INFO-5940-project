@@ -207,9 +207,9 @@ async function main(scenario: Scenario): Promise<void> {
       }
       gateway = fakeGateway.ok((req) => ({
         action: "answer",
-        text: promptLine(req.prompt, "Selected courses: "),
+        text: "",
         passageIds: [],
-        notes: ["Start with the draft."],
+        notes: [promptLine(req.prompt, "Selected courses: "), "Start with the draft."],
       }));
       break;
   }

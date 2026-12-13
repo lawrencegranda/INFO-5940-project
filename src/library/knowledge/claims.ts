@@ -4,6 +4,7 @@
 
 import type { PassageDraft } from "../domain.ts";
 import type { GatewayPassage, ModelGateway } from "../gateways/contracts.ts";
+import { fitPassagePrefix } from "../gateways/fit-passages.ts";
 import type { FactDraft } from "../store.ts";
 import type { PublisherRole } from "./precedence.ts";
 
@@ -356,13 +357,21 @@ export async function draftFacts(
     location: passage.location,
   }));
   let result;
+  let deliveredInput = input;
   try {
-    result = await gateway.generate<{ facts: unknown }>({
+    const request = fitPassagePrefix(gateway, {
       scope: { kind: "course", courseId: input.courseId },
       prompt: FACT_PROMPT,
       passages,
       schema: FACT_SCHEMA,
     });
+    if (!request) {
+      return { facts: rules, rejected: [], error: "The saved passages exceed the local model context. Facts found without the model are kept.", model: null };
+    }
+    if (request.passages.length !== passages.length) {
+      deliveredInput = { ...input, passages: input.passages.slice(0, request.passages.length) };
+    }
+    result = await gateway.generate<{ facts: unknown }>(request);
   } catch (error) {
     // The contract says the gateway never throws; treat a throw as no model.
     result = { status: "unavailable" as const, reason: String(error) };
@@ -392,14 +401,14 @@ export async function draftFacts(
   const accepted: FactDraft[] = [];
   const rejected: RejectedFact[] = [];
   for (const raw of answer.facts) {
-    const checked = checkModelFact(raw, input, year);
+    const checked = checkModelFact(raw, deliveredInput, year);
     if ("fact" in checked) accepted.push(checked.fact);
     else rejected.push({ fact: raw, reason: checked.reason });
   }
   return {
     facts: unique([...rules, ...accepted]),
     rejected,
-    error: null,
+    error: deliveredInput === input ? null : "The local model read only the passages that fit its context. Facts found without the model are kept for the whole file.",
     model: result.model,
   };
 }

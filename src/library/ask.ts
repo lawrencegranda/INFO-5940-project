@@ -2,6 +2,7 @@
 // this process and is not written to SQLite.
 
 import type { ModelGateway } from "./gateways/contracts.ts";
+import { fitPassagePrefix } from "./gateways/fit-passages.ts";
 import type { EvidenceRef, FetchedPassage } from "./query/contracts.ts";
 import { fetchPassages, searchCourse } from "./query/word-search.ts";
 import type { LibraryStore } from "./store.ts";
@@ -150,8 +151,9 @@ async function compose(
   }
 
   let generated;
+  let deliveredIds = new Set(fetched.items.map((item) => item.ref.passageId));
   try {
-    generated = await gateway.generate<{ text: string; passageIds: string[] }>({
+    const request = fitPassagePrefix(gateway, {
       scope: { kind: "course", courseId },
       prompt: prompt(text),
       passages: fetched.items.map((item) => ({
@@ -161,6 +163,12 @@ async function compose(
       })),
       schema: ANSWER_SCHEMA,
     });
+    if (request) {
+      deliveredIds = new Set(request.passages.map((passage) => passage.passageId));
+      generated = await gateway.generate<{ text: string; passageIds: string[] }>(request);
+    } else {
+      generated = { status: "unavailable" as const, reason: "The retrieved passages exceed the local model context." };
+    }
   } catch (error) {
     generated = {
       status: "unavailable" as const,
@@ -199,7 +207,7 @@ async function compose(
   }
 
   const byId = new Map(
-    currentPassages.map((item) => [item.ref.passageId, item]),
+    currentPassages.filter((item) => deliveredIds.has(item.ref.passageId)).map((item) => [item.ref.passageId, item]),
   );
   const citations: EvidenceRef[] = [];
   for (const id of generated.data.passageIds) {
