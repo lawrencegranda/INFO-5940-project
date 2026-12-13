@@ -142,6 +142,43 @@ describe("course facts without a model: dates the sentence rules out (Step 9c)",
   });
 });
 
+describe("course facts without a model: not due, and named items (Step 9d)", () => {
+  const facts = (text: string) =>
+    ruleFacts(input(text)).map(({ subject, value, replaces }) => ({ subject, value, replaces }));
+
+  it("rules out a date after not due or no longer due", () => {
+    expect(facts("Homework 3 is no longer due Oct 5.\n")).toEqual([]);
+    expect(facts("Assignment 5 is not due January 8.\n")).toEqual([]);
+    expect(facts("Quiz 3 will not be held on Nov 4 and is due Nov 6.\n")).toEqual([
+      { subject: "quiz-3:exam-date", value: "2026-11-06", replaces: undefined },
+    ]);
+  });
+
+  it("keeps the date in not due until", () => {
+    expect(facts("Assignment 5 is not due until January 8.\n")).toEqual([
+      { subject: "assignment-5:deadline", value: "2026-01-08", replaces: undefined },
+    ]);
+  });
+
+  it("finds an item with one listed word before its number, as its own subject", () => {
+    expect(
+      facts(
+        "Lab report 4 is due Dec 3.\nLab Report #5 due Dec 10.\nProject proposal 2 is due Dec 4.\nReading response 5 is due Dec 5.\nLab 4 is due Dec 1.\n",
+      ),
+    ).toEqual([
+      { subject: "lab-report-4:deadline", value: "2026-12-03", replaces: undefined },
+      { subject: "lab-report-5:deadline", value: "2026-12-10", replaces: undefined },
+      { subject: "project-proposal-2:deadline", value: "2026-12-04", replaces: undefined },
+      { subject: "reading-response-5:deadline", value: "2026-12-05", replaces: undefined },
+      { subject: "lab-4:deadline", value: "2026-12-01", replaces: undefined },
+    ]);
+  });
+
+  it("does not read an unlisted word before a number as an item", () => {
+    expect(facts("Assignment worth 10 points is due Dec 3.\n")).toEqual([]);
+  });
+});
+
 describe("course facts with the model", () => {
   it("asks the gateway in the course scope with numbered passages and keeps checked facts", async () => {
     const gateway = fakeGateway.ok({
