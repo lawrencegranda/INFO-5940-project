@@ -6892,3 +6892,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, Iris standing in for Lawrence on PR 39 and extraction Question 5; correction about PR 31.
 
 ---
+
+## PR 31 Description Corrected
+**Timestamp**: 2026-12-13T00:06:11Z
+**User Input**: "Yes, fix it"
+**AI Response**: Rewrote PR 31's title ("Add Iris's audit catch-up entries after PR 27") and description to match what it merged: five entries (40 lines) at `e675ca8` on 2026-12-12T11:36:20Z. The description notes that the eight later entries were pushed after the merge and reached the shared branch through PR 37.
+**Context**: Construction, correcting the PR 31 record.
+
+---
