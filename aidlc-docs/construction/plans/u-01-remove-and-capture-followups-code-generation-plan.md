@@ -4,7 +4,7 @@
 **Unit:** U-01 Local Course Copilot
 **Owner:** Iris (`irisli0926`). The changes to the library (Lawrence's `store.ts` and `server.ts`) and to capture (Safi's `discover.ts`, `capture.ts`, `transfer.ts`, `save-flow.ts`) are made by Iris and reviewed by their owners afterwards, as Iris decided on 2026-12-13 ("我们能做就自己做了").
 **Branch:** a new branch stacked on PR #38 (`lawrence/ask-course-picker`), so PR #38 stays UI-only and each owner can review their part.
-**Status:** Proposed 2026-12-13, awaiting Iris's approval. No code before approval.
+**Status:** Approved by Iris on 2026-12-13 ("批准批准"), including step 6 (tokens removed from saved pages). Code generation runs in a new session on a branch stacked on PR #38.
 
 ## What Iris found (2026-12-13, real Chrome, real Canvas)
 
