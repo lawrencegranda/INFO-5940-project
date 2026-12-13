@@ -7033,3 +7033,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, library screens Step 12 (Code Generation Part 2, approved); PR 38.
 
 ---
+
+## Step 12 UI Polish Done
+**Timestamp**: 2026-12-13T01:11:46Z
+**User Input**: (no new input; outcome of "Step 12 Approved: Fix All UI Issues First")
+**AI Response**: Implemented Step 12 in the PR 38 worktree, UI only. 12a: "Imported before" on Import (`ImportHistory.tsx`, `importedBefore`), newest first, course or Inbox, day and link; reloads when an import finishes; says when the library is off. 12b: plain reader notes (`plainReason`), addresses behind "Show which", unknown notes unchanged. 12c: "Inbox (choose a course later)" on Import and in the details form. 12d: readable web page names (`placeName`): Canvas, Ed and Gradescope page kinds, else site and path words; a student title wins. 12e: course names instead of ids in Ask notes (`withCourseNames`). 12f: no year for this year's days. 12g: text files are as tall as their text (HTML stays fixed, since the sandboxed frame cannot be measured). 12h: `npm run typecheck` passed; `npm test` 72 files and 765 tests passed (2 todo, 1 skipped file); both builds passed; checked in the real library at 1440 px light and 375 px dark (a two-line text file is now 86 px tall on a phone, about 1,000 px before; new parts meet contrast and control size). Updated the plan, screen rule 27 and the code summary. Removing files is still not possible: there is no library route, so it is the next step for Iris to decide with Lawrence. Local commits only.
+**Context**: Construction, library screens Step 12 (Code Generation Part 2); PR 38.
+
+---
