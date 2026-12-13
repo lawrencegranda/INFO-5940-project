@@ -8328,3 +8328,18 @@ git push origin --delete \\
 **Outcome**: The independent CLI review returned NOT MERGE-READY with three High, five Medium, and one Low finding group. Confirmed the behavior before applying changes. Seven regression cases failed on `5d94470` and passed on the follow-up: named-course scoping, submission evidence, readable-file citation matching, resuming a trimmed document-list read, normalized deadline year and posting-date separation, the one-course context fallback, and rule-fact preservation under model request limits. The Gemma run independently reproduced a named submission claim using general assignment instructions. Kept explicitly labeled notes supported by business rule 36 and stopped converting uncited model answer prose into those notes. The UI shows the actual retrieval fallback reason and uses no model attribution for deterministic notices.
 **Verification**: Node 22.23.3 typecheck, all 814 tests across 77 files with two workers, both builds, and diff checks passed. The first parallel run timed out in an unchanged removal property test under concurrent host load. New live-model results, repeat browser evidence, and an independent review of the new head remain open. No merge or shared Build and Test transition.
 **Context**: Construction, U-01 Ask hardening review follow-up.
+
+---
+
+## PR #50 Ordinary-Wording and Dense-Source Review Follow-Up
+**Recorded At**: 2026-12-13T19:43:28Z
+**Input**: Second read-only review of `5bbb79e`, with synthetic review reproductions and real-model reruns.
+**Outcome**: The review returned NOT MERGE-READY. Eight cases reproduced on the reviewed commit. Added regressions for a deadline written as “The deadline for HW 1 is…”, course-specific dates swapped in one answer, a missing named course, a course title used as an ordinary topic word, a filename inside a question, page-five fallback in an unread-model session, A4 paper, and dense filing and summary requests. Ask now uses the course fact parser for deadline phrasing, uses the current cited deadline record, enforces explicit named-file scope, uses the index to retrieve matching pages in that file, and requires coverage of multiple requested courses. Filing and summaries preserve passage IDs while fitting oversized text through the shared gateway. The dense Qwen probe hit the 60-second timeout and returned retrieval-only, so that attempt did not provide a measured token count.
+**Context**: Construction, U-01 Ask hardening review follow-up. The final CI, live verification, and review gate remain open.
+
+---
+
+## PR #50 Isolated Full CI
+**Recorded At**: 2026-12-13T19:44:44Z
+**Outcome**: An isolated Node 22.23.3 run with one test worker passed all 818 tests across 77 files, typecheck, both builds, and whitespace checks. The earlier concurrent run had three UI failures while Ollama was active. The failures did not reproduce in the isolated run. The separate Qwen run on `5bbb79e` passed the 23-question recreated suite and the long handbook; it remains a verification record for that earlier code checkpoint.
+**Context**: Construction, U-01 Ask hardening review follow-up.

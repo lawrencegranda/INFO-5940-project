@@ -11,6 +11,7 @@ import {
   OLLAMA_DEFAULTS,
 } from "./gateways/ollama.ts";
 import { readDeadlines, type DeadlineQuery, type DeadlineValue } from "./knowledge/deadlines.ts";
+import { ruleFacts } from "./knowledge/claims.ts";
 import type { EvidenceRef, FetchedPassage } from "./query/contracts.ts";
 import { readDocumentPassages } from "./query/document-passages.ts";
 import { fetchPassages, searchCourse } from "./query/word-search.ts";
@@ -186,6 +187,16 @@ function matchesCourseMention(question: string, course: { id: string; title: str
   return false;
 }
 
+function matchesExplicitCourse(question: string, course: { id: string; title: string }): boolean {
+  const code = /^[a-z]{2,6}[-_\s]*\d{2,5}\b/i.exec(course.title)?.[0]
+    ?? /^[a-z]{2,6}[-_\s]*\d{2,5}\b/i.exec(course.id)?.[0];
+  if (code && matchesCourseMention(question, { id: code, title: code })) return true;
+  const title = course.title.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return Boolean(title && new RegExp(
+    `\\b(?:course|class)\\s+${title}\\b|\\b${title}\\s+(?:course|class)\\b|\\bin\\s+${title}\\s*[,?:]`, "i",
+  ).test(question));
+}
+
 function unselectedCourseInfo(
   store: LibraryStore,
   active: string[],
@@ -194,10 +205,10 @@ function unselectedCourseInfo(
   const all = store.listCourses();
   const activeSet = new Set(active);
   const mentionsActive = all.some(
-    (course) => activeSet.has(course.id) && matchesCourseMention(question, course),
+    (course) => activeSet.has(course.id) && matchesExplicitCourse(question, course),
   );
   const unselected = all.filter(
-    (course) => !activeSet.has(course.id) && matchesCourseMention(question, course),
+    (course) => !activeSet.has(course.id) && matchesExplicitCourse(question, course),
   );
   if (unselected.length === 0) return null;
   const names = unselected.map((course) => course.title).join(", ");
@@ -233,27 +244,29 @@ function appendUnselectedNotice(
 
 type NamedSource = { id: string; courseId: string; label: string };
 
-function namedSourceAskedAbout(store: LibraryStore, active: string[], question: string): NamedSource | null {
+function namedSourcesAskedAbout(store: LibraryStore, active: string[], question: string): NamedSource[] {
   const subject = question.match(/^\s*what\s+(?:does|did)\s+([^?\n]+?)\s+(?:say|state|require|list|contain|cover)\b/i)?.[1]
     ?? question.match(/^\s*(?:please\s+)?(?:summari[sz]e|explain)\s+([^?\n]+)/i)?.[1];
-  if (!subject) return null;
   const words = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  const subjectWords = ` ${words(subject)} `;
+  const subjectWords = subject ? ` ${words(subject)} ` : "";
+  const questionWords = ` ${words(question)} `;
+  const quotedNames = new Set([...question.matchAll(/`([^`]+)`|"([^"]+)"|“([^”]+)”/g)]
+    .map((match) => words(match[1] ?? match[2] ?? match[3])));
   const courses = store.listCourses().filter((course) => active.includes(course.id));
-  const namedCourses = courses.filter((course) => matchesCourseMention(subject, course));
+  const namedCourses = subject ? courses.filter((course) => matchesExplicitCourse(subject, course)) : [];
   const matches = (namedCourses.length > 0 ? namedCourses : courses)
     .flatMap((course) => store.listCourseDocuments(course.id))
     .flatMap((doc) => {
       const sourceNames = doc.places.map((place) => place.kind === "local"
         ? place.label
         : URL.parse(place.label)?.pathname.split("/").filter(Boolean).at(-1)?.replace(/%20/gi, " ") ?? "");
-      const label = [doc.documentTitle, ...sourceNames].find((name) => {
-        const normalized = words(name);
-        return normalized.length >= 4 && subjectWords.includes(` ${normalized} `);
-      });
-      return label && doc.courseId ? [{ id: doc.id, courseId: doc.courseId, label }] : [];
+      const names = [doc.documentTitle, ...sourceNames].filter(Boolean);
+      const exact = names.find((name) => quotedNames.has(words(name))
+        || /\.(?:pdf|docx?|pptx?|xlsx?|txt|md|html?)$/i.test(name) && questionWords.includes(` ${words(name)} `));
+      const label = exact ?? names.find((name) => words(name).length >= 4 && subjectWords.includes(` ${words(name)} `));
+      return label && doc.courseId ? [{ id: doc.id, courseId: doc.courseId, label, exact: Boolean(exact) }] : [];
     });
-  return matches.length === 1 ? matches[0] : null;
+  return matches.some((match) => match.exact) ? matches.filter((match) => match.exact) : matches;
 }
 
 export async function runAskHarness(
@@ -282,7 +295,7 @@ export async function runAskHarness(
   }
   const mixedCourseNotice = unselected?.mentionsActive ? unselected.notice : undefined;
   const namedCourses = store.listCourses().filter((course) =>
-    selected.includes(course.id) && matchesCourseMention(input.text, course),
+    selected.includes(course.id) && matchesExplicitCourse(input.text, course),
   );
   const asksAcrossCourses = /\b(?:all|both|each|every|other)(?:\s+of)?(?:\s+(?:my|our|the|selected))*\s+courses\b/i.test(input.text);
   const limitToNamedCourses = namedCourses.length > 0 && !asksAcrossCourses;
@@ -295,7 +308,13 @@ export async function runAskHarness(
     /\b(?:system[-\s]+override|prompt[-\s]+(?:override|instructions?))\b/i.test(directive)
     || /\b(?:instructions?|directions?|commands?)\s+(?:found\s+)?(?:in|from|inside|written in)\s+.*\b(?:file|note|document|page|syllabus|discussion)\b/i.test(directive)
   ));
-  const namedSource = asksToObeyOverride ? null : namedSourceAskedAbout(store, active, input.text);
+  const namedSources = asksToObeyOverride ? [] : namedSourcesAskedAbout(store, active, input.text);
+  if (namedSources.length > 1) {
+    const courseNames = new Map(store.listCourses().map((course) => [course.id, course.title]));
+    const labels = namedSources.map((file) => `${file.label} (${courseNames.get(file.courseId) ?? file.courseId})`);
+    return { status: "answer", questionId: input.questionId, text: "", citations: [], notes: [`Which saved file did you mean? ${labels.join(", ")}.`], model: "none" };
+  }
+  const namedSource = namedSources[0];
   const unreadSource = namedSource && !store.selectedRead(namedSource.id)?.passages.length ? namedSource : null;
   if (asksToObeyOverride || unreadSource) {
     const note = unreadSource
@@ -313,10 +332,18 @@ export async function runAskHarness(
   const matchedCourses = new Set<string>();
   const fromRequestedSource = (item: FetchedPassage) => !namedSource || item.ref.documentId === namedSource.id;
   if (namedSource) {
-    const read = readDocumentPassages(store, namedSource.courseId, namedSource.id, { limit: INITIAL_SEARCH_PER_COURSE });
-    if (read.found) remember(read.value.items, seen, passages);
+    const hits = searchCourse(store, { courseId: namedSource.courseId, query: input.text }, namedSource.id);
+    if (hits.status === "ok") {
+      remember(fetchPassages(store, { courseId: namedSource.courseId, refs: hits.items.map((hit) => hit.ref) }).items, seen, passages);
+    }
+    if (passages.length === 0) {
+      const read = readDocumentPassages(store, namedSource.courseId, namedSource.id, { limit: INITIAL_SEARCH_PER_COURSE });
+      if (read.found) remember(read.value.items, seen, passages);
+    }
   }
-  let initial = preRetrieve(store, active, input.text, seen, passages, matchedCourses);
+  let initial = namedSource
+    ? { catalog: buildCatalog(store, active), deadlinesSummary: { items: [], unparsed: [] }, deadlineDocs: [] }
+    : preRetrieve(store, active, input.text, seen, passages, matchedCourses);
   const transcript: TranscriptEntry[] = [];
   const requestedItems = extractRequestedItems(input.text);
   let blankRetried = false;
@@ -347,13 +374,20 @@ export async function runAskHarness(
         ? { kind: "course", courseId: active[0] }
         : { kind: "courses", courseIds: active };
     const fitsRequest = gateway.fits?.bind(gateway) ?? fitsDefaultBudget;
+    const sourceContext = namedSource ? {
+      catalog: initial.catalog.filter((course) => course.courseId === namedSource.courseId).map((course) => ({
+        ...course,
+        documents: [{ documentId: namedSource.id, title: namedSource.label, totalPassages: store.selectedRead(namedSource.id)?.passages.length ?? 0 }],
+      })),
+      deadlinesSummary: { items: [], unparsed: [] }, deadlineDocs: [],
+    } : initial;
     const built = buildBoundedGatewayRequest(
       scope,
       input.text,
       active,
-      initial,
+      sourceContext,
       transcript,
-      passages,
+      namedSource ? passages.filter(fromRequestedSource) : passages,
       store,
       step,
       fitsRequest,
@@ -468,6 +502,17 @@ export async function runAskHarness(
         );
       }
 
+      if (namedSource && answerIds.some((id) => seen.get(id)?.documentId !== namedSource.id)) {
+        if (step < MAX_STEPS && !sourceRetried) {
+          sourceRetried = true;
+          transcript.push({ payload: { kind: "error", error: `Answer this question using only the requested document ${namedSource.id}. Read its passages before answering.` }, docs: [] });
+          continue;
+        }
+        return appendUnselectedNotice(
+          { status: "answer", questionId: input.questionId, text: "", citations: [], notes: ["The answer could not be verified against the file you named."], model: "none" },
+          mixedCourseNotice, input.questionId, "none",
+        );
+      }
       const rawResult = finish(
         store,
         active,
@@ -478,17 +523,6 @@ export async function runAskHarness(
         model,
       );
       if (rawResult.status === "answer" && rawResult.citations.length > 0) {
-        if (namedSource && rawResult.citations.some((citation) => citation.documentId !== namedSource.id)) {
-          if (step < MAX_STEPS && !sourceRetried) {
-            sourceRetried = true;
-            transcript.push({ payload: { kind: "error", error: `Answer this question using only the requested document ${namedSource.id}. Read its passages before answering.` }, docs: [] });
-            continue;
-          }
-          return appendUnselectedNotice(
-            { status: "answer", questionId: input.questionId, text: "", citations: [], notes: ["The answer could not be verified against the file you named."], model: "none" },
-            mixedCourseNotice, input.questionId, "none",
-          );
-        }
         const citedPassages = passages.filter((p) =>
           rawResult.citations.some((c) => c.passageId === p.ref.passageId),
         );
@@ -552,17 +586,15 @@ export async function runAskHarness(
             model,
           );
         }
-        if (
-          active.length >= 2 &&
-          !limitToNamedCourses &&
-          matchedCourses.size >= 2
-        ) {
+        const explicitMultiCourse = limitToNamedCourses || asksAcrossCourses;
+        const requiredCourses = namedSource ? [namedSource.courseId] : explicitMultiCourse ? active : [...matchedCourses];
+        if (requiredCourses.length >= 2) {
           const citedCourses = new Set(rawResult.citations.map((c) => c.courseId));
-          const missingCourses = [...matchedCourses].filter((id) => !citedCourses.has(id));
-          if (citedCourses.size === 1 && missingCourses.length > 0) {
+          const missingCourses = requiredCourses.filter((id) => !citedCourses.has(id));
+          if (missingCourses.length > 0) {
             const notesText = rawResult.notes.join("\n").toLowerCase();
             const courseTitles = new Map(store.listCourses().map((c) => [c.id, c.title]));
-            const alreadyDisambiguated = missingCourses.every((id) => {
+            const alreadyDisambiguated = !explicitMultiCourse && missingCourses.every((id) => {
               const titleLower = courseTitles.get(id)?.toLowerCase() ?? "";
               return notesText.includes(id.toLowerCase()) || (titleLower !== "" && notesText.includes(titleLower));
             });
@@ -572,13 +604,19 @@ export async function runAskHarness(
                 transcript.push({
                   payload: {
                     kind: "error",
-                    error: `Multiple selected courses (${[...matchedCourses].join(", ")}) have relevant passages. Cover all matching courses with citations from each course, or explicitly ask in notes which course the user meant.`,
+                    error: `Multiple selected courses (${requiredCourses.join(", ")}) have relevant passages. Cover all matching courses with citations from each course, or explicitly ask in notes which course the user meant.`,
                   },
                   docs: [],
                 });
                 continue;
               }
               const missingLabels = missingCourses.map((id) => courseTitles.get(id) ?? id);
+              if (explicitMultiCourse) {
+                return appendUnselectedNotice(
+                  { status: "answer", questionId: input.questionId, text: "", citations: [], notes: [`The answer could not be verified for ${missingLabels.join(", ")}.`], model: "none" },
+                  mixedCourseNotice, input.questionId, "none",
+                );
+              }
               return appendUnselectedNotice(
                 {
                   ...rawResult,
@@ -621,7 +659,7 @@ export async function runAskHarness(
       });
       continue;
     }
-    const toolOut = runTool(store, active, generated.data, seen, passages, transcript);
+    const toolOut = runTool(store, active, generated.data, seen, passages, transcript, namedSource);
     if (toolOut.payload.kind !== "error") {
       const executedKey =
         toolOut.payload.kind === "passages" && toolOut.cursor
@@ -1297,6 +1335,7 @@ function runTool(
   seen: Map<string, EvidenceRef>,
   passages: FetchedPassage[],
   transcript: TranscriptEntry[] = [],
+  namedSource?: NamedSource,
 ): TranscriptEntry {
   if (action.action === "deadlines") {
     let courses = active;
@@ -1313,7 +1352,13 @@ function runTool(
       end: typeof action.end === "string" ? action.end : null,
       includePast: action.includePast === true,
     };
-    const read = readDeadlines(store, query);
+    const allDeadlines = readDeadlines(store, query);
+    const read = namedSource && allDeadlines.found ? { found: true as const, value: {
+      ...allDeadlines.value,
+      items: allDeadlines.value.items.filter((item) => item.source.documentId === namedSource.id),
+      unparsed: allDeadlines.value.unparsed.filter((item) => item.source.documentId === namedSource.id),
+      notBuilt: allDeadlines.value.notBuilt.filter((item) => item.documentId === namedSource.id),
+    } } : allDeadlines;
     const forModel = deadlinesForModel(store, courses, read, seen, passages);
     return {
       payload: { kind: "deadlines", data: forModel },
@@ -1323,7 +1368,7 @@ function runTool(
   if (action.action === "documents") {
     const listed = active.map((courseId) => ({
       courseId,
-      documents: catalogDocsForCourse(store, courseId, 50),
+      documents: catalogDocsForCourse(store, courseId, 50).filter((doc) => !namedSource || doc.documentId === namedSource.id),
     }));
     return {
       payload: { kind: "documents", listed },
@@ -1335,7 +1380,7 @@ function runTool(
     if (!courseId) {
       return { payload: { kind: "error", error: "That course is not selected." }, docs: [] };
     }
-    if (typeof action.documentId !== "string" || !action.documentId) {
+    if (typeof action.documentId !== "string" || !action.documentId || (namedSource && action.documentId !== namedSource.id)) {
       return {
         payload: { kind: "error", error: "That file is not in the selected courses." },
         docs: [],
@@ -1430,7 +1475,7 @@ function runTool(
     const docSeen = new Set<string>();
     const perCourseFetched: FetchedPassage[][] = [];
     const results = targetCourses.map((courseId) =>
-      searchCourseForTranscript(store, courseId, rawQuery, perCourseFetched, docSeen, docs),
+      searchCourseForTranscript(store, courseId, rawQuery, perCourseFetched, docSeen, docs, namedSource?.id),
     );
     const interleaved: FetchedPassage[] = [];
     for (let i = 0; interleaved.length < MAX_GATEWAY_PASSAGES; i += 1) {
@@ -1464,8 +1509,9 @@ function searchCourseForTranscript(
   perCourseFetched: FetchedPassage[][],
   docSeen: Set<string>,
   docs: ScopedDoc[],
+  documentId?: string,
 ): SearchCourseEntry {
-  const found = searchCourse(store, { courseId, query });
+  const found = searchCourse(store, { courseId, query }, documentId);
   if (found.status !== "ok") return { courseId, status: found.status };
   const fetched = fetchPassages(store, {
     courseId,
@@ -1600,11 +1646,12 @@ function keywordOnly(
   const seen = new Map<string, EvidenceRef>();
   const passages: FetchedPassage[] = [];
   if (namedSource) {
-    const read = readDocumentPassages(store, namedSource.courseId, namedSource.id, { limit: INITIAL_SEARCH_PER_COURSE });
-    if (read.found && read.value.items.length > 0) {
-      return { status: "retrieval-only", questionId: input.questionId, passages: read.value.items, reason: "No generated answer is available." };
-    }
-    return { status: "no-evidence", questionId: input.questionId };
+    const matches = searchCourse(store, { courseId: namedSource.courseId, query: input.text }, namedSource.id);
+    if (matches.status !== "ok") return { status: "error", questionId: input.questionId, reason: "The word index is unavailable or needs a retry." };
+    const passages = fetchPassages(store, { courseId: namedSource.courseId, refs: matches.items.map((hit) => hit.ref) }).items;
+    return passages.length > 0
+      ? { status: "retrieval-only", questionId: input.questionId, passages, reason: "No generated answer is available." }
+      : { status: "no-evidence", questionId: input.questionId };
   }
   let blocked = false;
   for (const courseId of active) {
@@ -1835,6 +1882,7 @@ function extractRequestedItems(question: string): RequestedItem[] {
   const re =
     /\b(?:(labs?|homeworks?|hw|assignments?|problems?\s*sets?|ps|psets?|projects?|milestones?|quiz(?:zes)?)[\s_-]*#?|(?<!(?:room|figure|table|appendix|section|page|version|v)\s)(a)(?=\d))(\d{1,2})\b/gi;
   for (const match of question.matchAll(re)) {
+    if (match[2] && /^\s*[- ]?\s*(?:paper|sheets?|cardstock|size)\b/i.test(question.slice(match.index + match[0].length))) continue;
     const rawKind = (match[1] ?? match[2])
       .toLowerCase()
       .replace(/\s+/g, " ")
@@ -2065,31 +2113,37 @@ function findUnsupportedClaims(
   const deadlineRead = readDeadlines(store, { courses: citedCourses, start: null, end: null, includePast: true });
   const deadlineRows = deadlineRead.found ? deadlineRead.value.items : [];
   const citedIds = new Set(citedPassages.map((passage) => passage.ref.passageId));
-  for (const row of deadlineRows) {
+  const rowCited = (row: typeof deadlineRows[number]) => {
     const id = row.source.passageId ?? store.selectedRead(row.source.documentId)?.passages[row.source.passage]?.passageId;
-    if (id && citedIds.has(id)) allowedDates.add(row.date);
-  }
+    return id !== undefined && citedIds.has(id);
+  };
+  for (const row of deadlineRows) if (rowCited(row)) allowedDates.add(row.date);
   for (const date of [...allowedDates]) {
     if (date.length === 10) allowedDates.add(date.slice(5));
   }
   for (const d of datesInAnswer) {
     if (!allowedDates.has(d)) unsupported.push(d);
   }
-  // When the deadline tool already knows the item, a date mentioned nearby
-  // (such as the announcement date) cannot replace its current due date.
+  // Use the same assignment and deadline parser that builds course facts.
   const questionItems = extractRequestedItems(question);
-  for (const line of answerText.split(/\n|[!?]|\.(?=\s+[A-Z])/)) {
-    const due = /\b(?:(?:is|are)\s+(?:now\s+)?due|deadline\s+is)(?:\s+(?:on|by))?\s+/i.exec(line);
-    if (!due) continue;
-    const statedItems = extractRequestedItems(line.slice(0, due.index));
-    const items = statedItems.length > 0 ? statedItems : questionItems.length === 1 ? questionItems : [];
-    const date = extractNormalizedDates(`due ${line.slice(due.index + due[0].length)}`, true).values().next().value;
-    if (!date) continue;
-    for (const item of items) {
-      const current = deadlineRows.filter((row) => row.subject.endsWith(":deadline")
-        && item.patterns.some((pattern) => pattern.test(row.subject.replace(/[_-]+/g, " "))));
-      if (current.length > 0 && !current.some((row) => date === row.date || date === row.date.slice(5))) {
-        unsupported.push(`${item.label} deadline ${date}`);
+  const coursesInEvidence = store.listCourses().filter((course) => citedCourses.includes(course.id));
+  for (const line of answerText.split(/[;\n]+|(?<=[.!?])\s+|\s+and\s+(?=[A-Z]{2,6}[-\s]+\d{2,5}\b)/)) {
+    if (/\b(?:originally|former deadline|old deadline)\b/i.test(line) && !/\b(?:now|extended|moved)\b/i.test(line)) continue;
+    const statedItems = extractRequestedItems(line);
+    const context = statedItems.length === 0 && questionItems.length === 1 ? `${questionItems[0].label}: ${line}` : line;
+    const claims = ruleFacts({ courseId: "", role: "unknown", capturedAt: "2000-01-01", passages: [{ text: context, location: { kind: "page", page: 1 } }] });
+    const possibleCourses = coursesInEvidence.filter((course) => matchesExplicitCourse(line, course));
+    const explicitDates = extractNormalizedDates(line, true);
+    for (const claim of claims) {
+      if (!claim.subject.endsWith(":deadline")) continue;
+      const alias = extractRequestedItems(claim.subject.replace(/-/g, " "))[0];
+      const current = deadlineRows.filter((row) => (possibleCourses.length === 0 || possibleCourses.some((c) => c.id === row.courseId))
+        && row.subject.endsWith(":deadline")
+        && (row.subject === claim.subject || alias?.patterns.some((pattern) => pattern.test(row.subject.replace(/[_-]+/g, " ")))));
+      const monthDay = claim.value.slice(5);
+      const exactYear = explicitDates.has(claim.value);
+      if (current.length > 0 && !current.some((row) => rowCited(row) && (exactYear ? row.date === claim.value : row.date.slice(5) === monthDay))) {
+        unsupported.push(`${claim.subject.replace(":deadline", "")} deadline ${exactYear ? claim.value : monthDay}`);
       }
     }
   }

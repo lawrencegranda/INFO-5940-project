@@ -264,6 +264,27 @@ describe("Ask harness", () => {
       const comparison = script([{ action: "answer", text: "CS 4780 is in Phillips 101 and INFO 5940 is in Statler 185.", passageIds: [csMidterm, infoMidterm] }]);
       await runAskHarness(store, comparison, { ...question, text: "Across all selected courses, including CS 4780, where were the midterms?" });
       expect(comparison.calls[0]?.scope).toEqual({ kind: "courses", courseIds: [info.id, cs.id] });
+      const partial = { action: "answer", text: "CS 4780's midterm was in Phillips 101.", passageIds: [csMidterm] };
+      const missing = await runAskHarness(store, script([partial, partial]), {
+        ...question, text: "What rooms were the midterms in for CS 4780 and INFO 5940?",
+      });
+      expect(missing).toMatchObject({ status: "answer", text: "", notes: ["The answer could not be verified for INFO 5940."] });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("keeps 'design review' in the picker scope when Design is a course title", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const design = { id: "design", title: "Design" };
+      const systems = { id: "systems", title: "Systems" };
+      await filed(store, design, "The materials describe typography.");
+      const { passageId } = await filed(store, systems, "The design review is on Friday.");
+      const model = script([{ action: "answer", text: "The design review is on Friday.", passageIds: [passageId] }]);
+      const result = await runAskHarness(store, model, { questionId: "ordinary-title-word", text: "When is the design review?", courses: [design.id, systems.id] });
+      expect(model.calls[0]?.scope).toEqual({ kind: "courses", courseIds: [design.id, systems.id] });
+      expect(result).toMatchObject({ status: "answer", citations: [{ passageId }] });
     } finally {
       cleanup();
     }
@@ -2124,9 +2145,32 @@ describe("Ask harness", () => {
       const passageId = store.selectedRead(doc.documentId)!.passages[0].passageId;
       const base = { action: "answer", text: "The requirements cover regularization.", passageIds: [other], notes: [] };
       const model = script([base, { ...base, text, passageIds: [passageId] }]);
-      const result = await runAskHarness(store, model, { questionId: "source-specific", text: "Summarize Final Project.pdf", courses: [cs.id] });
+      const result = await runAskHarness(store, model, { questionId: "source-specific", text: "In Final Project.pdf, what are the report requirements?", courses: [cs.id] });
       expect(model.calls[1]?.prompt).toContain("using only the requested document");
+      expect(model.calls[0]?.passages.map((passage) => passage.passageId)).not.toContain(other);
       expect(result).toMatchObject({ status: "answer", text, citations: [{ passageId }] });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("returns the matching page from the named file when the local model is unavailable", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const { passageId: lookalike } = await filed(store, cs, "A makeup exam elsewhere is on Monday.");
+      const doc = store.save({
+        place: { kind: "local", importIdentity: "makeup-syllabus", displayName: "Syllabus.pdf" },
+        bytes: Buffer.from("syllabus"), course: cs, failureReason: null, day: "2026-12-13",
+      });
+      if (!doc.stored) throw new Error("expected syllabus");
+      const pages = ["Welcome to the course.", "Staff.", "Readings.", "Grading.", "Makeup exams require approval from course staff."];
+      store.recordExtraction(doc.versionId, { status: "success", text: pages.join("\n"), passages: pages.map((text, index) => ({ text, location: { kind: "page", page: index + 1 } })), reason: null }, "2026-12-13");
+      store.refreshWordIndex(doc.documentId);
+      const result = await runAskHarness(store, fakeGateway.unavailable("offline"), {
+        questionId: "source-fallback", text: "In Syllabus.pdf, what is the policy on makeup exams?", courses: [cs.id],
+      });
+      expect(result).toMatchObject({ status: "retrieval-only", passages: [{ location: { kind: "page", page: 5 } }] });
+      if (result.status === "retrieval-only") expect(result.passages.map((passage) => passage.ref.passageId)).not.toContain(lookalike);
     } finally {
       cleanup();
     }
@@ -2169,12 +2213,24 @@ describe("Ask harness", () => {
       const passageId = store.selectedRead(doc.documentId)!.passages[0].passageId;
       const question = { questionId: "posted-versus-due", text: "Is HW 1 due December 12?", courses: [info.id] };
       const wrong = { action: "answer", text: "HW 1 is due December 12.", passageIds: [passageId], notes: [] };
-      const unsupported = await runAskHarness(store, script([wrong, wrong]), question);
-      expect(unsupported).toMatchObject({ status: "answer", text: "", citations: [] });
+      for (const text of [wrong.text, "The deadline for HW 1 is December 12."]) {
+        const answer = { ...wrong, text };
+        const unsupported = await runAskHarness(store, script([answer, answer]), question);
+        expect(unsupported).toMatchObject({ status: "answer", text: "", citations: [] });
+      }
 
       const right = { ...wrong, text: "HW 1 is due December 18, 2026." };
       const supported = await runAskHarness(store, script([right]), question);
       expect(supported).toMatchObject({ status: "answer", text: right.text, citations: [{ passageId }] });
+
+      const { documentId, passageId: csPassageId } = await filed(store, cs, "HW 1 is due December 21, 2026.");
+      const csVersion = store.getDocument(documentId)!.currentVersionId!;
+      store.saveFacts(documentId, csVersion, [{ subject: "assignment-1:deadline", value: "2026-12-21", role: "instructor", passage: 0, capturedAt: "2026-12-13", origin: "rule" }], "2026-12-13");
+      const both = { ...question, text: "What is the HW 1 deadline for INFO 5940 and CS 4780?", courses: [info.id, cs.id] };
+      const swapped = { ...wrong, text: "The deadline for HW 1 in INFO 5940 is December 21. The deadline for HW 1 in CS 4780 is December 18.", passageIds: [passageId, csPassageId] };
+      expect(await runAskHarness(store, script([swapped, swapped]), both)).toMatchObject({ status: "answer", text: "", citations: [] });
+      const correct = { ...swapped, text: "The deadline for HW 1 in INFO 5940 is December 18. The deadline for HW 1 in CS 4780 is December 21." };
+      expect(await runAskHarness(store, script([correct]), both)).toMatchObject({ status: "answer", text: correct.text });
     } finally {
       cleanup();
     }
@@ -2199,7 +2255,7 @@ describe("Ask harness", () => {
           text: "schedule",
           passages: [
             {
-              text: "Late policy: 1/2 of the grade after 24 hours. Assignment 3 may be submitted late with approval. HW 1 is due 2026-12-20. Week 2 schedule row: 2/3 Lab 1 kickoff. Students in groups of 2 may submit one report.",
+              text: "Late policy: 1/2 of the grade after 24 hours. Assignment 3 may be submitted late with approval. HW 1 is due 2026-12-20. Week 2 schedule row: 2/3 Lab 1 kickoff. Students in groups of 2 may submit one report. Use Letter paper.",
               location: { kind: "page", page: 1 },
             },
           ],
@@ -2227,6 +2283,10 @@ describe("Ask harness", () => {
         citations: [{ passageId: pid }],
         notes: [],
       });
+      const paper = { ...answer, text: "Use Letter paper." };
+      expect(await runAskHarness(store, script([paper]), {
+        questionId: "paper-format", text: "Do we need A4 paper?", courses: [course.id],
+      })).toMatchObject({ status: "answer", text: paper.text, citations: [{ passageId: pid }] });
 
       for (const text of [
         "HW 1 is due December 20, 2027.",

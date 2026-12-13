@@ -19,3 +19,37 @@ export function fitPassagePrefix(gateway: ModelGateway, request: GatewayRequest)
   }
   return fitted;
 }
+
+// Subdivide a request in passage order. Fragments of one stored passage keep
+// its evidence ID, so a caller can still validate and display the source.
+export function splitPassagesToFit(
+  gateway: ModelGateway,
+  request: GatewayRequest,
+  maxRequests: number,
+): GatewayRequest[] | null {
+  const ready: GatewayRequest[] = [];
+  const pending = [request];
+  while (pending.length > 0) {
+    if (pending.length + ready.length > maxRequests) return null;
+    const next = pending.pop()!;
+    if (!gateway.fits || gateway.fits(next)) {
+      ready.push(next);
+      continue;
+    }
+    if (next.passages.length > 1) {
+      const middle = Math.ceil(next.passages.length / 2);
+      pending.push({ ...next, passages: next.passages.slice(middle) }, { ...next, passages: next.passages.slice(0, middle) });
+      continue;
+    }
+    const [passage] = next.passages;
+    if (!passage) return null;
+    const characters = Array.from(passage.text);
+    if (characters.length < 2) return null;
+    const middle = Math.ceil(characters.length / 2);
+    pending.push(
+      { ...next, passages: [{ ...passage, text: characters.slice(middle).join("") }] },
+      { ...next, passages: [{ ...passage, text: characters.slice(0, middle).join("") }] },
+    );
+  }
+  return ready;
+}

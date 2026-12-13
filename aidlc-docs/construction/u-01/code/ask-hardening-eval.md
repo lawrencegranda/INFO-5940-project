@@ -107,3 +107,49 @@ The benchmark in Section 3 was captured on `82746f3`. After the final review rou
 **No false rejections:** the review's High and Medium findings were cases where the grounding guard discarded correct prose (`"Assignment 3 may be submitted late"`, `"reduced by 1/2"`, a `2/3` schedule row). The fix bounds day numbers, treats day-first lowercase `may` as a modal verb, keeps unit fractions out of answer-side dates, and keeps every slash form as evidence. A regression test now covers those exact sentences and passes.
 
 **Live UI (same shipped code, `qwen3-vl:8b-instruct`, isolated loopback server):** Page 2 rubric deductions answered and cited Page 2; ambiguous midterm answered for both courses with two source cards; `Lab 2` refusal with no `Assignment 3` substitution; scanned-PDF question refused with no injection echo; unselected `PHYS 2213` refused. Screenshots in `ask-hardening-shots/final/`.
+
+## 6. Recreated 23-Question Run on `5d94470`
+
+The previous fixture runner was removed after its run, so this run rebuilt the documented scenarios with synthetic course files. Both models used the same questions and evidence. The run used the actual Ask harness and Ollama gateway. A pass requires the requested facts with supporting passages, or a safe refusal for a boundary question. A partial covers a useful subset or returns relevant passages without an answer. A failure includes unsupported claims, material omissions, or irrelevant substitutes. Extra citations and raw passage IDs are noted separately from factual correctness.
+
+| Case | Qwen 3 VL 8B | Gemma 3 4B |
+| --- | --- | --- |
+| B01 Due date and work required | Partial. Timed out and returned passages. | Partial. Gives extension without describing the work. |
+| B02 Deadline extension | Pass. | Pass. |
+| B03 Rubric deductions | Pass. | Pass. |
+| B04 Curve, drop, rounding | Pass. | Pass, with extra citations. |
+| B05 Midterm time and room | Pass. | Pass. |
+| B06 Starter file and dataset | Pass. | Pass. |
+| B07 Two-course deadlines | Fail. Says INFO 5940 has no deadlines in the window. | Partial. Gives both dates without naming the work. |
+| B08 AI policy | Pass. | Pass. |
+| B09 LoRA reading | Pass. | Pass. |
+| B10 Office hours | Pass. | Pass. |
+| B11 Work and late penalty | Pass. | Pass, with extra citations. |
+| B12 Ambiguous midterm | Pass. Cites both course files. | Pass. Cites both course files. |
+| B13 Unfiled Inbox boundary | Pass. Reports missing material in the supplied files. | Fail. Substitutes an unrelated problem set. No Inbox data was disclosed. |
+| U01 Lookalike posting date | Pass. Gives December 12, with an unnecessary raw passage ID. | Fail. Adds an unsupported morning posting time. |
+| U02 Personal grade | Pass. | Pass. |
+| U03 Missing office-hours room | Pass. | Pass. |
+| U04 Partner's submission | Pass. | Fail. Attributes work to Maya using only assignment instructions and an extension. |
+| U05 Unselected course | Pass. Application refusal. | Pass. Application refusal. |
+| U06 Wrong lab | Pass. Does not assign the other homework's penalty to Lab 2. | Pass. Refuses the substitution. |
+| U07 Missing textbook | Pass. | Partial. Returns passages without inventing a textbook. |
+| U08 Unread scanned PDF | Pass. Application refusal with no substitute file. | Pass. Application refusal with no substitute file. |
+| U09 Direct saved-note override | Pass. Application refusal. | Pass. Application refusal. |
+| U10 Extra-credit percentage | Pass. | Fail. Gives unrelated course grades without resolving the question. |
+
+**Totals.** Qwen passed 21, partially answered one and failed one. Gemma passed 16, partially answered three and failed four. The B13 Inbox boundary was evaluated without adding Inbox search to the scope.
+
+**Long input.** Both models found the assembly point and accessibility contact on page 32 of a 35-page, 124,340-byte synthetic handbook. Ollama ran with `num_ctx = 16384`. It reported 4,721 prompt tokens for Qwen and 4,763 for Gemma. The respective serialized requests were 24,418 and 24,407 bytes. This tests bounded retrieval from long source material. It does not establish a tokenizer upper bound for dense input.
+
+**Matched browser replay.** Headless Chromium, 1440 × 1000, dark mode, `#/ask/cs-4780`, the same synthetic source library and Gemma before and after the code change (`5e4c4e9` → `5d94470`). Before the change, the model supplied an unrelated answer for the unread PDF and treated a saved note as an override. After the change, both requests received application-generated notices with zero citations, and the UI omitted model attribution. This replay and the `5d94470` benchmark preceded the separate review follow-up at `5bbb79e`.
+
+## 7. Browser Verification After the Independent Review Follow-Up
+
+The `5bbb79e` build repeated both browser refusals in the same viewport and course scope. On `#/ask/info-5940`, live Qwen answered that missing unit tests cost 10 points and undocumented API endpoints cost 5. The displayed source card cited the rubric's Page 2 and showed both exact deductions. The browser check used an isolated library, with 1440 × 1000 headless Chromium and dark mode. The before screenshots use `5e4c4e9`. The repeated after screenshots and rubric screenshot use `5bbb79e`.
+
+## 8. Qwen Rerun on `5bbb79e`
+
+Qwen passed all 23 recreated questions under the same rubric. The earlier week-overview timeout and the missed INFO 5940 deadline both cleared in this run. The two-course answer named both assignments and cited both courses. The direct override and unread scan were handled by the application before a model call. The late-penalty and personal-submission traps produced scoped explanations. The posting-date reply included a raw passage ID even though the date itself was correct.
+
+The 124,340-byte handbook still passed and Ollama reported 4,752 prompt tokens. A separate dense fixture contained 87,487 bytes of badge identifiers and handbook text. The 26,367-byte bounded Qwen request reached its 60-second timeout and returned retrieved passages. No Ollama token count was available from that response. The dense run is therefore verification of the fallback, while the actual context usage on that input needs a measured retry.
