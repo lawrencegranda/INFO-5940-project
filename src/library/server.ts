@@ -85,6 +85,13 @@ async function handle(
       await editMetadata(app, decode(metadata[1]), request, response);
       return;
     }
+    // Follow-up plan Step 1: remove one document and what belongs only to it.
+    const remove = path.match(/^\/documents\/([^/]+)\/remove$/);
+    if (request.method === "POST" && remove) {
+      const removed = app.store.removeDocument(decode(remove[1]));
+      sendJson(response, removed ? 200 : 404, removed ? { removed: true } : { found: false });
+      return;
+    }
     if (request.method === "GET" && path === "/inbox") {
       sendJson(response, 200, app.gate.listInbox());
       return;

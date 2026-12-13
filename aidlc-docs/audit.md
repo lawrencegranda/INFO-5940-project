@@ -7089,3 +7089,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, Code Generation Part 1 approved for PR 38 follow-ups; Part 2 handed to a new session.
 
 ---
+
+## Code Generation Part 2 Started for the Follow-up Plan
+**Timestamp**: 2026-12-13T01:26:24Z
+**User Input**: (no new input from Iris; this session was started by the PR 38 wrap-up session with the approved plan as its brief)
+**AI Response**: Started Code Generation Part 2 for `u-01-remove-and-capture-followups-code-generation-plan.md` in worktree branch `claude/remove-and-capture-followups-038fe6`, stacked on `iris/pr38-integration`. Ran `npm ci`. Step 1 done: `removeDocument` in `store.ts` deletes the document's places, versions, text reads, passages, word-index rows, facts, summaries, knowledge builds, jobs and notices in one transaction, then deletes an original only when no remaining version uses its bytes; a read that ends after removal now leaves nothing behind. `POST /documents/:documentId/remove` answers 200 `{ removed: true }` or 404. Six example tests and a PBT-03 property test (seed 20261213) pass. Note for Lawrence: `versions.byte_hash` is UNIQUE, so the same bytes saved at another place join the same document; two documents can never share an original.
+**Context**: Construction, Code Generation Part 2, Step 1.
+
+---
