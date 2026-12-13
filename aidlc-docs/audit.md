@@ -7364,3 +7364,45 @@ Do not push or post anything until I say \"push\"."
 **User Input**: "We're going with Xiaolong's review on PR #45. Do all of this now, in order, and stop and tell me if anything fails. 1. Fix the deadlines bug (point 2). Write the test first and confirm it fails. Make compareWithinCourse return the kept document's ID and have afterRead use it, so course facts (deadlines) are built for the right document. 2. Switch to flag-only (point 1): at >=0.9 word overlap, don't merge; keep both documents separate and flag them for review. 0.7-0.9 is also flagged, and under 0.7 stays separate. Different courses never compare. Turn the merge tests into flag tests, and add tests for Xiaolong's two cases using synthetic text only: a short page whose words all appear in a long syllabus, and two homeworks from the same template. Both must stay separate, flagged, and searchable. 3. Fix README line 120 (remove \"kept unwired\"), and update the README, code summary, plan, aidlc-state.md (only my line) and audit.md to say: flag-only for now per Xiaolong's review; auto-merge can return later with a split action. 4. Run the typecheck and the full suite on Node 22.23.3. Everything must pass. 5. Real syllabus check: the PDFs are in ~/Downloads (two syllabus revisions; file names not recorded here). Run this branch on a throwaway data folder in the scratchpad, not my data/. Don't copy the PDFs into the repo. Save Sep12, then Nov17, into a test course, and check through the HTTP routes: the overlap number, that both stay separate and are flagged, and that both are searchable. Delete the throwaway folder afterwards. 6. If everything passes, commit with clear messages and push to PR #45. Update the PR description to say flag-only per Xiaolong's review. 7. Post this on PR #45 (no AI mention): [reply to Xiaolong]. 8. Log everything in audit.md (append only, keep the 22 Windows line endings, remove 0 lines). 9. Give me the PR link and a short list of anything I still need to do. Rules: no real course content or file names in the repo, the PR or comments; keep teammates' lines in shared files; don't touch Ask, MCP or the extension; no AI or Claude mention."
 **AI Response**: Xiaolong reviewed pull request 45 (2026-12-13T04:34:48Z): word overlap divides by the smaller word set, so a short page inside a long syllabus scored 1.0 and two same-template homeworks 0.960, and both merged, hiding text from search; and a merge deleted the new document before `afterRead`, so its course facts were never built. Fixes, each test first: (1) `a6d2b18`: a test that a newer file's deadline is saved after a same-document comparison failed, then `compareWithinCourse` returns the kept document's id and `afterRead` uses it. (2) `15ba273`: flag-only; `REVIEW_AT = 0.7` flags, nothing merges, below 0.7 or another course stays separate; `MERGE_AT` removed, the `merge` decision kept in the type for when merging returns with a split action; merge tests turned into flag tests; added the short-page (1.0) and same-template homework (0.96) cases, both separate, flagged and searchable; 6 duplicate tests and 2 rule tests failed before the change. (3) `6be3bf2`: README line 120 no longer says the scorer is kept unwired; README library section, code summary, U-01 plan note, keyword-duplicates plan (Steps 9–12) and Safi's state line say flag-only for now per Xiaolong's review. Checks on Node 22.23.3 / npm 10.9.9: typecheck clean; 67 files, 696 passed, 0 failed. Real syllabus pair: saved the earlier then the later revision into a test course on a throwaway library in a temporary folder (Safi's `data/` untouched, PDFs not copied into the repository); through the HTTP routes: two separate documents, one version each, the later one flagged, both found by `/search` and `/hits`, overlap 0.949. The library was stopped and the folder deleted. Pushed to pull request 45, updated its description to flag-only, and posted the reply to Xiaolong (https://github.com/lawrencegranda/INFO-5940-project/pull/45#issuecomment-7666832582).
 **Context**: Construction / Code Generation, U-01 correction: keyword-only duplicate detection. Review fixes done; waiting for Xiaolong's second look.
+
+
+---
+
+## Construction — Overnight Safe Integration
+
+**Timestamp**: 2026-12-13T10:14:50Z
+**User Input**: "we want to merge as much as we can if safe."
+**Context**: U-01 Construction closeout. Lawrence authorized safe merges; Issue #29 requires append-only audit and centralized state reconciliation. Rechecked open PR heads, review comments, reported Node 22 checks, mergeability and affected files. #32 has an unresolved real-model failure; #38/#46/#47 are stacked and remain open. No stage-completion approval inferred.
+**AI Response**: Merged #39, #44 and #45 into `construction/01-functional-design`. #39 resolved the documentation review, including raw Chinese inputs and translations. For #44, reconciled the two documentation lines with #39 and retained the original gateway and test blobs; synced head `c472afd34a953ef95c656a11957420ad1a09d5ba`. For #45, reviewed the final flag-only rule, same-course guard, deadline hook and synthetic regressions; reconciled README without losing the #39/#44 updates and appended both audit histories (shared audit kept as exact prefix); retained the original application/test blobs and deleted only the original PR's obsolete scorer files. Synced head `61b6896f5ad2765f9968abb468dead64907227b2`. Kept state reconciliation on the shared branch per Issue #29. No local full-suite result is claimed for the combined merge; author-reported tests are evidence for their respective heads. #45's second look by Xiaolong was requested but not recorded before this integration; the flag-only implementation and reported regression evidence were reviewed under Lawrence's safe-merge instruction. Context length remains finite; long prompts and the Ask harness still need live validation. No main merge or stage advancement.
+
+## Pull Request 43 Merge Completed — Reconciliation
+
+**Timestamp**: 2026-12-13T00:19:32Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: [PR #43](https://github.com/lawrencegranda/INFO-5940-project/pull/43) merged into Construction at `a5ebab667267c568ee7d6f06288f363fbedd2720`; rule-path named items and negated dates. Recorded from GitHub during centralized reconciliation.
+
+## Pull Request 41 Merge Completed — Reconciliation
+
+**Timestamp**: 2026-12-13T04:03:33Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: [PR #41](https://github.com/lawrencegranda/INFO-5940-project/pull/41) merged into Construction at `b32ad426455a21ae04aca8d90872c2176197a3e4`. Safi reported 744 passing combined tests, zero failures on Node 22.23.3; Node 24 SQLite shadow-table test limitation retained.
+
+## Pull Request 39 Merge Completed
+
+**Timestamp**: 2026-12-13T10:12:38Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: [PR #39](https://github.com/lawrencegranda/INFO-5940-project/pull/39) merged into Construction at `f55694d70d7a56176b29d61283c41813322d2145` (reviewed head `c8e8f59`). Step 12 documentation integrated; repeat Ask check remains.
+
+## Pull Request 44 Merge Completed
+
+**Timestamp**: 2026-12-13T10:13:35Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: [PR #44](https://github.com/lawrencegranda/INFO-5940-project/pull/44) merged into Construction at `f20638dca1602b4ae97794ac2642123da20fce45`. Author's gateway and tests unchanged; documentation conflict resolved. Author reported 734 passing tests and gateway smoke, with limitations for longer prompts.
+
+## Pull Request 45 Merge Completed
+
+**Timestamp**: 2026-12-13T10:14:50Z
+**User Input**: None. This is a record of a completed merge.
+**AI Response**: [PR #45](https://github.com/lawrencegranda/INFO-5940-project/pull/45) merged into Construction at `7ff486700258ef0ebb11da30ebf15485e387a068`. Author reported 696 passing tests on Node 22.23.3, flag-only high-overlap files remain distinct and searchable. Shared state records replacement of the X/Y TODOs. Integrated run still pending.
+
+---
