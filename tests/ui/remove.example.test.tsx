@@ -398,6 +398,24 @@ describe("remove from a saved file page", () => {
     await waitFor(() =>
       expect((courseApi.readDocument as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(readsBefore),
     );
+    cleanup();
+
+    const inboxRef = inboxApi([doc({ id: "inbox-conflict", documentTitle: "InboxConflict.pdf", copies: 1, revision: 1 })], {
+      removeDocument: vi.fn(async () => ({
+        kind: "conflict" as const,
+        revision: 2,
+        copies: 2,
+        documentRevision: 2,
+        currentVersionId: "v2",
+      })),
+    });
+    render(<Inbox api={inboxRef} pollMs={60_000} />);
+    fireEvent.click(await screen.findByTestId("inbox-remove-button"));
+    const inboxLoadsBefore = (inboxRef.listInbox as ReturnType<typeof vi.fn>).mock.calls.length;
+    fireEvent.click(screen.getByTestId("inbox-remove-confirm-button"));
+    await waitFor(() =>
+      expect((inboxRef.listInbox as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(inboxLoadsBefore),
+    );
   });
 });
 

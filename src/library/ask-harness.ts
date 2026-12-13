@@ -275,15 +275,14 @@ export async function runAskHarness(
         reason: built.reason,
       };
     }
-    const latestAfterFit = transcript.at(-1)?.cursor;
-    if (latestAfterFit && latestAfterFit.passageIds.length === 0) {
+    if (built.trimmedCursor) {
       // Context trimming dropped every newly read passage of this cursor page,
       // so allow the caller to retry this offset again instead of blocking it.
       const prefix = JSON.stringify([
         "passages",
-        latestAfterFit.courseId,
-        latestAfterFit.documentId,
-        latestAfterFit.offset,
+        built.trimmedCursor.courseId,
+        built.trimmedCursor.documentId,
+        built.trimmedCursor.offset,
       ]).slice(0, -1);
       for (const existing of completedToolKeys) {
         if (existing.startsWith(`${prefix},`)) completedToolKeys.delete(existing);
@@ -404,7 +403,13 @@ export async function runAskHarness(
         const citedPassages = passages.filter((p) =>
           rawResult.citations.some((c) => c.passageId === p.ref.passageId),
         );
-        const missingItem = findMissingRequestedItem(store, requestedItems, citedPassages);
+        const missingItem = findMissingRequestedItem(
+          store,
+          requestedItems,
+          citedPassages,
+          rawResult.text,
+          rawResult.notes,
+        );
         if (missingItem) {
           if (step < MAX_STEPS && !itemRetried) {
             itemRetried = true;
@@ -536,7 +541,7 @@ export async function runAskHarness(
               toolOut.cursor.courseId,
               toolOut.cursor.documentId,
               toolOut.cursor.offset,
-              `${store.getDocument(toolOut.cursor.documentId)?.revision ?? ""}:${toolOut.cursor.versionId}:${toolOut.cursor.textReadId}`,
+              `${store.getDocument(toolOut.cursor.documentId)?.revision ?? ""}:${toolOut.cursor.versionId}:${toolOut.cursor.textReadId ?? ""}`,
             ])
           : toolKey;
       if (executedKey) completedToolKeys.add(executedKey);
@@ -647,6 +652,7 @@ function readInitialDeadlinesSummary(
     seen,
     passages,
     MAX_GATEWAY_PASSAGES,
+    true,
   );
   const summary = compactDeadlines(forModel);
   return {
@@ -949,6 +955,7 @@ function buildBoundedGatewayRequest(
         schema: object;
       };
       sentDocs: ScopedDoc[];
+      trimmedCursor?: { courseId: string; documentId: string; offset: number };
     }
   | { ok: false; reason: string } {
   const boundedQuestion = question.slice(0, MAX_QUESTION_CHARS);
@@ -961,6 +968,7 @@ function buildBoundedGatewayRequest(
   const hasToolAddedPassages = transcript.some(
     (entry) =>
       entry.payload.kind === "passages" ||
+      entry.payload.kind === "deadlines" ||
       (entry.payload.kind === "search" &&
         entry.payload.results.some((r) => "matches" in r && r.matches.length > 0)),
   );
@@ -1169,7 +1177,15 @@ function buildBoundedGatewayRequest(
       textReadId: c.textReadId,
     });
   }
-  return { ok: true, req: built.req, sentDocs };
+  let trimmedCursor: { courseId: string; documentId: string; offset: number } | undefined;
+  if (latestCursor && latestCursor.passageIds.length > 0 && built.adjustedLatest?.passageIds.length === 0) {
+    trimmedCursor = {
+      courseId: latestCursor.courseId,
+      documentId: latestCursor.documentId,
+      offset: latestCursor.offset,
+    };
+  }
+  return { ok: true, req: built.req, sentDocs, ...(trimmedCursor ? { trimmedCursor } : {}) };
 }
 
 function capToolTranscript(entry: string): string {
@@ -1402,9 +1418,11 @@ function remember(
   items: FetchedPassage[],
   seen: Map<string, EvidenceRef>,
   passages: FetchedPassage[],
+  moveToEnd = true,
 ): void {
   for (const item of items) {
     if (seen.has(item.ref.passageId)) {
+      if (!moveToEnd) continue;
       const idx = passages.findIndex((p) => p.ref.passageId === item.ref.passageId);
       if (idx !== -1) passages.splice(idx, 1);
     }
@@ -1538,6 +1556,7 @@ function deadlinesForModel(
   seen: Map<string, EvidenceRef>,
   passages: FetchedPassage[],
   maxTotalPassages?: number,
+  preserveExistingOrder = false,
 ): ModelDeadlineRead {
   if (!read.found) return read;
   const refs: EvidenceRef[] = [];
@@ -1573,7 +1592,7 @@ function deadlinesForModel(
       maxTotalPassages !== undefined
         ? fetched.items.slice(0, Math.max(0, maxTotalPassages - passages.length))
         : fetched.items;
-    remember(slice, seen, passages);
+    remember(slice, seen, passages, !preserveExistingOrder);
   }
   const keepCiteable = <T extends object>(items: T[]) =>
     items.flatMap((item) => {
@@ -1756,10 +1775,28 @@ function extractRequestedItems(question: string): RequestedItem[] {
   return items;
 }
 
+function isMissingItemDisclaimed(
+  item: RequestedItem,
+  answerText: string,
+  answerNotes: string[],
+): boolean {
+  const missingRx = /\b(?:no|not|neither|nor|missing|unavailable|omitted|unmentioned|isn't|aren't|doesn't|not\s+found|no\s+information)\b/i;
+  const clauses = [...answerText.split(/[\n.;!?]+/), ...answerNotes];
+  let matchedAnyClause = false;
+  for (const clause of clauses) {
+    if (!item.patterns.some((rx) => rx.test(clause))) continue;
+    matchedAnyClause = true;
+    if (!missingRx.test(clause)) return false;
+  }
+  return matchedAnyClause || missingRx.test(answerNotes.join(" "));
+}
+
 function findMissingRequestedItem(
   store: LibraryStore,
   requested: RequestedItem[],
   citedPassages: FetchedPassage[],
+  answerText = "",
+  answerNotes: string[] = [],
 ): string | null {
   if (requested.length === 0 || citedPassages.length === 0) return null;
   const haystacks = citedPassages.map((p) => {
@@ -1768,12 +1805,18 @@ function findMissingRequestedItem(
     return `${name}\n${p.quote.replace(/[_-]+/g, " ")}`;
   });
   const combined = haystacks.join("\n");
+  const missing: RequestedItem[] = [];
   for (const item of requested) {
     if (!item.patterns.some((rx) => rx.test(combined))) {
-      return item.label;
+      missing.push(item);
     }
   }
-  return null;
+  if (missing.length === 0) return null;
+  const someMatched = missing.length < requested.length;
+  if (someMatched && missing.every((item) => isMissingItemDisclaimed(item, answerText, answerNotes))) {
+    return null;
+  }
+  return missing[0].label;
 }
 
 const MONTH_INDEX: Record<string, string> = {
@@ -1814,7 +1857,12 @@ function extractNormalizedDates(text: string): Set<string> {
     const month = MONTH_INDEX[m[1].toLowerCase()];
     if (month) dates.add(`${month}-${m[2].padStart(2, "0")}`);
   }
-  for (const m of text.matchAll(/\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])(?:\/(?:20)?\d{2})?\b/g)) {
+  for (const m of text.matchAll(/\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\/(?:20)?\d{2}\b/g)) {
+    dates.add(`${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`);
+  }
+  for (const m of text.matchAll(
+    /\b(?:on|due|by|before|after|until|since|from|date:?|posted)\s+(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\b(?!\s*(?:points?|pts|credit|out of)\b)/gi,
+  )) {
     dates.add(`${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`);
   }
   return dates;
@@ -1822,8 +1870,9 @@ function extractNormalizedDates(text: string): Set<string> {
 
 function extractNormalizedPercentages(text: string): Set<string> {
   const pcts = new Set<string>();
-  for (const m of text.matchAll(/\b\d+(?:\.\d+)?\s*%/g)) {
-    pcts.add(m[0].replace(/\s+/g, "").toLowerCase());
+  for (const m of text.matchAll(/\b(\d+(?:\.\d+)?)\s*(?:%|percent\b)/gi)) {
+    const num = Number(m[1]);
+    if (Number.isFinite(num)) pcts.add(String(num));
   }
   return pcts;
 }
@@ -1846,6 +1895,8 @@ function findUnsupportedClaims(
     .join("\n");
   const normEvidence = evidenceRaw.toLowerCase();
   const normQuestion = question.toLowerCase();
+  const compactEvidence = normEvidence.replace(/[\s_-]+/g, "");
+  const compactQuestion = normQuestion.replace(/[\s_-]+/g, "");
   const allowedPercentages = new Set([
     ...extractNormalizedPercentages(evidenceRaw),
     ...extractNormalizedPercentages(question),
@@ -1854,17 +1905,17 @@ function findUnsupportedClaims(
 
   for (const pct of extractNormalizedPercentages(answerText)) {
     if (!allowedPercentages.has(pct)) {
-      unsupported.push(pct);
+      unsupported.push(`${pct}%`);
     }
   }
   for (const m of answerText.matchAll(/\b[A-Z]{2,5}\s+\d{3,4}\b/g)) {
     const code = m[0].toLowerCase().replace(/\s+/g, " ");
-    const compact = code.replace(/\s+/g, "");
+    const compact = code.replace(/[\s_-]+/g, "");
     if (
       !normQuestion.includes(code) &&
-      !normQuestion.replace(/\s+/g, "").includes(compact) &&
+      !compactQuestion.includes(compact) &&
       !normEvidence.includes(code) &&
-      !normEvidence.replace(/\s+/g, "").includes(compact)
+      !compactEvidence.includes(compact)
     ) {
       unsupported.push(m[0]);
     }

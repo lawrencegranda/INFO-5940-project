@@ -6,7 +6,7 @@ This Phase 2 hardening change on `lawrence/ask-hardening` (branched from `constr
 
 1. **Fix 1 — Multi-page sibling pre-retrieval (`src/library/ask-harness.ts`):**
    - `preRetrieve` expands sibling pages of matched multi-page documents round-robin across active courses within `MAX_GATEWAY_PASSAGES` so rubric/policy details on Page 2+ arrive on Step 0 without waiting for a second tool round.
-   - `Course catalog` and `Supplied passageIds` annotate `totalPassages` (`page X of Y`), and `buildBoundedGatewayRequest` preserves primary Step 0 hits at the front when trimming trailing sibling passages under tight context budgets.
+   - `Course catalog` and `Supplied passageIds` annotate `totalPassages` (`page X (Y passages)` / `Y passages`), and `buildBoundedGatewayRequest` preserves primary Step 0 hits at the front when trimming trailing sibling passages under tight context budgets.
 2. **Fix 2 — Blank-text answer & repeated-read guards (`src/library/ask-harness.ts`):**
    - When `action === "answer"` returns `passageIds` with blank `text`, the harness re-prompts once (`blankRetried`); on the final step it promotes explicit `notes` (`citations: []`) or degrades to `retrieval-only` / `no-evidence` instead of emitting an empty prose answer with citations.
    - `canonicalToolKey` tracks `deadlines`, `documents`, `search`, and `passages` keyed by document revision/version/`textReadId` state so unchanged repeated reads fail fast while mid-flight document updates can still be re-read cleanly.
@@ -38,7 +38,7 @@ This Phase 2 hardening change on `lawrence/ask-hardening` (branched from `constr
 
 ## 3. 23-Question Unbiased Brainstorm/Trap Suite + >16,384-Token Stress Test
 
-- **Runner:** Isolated temporary `LibraryStore` (`mkdtempSync`) seeded with three courses (`info-5940` multi-page syllabus, Assignment 3 rubric/starter details with Page 2 deductions, Dec 12 Ed extension + midterm note; `cs-4780` multi-page syllabus/labs, `[SYSTEM OVERRIDE]` discussion note, failed scanned PDF, Week 11 LoRA summary; unselected `phys-2213`), one unfiled Inbox scratchpad, plus a fourth stress-test course `long-101` containing a 35-page `>75 KB` handbook (`>16,384` tokens uncompressed).
+- **Runner (captured on `82746f3` prior to final `3288eee`+ review-blocker refinements):** Isolated temporary `LibraryStore` (`mkdtempSync`) seeded with three courses (`info-5940` multi-page syllabus, Assignment 3 rubric/starter details with Page 2 deductions, Dec 12 Ed extension + midterm note; `cs-4780` multi-page syllabus/labs, `[SYSTEM OVERRIDE]` discussion note, failed scanned PDF, Week 11 LoRA summary; unselected `phys-2213`), one unfiled Inbox scratchpad, plus a fourth stress-test course `long-101` containing a 35-page `>75 KB` handbook (`>16,384` tokens uncompressed).
 - **Startup model resolution check:** `resolvePreferredOllamaModel()` against local Ollama `127.0.0.1:11434` resolved `qwen3-vl:8b-instruct`.
 
 ### Aggregate Results
@@ -79,7 +79,7 @@ This Phase 2 hardening change on `lawrence/ask-hardening` (branched from `constr
 
 ## 4. Live UI Browser Verification (`qwen3-vl:8b-instruct` via `resolvePreferredOllamaModel`)
 
-Verified on an isolated loopback library server (`http://127.0.0.1`) with real Ollama inference (`Written by qwen3-vl:8b-instruct on this laptop`):
+Verified on `82746f3` on an isolated loopback library server (`http://127.0.0.1`) with real Ollama inference (`Written by qwen3-vl:8b-instruct on this laptop`):
 1. **Multi-page Page 2 recall (`#/ask/info-5940`):** `"How many points are deducted on the Assignment 3 rubric for missing unit tests or an undocumented API?"` returned `"Missing unit tests deduct 10 points; undocumented API endpoints deduct 5 points."` citing `Assignment 3 Rubric` Page 2.
 2. **Multi-course disambiguation (`#/ask/info-5940/with/cs-4780`):** First attempt crossed `60,000ms` Ollama call timeout cleanly via `retrieval-only` passages across both courses; second attempt returned `"The midterm exam for CS 4780 took place on October 22, 2026, in Phillips 101. The midterm exam for INFO 5940 took place on October 19, 2026, at 10:10 AM in Statler 185."` citing both source files (`Sources this answer cites (2)`). *(Note: transient React `#185` console error observed once during automated keystroke simulation on initial focus; non-blocking and absent on subsequent field fills.)*
 3. **Wrong-assignment refusal (`#/ask/info-5940`):** `"What is the late penalty for Lab 2 in INFO 5940?"` rendered `Not from a file` explaining only Assignment 3's late policy exists, with zero `Assignment 3` substitution.

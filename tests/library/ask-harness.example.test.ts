@@ -1732,4 +1732,192 @@ describe("Ask harness", () => {
       cleanup();
     }
   });
+
+  it("preserves tool-added deadlines, partial multi-item answers, numeric equivalents, and empty-read deduplication", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const course = { id: "cs-9990", title: "Distributed Systems" };
+      // 20-page syllabus matching "grading" + 1 upcoming deadline + 1 past deadline
+      const bigSyl = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/cs-9990/syllabus" },
+        bytes: Buffer.from("cs9990-syl"),
+        course,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!bigSyl.stored) throw new Error("expected bigSyl");
+      store.recordExtraction(
+        bigSyl.versionId,
+        {
+          status: "success",
+          text: "syllabus",
+          passages: Array.from({ length: 20 }, (_, idx) => ({
+            text:
+              idx === 0
+                ? "Grading overview and HW 1 is due 2026-12-20. Final is worth 93.0% and lab deduction is 10 percent with 1/2 credit and 10/20 points."
+                : `Rubric appendix ${idx + 1} extra details.`,
+            location: { kind: "page", page: idx + 1 } as const,
+          })),
+          reason: null,
+        },
+        "2026-12-13",
+      );
+      store.saveFacts(
+        bigSyl.documentId,
+        bigSyl.versionId,
+        [
+          {
+            subject: "hw-1:deadline",
+            value: "2026-12-20",
+            role: "instructor",
+            passage: 0,
+            capturedAt: "2026-12-13",
+            origin: "rule",
+          },
+        ],
+        "2026-12-13",
+      );
+      store.refreshWordIndex(bigSyl.documentId);
+      const sylIds = store.selectedRead(bigSyl.documentId)!.passages.map((p) => p.passageId);
+
+      // Separate doc with a past Quiz 1 deadline that does NOT match "grading" search query
+      const pastDoc = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/cs-9990/past-quiz" },
+        bytes: Buffer.from("past-quiz"),
+        course,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!pastDoc.stored) throw new Error("expected pastDoc");
+      store.recordExtraction(
+        pastDoc.versionId,
+        {
+          status: "success",
+          text: "Past Quiz 1 deadline was 2026-10-05.",
+          passages: [{ text: "Past Quiz 1 deadline was 2026-10-05.", location: { kind: "page", page: 1 } }],
+          reason: null,
+        },
+        "2026-12-13",
+      );
+      store.saveFacts(
+        pastDoc.documentId,
+        pastDoc.versionId,
+        [
+          {
+            subject: "quiz-1:deadline",
+            value: "2026-10-05",
+            role: "instructor",
+            passage: 0,
+            capturedAt: "2026-12-13",
+            origin: "rule",
+          },
+        ],
+        "2026-12-13",
+      );
+      store.refreshWordIndex(pastDoc.documentId);
+      const pastQuizPid = store.selectedRead(pastDoc.documentId)!.passages[0].passageId;
+
+      // Failed / unextracted scanned PDF
+      const failedPdf = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/cs-9990/scanned.pdf" },
+        bytes: Buffer.from("%PDF-1.4"),
+        course,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!failedPdf.stored) throw new Error("expected failedPdf");
+      store.recordExtraction(
+        failedPdf.versionId,
+        { status: "failed", text: null, passages: [], reason: "Unreadable scan" },
+        "2026-12-13",
+      );
+      store.refreshWordIndex(failedPdf.documentId);
+
+      // 1) Review High 1 + Med 2: after `documents`, primary deadline passage sylIds[0] remains first;
+      // after `deadlines(includePast: true)`, past deadline passage pastQuizPid IS delivered even when 16 passages were filled!
+      let stepSeq = 0;
+      const dlRes = await runAskHarness(
+        store,
+        {
+          async generate<T>(req: { prompt: string; passages: Array<{ passageId: string }> }) {
+            stepSeq += 1;
+            const ids = req.passages.map((p) => p.passageId);
+            if (stepSeq === 1) {
+              expect(ids[0]).toBe(sylIds[0]);
+              return { status: "ok" as const, model: "fake", data: { action: "documents" } as T };
+            }
+            if (stepSeq === 2) {
+              expect(ids[0]).toBe(sylIds[0]);
+              return { status: "ok" as const, model: "fake", data: { action: "deadlines", includePast: true } as T };
+            }
+            expect(ids).toContain(pastQuizPid);
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: {
+                action: "answer",
+                text: "Past Quiz 1 deadline was 2026-10-05.",
+                passageIds: [pastQuizPid],
+                notes: [],
+              } as T,
+            };
+          },
+        },
+        { questionId: "q-rev2-deadlines-order", text: "What does the grading overview say?", courses: [course.id] },
+      );
+      expect(dlRes).toMatchObject({ status: "answer", citations: [{ passageId: pastQuizPid }] });
+
+      // 2) Review Med 3 + Low 5: fractions (1/2, 10/20), equivalent percentages (93%, 10%), hyphenated courseId (CS 9990),
+      // and partial multi-item answer (HW 1 cited + HW 2 noted as missing) all succeed without false rejection.
+      const multiAndClaimsRes = await runAskHarness(
+        store,
+        script([
+          {
+            action: "answer",
+            text: "In CS 9990, HW 1 is due 2026-12-20 with 1/2 credit, 10/20 points, 93% cutoff, and 10% deduction; HW 2 is not mentioned.",
+            passageIds: [sylIds[0]],
+            notes: ["HW 2 is not mentioned in the files."],
+          },
+        ]),
+        { questionId: "q-rev2-multi-claims", text: "When are HW 1 and HW 2 grading rules due?", courses: [course.id] },
+      );
+      expect(multiAndClaimsRes).toMatchObject({
+        status: "answer",
+        citations: [{ passageId: sylIds[0] }],
+      });
+
+      // 3) Review Low 4: repeated passages read on unextracted/empty PDF is blocked cleanly.
+      let emptyStep = 0;
+      const emptyRepeatRes = await runAskHarness(
+        store,
+        {
+          async generate<T>(req: { prompt: string }) {
+            emptyStep += 1;
+            if (emptyStep <= 2) {
+              return {
+                status: "ok" as const,
+                model: "fake",
+                data: { action: "passages", courseId: course.id, documentId: failedPdf.documentId, offset: 0 } as T,
+              };
+            }
+            expect(req.prompt).toContain("already completed");
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "answer", text: "", passageIds: [], notes: ["Scanned PDF has no text."] } as T,
+            };
+          },
+        },
+        { questionId: "q-rev2-empty-repeat", text: "What does scanned.pdf say?", courses: [course.id] },
+      );
+      expect(emptyRepeatRes).toMatchObject({
+        status: "answer",
+        text: "",
+        citations: [],
+        notes: ["Scanned PDF has no text."],
+      });
+    } finally {
+      cleanup();
+    }
+  });
 });

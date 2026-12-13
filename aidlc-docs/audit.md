@@ -8263,3 +8263,15 @@ git push origin --delete \\
 **Context**: Construction, U-01 Ask Hardening PR #50 remediation on `lawrence/ask-hardening` (re-submitting to independent CLI review before merge).
 
 ---
+
+## PR #50 Second-Round Independent Review Remediation (`lawrence/ask-hardening`)
+**Timestamp**: 2026-12-13T17:26:00Z
+**User Input**: "go for it. continue. for the live verifications, make sure to take screenshots so I can see" / "also, delete these:\n\ngit push origin --delete \\\n  lawrence/iris-audit-follow-up \\\n  lawrence/rail-height-fix \\\n  lawrence/keyword-only-duplicates \\\n  safi/capture-step-8-10 \\\n  safi/keyword-only-duplicates \\\n  xiaolong/ollama-context \\\n  xiaolong/step-12-closeout"
+**AI Response**: Completed the second independent CLI subagent review (`or-claude` `google/gemini-4-neon[1m]`, High) on `3288eee` and resolved all 1 High, 2 Medium, and 3 Low findings:
+- **High #1 & Medium #2 (`src/library/ask-harness.ts`):** Included explicit `action: "deadlines"` tool results in `hasToolAddedPassages` so newly fetched past/filtered deadline passages are prioritized when keeping or trimming `16,384`-token `num_ctx` context, and added `preserveExistingOrder` to `deadlinesForModel` / `remember` so background `refreshActiveContext` calls never re-splice Step 0 primary search hits behind trailing sibling pages.
+- **Medium #3 (`src/library/ask-harness.ts`):** Restricted slash-date parsing in `extractNormalizedDates` to full `MM/DD/(YY|YYYY)` dates or date-preposition contexts not followed by scoring/credit terms (preventing fractions like `1/2` or scores like `10/20 points` from triggering date checks), normalized `extractNormalizedPercentages` numerically across `93.0%`/`93%`/`10 percent`, and normalized `[\s_-]+` when matching hyphenated/underscored course IDs (`cs-9990` / `info-5940`).
+- **Low #4–6 (`src/library/ask-harness.ts`, `aidlc-docs/construction/u-01/code/ask-hardening-eval.md`, `tests/library/ask-harness.example.test.ts`, `tests/ui/remove.example.test.tsx`):** Unified `textReadId ?? ""` across `completedToolKeys` keys so repeated empty/failed-PDF reads stay blocked while evicting only cursors actually trimmed from `>0` items to `0` (`trimmedCursor`), preserved partial grounded multi-item answers when missing items are disclaimed in notes or answer prose, aligned `ask-hardening-eval.md` (`page X (Y passages)` + `82746f3` run note; noting the plan file is `aidlc-docs/construction/plans/u-01-ask-hardening-plan.md`), and added `<Inbox>` + `Courses` parent conflict-reload tests plus regression coverage across all review cases.
+- Verified full CI after final edit: `npm run typecheck`, `npm test` (`77` files, `804` passed, `0` failed, `0` todo), `npm run build:ui`, `npm run build:extension`, and `git diff --check` all passed.
+**Context**: Construction, U-01 Ask Hardening PR #50 verification on `lawrence/ask-hardening` ahead of final independent CLI review and merge.
+
+---
