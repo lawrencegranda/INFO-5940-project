@@ -1915,7 +1915,9 @@ function extractRequestedItems(question: string): RequestedItem[] {
         ? "hw_assign"
         : rawKind === "ps" || rawKind === "pset" || rawKind === "problem set"
           ? "pset"
-          : rawKind;
+          : rawKind === "midterm" || rawKind === "midterm exam"
+            ? "midterm"
+            : rawKind;
     const key = `${canonicalKind}:${num}`;
     if (seenLabels.has(key)) continue;
     seenLabels.add(key);
@@ -1924,6 +1926,8 @@ function extractRequestedItems(question: string): RequestedItem[] {
       patterns.push(new RegExp(`\\b(?:homework|hw|assignment)\\s*#?${num}\\b|\\ba${num}\\b`, "i"));
     } else if (canonicalKind === "pset") {
       patterns.push(new RegExp(`\\b(?:problem\\s*set|p?set|ps)\\s*#?${num}\\b`, "i"));
+    } else if (canonicalKind === "midterm") {
+      patterns.push(new RegExp(num ? `\\bmidterm(?:\\s+exam)?\\s*#?${num}\\b` : `\\bmidterm(?:\\s+exam)?\\b`, "i"));
     } else {
       const escaped = rawKind.replace(/\s+/g, "\\s+");
       patterns.push(new RegExp(num ? `\\b${escaped}\\s*#?${num}\\b` : `\\b${escaped}\\b`, "i"));
@@ -2213,10 +2217,11 @@ function findUnsupportedClaims(
   const coursesInEvidence = store.listCourses().filter((course) => citedCourses.includes(course.id));
   for (const rawLine of answerText.split(/[;\n]+|(?<=[.!?])\s+|\s+and\s+(?=[A-Z]{2,6}[-\s]+\d{2,5}\b)/)) {
     if (/\b(?:not the\b[^\n]*\bdue date|not due on)\b/i.test(rawLine)) continue;
-    if (/\b(?:originally|former deadline|old deadline|was due|previously|lists?\b[^\n]*\bas due)\b/i.test(rawLine) && !/\b(?:now|extended|moved)\b/i.test(rawLine)) continue;
-    const line = rawLine
-      .replace(/\b(?:posted on|posting date)\b[^:,\n]*[:,-]?\s*/gi, "")
-      .replace(/\([^)]*\b(?:originally|former deadline|old deadline|was due|previously)\b[^)]*\)/gi, "")
+    const withoutParens = rawLine.replace(/\([^)]*\b(?:originally|former deadline|old deadline|was due|previously|posted on|posting date)\b[^)]*\)/gi, "");
+    if (/\b(?:originally|former deadline|old deadline|was due|previously|lists?\b[^\n]*\bas due)\b/i.test(withoutParens) && !/\b(?:now|extended|moved)\b/i.test(withoutParens)) continue;
+    const dateExpr = "(?:(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:tember|t)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\s+\\d{1,2}(?:,\\s*20\\d{2})?|\\d{1,2}\\/\\d{1,2}(?:\\/20\\d{2})?|20\\d{2}-\\d{2}-\\d{2})";
+    const line = withoutParens
+      .replace(new RegExp(`\\b(?:posted(?:\\s+on)?|posting\\s+date)\\b[:\\s]*(?:on\\s+)?${dateExpr}(?:\\s*[:,-]|\\s+and\\b)?\\s*`, "gi"), "")
       .trim();
     if (!line) continue;
     const statedItems = extractRequestedItems(line);
@@ -2225,7 +2230,8 @@ function findUnsupportedClaims(
     const possibleCourses = coursesInEvidence.filter((course) => matchesExplicitCourse(line, course));
     const explicitDates = extractNormalizedDates(line, true);
     if (claims.length === 0 && explicitDates.size > 0) {
-      const examItems = statedItems.filter((item) => /\b(?:midterm|final|quiz|exam|prelim)\b/i.test(item.label));
+      const effectiveItems = statedItems.length > 0 ? statedItems : questionItems.length === 1 ? questionItems : [];
+      const examItems = effectiveItems.filter((item) => /\b(?:midterm|final|quiz|exam|prelim)\b/i.test(item.label));
       for (const item of examItems) {
         const current = deadlineRows.filter((row) => (possibleCourses.length === 0 || possibleCourses.some((c) => c.id === row.courseId))
           && row.subject.endsWith(":exam-date")

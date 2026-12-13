@@ -2553,6 +2553,66 @@ describe("Ask harness", () => {
         { questionId: "q-across", text: "Across all my courses, which one covers LoRA?", courses: [course.id, otherCourse.id] },
       );
       expect(acrossRes).toMatchObject({ status: "answer", citations: [{ passageId: loraPid }] });
+
+      const midtermDoc = saveNamed("Midterm Schedule", "Posted December 12, 2026. Midterm is October 19, 2026. Midterm 1 is October 19, 2026.");
+      const midtermPid = store.selectedRead(midtermDoc.documentId)!.passages[0].passageId;
+      store.saveFacts(midtermDoc.documentId, midtermDoc.versionId, [
+        { subject: "midterm:exam-date", value: "2026-10-19", role: "instructor", passage: 0, capturedAt: "2026-12-12", origin: "rule" },
+      ], "2026-12-12");
+
+      const midtermExamOk = await runAskHarness(
+        store,
+        script([{ action: "answer", text: "Midterm is October 19, 2026.", passageIds: [midtermPid], notes: [] }]),
+        { questionId: "q-midterm-exam", text: "When is the midterm exam?", courses: [course.id] },
+      );
+      expect(midtermExamOk).toMatchObject({ status: "answer", citations: [{ passageId: midtermPid }] });
+
+      const midtermExam1Ok = await runAskHarness(
+        store,
+        script([{ action: "answer", text: "Midterm 1 is October 19, 2026.", passageIds: [midtermPid], notes: [] }]),
+        { questionId: "q-midterm-exam-1", text: "When is Midterm Exam 1?", courses: [course.id] },
+      );
+      expect(midtermExam1Ok).toMatchObject({ status: "answer", citations: [{ passageId: midtermPid }] });
+
+      const midtermWrongDate = await runAskHarness(
+        store,
+        script([
+          { action: "answer", text: "Midterm Exam is on December 12, 2026.", passageIds: [midtermPid], notes: [] },
+          { action: "answer", text: "Midterm Exam is on December 12, 2026.", passageIds: [midtermPid], notes: [] },
+        ]),
+        { questionId: "q-midterm-wrong", text: "When is the midterm exam?", courses: [course.id] },
+      );
+      expect(midtermWrongDate).toMatchObject({ status: "answer", text: "", citations: [] });
+
+      const postedAndBypass = await runAskHarness(
+        store,
+        script([
+          { action: "answer", text: "Posted on December 12 and HW 1 is due December 12, 2026.", passageIds: [edPid], notes: [] },
+          { action: "answer", text: "Posted on December 12 and HW 1 is due December 12, 2026.", passageIds: [edPid], notes: [] },
+        ]),
+        { questionId: "q-posted-and", text: "When is HW 1 due?", courses: [course.id] },
+      );
+      expect(postedAndBypass).toMatchObject({ status: "answer", text: "", citations: [] });
+
+      const parenWithoutNow = await runAskHarness(
+        store,
+        script([
+          { action: "answer", text: "HW 1 is due December 12, 2026 (previously due December 16, 2026).", passageIds: [sylPid, edPid], notes: [] },
+          { action: "answer", text: "HW 1 is due December 12, 2026 (previously due December 16, 2026).", passageIds: [sylPid, edPid], notes: [] },
+        ]),
+        { questionId: "q-paren-no-now", text: "When is HW 1 due?", courses: [course.id] },
+      );
+      expect(parenWithoutNow).toMatchObject({ status: "answer", text: "", citations: [] });
+
+      const implicitQuizDate = await runAskHarness(
+        store,
+        script([
+          { action: "answer", text: "It is on December 12, 2026.", passageIds: [quizPid], notes: [] },
+          { action: "answer", text: "It is on December 12, 2026.", passageIds: [quizPid], notes: [] },
+        ]),
+        { questionId: "q-implicit-quiz", text: "When is Quiz 1?", courses: [course.id] },
+      );
+      expect(implicitQuizDate).toMatchObject({ status: "answer", text: "", citations: [] });
     } finally {
       cleanup();
     }

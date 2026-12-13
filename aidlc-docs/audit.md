@@ -8434,3 +8434,10 @@ git push origin --delete \\
 - Fixed `findUnsupportedClaims` for reversed-order extension parentheticals, `"posted on"` prefix stripping, `strictSlash` (`due:`/`is`/`are`/`was`/`were`), natural `:exam-date` lines without `DATE_WORDS`, and `"Midterm Exam 1"` single-item extraction.
 - Added regression cases in `tests/library/ask-harness.example.test.ts` (`20/20` passed) and aligned `ask-hardening-eval.md` and `u-01-ask-hardening-plan.md` with the post-remediation **`819 / 819`** full CI (`typecheck`, 77 test files, `build:ui`, `build:extension`, `git diff --check`).
 **Context**: Construction, U-01 Ask hardening. Running final `agy` confirmation check before merging PR #50.
+
+---
+
+## PR #50 Final `agy` Follow-Up (`109568c`) & Full CI (`819/819`)
+**Recorded At**: 2026-12-13T21:34:00Z
+**Outcome**: `agy` (`gemini-4-hydrogen-xhigh`, `--mode plan`) verified that multiline `gradeWeights`, `"final exam"` normalization, `asksAcrossCourses`, `strictSlash`, and AI-DLC `819/819` records were resolved on `109568c`, and flagged 1 High (`"Midterm Exam"` / `"Midterm Exam 1"` canonical mapping), 1 Medium (bounded `"posted on"` stripping), and 3 Low items (parenthetical stripping order, implicit-subject `:exam-date` fallback, and `"Midterm Exam"` regression tests). Fixed all 5 items in `src/library/ask-harness.ts` and `tests/library/ask-harness.example.test.ts` and re-ran full local CI (`typecheck`, `819/819` tests across 77 files, `build:ui`, `build:extension`, `git diff --check` — all passed).
+**Context**: Construction, U-01 Ask hardening. Running final `agy` confirmation check before merge.
