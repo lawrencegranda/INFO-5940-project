@@ -342,7 +342,7 @@ describe("remove from a saved file page", () => {
     );
   });
 
-  it("invokes onConflict when removal hits a stale revision/copy conflict", async () => {
+  it("reloads parent Inbox and CourseDocument views when RemoveDocument hits a conflict", async () => {
     const onConflict = vi.fn();
     const onRemoved = vi.fn();
     const removeDocument = vi.fn(async () => ({
@@ -369,6 +369,35 @@ describe("remove from a saved file page", () => {
     fireEvent.click(screen.getByTestId("details-remove-confirm-button"));
     await waitFor(() => expect(onConflict).toHaveBeenCalledOnce());
     expect(onRemoved).not.toHaveBeenCalled();
+    cleanup();
+
+    const files = [doc({ id: "conflict-doc", courseId: INFO.id, documentTitle: "Conflict Doc", copies: 1, revision: 1 })];
+    const courseApi = {
+      listCourses: vi.fn(() => ok([INFO])),
+      listCourseDocuments: vi.fn(() => ok(files)),
+      readConflicts: vi.fn(() => ok({ courseId: INFO.id, results: [], notBuilt: [] })),
+      searchText: vi.fn(),
+      editMetadata: vi.fn(),
+      readDocument: vi.fn(() => ok(files[0])),
+      readHistory: vi.fn(() => ok([{ id: "v2", firstSaved: "2026-12-13", lastConfirmed: "2026-12-13", current: true }])),
+      readOriginal: vi.fn(() => ok(new Uint8Array())),
+      retryJob: vi.fn(),
+      removeDocument: vi.fn(async () => ({
+        kind: "conflict" as const,
+        revision: 2,
+        copies: 2,
+        documentRevision: 2,
+        currentVersionId: "v2",
+      })),
+    } as unknown as CoursesApi;
+    render(<Courses api={courseApi} route={{ kind: "document", courseId: INFO.id, documentId: "conflict-doc", item: null }} focusHeading={false} pollMs={0} />);
+    await screen.findByTestId("document-remove-button");
+    const readsBefore = (courseApi.readDocument as ReturnType<typeof vi.fn>).mock.calls.length;
+    fireEvent.click(screen.getByTestId("document-remove-button"));
+    fireEvent.click(screen.getByTestId("document-remove-confirm-button"));
+    await waitFor(() =>
+      expect((courseApi.readDocument as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(readsBefore),
+    );
   });
 });
 

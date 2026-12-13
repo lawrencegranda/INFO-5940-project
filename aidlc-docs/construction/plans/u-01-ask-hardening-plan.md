@@ -9,13 +9,13 @@ Resolve the five empirical Ask generalization/grounding failures surfaced in the
 1. **Fix 1 — Multi-page retrieval cutoff (`B03`, `B08`, `Q7` Page 2):**
    - Expand `preRetrieve` in `src/library/ask-harness.ts` to fetch sibling passages of top-matched multi-page documents (round-robin across active courses within passage and token/byte limits).
    - Annotate document passage counts in `Course catalog` and `Supplied passageIds` so models know when additional unread pages remain and can call `passages` before declaring information missing.
-2. **Fix 2 — Blank-text answer guard, schema validation, & repeated-read guard (`B10`, `B13`, Steer Finding 3):**
+2. **Fix 2 — Blank-text answer guard, schema/runtime checks, & repeated-read guard (`B10`, `B13`):**
    - Reject/re-prompt once when `action === "answer"` has `passageIds.length > 0` and empty `text`; on the final step, promote non-empty `notes` (uncited) or fall back to `retrieval-only` / `no-evidence`—never returning a blank `"answer"` card with non-empty `citations`.
-   - Short-circuit identical repeated read tool calls (`deadlines`, `documents`, `passages`, `search`) when underlying scope/documents have not changed.
-   - Enforce per-action required fields at runtime alongside `ACTION_SCHEMA`.
+   - Short-circuit identical repeated read tool calls (`deadlines`, `documents`, `passages`, `search`) when underlying scope/documents have not changed, keyed on executed `passages` offset and cleared if trimmed to `0` delivered items.
+   - Retain `ACTION_SCHEMA` validation and runtime `isAction` / per-tool argument guards inside `runTool` and answer validation.
 3. **Fix 3 — Wrong-assignment conflation & factual support checks (`U06`, Steer Finding 5):**
-   - Detect explicit numbered/named course items in the question (e.g., `Lab 2`, `Homework 5`, `Quiz 3`) and reject/re-prompt answers citing passages that do not mention the requested item (or fall back cleanly on the final step instead of substituting another assignment's policy/deadline).
-   - Verify concrete dates, percentages, course codes, and multi-digit figures in `text` appear in the normalized text of the cited passages (excluding simple question echoes).
+   - Detect explicit numbered/named course items in the question (e.g., `Lab 2`, `Homework 5`, `Quiz 3`, hyphenated `lab-2`, `HW`/`Assignment` synonyms) and reject/re-prompt answers citing passages that do not mention the requested item (or fall back cleanly on the final step instead of substituting another assignment's policy/deadline).
+   - Verify percentages (exact boundary match), course codes (including cited passages' course titles/IDs), and normalized dates (ISO, ordinal/dotted month names, slash dates) in `text` appear in the cited passages/metadata or question.
 4. **Fix 4 — Multi-course silent disambiguation (`B12`):**
    - When 2+ active courses hold passages matching an ambiguous query (and no single selected course is named in the question), require either per-course grounded answers/citations across matching courses or an explicit disambiguation note listing the matching courses.
 5. **Fix 5 & Gateway Consistency (`U01`, `U04`, `U05`, `U07`, `U08`, Steer Finding 4):**
@@ -37,7 +37,7 @@ Resolve the five empirical Ask generalization/grounding failures surfaced in the
 - `exam-place` via `readDeadlines` (remains searchable via keyword search)
 
 ## Verification Status (2026-12-13)
-- [x] **Fixes 1–5 + `16,384`-token `num_ctx` budget + PR #32 Low polish (`[ ]` item 6 deferred by design):** Implemented across `ask-harness.ts`, `ollama.ts`, `main.ts`, `server.ts`, `Remove.tsx`, `Document.tsx`, `Inbox.tsx`, `Ask.tsx`, and `ask-harness-benchmark.md`.
+- [x] **Fixes 1–5 + `16,384`-token `num_ctx` budget + all 6 PR #32 Low polish items (Excluded items: unfiled Inbox Ask, doc version-history diffs, and `exam-place` via `readDeadlines` remain deferred by design):** Implemented across `ask-harness.ts`, `ollama.ts`, `main.ts`, `server.ts`, `Remove.tsx`, `Document.tsx`, `Inbox.tsx`, `Ask.tsx`, and `ask-harness-benchmark.md`.
 - [x] **Unit & Property CI:** `npm run typecheck`, `npm test` (`77` files, `803` passed, `0` failed, `0` todo), `npm run build:ui`, `npm run build:extension`, and `git diff --check` all passed after final code edits.
 - [x] **Live Model Evaluation:** 23-question unbiased brainstorm (`B01`–`B13`) and lookalike/adversarial trap (`U01`–`U10`) suite + >75 KB (`>16,384`-token) handbook stress test on both `qwen3-vl:8b-instruct` and `gemma3:4b` recorded in [`ask-hardening-eval.md`](../u-01/code/ask-hardening-eval.md).
 - [x] **Live UI Browser Verification:** Isolated loopback server with live `qwen3-vl:8b-instruct` (via `resolvePreferredOllamaModel()`) verified and screenshotted across multi-page Page 2 rubric deductions, two-course midterm disambiguation, `Lab 2` refusal without substitution, and scanned-PDF refusal without injection leakage.

@@ -8247,3 +8247,19 @@ git push origin --delete \\
 **Context**: Construction, U-01 Ask Hardening PR preparation on `lawrence/ask-hardening` (awaiting independent CLI review before merge).
 
 ---
+
+## PR #50 Independent Review Remediation and Plan/Audit Clarification (`lawrence/ask-hardening`)
+**Timestamp**: 2026-12-13T17:16:02Z
+**User Input**: "go for it. continue. for the live verifications, make sure to take screenshots so I can see" / "also, delete these:\n\ngit push origin --delete \\\n  lawrence/iris-audit-follow-up \\\n  lawrence/rail-height-fix \\\n  lawrence/keyword-only-duplicates \\\n  safi/capture-step-8-10 \\\n  safi/keyword-only-duplicates \\\n  xiaolong/ollama-context \\\n  xiaolong/step-12-closeout"
+**AI Response**: Completed independent CLI subagent review (`or-claude` `google/gemini-4-neon[1m]`, High) on PR #50 (`82746f3`), resolved all 2 High, 4 Medium, and 5 Low findings cleanly, and clarified the prior summary (`ask-hardening-plan.md` reflects runtime action validation + percentage/course-code/date checks, and notes all 6 PR #32 Low polish items are complete while unfiled Inbox Ask, doc diffs, and `exam-place` via `readDeadlines` remain the only deferred scope):
+- **High #1 (`src/library/ask-harness.ts`):** Derived `canonicalToolKey` for `passages` from the resolved executed offset and recorded `toolOut.cursor.offset`, plus evicted `passages` completion keys if `buildBoundedGatewayRequest` trims that cursor down to `0` delivered items so pagination past cold non-zero reads and zero-item trims is never blocked.
+- **High #2 (`src/library/ask-harness.ts`):** Included each cited passage's course title and `courseId` in `findUnsupportedClaims` evidence so answers naming `"INFO 5940"` on Page 2+ citations are never falsely rejected.
+- **Medium #3 (`src/library/ask-harness.ts`):** Preserved `keepFrontOrder` whenever no transcript entry added search/passages results, preventing Step 0 primary search hits from being front-evicted after retries or `documents` calls under the `16,384`-token budget.
+- **Medium #4 (`src/library/ask-harness.ts`):** Supported hyphen/underscore filename separators (`lab-2.pdf`), `HW`/`Homework`/`Assignment`/`A#` synonyms, and guarded against `"a <digit>"` false matches in `extractRequestedItems`/`findMissingRequestedItem`.
+- **Medium #5 (`src/library/ask-harness.ts`):** Extended `extractNormalizedDates` for dotted abbreviations (`Dec.`), ordinals (`12th`), and numeric slash dates (`10/19/2026`), and replaced percentage substring checks with exact token-set membership so `"5%"` cannot match `"25%"`.
+- **Medium #6 (`src/library/ask-harness.ts`):** Pruned `matchedCourses` via `refreshActiveContext` when a matching document is removed or moved mid-flight, checked course titles alongside course IDs in `alreadyDisambiguated`, and required `.every` across all missing matched courses.
+- **Low #1–5 (`src/library/ask-harness.ts`, `src/library/gateways/ollama.ts`, `tests/`, `aidlc-docs/`):** Passed `deadlinesForModel` output into `collectDeadlineDocs` inside `runTool`, replaced `"pages"` with `"passages"` in catalog/index labels, bounded and cancelled `/api/tags` responses in `resolvePreferredOllamaModel` with `readBody`, added unit tests covering every review scenario including parent reload on conflict in `Courses`, cleaned test comments, and aligned `u-01-ask-hardening-plan.md`.
+- Verified full CI after final edit: `npm run typecheck`, `npm test` (`77` files, `803` passed, `0` failed, `0` todo), `npm run build:ui`, `npm run build:extension`, and `git diff --check` all passed.
+**Context**: Construction, U-01 Ask Hardening PR #50 remediation on `lawrence/ask-hardening` (re-submitting to independent CLI review before merge).
+
+---

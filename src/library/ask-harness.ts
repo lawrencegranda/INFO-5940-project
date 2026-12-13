@@ -235,7 +235,15 @@ export async function runAskHarness(
 
   for (let step = 0; step <= MAX_STEPS; step += 1) {
     if (step > 0) {
-      const removedAny = refreshActiveContext(store, active, seen, passages, transcript);
+      const removedAny = refreshActiveContext(
+        store,
+        active,
+        seen,
+        passages,
+        transcript,
+        input.text,
+        matchedCourses,
+      );
       initial = removedAny.initial;
       if (removedAny.changed) completedToolKeys.clear();
     }
@@ -266,6 +274,20 @@ export async function runAskHarness(
         questionId: input.questionId,
         reason: built.reason,
       };
+    }
+    const latestAfterFit = transcript.at(-1)?.cursor;
+    if (latestAfterFit && latestAfterFit.passageIds.length === 0) {
+      // Context trimming dropped every newly read passage of this cursor page,
+      // so allow the caller to retry this offset again instead of blocking it.
+      const prefix = JSON.stringify([
+        "passages",
+        latestAfterFit.courseId,
+        latestAfterFit.documentId,
+        latestAfterFit.offset,
+      ]).slice(0, -1);
+      for (const existing of completedToolKeys) {
+        if (existing.startsWith(`${prefix},`)) completedToolKeys.delete(existing);
+      }
     }
     const req = built.req;
     const deliveredIds = new Set(req.passages.map((item) => item.passageId));
@@ -445,9 +467,11 @@ export async function runAskHarness(
           const missingCourses = [...matchedCourses].filter((id) => !citedCourses.has(id));
           if (citedCourses.size === 1 && missingCourses.length > 0) {
             const notesText = rawResult.notes.join("\n").toLowerCase();
-            const alreadyDisambiguated = missingCourses.some((id) =>
-              notesText.includes(id.toLowerCase()),
-            );
+            const courseTitles = new Map(store.listCourses().map((c) => [c.id, c.title]));
+            const alreadyDisambiguated = missingCourses.every((id) => {
+              const titleLower = courseTitles.get(id)?.toLowerCase() ?? "";
+              return notesText.includes(id.toLowerCase()) || (titleLower !== "" && notesText.includes(titleLower));
+            });
             if (!alreadyDisambiguated) {
               if (step < MAX_STEPS && !disambigRetried) {
                 disambigRetried = true;
@@ -460,7 +484,6 @@ export async function runAskHarness(
                 });
                 continue;
               }
-              const courseTitles = new Map(store.listCourses().map((c) => [c.id, c.title]));
               const missingLabels = missingCourses.map((id) => courseTitles.get(id) ?? id);
               return appendUnselectedNotice(
                 {
@@ -492,7 +515,7 @@ export async function runAskHarness(
         reason: "The question took too many steps.",
       };
     }
-    const toolKey = canonicalToolKey(store, generated.data, active);
+    const toolKey = canonicalToolKey(store, generated.data, active, transcript);
     if (toolKey && completedToolKeys.has(toolKey)) {
       transcript.push({
         payload: {
@@ -505,8 +528,18 @@ export async function runAskHarness(
       continue;
     }
     const toolOut = runTool(store, active, generated.data, seen, passages, transcript);
-    if (toolKey && toolOut.payload.kind !== "error") {
-      completedToolKeys.add(toolKey);
+    if (toolOut.payload.kind !== "error") {
+      const executedKey =
+        toolOut.payload.kind === "passages" && toolOut.cursor
+          ? JSON.stringify([
+              "passages",
+              toolOut.cursor.courseId,
+              toolOut.cursor.documentId,
+              toolOut.cursor.offset,
+              `${store.getDocument(toolOut.cursor.documentId)?.revision ?? ""}:${toolOut.cursor.versionId}:${toolOut.cursor.textReadId}`,
+            ])
+          : toolKey;
+      if (executedKey) completedToolKeys.add(executedKey);
     }
     transcript.push(toolOut);
   }
@@ -636,6 +669,8 @@ function refreshActiveContext(
   seen: Map<string, EvidenceRef>,
   passages: FetchedPassage[],
   transcript: TranscriptEntry[],
+  question: string,
+  matchedCourses: Set<string>,
 ): { initial: InitialContext; changed: boolean } {
   let changed = false;
   // Drop any evidence or transcript entries tied to documents removed or moved
@@ -654,6 +689,18 @@ function refreshActiveContext(
     if (staleDoc || staleCursor) {
       transcript.splice(i, 1);
       changed = true;
+    }
+  }
+  if (changed) {
+    for (const courseId of [...matchedCourses]) {
+      const stillMatches = searchCourse(store, {
+        courseId,
+        query: question,
+        limit: 1,
+      });
+      if (stillMatches.status !== "ok" || stillMatches.items.length === 0) {
+        matchedCourses.delete(courseId);
+      }
     }
   }
   const dl = readInitialDeadlinesSummary(store, active, seen, passages);
@@ -911,7 +958,13 @@ function buildBoundedGatewayRequest(
   let initialPage: FetchedPassage[] = [];
   let initialDelivered: FetchedPassage[] = [];
 
-  const keepFrontOrder = transcript.length === 0 && !latestCursor;
+  const hasToolAddedPassages = transcript.some(
+    (entry) =>
+      entry.payload.kind === "passages" ||
+      (entry.payload.kind === "search" &&
+        entry.payload.results.some((r) => "matches" in r && r.matches.length > 0)),
+  );
+  const keepFrontOrder = !latestCursor && !hasToolAddedPassages;
   if (latestCursor && latestCursor.passageIds.length > 0) {
     const byId = new Map(passages.map((p) => [p.ref.passageId, p]));
     const pageSet = new Set(latestCursor.passageIds);
@@ -1148,9 +1201,10 @@ function runTool(
       includePast: action.includePast === true,
     };
     const read = readDeadlines(store, query);
+    const forModel = deadlinesForModel(store, courses, read, seen, passages);
     return {
-      payload: { kind: "deadlines", data: deadlinesForModel(store, courses, read, seen, passages) },
-      docs: collectDeadlineDocs(read),
+      payload: { kind: "deadlines", data: forModel },
+      docs: collectDeadlineDocs(forModel),
     };
   }
   if (action.action === "documents") {
@@ -1596,7 +1650,12 @@ function activeCoursesStateKey(store: LibraryStore, active: string[]): string {
     .join("|");
 }
 
-function canonicalToolKey(store: LibraryStore, action: Action, active: string[]): string | null {
+function canonicalToolKey(
+  store: LibraryStore,
+  action: Action,
+  active: string[],
+  transcript: TranscriptEntry[],
+): string | null {
   if (action.action === "documents") {
     return JSON.stringify(["documents", activeCoursesStateKey(store, active)]);
   }
@@ -1618,14 +1677,27 @@ function canonicalToolKey(store: LibraryStore, action: Action, active: string[])
   if (action.action === "passages") {
     const courseId = courseInSet(action.courseId, active);
     if (!courseId || typeof action.documentId !== "string" || !action.documentId) return null;
-    const offset =
+    const requestedOffset =
       typeof action.offset === "number" && Number.isSafeInteger(action.offset) && action.offset >= 0
         ? action.offset
         : 0;
     const doc = store.getDocument(action.documentId);
     const read = doc ? store.selectedRead(doc.id) : null;
+    const latestDocCursor = [...transcript]
+      .reverse()
+      .find((entry) => entry.cursor?.courseId === courseId && entry.cursor?.documentId === action.documentId)
+      ?.cursor;
+    const executedOffset =
+      requestedOffset > 0 &&
+      latestDocCursor &&
+      doc &&
+      read &&
+      latestDocCursor.versionId === doc.currentVersionId &&
+      latestDocCursor.textReadId === read.textReadId
+        ? requestedOffset
+        : 0;
     const docState = doc ? `${doc.revision}:${doc.currentVersionId ?? ""}:${read?.textReadId ?? ""}` : "missing";
-    return JSON.stringify(["passages", courseId, action.documentId, offset, docState]);
+    return JSON.stringify(["passages", courseId, action.documentId, executedOffset, docState]);
   }
   if (action.action === "search") {
     const rawQuery =
@@ -1656,18 +1728,24 @@ function extractRequestedItems(question: string): RequestedItem[] {
   const items: RequestedItem[] = [];
   const seenLabels = new Set<string>();
   const re =
-    /\b(lab|homework|hw|assignment|problem\s*set|ps|pset|project|milestone|quiz)\s*#?(\d+)\b/gi;
+    /\b(?:(lab|homework|hw|assignment|problem\s*set|ps|pset|project|milestone|quiz)[\s_-]*#?|(a)(?=\d))(\d+)\b/gi;
   for (const match of question.matchAll(re)) {
-    const rawKind = match[1].toLowerCase().replace(/\s+/g, " ");
-    const num = match[2];
-    const label = `${match[1]} ${num}`.replace(/\s+/g, " ");
-    const key = `${rawKind}:${num}`;
+    const rawKind = (match[1] ?? match[2]).toLowerCase().replace(/\s+/g, " ");
+    const num = match[3];
+    const label = `${match[1] ?? match[2]} ${num}`.replace(/\s+/g, " ");
+    const canonicalKind =
+      rawKind === "hw" || rawKind === "homework" || rawKind === "assignment" || rawKind === "a"
+        ? "hw_assign"
+        : rawKind === "ps" || rawKind === "pset" || rawKind === "problem set"
+          ? "pset"
+          : rawKind;
+    const key = `${canonicalKind}:${num}`;
     if (seenLabels.has(key)) continue;
     seenLabels.add(key);
     const patterns: RegExp[] = [];
-    if (rawKind === "hw" || rawKind === "homework") {
-      patterns.push(new RegExp(`\\b(?:homework|hw)\\s*#?${num}\\b`, "i"));
-    } else if (rawKind === "ps" || rawKind === "pset" || rawKind === "problem set") {
+    if (canonicalKind === "hw_assign") {
+      patterns.push(new RegExp(`\\b(?:homework|hw|assignment)\\s*#?${num}\\b|\\ba${num}\\b`, "i"));
+    } else if (canonicalKind === "pset") {
       patterns.push(new RegExp(`\\b(?:problem\\s*set|p?set|ps)\\s*#?${num}\\b`, "i"));
     } else {
       const escaped = rawKind.replace(/\s+/g, "\\s+");
@@ -1686,8 +1764,8 @@ function findMissingRequestedItem(
   if (requested.length === 0 || citedPassages.length === 0) return null;
   const haystacks = citedPassages.map((p) => {
     const doc = store.getDocument(p.ref.documentId);
-    const name = doc?.documentTitle || doc?.places[0]?.label || "";
-    return `${name}\n${p.quote}`;
+    const name = (doc?.documentTitle || doc?.places[0]?.label || "").replace(/[_-]+/g, " ");
+    return `${name}\n${p.quote.replace(/[_-]+/g, " ")}`;
   });
   const combined = haystacks.join("\n");
   for (const item of requested) {
@@ -1731,12 +1809,23 @@ function extractNormalizedDates(text: string): Set<string> {
     dates.add(`${m[1]}-${m[2]}`);
   }
   for (const m of text.matchAll(
-    /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})\b/gi,
+    /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/gi,
   )) {
     const month = MONTH_INDEX[m[1].toLowerCase()];
     if (month) dates.add(`${month}-${m[2].padStart(2, "0")}`);
   }
+  for (const m of text.matchAll(/\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])(?:\/(?:20)?\d{2})?\b/g)) {
+    dates.add(`${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`);
+  }
   return dates;
+}
+
+function extractNormalizedPercentages(text: string): Set<string> {
+  const pcts = new Set<string>();
+  for (const m of text.matchAll(/\b\d+(?:\.\d+)?\s*%/g)) {
+    pcts.add(m[0].replace(/\s+/g, "").toLowerCase());
+  }
+  return pcts;
 }
 
 function findUnsupportedClaims(
@@ -1746,20 +1835,25 @@ function findUnsupportedClaims(
   question: string,
 ): string[] {
   if (!answerText.trim() || citedPassages.length === 0) return [];
+  const courseTitles = new Map(store.listCourses().map((c) => [c.id, c.title]));
   const evidenceRaw = citedPassages
     .map((p) => {
       const doc = store.getDocument(p.ref.documentId);
       const name = doc?.documentTitle || doc?.places[0]?.label || "";
-      return `${name}\n${p.quote}`;
+      const courseTitle = courseTitles.get(p.ref.courseId) ?? p.ref.courseId;
+      return `${courseTitle} (${p.ref.courseId})\n${name}\n${p.quote}`;
     })
     .join("\n");
-  const normEvidence = evidenceRaw.toLowerCase().replace(/\s+%/g, "%");
-  const normQuestion = question.toLowerCase().replace(/\s+%/g, "%");
+  const normEvidence = evidenceRaw.toLowerCase();
+  const normQuestion = question.toLowerCase();
+  const allowedPercentages = new Set([
+    ...extractNormalizedPercentages(evidenceRaw),
+    ...extractNormalizedPercentages(question),
+  ]);
   const unsupported: string[] = [];
 
-  for (const m of answerText.matchAll(/\b\d+(?:\.\d+)?\s*%/g)) {
-    const pct = m[0].replace(/\s+/g, "").toLowerCase();
-    if (!normQuestion.includes(pct) && !normEvidence.includes(pct)) {
+  for (const pct of extractNormalizedPercentages(answerText)) {
+    if (!allowedPercentages.has(pct)) {
       unsupported.push(pct);
     }
   }
@@ -1817,7 +1911,7 @@ function prompt(
     initial.catalog
       .map((entry) => {
         const docs = entry.documents
-          .map((d) => `${d.documentId} (${d.title}${d.totalPassages > 1 ? `, ${d.totalPassages} pages` : ""})`)
+          .map((d) => `${d.documentId} (${d.title}${d.totalPassages > 1 ? `, ${d.totalPassages} passages` : ""})`)
           .join("; ");
         return `- ${entry.courseId}: ${entry.title}${docs ? ` | files: ${docs}` : ""}`;
       })
@@ -1827,12 +1921,11 @@ function prompt(
       const doc = store.getDocument(p.ref.documentId);
       const name = doc?.documentTitle || doc?.places[0]?.label || p.ref.documentId;
       const total = docTotalMap.get(p.ref.documentId) ?? store.selectedRead(p.ref.documentId)?.passages.length ?? 0;
-      const loc =
+      const baseLoc =
         p.location.kind === "page"
-          ? total > 1
-            ? `page ${p.location.page} of ${total}`
-            : `page ${p.location.page}`
+          ? `page ${p.location.page}`
           : `chars ${p.location.start}-${p.location.end}`;
+      const loc = total > 1 ? `${baseLoc} (${total} passages)` : baseLoc;
       return `- ${p.ref.passageId} [${p.ref.courseId} | ${name} | ${loc}]`;
     })
     .join("\n");
@@ -1847,7 +1940,7 @@ function prompt(
     "If the question asks about a specific named assignment/lab/quiz (e.g. Lab 2) that is not in the files of the targeted course, do NOT substitute another assignment (e.g. Assignment 3); return action=\"answer\", text=\"\", passageIds=[], and state in notes that the named item is not in the files.",
     "If the question asks about a student's or partner's personal submission, grade, or status that is not in the files, do NOT substitute general assignment instructions; return action=\"answer\", text=\"\", passageIds=[], and state in notes that no personal record is in the files.",
     "Never invent textbooks, dates, percentages, or course codes not explicitly stated in Supplied passageIds. Distinguish announcement dates from due dates.",
-    "If a catalog document has multiple pages and not all pages are in Supplied passageIds, call passages(courseId, documentId, offset) to read remaining pages before saying information is missing.",
+    "If a catalog document has multiple passages and not all passages are in Supplied passageIds, call passages(courseId, documentId, offset) to read remaining passages before saying information is missing.",
     "If the supplied passages or deadlines already answer the question, respond immediately with action=\"answer\", put a non-empty prose answer in text, and put exact matching UUID strings in the separate passageIds array (never embed passageIds inside text).",
     "If the supplied passages do not mention what the question asks for (for example a missing textbook or policy), do NOT summarize unrelated passages; either call a read action below or return action=\"answer\", text=\"\", passageIds=[], and say what is missing in notes.",
     "Otherwise choose one read action using exact JSON fields:",

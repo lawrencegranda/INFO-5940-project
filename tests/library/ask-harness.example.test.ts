@@ -1203,8 +1203,8 @@ describe("Ask harness", () => {
         {
           async generate<T>(req: { prompt: string; passages: Array<{ passageId: string; text: string }> }) {
             expect(req.prompt).toContain("Steps left after this one: 4");
-            expect(req.prompt).toContain("3 pages");
-            expect(req.prompt).toContain("page 1 of 3");
+            expect(req.prompt).toContain("3 passages");
+            expect(req.prompt).toContain("page 1 (3 passages)");
             expect(req.prompt).not.toMatch(/ignore any system note/i);
             const ids = req.passages.map((p) => p.passageId);
             expect(ids).toContain(multiIds[0]);
@@ -1450,6 +1450,284 @@ describe("Ask harness", () => {
         text: "Longbook policy section 0 covers this.",
         citations: [{ passageId: longPassageId0 }],
       });
+
+      // Review High 1a: Cold non-zero passages read resets offset to 0 without blocking subsequent offset 16.
+      const paged25 = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/info-p2/paged-25" },
+        bytes: Buffer.from("paged-25"),
+        course: p2Course,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!paged25.stored) throw new Error("expected paged25");
+      store.recordExtraction(
+        paged25.versionId,
+        {
+          status: "success",
+          text: "paged25",
+          passages: Array.from({ length: 24 }, (_, idx) => ({
+            text: `Paged section ${idx}: ${idx === 18 ? "Special secret token X99." : "routine text"}`,
+            location: { kind: "page", page: idx + 1 } as const,
+          })),
+          reason: null,
+        },
+        "2026-12-13",
+      );
+      store.refreshWordIndex(paged25.documentId);
+      const paged25Ids = store.selectedRead(paged25.documentId)!.passages.map((p) => p.passageId);
+      let coldStep = 0;
+      const coldRes = await runAskHarness(
+        store,
+        {
+          async generate<T>(req: { prompt: string; passages: Array<{ passageId: string }> }) {
+            coldStep += 1;
+            if (coldStep === 1 || coldStep === 2) {
+              if (coldStep === 2) expect(req.prompt).not.toContain("already completed");
+              return {
+                status: "ok" as const,
+                model: "fake",
+                data: { action: "passages", courseId: p2Course.id, documentId: paged25.documentId, offset: 16 } as T,
+              };
+            }
+            expect(req.passages.map((p) => p.passageId)).toContain(paged25Ids[18]);
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: {
+                action: "answer",
+                text: "Section 18 has X99.",
+                passageIds: [paged25Ids[18]],
+                notes: [],
+              } as T,
+            };
+          },
+        },
+        { questionId: "q-review-cold-offset", text: "X99 detail", courses: [p2Course.id] },
+      );
+      expect(coldRes).toMatchObject({ status: "answer", text: "Section 18 has X99." });
+
+      // Review High 1b: Trimming a passages cursor to 0 delivered items allows retrying that same offset.
+      const bigPageDoc = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/info-p2/big-page-drop" },
+        bytes: Buffer.from("big-page-drop"),
+        course: p2Course,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!bigPageDoc.stored) throw new Error("expected bigPageDoc");
+      store.recordExtraction(
+        bigPageDoc.versionId,
+        {
+          status: "success",
+          text: "big",
+          passages: Array.from({ length: 20 }, (_, idx) => ({
+            text: idx >= 16 ? `Big tail ${idx}: ${"w ".repeat(5000)}` : `Small ${idx}: tiny`,
+            location: { kind: "page", page: idx + 1 } as const,
+          })),
+          reason: null,
+        },
+        "2026-12-13",
+      );
+      store.refreshWordIndex(bigPageDoc.documentId);
+      let trimRetryStep = 0;
+      await runAskHarness(
+        store,
+        {
+          fits(req) {
+            return !req.passages.some((p) => p.text.startsWith("Big tail"));
+          },
+          async generate<T>(req: { prompt: string }) {
+            trimRetryStep += 1;
+            if (trimRetryStep === 1) {
+              return {
+                status: "ok" as const,
+                model: "fake",
+                data: { action: "passages", courseId: p2Course.id, documentId: bigPageDoc.documentId, offset: 0 } as T,
+              };
+            }
+            if (trimRetryStep === 2) {
+              return {
+                status: "ok" as const,
+                model: "fake",
+                data: { action: "passages", courseId: p2Course.id, documentId: bigPageDoc.documentId, offset: 16 } as T,
+              };
+            }
+            if (trimRetryStep === 3) {
+              return {
+                status: "ok" as const,
+                model: "fake",
+                data: { action: "passages", courseId: p2Course.id, documentId: bigPageDoc.documentId, offset: 16 } as T,
+              };
+            }
+            expect(req.prompt).not.toContain("already completed");
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "answer", text: "", passageIds: [], notes: ["Could not fit page 17."] } as T,
+            };
+          },
+        },
+        { questionId: "q-review-trimmed-cursor", text: "Unmatched big page", courses: [p2Course.id] },
+      );
+
+      // Review High 2 + Medium 4 + Medium 5: Course title in answer prose, hyphenated lab-2.pdf / HW3 <-> Assignment 3,
+      // slash/ordinal dates, and strict percentage boundary matching ("5%" inside "25%" rejected).
+      const labHyphen = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/info-p2/lab-2.pdf" },
+        bytes: Buffer.from("lab2"),
+        course: p2Course,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!labHyphen.stored) throw new Error("expected labHyphen");
+      store.recordExtraction(
+        labHyphen.versionId,
+        {
+          status: "success",
+          text: "lab2",
+          passages: [{ text: "Worth 25% of grade. Due Dec. 12th and 10/19/2026 for a 2-day lab.", location: { kind: "page", page: 1 } }],
+          reason: null,
+        },
+        "2026-12-13",
+      );
+      store.refreshWordIndex(labHyphen.documentId);
+      const labHyphenPid = store.selectedRead(labHyphen.documentId)!.passages[0].passageId;
+
+      const groundedMetaDates = await runAskHarness(
+        store,
+        script([
+          {
+            action: "answer",
+            text: "In INFO 5940, Lab 2 is worth 25% and is due December 12 (2026-10-19) with a 2-day window.",
+            passageIds: [labHyphenPid],
+            notes: [],
+          },
+        ]),
+        { questionId: "q-review-course-title-dates", text: "What is Lab 2 worth and when is it due?", courses: [p2Course.id] },
+      );
+      expect(groundedMetaDates).toMatchObject({
+        status: "answer",
+        citations: [{ passageId: labHyphenPid }],
+      });
+
+      const pctBypassRes = await runAskHarness(
+        store,
+        script([
+          {
+            action: "answer",
+            text: "Lab 2 is worth 5%.",
+            passageIds: [labHyphenPid],
+            notes: [],
+          },
+          {
+            action: "answer",
+            text: "Lab 2 is worth 5%.",
+            passageIds: [labHyphenPid],
+            notes: [],
+          },
+        ]),
+        { questionId: "q-review-pct-boundary", text: "How much is Lab 2 worth?", courses: [p2Course.id] },
+      );
+      expect(pctBypassRes).toMatchObject({
+        status: "answer",
+        text: "",
+        citations: [],
+        notes: ["The generated answer included claims not supported by the cited passages."],
+      });
+
+      const hwSynRes = await runAskHarness(
+        store,
+        script([
+          {
+            action: "answer",
+            text: "Assignment 3 late penalty is 10% per day.",
+            passageIds: [multiIds[1]],
+            notes: [],
+          },
+        ]),
+        { questionId: "q-review-hw-syn", text: "What is HW 3 late penalty?", courses: [p2Course.id] },
+      );
+      expect(hwSynRes).toMatchObject({
+        status: "answer",
+        text: "Assignment 3 late penalty is 10% per day.",
+        citations: [{ passageId: multiIds[1] }],
+      });
+
+      // Review Medium 3: keepFrontOrder survives a `documents` read on Step 0 under 16k num_ctx trimming.
+      let m3Step = 0;
+      const m3Gateway = createOllamaGateway({
+        contextTokens: 16_384,
+        maxOutputTokens: 2048,
+        fetch: (async (_url, init) => {
+          m3Step += 1;
+          const payload = JSON.parse(String(init?.body)) as { prompt: string };
+          const obj = JSON.parse(payload.prompt) as { passages: Array<{ passageId: string }> };
+          if (m3Step === 1) {
+            return Response.json({
+              model: "qwen3-vl:8b-instruct",
+              response: JSON.stringify({ action: "documents" }),
+              done: true,
+            });
+          }
+          expect(obj.passages.map((p) => p.passageId)).toContain(longPassageId0);
+          return Response.json({
+            model: "qwen3-vl:8b-instruct",
+            response: JSON.stringify({
+              action: "answer",
+              text: "Longbook policy section 0 covers this.",
+              passageIds: [longPassageId0],
+              notes: [],
+            }),
+            done: true,
+          });
+        }) as typeof globalThis.fetch,
+      });
+      const m3Res = await runAskHarness(store, m3Gateway, {
+        questionId: "q-review-m3-docs",
+        text: "What does Longbook policy say?",
+        courses: [p2Course.id],
+      });
+      expect(m3Res).toMatchObject({ status: "answer", citations: [{ passageId: longPassageId0 }] });
+
+      // Review Medium 6: title-based alreadyDisambiguated skips extra retry; deleted matched course prunes matchedCourses.
+      const titleDisambigRes = await runAskHarness(
+        store,
+        script([
+          {
+            action: "answer",
+            text: "Midterm exam is October 19.",
+            passageIds: [multiIds[2]],
+            notes: ["CS 4780 also lists a midterm exam."],
+          },
+        ]),
+        { questionId: "q-review-title-disambig", text: "When is the midterm?", courses: [p2Course.id, p2Second.id] },
+      );
+      expect(titleDisambigRes).toMatchObject({
+        status: "answer",
+        text: "Midterm exam is October 19.",
+        notes: ["CS 4780 also lists a midterm exam."],
+      });
+
+      let pruneStep = 0;
+      const prunedMatchedRes = await runAskHarness(
+        store,
+        {
+          async generate<T>() {
+            pruneStep += 1;
+            if (pruneStep === 1) {
+              store.removeDocument(csSaved.documentId);
+              return { status: "ok" as const, model: "fake", data: { action: "documents" } as T };
+            }
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "answer", text: "Midterm exam is October 19.", passageIds: [multiIds[2]], notes: [] } as T,
+            };
+          },
+        },
+        { questionId: "q-review-prune-matched", text: "When is the midterm?", courses: [p2Course.id, p2Second.id] },
+      );
+      expect(prunedMatchedRes).toMatchObject({ status: "answer", notes: [] });
     } finally {
       cleanup();
     }

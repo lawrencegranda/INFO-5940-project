@@ -343,12 +343,10 @@ describe("local Ollama gateway", () => {
   it("rejects prompts exceeding the 16,384-token num_ctx budget even when raw bytes fit 256 KiB", async () => {
     const req = request();
     req.passages = Array.from({ length: 12 }, (_, idx) => ({
-      passageId: "passage-1",
-      // Make unique IDs? Wait - keep validRequest happy with distinct passageIds
+      passageId: `passage-${idx + 1}`,
       text: `Section ${idx}: ${"alpha beta ".repeat(350)}`,
       location: { kind: "page", page: idx + 1 },
-    })).map((p, idx) => ({ ...p, passageId: `passage-${idx + 1}` }));
-    // Adjust request schema enum? validRequest does not check req.prompt enum, only answerSchema.
+    }));
     expect(estimateOllamaInputTokens(req)).toBeGreaterThan(OLLAMA_DEFAULTS.contextTokens - OLLAMA_DEFAULTS.maxOutputTokens);
     const fetch = transportFor();
     const gw = createOllamaGateway({ fetch });
@@ -370,6 +368,24 @@ describe("local Ollama gateway", () => {
       Response.json({ models: [{ name: "gemma3:4b" }, { name: "qwen3:8b" }] }),
     );
     expect(await resolvePreferredOllamaModel({ fetch: fetchQwen })).toBe("qwen3:8b");
+
+    const cancelNonOk = vi.fn();
+    const fetchNonOk = vi.fn<typeof globalThis.fetch>(async () =>
+      new Response(new ReadableStream<Uint8Array>({ cancel: cancelNonOk }), { status: 503 }),
+    );
+    expect(await resolvePreferredOllamaModel({ fetch: fetchNonOk })).toBe(OLLAMA_DEFAULTS.model);
+    expect(cancelNonOk).toHaveBeenCalledOnce();
+
+    const cancelHuge = vi.fn();
+    const hugeStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(" ".repeat(64)));
+      },
+      cancel: cancelHuge,
+    });
+    const fetchHuge = vi.fn<typeof globalThis.fetch>(async () => new Response(hugeStream));
+    expect(await resolvePreferredOllamaModel({ fetch: fetchHuge, maxResponseBytes: 16 })).toBe(OLLAMA_DEFAULTS.model);
+    expect(cancelHuge).toHaveBeenCalledOnce();
 
     const fetchDown = vi.fn<typeof globalThis.fetch>(async () => {
       throw new Error("offline");

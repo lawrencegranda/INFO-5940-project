@@ -48,18 +48,28 @@ export async function resolvePreferredOllamaModel(options: {
   baseUrl?: string;
   fetch?: typeof globalThis.fetch;
   timeoutMs?: number;
+  maxResponseBytes?: number;
 } = {}): Promise<string> {
   const configured = options.envModel?.trim();
   if (configured) return configured;
   try {
     const url = new URL("/api/tags", endpoint(options.baseUrl ?? OLLAMA_DEFAULTS.baseUrl)).href;
+    const signal = AbortSignal.timeout(options.timeoutMs ?? 1_500);
     const response = await (options.fetch ?? globalThis.fetch)(url, {
       method: "GET",
       redirect: "error",
-      signal: AbortSignal.timeout(options.timeoutMs ?? 1_500),
+      signal,
     });
-    if (!response.ok) return OLLAMA_DEFAULTS.model;
-    const parsed = (await response.json()) as { models?: Array<{ name?: unknown }> };
+    if (response.redirected || !response.ok) {
+      void response.body?.cancel().catch(() => {});
+      return OLLAMA_DEFAULTS.model;
+    }
+    const text = await readBody(
+      response,
+      options.maxResponseBytes ?? OLLAMA_DEFAULTS.maxResponseBytes,
+      signal,
+    );
+    const parsed = JSON.parse(text) as { models?: Array<{ name?: unknown }> };
     if (!Array.isArray(parsed.models)) return OLLAMA_DEFAULTS.model;
     const available = new Set(
       parsed.models
