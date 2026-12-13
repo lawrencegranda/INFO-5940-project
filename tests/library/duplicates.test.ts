@@ -3,7 +3,10 @@
 // smaller word set (`literalOverlap`), so each pair is built to an exact value.
 import { describe, expect, it } from "vitest";
 import { createCourseGate } from "../../src/library/course-gate.ts";
+import { textExtractor } from "../../src/library/extraction/extractor.ts";
+import { fakeGateway } from "../../src/library/gateways/fake.ts";
 import { createJobRunner, type TextExtractor } from "../../src/library/jobs.ts";
+import { buildFacts } from "../../src/library/knowledge/build.ts";
 import { literalOverlap } from "../../src/library/rules.ts";
 import type { LibraryStore } from "../../src/library/store.ts";
 import { tempStore } from "./helpers.ts";
@@ -209,6 +212,30 @@ describe("keyword-only duplicates across courses and failed reads", () => {
       expect(listed.value).toHaveLength(2);
       expect(sameDocumentNotices(store, courseA.id)).toEqual([]);
       expect(store.getJob(newer.jobId)?.status).toBe("failed");
+    });
+  });
+});
+
+describe("course facts after a same-document comparison", () => {
+  it("builds the newer file's deadline on the document that is kept", async () => {
+    await withStore(async (store) => {
+      const [left, right] = pair(950, "facts");
+      const hook = async (documentId: string, versionId: string) => {
+        await buildFacts(store, fakeGateway.unavailable(), documentId, versionId);
+      };
+      const older = save(store, "https://lms.example/files/older.txt", `${left}\n`, courseA, "2026-12-01");
+      await createJobRunner(store, textExtractor, hook).schedule(older.jobId);
+      const newer = save(
+        store,
+        "https://lms.example/files/newer.txt",
+        `${right}\nAssignment 2 is due November 20, 2026.\n`,
+        courseA,
+        "2026-12-02",
+      );
+      await createJobRunner(store, textExtractor, hook).schedule(newer.jobId);
+      expect(store.listFacts(courseA.id)).toMatchObject([
+        { subject: "assignment-2:deadline", value: "2026-11-20" },
+      ]);
     });
   });
 });

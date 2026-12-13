@@ -106,9 +106,10 @@ async function runJob(
     );
     store.updateJob(jobId, attempts, status, message);
     if (draft.status === "success") {
-      compareWithinCourse(store, job.documentId);
+      // A merge deletes this document, so facts are built on the one kept.
+      const keptDocumentId = compareWithinCourse(store, job.documentId);
       try {
-        await afterRead(job.documentId, job.versionId);
+        await afterRead(keptDocumentId, job.versionId);
       } catch (error) {
         console.error("Building course facts failed:", error);
       }
@@ -116,11 +117,12 @@ async function runJob(
   }
 }
 
-function compareWithinCourse(store: LibraryStore, documentId: string): void {
+// Returns the id of the document that holds this version afterwards.
+function compareWithinCourse(store: LibraryStore, documentId: string): string {
   const document = store.getDocument(documentId);
   const ownText = store.searchableText(documentId);
   if (!document?.courseId || !ownText) {
-    return;
+    return documentId;
   }
   const others = store.comparableTexts(document.courseId, documentId);
   for (const other of others) {
@@ -134,7 +136,7 @@ function compareWithinCourse(store: LibraryStore, documentId: string): void {
         documentId,
         "This file matches an older saved file. The newer copy is current, and the older copy is still here.",
       );
-      return;
+      return other.documentId;
     }
     if (decision.kind === "flag") {
       store.flagPair(
@@ -144,4 +146,5 @@ function compareWithinCourse(store: LibraryStore, documentId: string): void {
       );
     }
   }
+  return documentId;
 }
