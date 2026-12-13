@@ -65,6 +65,11 @@ export type SaveInput = {
   day: string;
 };
 
+// What a stored save did (follow-up plan Step 3): the first save from this
+// place, a new copy of a document already saved, or the same bytes again
+// (nothing changed). Additive: older clients ignore it.
+export type SaveCopy = "new" | "new-copy" | "same-copy";
+
 export type SaveResult =
   | {
       stored: true;
@@ -73,6 +78,7 @@ export type SaveResult =
       firstSaved: string;
       lastConfirmed: string;
       jobId: string | null;
+      copy: SaveCopy;
     }
   | {
       stored: false;
@@ -95,3 +101,12 @@ export function placeKey(place: SourcePlace): string {
   }
   return `local:${place.importIdentity}`;
 }
+
+// A web place the library already has (GET /places?address=).
+export type SavedPlace = {
+  documentId: string;
+  courseId: string | null;
+  // The last day this document was saved or confirmed (YYYY-MM-DD).
+  lastConfirmed: string | null;
+  copies: number;
+};

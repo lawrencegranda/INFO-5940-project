@@ -10,6 +10,7 @@ import type {
   PassageLocation,
   SaveInput,
   SaveResult,
+  SavedPlace,
   SourcePlace,
   TextReadStatus,
 } from "./domain.ts";
@@ -160,6 +161,8 @@ export type LibraryStore = {
   listInbox(): StoredDocument[];
   listCourseDocuments(courseId: string): StoredDocument[];
   getDocument(documentId: string): StoredDocument | null;
+  // The document saved from this exact (cleaned) web address, or null.
+  findWebPlace(address: string): SavedPlace | null;
   // Removes one document and everything that belongs only to it, in one
   // transaction (follow-up plan Step 1). False when there is no such document.
   removeDocument(documentId: string): boolean;
@@ -412,6 +415,20 @@ export function openStore(dataDir: string): LibraryStore {
       return (
         documentsWhere(database, "documents.id = ?", documentId)[0] ?? null
       );
+    },
+    findWebPlace(address) {
+      const place = database
+        .prepare("SELECT document_id AS documentId FROM places WHERE kind = 'web' AND identity = ?")
+        .get(address) as { documentId: string } | undefined;
+      if (!place) return null;
+      const document = documentsWhere(database, "documents.id = ?", place.documentId)[0];
+      if (!document) return null;
+      return {
+        documentId: document.id,
+        courseId: document.courseId,
+        lastConfirmed: document.lastConfirmed,
+        copies: document.copies,
+      };
     },
     removeDocument(documentId) {
       const hashes = deleteDocumentRows(database, documentId);
@@ -708,6 +725,7 @@ function saveBytes(
       firstSaved: version.first_saved,
       lastConfirmed: version.last_confirmed,
       jobId: null,
+      copy: "same-copy",
     };
   }
 
@@ -748,6 +766,7 @@ function saveBytes(
     firstSaved: day,
     lastConfirmed: day,
     jobId,
+    copy: decision.kind === "new-version" ? "new-copy" : "new",
   };
 }
 

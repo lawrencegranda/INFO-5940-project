@@ -92,6 +92,17 @@ async function handle(
       sendJson(response, removed ? 200 : 404, removed ? { removed: true } : { found: false });
       return;
     }
+    // Follow-up plan Step 3: has this (cleaned) web address been saved?
+    if (request.method === "GET" && path === "/places") {
+      const address = url.searchParams.get("address") ?? "";
+      if (address === "") {
+        sendJson(response, 400, { error: "The lookup needs an address." });
+        return;
+      }
+      const place = app.store.findWebPlace(address);
+      sendJson(response, place ? 200 : 404, place ?? { found: false });
+      return;
+    }
     if (request.method === "GET" && path === "/inbox") {
       sendJson(response, 200, app.gate.listInbox());
       return;

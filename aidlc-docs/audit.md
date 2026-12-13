@@ -7105,3 +7105,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, Code Generation Part 2, Step 2.
 
 ---
+
+## Saved-Before Notice and Copy-Aware Save Rows
+**Timestamp**: 2026-12-13T01:31:46Z
+**User Input**: (no new input from Iris)
+**AI Response**: Step 3 done. A stored save now says `copy`: "new" (first save from this place), "new-copy" (changed bytes at a saved place) or "same-copy" (the same bytes again). New read-only route `GET /places?address=<cleaned address>` answers `{ documentId, courseId, lastConfirmed, copies }` or 404 (400 without an address). The popup asks it when it opens and, for a saved page, shows "You saved this page on Dec 13 (in <course>)" under the title; a library that cannot answer shows nothing. `transfer.ts` and `save-flow.ts` pass the copy through, so rows read "Saved", "Saved a new copy" or "Already saved, nothing changed", and the status line says "Already saved. Nothing changed since your last save." when nothing changed. An older library without `copy` still reads "Saved". No new extension permission. Example tests for each value and the lookup pass.
+**Context**: Construction, Code Generation Part 2, Step 3.
+
+---

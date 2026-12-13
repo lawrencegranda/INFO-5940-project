@@ -1,7 +1,7 @@
 import type { Course } from '../library/domain.ts';
 import type { Embed } from './discover.ts';
 import { toBase64, type EmbedRead, type FailureReason } from './embed-fetch.ts';
-import { transfer } from './transfer.ts';
+import { transfer, type TransferOutcome } from './transfer.ts';
 
 // What the content script hands the worker at the moment of the click.
 export type PageCapture = { address: string; html: string; embeds: Embed[] };
@@ -12,7 +12,7 @@ export type SaveRequest = { course: Course | null; selected: string[] };
 export type SaveRow = {
   label: string;
   address: string;
-  outcome: 'Saved' | 'Nothing stored' | 'Not saved' | 'Failed' | 'Not supported';
+  outcome: TransferOutcome | 'Not saved' | 'Failed' | 'Not supported';
   detail: string | null;
 };
 
@@ -23,7 +23,7 @@ async function sendSave(
   course: Course | null,
   content: { bytesBase64: string } | { failureReason: FailureReason },
   { send, timeoutMs }: Options,
-): Promise<'Saved' | 'Nothing stored'> {
+): Promise<TransferOutcome> {
   return transfer({ place: { kind: 'web', address }, course, ...content }, send, timeoutMs);
 }
 
