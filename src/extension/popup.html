@@ -12,32 +12,37 @@
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M10 5.5C8 4 5.5 3.6 3 4.4v11c2.5-.8 5-.4 7 1.1 2-1.5 4.5-1.9 7-1.1v-11c-2.5-.8-5-.4-7 1.1zM10 5.5v11"/>
     </svg>
-    <div><h1>Course Copilot</h1><p>Save this page to your library.</p></div>
+    <div class="popup-page">
+      <h1>Save to Course Copilot</h1>
+      <p id="page-title" data-testid="popup-page-title" hidden></p>
+    </div>
   </header>
   <main>
     <div id="save-controls" aria-busy="true">
       <div class="field">
         <label for="course">Course</label>
         <select id="course" data-testid="popup-course-select" disabled>
-          <option value="">Library inbox (leave unfiled)</option>
+          <option value="">Inbox (choose a course later)</option>
         </select>
-        <p class="hint">Leave unfiled to choose a course later.</p>
       </div>
-      <section class="files" aria-labelledby="files-title">
-        <h2 id="files-title">Files on this page</h2>
-        <p class="hint" id="files-hint">Choose any files to save with this page.</p>
-        <p id="embeds-empty" class="empty" hidden>No linked or embedded files found.</p>
-        <div id="embeds" role="group" aria-labelledby="files-title" aria-describedby="files-hint" hidden></div>
+      <section class="files" id="files-section" aria-labelledby="files-title" hidden>
+        <h2 id="files-title">Also save files</h2>
+        <div id="embeds" role="group" aria-labelledby="files-title"></div>
       </section>
+      <details id="unsaveable" class="unsaveable" data-testid="popup-unsaveable" hidden>
+        <summary id="unsaveable-summary"></summary>
+        <ul id="unsaveable-list"></ul>
+      </details>
       <button id="save" type="button" data-testid="popup-save-button" disabled>
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>
-        <span id="save-label">Save to library</span>
+        <span id="save-label">Save page</span>
       </button>
     </div>
     <p id="status" role="status" aria-live="polite" aria-atomic="true" data-testid="popup-status-text">Loading…</p>
     <section id="results-section" aria-labelledby="results-title" hidden>
-      <h2 id="results-title" tabindex="-1">Save results</h2>
+      <h2 id="results-title" tabindex="-1">Results</h2>
       <ul id="results" data-testid="popup-results-list"></ul>
+      <a id="open-library" class="open-library" target="_blank" rel="noopener" data-testid="popup-open-library" hidden>Open in library</a>
     </section>
   </main>
   <script src="popup.js"></script>

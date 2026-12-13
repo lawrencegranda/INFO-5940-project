@@ -6977,3 +6977,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, PR 38 popup presentation (capture plan Steps 3–4 addendum).
 
 ---
+
+## Plain Popup Wording Done
+**Timestamp**: 2026-12-13T00:41:12Z
+**User Input**: (no new input; outcome of the request logged in "Keep the Popup; Make It Plain and Short")
+**AI Response**: Rewrote the popup's presentation in `popup.html`, `popup.ts` and `popup.css`, following the ui-ux-pro-max and frontend-design guidance (plain language, less text, progressive disclosure). The header names the page being saved (its title, else its site). The course option reads "Inbox (choose a course later)" and its separate hint is gone. Only files the browser can download are offered, under "Also save files", each with a type tag (PDF, Word, Slides, Sheet, Image, Zip, Text, File); the empty "no files" box is gone. Media and other-site items, such as Canvas's hidden `post_message_forwarding` frame, are folded into one closed line, "N items on this page can't be saved", with a chevron; opened, it lists each with "Video or audio" or "On another site (site)". Save reads "Save page" or "Save page and N files". Results list only the page and the chosen files. Status lines are plain ("Saved. The library is reading it now.", "Saved, but some files weren't. See below.", "Nothing new: this is already in your library."). After a save, "Open … in the library" opens the course or the inbox. Capture logic, the worker, transfer, the API, the manifest and permissions are unchanged. One consequence for Safi: other-site items can no longer be ticked; they were never downloaded, but a ticked one used to log a `blocked embed` save in the library. Results: `npm run typecheck` passed; `npm test` 756 passed (2 todo, 1 skipped file); both builds passed. Viewed in the mocked harness in dark and light with a Canvas-like page. Updated screen rule 26, the capture plan and the code summary. Local commits only.
+**Context**: Construction, PR 38 popup presentation (capture plan Steps 3–4 addendum).
+
+---

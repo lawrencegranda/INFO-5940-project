@@ -189,4 +189,4 @@ After `npm start`, the page is at `http://127.0.0.1:4310/`. `npm start` builds i
 - `src/ui/screens/Ask.tsx`, `src/ui/styles.css`: picker rows show code and title; the last course is `aria-disabled` and focusable; popover up to 480 px and closes on focus outside; "Also asked" collapses at three or more.
 - `tests/extension/popup.test.ts` now loads under happy-dom and adds sizing, scrolling and focus regressions; `tests/ui/ask.example.test.tsx` covers the picker and "Also asked" changes.
 - Integrated: typecheck, 755 tests, `build:ui` and `build:extension` pass; live library checked at desktop and phone widths in both themes with `qwen3:8b`. The real unpacked extension and LMS capture remain for Iris and Safi.
-
+- Plain popup (2026-12-13): page title in the header; only downloadable files offered, with type tags; media and other-site items folded into one "can't be saved" line; Save label counts files; results only for chosen items; plain status; "Open in the library" link. Presentation only; capture logic unchanged.

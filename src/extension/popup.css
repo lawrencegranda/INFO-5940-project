@@ -27,7 +27,16 @@ h2, label[for="course"] { font-size: var(--text-sm); font-weight: var(--weight-s
   background: var(--panel);
 }
 .popup-head > svg { width: 22px; height: 22px; margin-top: 2px; color: var(--muted); flex: none; }
-.popup-head p, .hint, .empty, #status { color: var(--muted); }
+.popup-page { display: grid; gap: var(--space-1); min-width: 0; }
+/* The page being saved: its title, at most two lines. */
+#page-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.popup-head p, .hint, #status { color: var(--muted); }
 main { padding: var(--space-4); }
 .field, .files { display: grid; gap: var(--space-1); min-width: 0; }
 .files { margin-top: var(--space-4); }
@@ -56,7 +65,7 @@ select {
 #embeds { margin-top: var(--space-2); }
 .embed {
   display: grid;
-  grid-template-columns: 1.125rem minmax(0, 1fr);
+  grid-template-columns: 1.125rem minmax(0, 1fr) auto;
   align-items: start;
   gap: var(--space-1) var(--space-3);
   min-height: var(--control-h);
@@ -65,9 +74,48 @@ select {
 }
 .embed + .embed, .row + .row { border-top: 1px solid var(--line); }
 .embed input { width: 1.125rem; height: 1.125rem; margin: 1px 0 0; accent-color: var(--accent); }
-.embed small { grid-column: 2; color: var(--muted); font-size: var(--text-sm); }
+/* File type as a small tag at the end of the row: PDF, Word, Slides… */
+.embed-type {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+/* What cannot be saved: one quiet line, details on demand. */
+.unsaveable { margin-top: var(--space-3); color: var(--muted); }
+.unsaveable summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-h);
+  cursor: pointer;
+}
+.unsaveable summary { list-style: none; gap: var(--space-2); }
+.unsaveable summary::-webkit-details-marker { display: none; }
+/* A small chevron says the line opens. */
+.unsaveable summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.unsaveable[open] summary::after { margin-top: 3px; transform: rotate(-135deg); }
+.unsaveable ul { display: grid; gap: var(--space-2); margin: 0; padding: 0 0 var(--space-2); list-style: none; }
+.unsaveable li { display: grid; gap: 2px; }
+.unsaveable li span { color: var(--text); overflow-wrap: anywhere; }
+.open-library {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  margin-top: var(--space-2);
+  color: var(--accent);
+  font-weight: var(--weight-strong);
+}
 .embed:has(input:disabled) { cursor: default; }
-.empty { padding: var(--space-3); background: var(--hover); border-radius: var(--radius); }
 #save {
   display: flex;
   justify-content: center;
@@ -103,10 +151,9 @@ select:disabled { color: var(--muted); }
 .row-copy { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; }
 /* File names can be one long word. They may break anywhere inside the fixed
    popup width, without making the popup itself narrow. */
-.embed > span, .row strong { overflow-wrap: anywhere; }
+.embed-name, .row strong { overflow-wrap: anywhere; }
 .row strong { font-weight: var(--weight-strong); }
 .row span { color: var(--muted); }
 .row-saved .row-icon { color: var(--accent); }
 .row-failed .row-icon, .row-not-saved .row-icon,
 .row-failed .row-copy > span, .row-not-saved .row-copy > span { color: var(--problem); }
-.row-skipped .row-icon, .row-skipped .row-copy > span { color: var(--muted); }
