@@ -81,6 +81,10 @@ describe("library page serving", () => {
     const styles = await rawGet(library.port, "/ui/styles.css");
     expect(styles.status).toBe(200);
     expect(styles.type).toBe("text/css; charset=utf-8");
+    // Shared tokens are bundled into the existing allowlisted stylesheet.
+    expect(styles.body).toContain("--radius:");
+    expect(styles.body).toContain("--accent:");
+    expect(styles.body).not.toMatch(/@import\s+["\']\.\/tokens\.css/);
   });
 
   it.each([

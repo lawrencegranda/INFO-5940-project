@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { Course, FilingResult, LibraryApi, StoredDocument } from "../api.ts";
 import {
+  todayDay,
   dayLabel,
   documentName as nameOf,
   INBOX_GROUPS,
@@ -21,10 +22,16 @@ import {
   type InboxGroup,
 } from "../view.ts";
 import { JobList, StatusIcon } from "./Document.tsx";
+import { RemoveDocument, removedNote } from "./Remove.tsx";
 
 export type InboxApi = Pick<
   LibraryApi,
-  "listInbox" | "listCourses" | "retryJob" | "filingSuggestion" | "editMetadata"
+  | "listInbox"
+  | "listCourses"
+  | "retryJob"
+  | "filingSuggestion"
+  | "editMetadata"
+  | "removeDocument"
 >;
 
 type Load =
@@ -65,7 +72,7 @@ function rowSummary(document: StoredDocument, group: InboxGroup): string {
     return problem ? jobView(problem).label : "Couldn't read";
   }
   if (group === "reading") return "Reading…";
-  return `Saved ${dayLabel(document.firstSaved)}`;
+  return `Saved ${dayLabel(document.firstSaved, todayDay())}`;
 }
 
 function groupDocuments(documents: StoredDocument[]) {
@@ -81,6 +88,9 @@ export function Inbox(props: { api: InboxApi; pollMs?: number }) {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  // "Removed “name”." after a removal, shown above the list (follow-up Step 2).
+  const [removed, setRemoved] = useState<string | null>(null);
+  const removedLine = useRef<HTMLParagraphElement>(null);
   const [suggestions, setSuggestions] = useState<Record<string, SuggestionState>>({});
   const asked = useRef(new Set<string>());
   const alive = useRef(true);
@@ -179,6 +189,13 @@ export function Inbox(props: { api: InboxApi; pollMs?: number }) {
       ?.focus();
   }
 
+  async function onRemoved(name: string) {
+    setRemoved(removedNote(name));
+    await reload();
+    // The removed file's button is gone; keep focus on the page.
+    removedLine.current?.focus();
+  }
+
   const unreadable = groups.find((group) => group.id === "attention")?.documents.length ?? 0;
 
   return (
@@ -189,6 +206,17 @@ export function Inbox(props: { api: InboxApi; pollMs?: number }) {
       </p>
       <p className="visually-hidden" role="status" aria-live="polite">
         {announcement}
+      </p>
+
+      <p
+        ref={removedLine}
+        className="removed-note"
+        role="status"
+        tabIndex={-1}
+        hidden={removed === null}
+        data-testid="inbox-removed-text"
+      >
+        {removed}
       </p>
 
       {load.state === "loading" ? (
@@ -284,6 +312,7 @@ export function Inbox(props: { api: InboxApi; pollMs?: number }) {
               suggestion={suggestions[suggestionKey(selected)]}
               api={api}
               onChanged={reload}
+              onRemoved={onRemoved}
               announce={setAnnouncement}
             />
           </article>
@@ -299,11 +328,12 @@ function Detail(props: {
   suggestion: SuggestionState | undefined;
   api: InboxApi;
   onChanged: () => Promise<void>;
+  onRemoved: (name: string) => Promise<void>;
   announce: (text: string) => void;
 }) {
   const { document } = props;
   const name = documentName(document);
-  const dates = savedDates(document);
+  const dates = savedDates(document, todayDay());
   return (
     <>
       <header className="detail-head">
@@ -344,6 +374,18 @@ function Detail(props: {
           testIdPrefix="inbox-job"
         />
       </section>
+      <div className="detail-section">
+        <RemoveDocument
+          api={props.api}
+          documentId={document.id}
+          name={name}
+          copies={document.copies}
+          revision={document.revision}
+          currentVersionId={document.currentVersionId}
+          onRemoved={(removed) => void props.onRemoved(removed)}
+          testIdPrefix="inbox"
+        />
+      </div>
     </>
   );
 }

@@ -3,7 +3,7 @@
 // theme switch; a light main area; and, on some pages, a tinted side panel.
 // Import and Inbox sit in the frame unchanged. Courses has pages of its own
 // under `#/courses/...`, and each page renders its own heading. Ask is under
-// `#/ask/<courseId>`; its per-course state is held here, above every screen,
+// `#/ask/...`; its per-selection state is held here, above every screen,
 // so a waiting question keeps going while the student is elsewhere (rule 6).
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Course, LibraryApi } from "./api.ts";
@@ -56,10 +56,17 @@ export function App(props: {
   const ask = useAsk(api);
 
   useEffect(() => {
+    let previousHash = window.location.hash;
     const onHash = () => {
-      setHash(window.location.hash);
-      setMoved(true);
-      window.scrollTo(0, 0);
+      const next = window.location.hash;
+      const scopeChange = screenFromHash(previousHash) === "ask" && screenFromHash(next) === "ask";
+      previousHash = next;
+      setHash(next);
+      // A picker change is not a new page: keep the checkbox focus and scroll.
+      if (!scopeChange) {
+        setMoved(true);
+        window.scrollTo(0, 0);
+      }
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
