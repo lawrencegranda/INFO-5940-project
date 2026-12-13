@@ -1082,11 +1082,12 @@ function FileList(props: {
   missing: number;
 }) {
   const { api } = props;
-  const courseKey = [...new Set(props.passages.map((passage) => passage.ref.courseId))].join(",");
+  const courseIds = [...new Set(props.passages.map((passage) => passage.ref.courseId))];
+  const courseKey = JSON.stringify(courseIds);
   const [files, setFiles] = useState<ReadonlyMap<string, StoredDocument> | null>(null);
   useEffect(() => {
     let live = true;
-    const ids = courseKey === "" ? [] : courseKey.split(",");
+    const ids = JSON.parse(courseKey) as string[];
     void Promise.all(
       ids.map(async (courseId) => {
         const result = await api.listCourseDocuments(courseId);
@@ -1101,7 +1102,7 @@ function FileList(props: {
     };
   }, [api, courseKey]);
   const groups = passagesByFile(props.passages);
-  const onlyId = courseKey.includes(",") || courseKey === "" ? null : courseKey;
+  const onlyId = courseIds.length === 1 ? courseIds[0] : null;
   const only = onlyId ? props.courses.find((course) => course.id === onlyId) : null;
   return (
     <section className="ask-sources" aria-label={props.title} data-testid="ask-sources-region">

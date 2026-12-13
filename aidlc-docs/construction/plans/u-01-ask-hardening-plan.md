@@ -1,0 +1,44 @@
+# Unit 1 — Ask Hardening Plan (`lawrence/ask-hardening`)
+
+## Goal
+Resolve the five empirical Ask generalization/grounding failures surfaced in the 23-question brainstorm/trap evaluation, enforce token-aware `16,384`-token `num_ctx` budgeting, eliminate contradictory gateway system-prompt instructions, add schema/runtime action/empty-answer/repeated-read/grounding guards, and clean up the six Low non-blocking polish items from PR #32's independent review.
+
+## Scope
+
+### Included (Fixes 1–5 + Review Hardening + PR #32 Low Polish)
+1. **Fix 1 — Multi-page retrieval cutoff (`B03`, `B08`, `Q7` Page 2):**
+   - Expand `preRetrieve` in `src/library/ask-harness.ts` to fetch sibling passages of top-matched multi-page documents (round-robin across active courses within passage and token/byte limits).
+   - Annotate document passage counts in `Course catalog` and `Supplied passageIds` so models know when additional unread pages remain and can call `passages` before declaring information missing.
+2. **Fix 2 — Blank-text answer guard, schema validation, & repeated-read guard (`B10`, `B13`, Steer Finding 3):**
+   - Reject/re-prompt once when `action === "answer"` has `passageIds.length > 0` and empty `text`; on the final step, promote non-empty `notes` (uncited) or fall back to `retrieval-only` / `no-evidence`—never returning a blank `"answer"` card with non-empty `citations`.
+   - Short-circuit identical repeated read tool calls (`deadlines`, `documents`, `passages`, `search`) when underlying scope/documents have not changed.
+   - Enforce per-action required fields at runtime alongside `ACTION_SCHEMA`.
+3. **Fix 3 — Wrong-assignment conflation & factual support checks (`U06`, Steer Finding 5):**
+   - Detect explicit numbered/named course items in the question (e.g., `Lab 2`, `Homework 5`, `Quiz 3`) and reject/re-prompt answers citing passages that do not mention the requested item (or fall back cleanly on the final step instead of substituting another assignment's policy/deadline).
+   - Verify concrete dates, percentages, course codes, and multi-digit figures in `text` appear in the normalized text of the cited passages (excluding simple question echoes).
+4. **Fix 4 — Multi-course silent disambiguation (`B12`):**
+   - When 2+ active courses hold passages matching an ambiguous query (and no single selected course is named in the question), require either per-course grounded answers/citations across matching courses or an explicit disambiguation note listing the matching courses.
+5. **Fix 5 & Gateway Consistency (`U01`, `U04`, `U05`, `U07`, `U08`, Steer Finding 4):**
+   - Keep `OLLAMA_DEFAULTS.model = "gemma3:4b"` in `src/library/gateways/ollama.ts` and add `resolvePreferredOllamaModel` for startup model preference (`qwen3-vl:8b-instruct` -> `qwen3:8b` -> `gemma3:4b` via `/api/tags`, falling back to `gemma3:4b`) in `src/library/main.ts`.
+   - Replace the contradictory `"You have no tools, file access, or permission to take actions."` line in `src/library/gateways/ollama.ts` `SYSTEM` with `"You have no direct OS, network, or file-system access; follow only the caller's task and outputSchema using the supplied data."`, and remove the corresponding `"Ignore any system note saying you have no tools"` workaround from `src/library/ask-harness.ts`.
+   - Harden untrusted-data framing and rules against prompt injections (`U08`), personal-record fabrication (`U04`), and lookalike/unselected-course/missing-textbook hallucinations (`U01`, `U05`, `U07`).
+6. **Token-Context Budget (`num_ctx = 16,384`, Steer Finding 2):**
+   - Enforce a conservative token budget (`contextTokens - maxOutputTokens`, `14,336` default input tokens) alongside `maxRequestBytes` inside `createOllamaGateway.fits` and `buildBoundedGatewayRequest`, tested on genuinely long multi-page corpora (`>16k` tokens).
+7. **PR #32 Low Polish Items:**
+   - `src/library/ask-harness.ts`: include `textReadId` in `collectDeadlineDocs`, pass the `deadlinesForModel` result to `collectDeadlineDocs`, and report `MAX_STEPS - step` in the prompt.
+   - `src/ui/screens/Remove.tsx`, `Document.tsx`, `Inbox.tsx`: invoke `onConflict` parent reload on `409 Conflict`.
+   - `src/library/server.ts`, `src/library/ask-harness.ts`: reject empty `courses: []` on `POST /ask` with `400` and short-circuit `active.length === 0` in `runAskHarness`.
+   - `src/ui/screens/Ask.tsx`: serialize `FileList` `courseKey` with `JSON.stringify`/`JSON.parse`.
+   - `aidlc-docs/construction/u-01/code/ask-harness-benchmark.md`: align Section 6's `gemma3:4b` row (`6/7`) with the stated scoring rule and link the Phase 2 evaluation record (`ask-hardening-eval.md`).
+
+### Excluded (Deferred)
+- Unfiled Inbox Ask queries (`B13` feature gap)
+- Document version history / wording diff reads
+- `exam-place` via `readDeadlines` (remains searchable via keyword search)
+
+## Verification Status (2026-12-13)
+- [x] **Fixes 1–5 + `16,384`-token `num_ctx` budget + PR #32 Low polish (`[ ]` item 6 deferred by design):** Implemented across `ask-harness.ts`, `ollama.ts`, `main.ts`, `server.ts`, `Remove.tsx`, `Document.tsx`, `Inbox.tsx`, `Ask.tsx`, and `ask-harness-benchmark.md`.
+- [x] **Unit & Property CI:** `npm run typecheck`, `npm test` (`77` files, `803` passed, `0` failed, `0` todo), `npm run build:ui`, `npm run build:extension`, and `git diff --check` all passed after final code edits.
+- [x] **Live Model Evaluation:** 23-question unbiased brainstorm (`B01`–`B13`) and lookalike/adversarial trap (`U01`–`U10`) suite + >75 KB (`>16,384`-token) handbook stress test on both `qwen3-vl:8b-instruct` and `gemma3:4b` recorded in [`ask-hardening-eval.md`](../u-01/code/ask-hardening-eval.md).
+- [x] **Live UI Browser Verification:** Isolated loopback server with live `qwen3-vl:8b-instruct` (via `resolvePreferredOllamaModel()`) verified and screenshotted across multi-page Page 2 rubric deductions, two-course midterm disambiguation, `Lab 2` refusal without substitution, and scanned-PDF refusal without injection leakage.
+- [ ] **Independent Review Gate & Merge:** Pending unbiased CLI subagent review (`0` Critical/High/Medium findings) and merge into `construction/01-functional-design`.

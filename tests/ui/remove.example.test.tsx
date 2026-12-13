@@ -15,7 +15,7 @@ import {
 import { Courses, forgetCourseViews, type CoursesApi } from "../../src/ui/screens/Course.tsx";
 import { ImportHistory } from "../../src/ui/screens/ImportHistory.tsx";
 import { Inbox, type InboxApi } from "../../src/ui/screens/Inbox.tsx";
-import { removeQuestion } from "../../src/ui/screens/Remove.tsx";
+import { RemoveDocument, removeQuestion } from "../../src/ui/screens/Remove.tsx";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-13T12:00:00") });
@@ -340,6 +340,35 @@ describe("remove from a saved file page", () => {
     expect(screen.getByTestId("inbox-remove-question-text").textContent).toBe(
       "Remove “Polled.pdf” and its 2 saved copies? This can't be undone.",
     );
+  });
+
+  it("invokes onConflict when removal hits a stale revision/copy conflict", async () => {
+    const onConflict = vi.fn();
+    const onRemoved = vi.fn();
+    const removeDocument = vi.fn(async () => ({
+      kind: "conflict" as const,
+      revision: 2,
+      copies: 2,
+      documentRevision: 2,
+      currentVersionId: "v2",
+    }));
+    render(
+      <RemoveDocument
+        api={{ removeDocument }}
+        documentId="doc-conflict"
+        name="Syllabus.pdf"
+        copies={1}
+        revision={1}
+        currentVersionId="v1"
+        onConflict={onConflict}
+        onRemoved={onRemoved}
+        testIdPrefix="details"
+      />,
+    );
+    fireEvent.click(screen.getByTestId("details-remove-button"));
+    fireEvent.click(screen.getByTestId("details-remove-confirm-button"));
+    await waitFor(() => expect(onConflict).toHaveBeenCalledOnce());
+    expect(onRemoved).not.toHaveBeenCalled();
   });
 });
 

@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { createCourseGate } from "./course-gate.ts";
 import { textExtractor } from "./extraction/extractor.ts";
 import { createJobRunner } from "./jobs.ts";
-import { createOllamaGateway } from "./gateways/ollama.ts";
+import { createOllamaGateway, resolvePreferredOllamaModel } from "./gateways/ollama.ts";
 import { buildFacts } from "./knowledge/build.ts";
 import {
   LIBRARY_HOST,
@@ -17,7 +17,8 @@ const store = openStore(dataDir);
 const gate = createCourseGate(store);
 // Step 12: the local model (Xiaolong's gateway). When Ollama is off or the
 // model is missing, the gateway answers `unavailable` and only rule facts are kept.
-const gateway = createOllamaGateway({ model: process.env.OLLAMA_MODEL ?? "gemma3:4b" });
+const model = await resolvePreferredOllamaModel({ envModel: process.env.OLLAMA_MODEL });
+const gateway = createOllamaGateway({ model });
 // Step 9b: course facts after each successful read of a filed document.
 const jobs = createJobRunner(
   store,

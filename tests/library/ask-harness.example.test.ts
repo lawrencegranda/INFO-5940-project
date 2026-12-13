@@ -553,6 +553,7 @@ describe("Ask harness", () => {
       const deliveredAcrossPages: string[] = [];
       let pageTurn = 0;
       const pageGateway = createOllamaGateway({
+        contextTokens: 131_072,
         fetch: (async (_url, init) => {
           pageTurn += 1;
           const body = String(init?.body ?? "");
@@ -1160,6 +1161,295 @@ describe("Ask harness", () => {
       } finally {
         await guardServer.close();
       }
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("enforces Phase 2 Ask hardening guards, sibling multi-page retrieval, and 16k num_ctx trimming", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const p2Course = { id: "info-p2", title: "INFO 5940" };
+      const p2Second = { id: "cs-p2", title: "CS 4780" };
+
+      // Fix 1: Multi-page sibling expansion + page metadata + non-contradictory prompt + MAX_STEPS - step.
+      const multiSaved = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/info-p2/syllabus" },
+        bytes: Buffer.from("syllabus-3p"),
+        course: p2Course,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!multiSaved.stored) throw new Error("expected multiSaved");
+      store.recordExtraction(
+        multiSaved.versionId,
+        {
+          status: "success",
+          text: "syllabus",
+          passages: [
+            { text: "Course overview and grading rubric weights.", location: { kind: "page", page: 1 } },
+            { text: "Rubric deduction: late penalty is 10% per day for Assignment 3.", location: { kind: "page", page: 2 } },
+            { text: "Office hours are Thursday 2:00 PM in Gates 202. Midterm exam is October 19.", location: { kind: "page", page: 3 } },
+          ],
+          reason: null,
+        },
+        "2026-12-13",
+      );
+      store.refreshWordIndex(multiSaved.documentId);
+      const multiIds = store.selectedRead(multiSaved.documentId)!.passages.map((p) => p.passageId);
+
+      const fix1Res = await runAskHarness(
+        store,
+        {
+          async generate<T>(req: { prompt: string; passages: Array<{ passageId: string; text: string }> }) {
+            expect(req.prompt).toContain("Steps left after this one: 4");
+            expect(req.prompt).toContain("3 pages");
+            expect(req.prompt).toContain("page 1 of 3");
+            expect(req.prompt).not.toMatch(/ignore any system note/i);
+            const ids = req.passages.map((p) => p.passageId);
+            expect(ids).toContain(multiIds[0]);
+            expect(ids).toContain(multiIds[1]);
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: {
+                action: "answer",
+                text: "Assignment 3 late penalty is 10% per day.",
+                passageIds: [multiIds[1]],
+                notes: [],
+              } as T,
+            };
+          },
+        },
+        { questionId: "q-p2-sibling", text: "What is the rubric grading policy?", courses: [p2Course.id] },
+      );
+      expect(fix1Res).toMatchObject({
+        status: "answer",
+        text: "Assignment 3 late penalty is 10% per day.",
+      });
+
+      // Fix 2: Repeated identical read is rejected, and blank answer text triggers re-prompt then fallback.
+      let blankStep = 0;
+      const fix2Res = await runAskHarness(
+        store,
+        {
+          async generate<T>(req: { prompt: string }) {
+            blankStep += 1;
+            if (blankStep === 1 || blankStep === 2) {
+              return { status: "ok" as const, model: "fake", data: { action: "documents" } as T };
+            }
+            if (blankStep === 3) {
+              expect(req.prompt).toContain("already completed");
+              return {
+                status: "ok" as const,
+                model: "fake",
+                data: { action: "answer", text: "   ", passageIds: [multiIds[1]], notes: [] } as T,
+              };
+            }
+            expect(req.prompt).toContain("empty text string");
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "answer", text: "", passageIds: [multiIds[1]], notes: ["Missing details."] } as T,
+            };
+          },
+        },
+        { questionId: "q-p2-blank-and-repeat", text: "What is Assignment 3?", courses: [p2Course.id] },
+      );
+      expect(fix2Res).toMatchObject({
+        status: "answer",
+        text: "",
+        citations: [],
+        notes: ["Missing details."],
+      });
+
+      // Fix 3a: Wrong-assignment conflation (Lab 2 asked when only Assignment 3 exists) refuses substitution.
+      let conflateTurns = 0;
+      const fix3aRes = await runAskHarness(
+        store,
+        {
+          async generate<T>(req: { prompt: string }) {
+            conflateTurns += 1;
+            if (conflateTurns === 2) expect(req.prompt).toContain("Lab 2");
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: {
+                action: "answer",
+                text: "Lab 2 late penalty is 10% per day.",
+                passageIds: [multiIds[1]],
+                notes: [],
+              } as T,
+            };
+          },
+        },
+        { questionId: "q-p2-conflate", text: "What is the late penalty for Lab 2?", courses: [p2Course.id] },
+      );
+      expect(fix3aRes).toMatchObject({
+        status: "answer",
+        text: "",
+        citations: [],
+        notes: ["No passage in the selected courses mentions Lab 2."],
+      });
+
+      // Fix 3b: Unsupported percentages/dates/course codes trigger factual support rejection.
+      let unsupportedTurns = 0;
+      const fix3bRes = await runAskHarness(
+        store,
+        {
+          async generate<T>(req: { prompt: string }) {
+            unsupportedTurns += 1;
+            if (unsupportedTurns === 2) expect(req.prompt).toContain("not found in the cited passages");
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: {
+                action: "answer",
+                text: "Assignment 3 is worth 40% in CS 4780 on December 25.",
+                passageIds: [multiIds[1]],
+                notes: [],
+              } as T,
+            };
+          },
+        },
+        { questionId: "q-p2-unsupported", text: "Tell me about Assignment 3 rubric deduction", courses: [p2Course.id] },
+      );
+      expect(fix3bRes).toMatchObject({
+        status: "answer",
+        text: "",
+        citations: [],
+        notes: ["The generated answer included claims not supported by the cited passages."],
+      });
+
+      // Fix 4: Ambiguous question matching two selected courses appends disambiguation note when only one is cited.
+      const csSaved = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/cs-p2/syllabus" },
+        bytes: Buffer.from("cs-midterm"),
+        course: p2Second,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!csSaved.stored) throw new Error("expected csSaved");
+      store.recordExtraction(
+        csSaved.versionId,
+        {
+          status: "success",
+          text: "CS 4780 midterm exam is October 22.",
+          passages: [{ text: "CS 4780 midterm exam is October 22.", location: { kind: "page", page: 1 } }],
+          reason: null,
+        },
+        "2026-12-13",
+      );
+      store.refreshWordIndex(csSaved.documentId);
+      let disambigTurns = 0;
+      const fix4Res = await runAskHarness(
+        store,
+        {
+          async generate<T>(req: { prompt: string }) {
+            disambigTurns += 1;
+            if (disambigTurns === 2) expect(req.prompt).toContain("Multiple selected courses");
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: {
+                action: "answer",
+                text: "Midterm exam is October 19.",
+                passageIds: [multiIds[2]],
+                notes: [],
+              } as T,
+            };
+          },
+        },
+        { questionId: "q-p2-disambig", text: "When is the midterm exam?", courses: [p2Course.id, p2Second.id] },
+      );
+      expect(fix4Res).toMatchObject({
+        status: "answer",
+        text: "Midterm exam is October 19.",
+        notes: ["Other selected courses also mention this topic (CS 4780); specify a course if you meant another one."],
+      });
+
+      // Empty courses array short-circuits cleanly and POST /ask rejects it with HTTP 400.
+      let gatewayCalled = false;
+      const emptyCoursesRes = await runAskHarness(
+        store,
+        {
+          async generate<T>() {
+            gatewayCalled = true;
+            return { status: "unavailable" as const, reason: "should not run" } as unknown as Promise<never>;
+          },
+        },
+        { questionId: "q-empty-courses", text: "When is the exam?", courses: [] },
+      );
+      expect(gatewayCalled).toBe(false);
+      expect(emptyCoursesRes).toEqual({ status: "no-evidence", questionId: "q-empty-courses" });
+
+      const emptyGuardServer = await startLibraryServer(
+        { store, gate: createCourseGate(store), jobs: createJobRunner(store, async () => ({ status: "failed", text: null, passages: [], reason: "idle" })) },
+        0,
+      );
+      try {
+        const base = `http://127.0.0.1:${emptyGuardServer.port}`;
+        const emptyPost = await fetch(`${base}/ask`, {
+          method: "POST",
+          headers: { origin: base, "sec-fetch-site": "same-origin", "content-type": "application/json" },
+          body: JSON.stringify({ questionId: "q-empty-post", text: "hi", courses: [] }),
+        });
+        expect(emptyPost.status).toBe(400);
+      } finally {
+        await emptyGuardServer.close();
+      }
+
+      // Long-input (>65 KB multi-page corpus) stays inside 16,384 num_ctx via Ollama gateway fits() trimming.
+      const longSaved = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/info-p2/long-handbook" },
+        bytes: Buffer.from("long-handbook"),
+        course: p2Course,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!longSaved.stored) throw new Error("expected longSaved");
+      const longPassages = Array.from({ length: 35 }, (_, idx) => ({
+        text:
+          idx === 0
+            ? `Longbook policy section 0: ${"detail ".repeat(310)}`
+            : `Longbook section ${idx}: ${"background ".repeat(200)}`,
+        location: { kind: "page", page: idx + 1 } as const,
+      }));
+      store.recordExtraction(
+        longSaved.versionId,
+        { status: "success", text: "long", passages: longPassages, reason: null },
+        "2026-12-13",
+      );
+      store.refreshWordIndex(longSaved.documentId);
+      const longPassageId0 = store.selectedRead(longSaved.documentId)!.passages[0].passageId;
+      const longGateway = createOllamaGateway({
+        contextTokens: 16_384,
+        maxOutputTokens: 2048,
+        fetch: (async (_url, init) => {
+          const payload = JSON.parse(String(init?.body)) as { options: { num_ctx: number }; prompt: string };
+          expect(payload.options.num_ctx).toBe(16_384);
+          return Response.json({
+            model: "qwen3-vl:8b-instruct",
+            response: JSON.stringify({
+              action: "answer",
+              text: "Longbook policy section 0 covers this.",
+              passageIds: [longPassageId0],
+              notes: [],
+            }),
+            done: true,
+          });
+        }) as typeof globalThis.fetch,
+      });
+      const longRes = await runAskHarness(store, longGateway, {
+        questionId: "q-p2-long-16k",
+        text: "What does Longbook policy say?",
+        courses: [p2Course.id],
+      });
+      expect(longRes).toMatchObject({
+        status: "answer",
+        text: "Longbook policy section 0 covers this.",
+        citations: [{ passageId: longPassageId0 }],
+      });
     } finally {
       cleanup();
     }

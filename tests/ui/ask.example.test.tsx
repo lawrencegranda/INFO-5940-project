@@ -10,6 +10,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createLibraryApi } from "../../src/ui/api.ts";
 import { App } from "../../src/ui/App.tsx";
+import { Ask, askScopeFromKey, useAsk, type AskApi } from "../../src/ui/screens/Ask.tsx";
 import { createImportMemory, memoryStore } from "../../src/ui/import-memory.ts";
 import { createImportQueue } from "../../src/ui/import-queue.ts";
 import { forgetCourseViews } from "../../src/ui/screens/Course.tsx";
@@ -457,6 +458,78 @@ describe("Ask screen (Step 10)", () => {
     clickCourse("INFO 5940");
     await screen.findByTestId("ask-question-input");
     expect(scopeLabel()).toBe("INFO 5940");
+  });
+
+  it("handles course IDs containing commas without splitting FileList or Ask scope keys", async () => {
+    const commaCourse = { id: "cs,101", title: "CS 101" };
+    const decoded = askScopeFromKey(JSON.stringify([commaCourse.id, INFO]), [commaCourse.id, INFO]);
+    expect(decoded).toEqual({ kind: "some", key: JSON.stringify([commaCourse.id, INFO]), courses: [commaCourse.id, INFO] });
+
+    const listCourseDocuments = async (courseId: string) => {
+      if (courseId !== commaCourse.id) {
+        return { kind: "error" as const, message: `unexpected courseId ${courseId}` };
+      }
+      return {
+        kind: "ok" as const,
+        value: [
+          {
+            id: "doc-comma",
+            courseId: commaCourse.id,
+            title: "Comma Syllabus",
+            documentTitle: "Comma Syllabus.pdf",
+            folder: "",
+            tags: [],
+            authorityNote: "",
+            revision: 1,
+            currentVersionId: "v1",
+            firstSaved: "2026-12-10",
+            lastConfirmed: "2026-12-10",
+            copies: 1,
+            notices: [],
+            places: [{ kind: "local" as const, label: "Comma Syllabus.pdf" }],
+            jobs: [],
+          },
+        ],
+      };
+    };
+    const fakeApi: AskApi & { askHarness: (q: string, t: string, c: string[] | null) => Promise<any> } = {
+      listCourses: async () => ({ kind: "ok", value: [commaCourse] }),
+      listCourseDocuments,
+      readPassages: async () => ({
+        kind: "ok",
+        value: {
+          items: [
+            {
+              ref: { courseId: commaCourse.id, documentId: "doc-comma", versionId: "v1", textReadId: "r1", passageId: "p-comma" },
+              quote: "HW 1 due Dec 14.",
+              location: { kind: "page", page: 1 },
+              complete: true,
+            },
+          ],
+          missing: [],
+        },
+      }),
+      readConflicts: async () => ({ kind: "ok", value: { results: [] } }),
+      askHarness: async (questionId) => ({
+        kind: "ok",
+        value: {
+          status: "answer",
+          questionId,
+          text: "HW 1 is due Dec 14.",
+          citations: [{ courseId: commaCourse.id, documentId: "doc-comma", versionId: "v1", textReadId: "r1", passageId: "p-comma" }],
+          notes: [],
+          model: "fake",
+        },
+      }),
+    };
+    function HarnessedAsk() {
+      const controller = useAsk(fakeApi);
+      return <Ask api={fakeApi} ask={controller} hash={`#/ask/${encodeURIComponent(commaCourse.id)}`} focusHeading={false} today={TODAY} typingMs={0} />;
+    }
+    window.location.hash = `#/ask/${encodeURIComponent(commaCourse.id)}`;
+    render(<HarnessedAsk />);
+    await ask("When is HW 1 due?");
+    await waitFor(() => expect(screen.getByTestId("ask-file-region").textContent).toContain("Comma Syllabus.pdf"));
   });
 
 });
