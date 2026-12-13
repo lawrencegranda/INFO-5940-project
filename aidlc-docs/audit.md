@@ -7631,3 +7631,11 @@ I hit my usage limit while you were working, but it has reset now. Please contin
 **Context**: Construction, Code Generation Part 2, Step 8 (Chrome acceptance) and PR drafts.
 
 ---
+
+## PR Footer Dropped from the Drafts
+**Timestamp**: 2026-12-13T05:01:58Z
+**User Input**: "Drop it"
+**AI Response**: Removed the "Generated with Claude Code" footer from the follow-up PR draft (the only draft that had it). The PR 38 checklist, the comments to Lawrence and Safi, and the reply to Xiaolong never had it. Nothing pushed or posted.
+**Context**: Construction, PR drafts for Iris's approval.
+
+---
