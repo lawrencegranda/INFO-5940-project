@@ -7607,3 +7607,11 @@ I hit my usage limit while you were working, but it has reset now. Please contin
 **Context**: Construction, Code Generation Part 2, Step 8 (Chrome acceptance) and PR 38 wrap-up.
 
 ---
+
+## Follow-ups Merged with Safi's Capture Fixes; Clean 0.1.3 Build for Chrome
+**Timestamp**: 2026-12-13T04:57:25Z
+**User Input**: (no new input from Iris; continuing "finish what we need to do from our end pls")
+**AI Response**: Merged `construction/01-functional-design` (Safi's #41 and Chloe's #43) into the follow-up branch locally (`9aca96e`). Took #41's capture code as the base and kept only what it lacks: frames under `aria-hidden` or with no size on the page, Canvas's viewer frame when the page's file is listed, and no "Download " in a download-only name; the popup now tags a "View PDF" link as PDF. `audit.md` keeps both sides' entries (the shared branch's first, then this branch's). Checks after the merge (Node 22.22.3, `npm ci`): typecheck clean, 816 tests passed (1 file skipped, 2 todo), `build:ui` and `build:extension` pass. Replaced the 0.1.2 diagnostic build in Chrome's folder (`/private/tmp/claude-501/s/470751221513/scratchpad/pr38/dist/extension`) with this build, marked 0.1.3 in that copy only; kept the diagnostic in this session's scratchpad. Restarted the scratch library on this code. Found three inbox saves that still hold JWT-like values: the `.xlsx` preview page saved as the file (`/files/15935324`, 2 copies), and the "This page" saves of both Canvas file pages (one copy each with tokens; the `.xlsx` page's current copy is clean). Rewrote the drafts (push, follow-up PR, PR 38 checklist, comments to Lawrence and Safi, and a reply to Xiaolong on PR 39) with the real results. Asked Iris to decide step 6 against Lawrence's "pages as served" choice on #41, and whether to remove the three token-bearing saves. Nothing pushed or posted.
+**Context**: Construction, Code Generation Part 2, Step 8 and PR 38 wrap-up.
+
+---
