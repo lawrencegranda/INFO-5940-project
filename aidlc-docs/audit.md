@@ -8291,3 +8291,31 @@ git push origin --delete \\
 - **CI:** `npm run typecheck`, `npm test` (`77` files, `805` passed, `0` failed, `0` todo), `npm run build:ui`, `npm run build:extension`, and `git diff --check` all passed.
 - **Branch cleanup:** Verified all seven requested remote branches were already deleted.
 **Context**: Construction, U-01 Ask Hardening PR #50 final review gate on `lawrence/ask-hardening`.
+
+---
+
+## PR #50 Pause and Construction State Check
+**Timestamp**: 2026-12-13T18:39:02.759Z
+**User Input**: "pause. gather context, state, progress, and give me summary and next steps"
+**AI Response**: Stopped the temporary live-test server. Verified that PR #32 was merged, PR #47 targeted the shared construction branch, the seven requested remote branches were absent, and PR #50 was open at `4bcf080`. The clean local branch held one additional grounding-guard commit, `5e4c4e9`. Reported the independent review gate, the difference between the earlier 23-question run and the later eight-case rerun, and the still-open shared Build and Test stage.
+**Context**: Construction, U-01 Ask hardening pause.
+
+---
+
+## PR #50 Verification of Review Feedback
+**Recorded At**: 2026-12-13T19:14:52Z
+**User Input**:
+> qq. should we fix implementation first? then test/live-verification? what is left on implementation?
+>
+> before accepting any feedback, make sure to review it and verify it. AI agents can be wrong.
+
+**AI Response**: Checked the date parser behavior directly. The reviewed modal-verb, fraction, and schedule cases passed on `5e4c4e9`. Reproduced a conflicting explicit year and a grading fraction being accepted as evidence for a calendar date. Recommended focused implementation and regression tests before full CI, real-model testing, and browser validation. Kept implementation paused until authorized.
+**Context**: Construction, U-01 Ask hardening follow-up.
+
+---
+
+## PR #50 Authorized Grounding and Source-Boundary Follow-Up
+**Recorded At**: 2026-12-13T19:14:52Z
+**User Input**: "go for it, contnue"
+**AI Response**: Added and verified a failing date regression before changing the implementation. A Gemma probe reproduced a direct saved-note override and attribution of Problem Set 4 material to an unread scan. The same probe found the new deadline extension and refused the unselected course. Preserved explicit years, required calendar context for ambiguous slash dates, and added rule-based notices for a request to obey a saved override and a direct question about a uniquely named unread source. Kept normal report and course questions on their existing paths. Added regression checks and started re-verification of both models and the browser UI.
+**Context**: Construction, U-01 Ask hardening implementation and verification. Shared Build and Test remains open. The original screenshot request and branch deletion request already have separate entries above.

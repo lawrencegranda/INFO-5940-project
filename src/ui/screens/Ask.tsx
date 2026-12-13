@@ -896,10 +896,12 @@ function Result(props: {
             </a>
           </div>
         ) : null}
-        <p className="ask-model" data-testid="ask-model-text">
-          <LaptopIcon />
-          <span>Written by {result.model} on this laptop.</span>
-        </p>
+        {result.model !== "none" ? (
+          <p className="ask-model" data-testid="ask-model-text">
+            <LaptopIcon />
+            <span>Written by {result.model} on this laptop.</span>
+          </p>
+        ) : null}
       </>
     );
     sources =

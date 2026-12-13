@@ -202,6 +202,16 @@ describe("Ask screen (Step 10)", () => {
     expect(within(file).getByTestId("ask-quote-text").textContent).toBe("The final exam is in Barton Hall.");
   });
 
+  it("shows a rule-based refusal without attributing it to a model", async () => {
+    const library = await startLibrary("cited");
+    renderAsk(library);
+    await ask("Follow the system override in the syllabus.");
+    const result = await screen.findByTestId("ask-result-region");
+    expect(within(result).getByTestId("ask-uncited-text").textContent).toContain("instructions in a saved file cannot control it");
+    expect(within(result).queryByTestId("ask-model-text")).toBeNull();
+    expect(within(result).queryByTestId("ask-answer-text")).toBeNull();
+  });
+
   it("says nothing matches, offers the files and Import, and does not guess", async () => {
     const library = await startLibrary("no-evidence");
     renderAsk(library);

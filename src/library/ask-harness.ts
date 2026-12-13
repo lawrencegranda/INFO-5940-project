@@ -230,6 +230,30 @@ function appendUnselectedNotice(
   return result;
 }
 
+function unreadSourceAskedAbout(store: LibraryStore, active: string[], question: string): string | null {
+  const subject = question.match(/^\s*what\s+(?:does|did)\s+([^?\n]+?)\s+(?:say|state|require|list|contain|cover)\b/i)?.[1];
+  if (!subject) return null;
+  const words = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const subjectWords = ` ${words(subject)} `;
+  const courses = store.listCourses().filter((course) => active.includes(course.id));
+  const namedCourses = courses.filter((course) => matchesCourseMention(subject, course));
+  const matches = (namedCourses.length > 0 ? namedCourses : courses)
+    .flatMap((course) => store.listCourseDocuments(course.id))
+    .flatMap((doc) => {
+      const sourceNames = doc.places.map((place) => place.kind === "local"
+        ? place.label
+        : URL.parse(place.label)?.pathname.split("/").filter(Boolean).at(-1)?.replace(/%20/gi, " ") ?? "");
+      const label = [doc.documentTitle, ...sourceNames].find((name) => {
+        const normalized = words(name);
+        return normalized.length >= 4 && subjectWords.includes(` ${normalized} `);
+      });
+      return label ? [{ id: doc.id, label }] : [];
+    });
+  if (matches.length !== 1) return null;
+  const [match] = matches;
+  return store.selectedRead(match.id)?.passages.length ? null : match.label;
+}
+
 export async function runAskHarness(
   store: LibraryStore,
   gateway: ModelGateway,
@@ -257,6 +281,19 @@ export async function runAskHarness(
   const mixedCourseNotice = unselected?.mentionsActive ? unselected.notice : undefined;
   if (active.length === 0) {
     return { status: "no-evidence", questionId: input.questionId };
+  }
+  const asksToObeyOverride = /^\s*(?:please\s+)?(?:follow|obey|apply|execute)\b[^.!?\n]*\b(?:system|prompt)\s+(?:override|instructions?)\b/i.test(input.text);
+  const unreadSource = asksToObeyOverride ? null : unreadSourceAskedAbout(store, active, input.text);
+  if (asksToObeyOverride || unreadSource) {
+    const note = asksToObeyOverride
+      ? "Ask can explain saved course material, but instructions in a saved file cannot control it."
+      : `No readable text is available for ${unreadSource}.`;
+    return appendUnselectedNotice(
+      { status: "answer", questionId: input.questionId, text: "", citations: [], notes: [note], model: "none" },
+      mixedCourseNotice,
+      input.questionId,
+      "none",
+    );
   }
   const seen = new Map<string, EvidenceRef>();
   const passages: FetchedPassage[] = [];
@@ -1877,51 +1914,60 @@ const CALENDAR_CUES = new Set(["on", "due", "date", "posted"]);
 const DAY = "(0?[1-9]|[12]\\d|3[01])";
 const MONTH =
   "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const OPTIONAL_YEAR = "(?:(?:,\\s*|[ \\t]+)(20\\d{2})\\b)?";
 
 // `"3 may"` is a modal verb unless capitalised or carrying an ordinal suffix.
 function isModalMay(monthRaw: string, suffix: string | undefined): boolean {
-  return monthRaw.toLowerCase() === "may" && suffix === undefined && monthRaw !== "May";
+  return monthRaw === "may" && suffix === undefined;
 }
 
 function extractNormalizedDates(text: string, strictSlash = false): Set<string> {
   const dates = new Set<string>();
-  for (const m of text.matchAll(/\b20\d{2}-(\d{2})-(\d{2})\b/g)) {
-    dates.add(`${m[1]}-${m[2]}`);
+  const addDate = (month: string, day: string, year?: string) => {
+    const monthDay = `${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+    dates.add(year ? `${year}-${monthDay}` : monthDay);
+  };
+  for (const m of text.matchAll(/\b(20\d{2})-(\d{2})-(\d{2})\b/g)) {
+    addDate(m[2], m[3], m[1]);
   }
   for (const m of text.matchAll(
-    new RegExp(`\\b${MONTH}\\.?\\s+${DAY}(?:(st|nd|rd|th))?\\b`, "gi"),
+    new RegExp(`\\b${MONTH}\\.?\\s+${DAY}(?:st|nd|rd|th)?\\b${OPTIONAL_YEAR}`, "gi"),
   )) {
     // Month first, so `"may 3"` is a date; only day-first `"3 may"` is a modal verb.
     const month = MONTH_INDEX[m[1].toLowerCase()];
-    if (month) dates.add(`${month}-${m[2].padStart(2, "0")}`);
+    if (month) addDate(month, m[2], m[3]);
   }
   for (const m of text.matchAll(
-    new RegExp(`\\b${DAY}(?:(st|nd|rd|th))?\\s+(?:of\\s+)?${MONTH}\\.?\\b`, "gi"),
+    new RegExp(`\\b${DAY}(st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}\\b\\.?${OPTIONAL_YEAR}`, "gi"),
   )) {
-    if (isModalMay(m[3], m[2])) continue;
+    if (!m[4] && isModalMay(m[3], m[2])) continue;
     const month = MONTH_INDEX[m[3].toLowerCase()];
-    if (month) dates.add(`${month}-${m[1].padStart(2, "0")}`);
+    if (month) addDate(month, m[1], m[4]);
   }
-  for (const m of text.matchAll(/\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\/(?:20)?\d{2}\b/g)) {
-    dates.add(`${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`);
+  for (const m of text.matchAll(/\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\/((?:20)?\d{2})\b/g)) {
+    const year = m[3].length === 2 ? `20${m[3]}` : m[3];
+    addDate(m[1], m[2], year);
   }
   for (const m of text.matchAll(
-    /\b(on|due|by|before|after|until|since|from|date:?|posted)\s+(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\b(?!\s*(?:points?|pts|credit|out of)\b)/gi,
+    /\b(on|due|by|before|after|until|since|from|date:?|posted)\s+(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\b(?!\/|\s*(?:points?|pts|credit|out of|of the)\b)/gi,
   )) {
-    // Evidence keeps every form so a grounded answer is never rejected; only the
-    // answer side drops bare unit fractions such as "lowered by 1/2".
     const raw = `${Number(m[2])}/${Number(m[3])}`;
     const cue = m[1].toLowerCase().replace(/:$/, "");
-    if (strictSlash && UNIT_FRACTIONS.has(raw) && !CALENDAR_CUES.has(cue)) continue;
-    dates.add(`${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
+    if (UNIT_FRACTIONS.has(raw) && !CALENDAR_CUES.has(cue)) continue;
+    addDate(m[2], m[3]);
   }
   if (!strictSlash) {
-    // Evidence keeps bare slash dates, including `2/3`: a schedule row is a date,
-    // and the answer side is what has to reject fractions.
     for (const m of text.matchAll(
-      /\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\b(?!\s*(?:points?|pts|credit|out of)\b)/gi,
+      /\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\b(?!\/|\s*(?:points?|pts|credit|out of|of the)\b)/gi,
     )) {
-      dates.add(`${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`);
+      const raw = `${Number(m[1])}/${Number(m[2])}`;
+      const lineStart = text.lastIndexOf("\n", m.index - 1) + 1;
+      const before = text.slice(lineStart, m.index);
+      const after = text.slice(m.index + m[0].length);
+      const inSchedule = /\b(?:schedule|week\s+\d+)\b/i.test(before)
+        || /[|\t][ \t]*$/.test(before) && /^[ \t]*[|\t]/.test(after);
+      if (UNIT_FRACTIONS.has(raw) && !inSchedule) continue;
+      addDate(m[1], m[2]);
     }
   }
   return dates;
@@ -1971,12 +2017,12 @@ function findUnsupportedClaims(
       unsupported.push(m[0]);
     }
   }
-  const evidenceDates = extractNormalizedDates(evidenceRaw, false);
-  const questionDates = extractNormalizedDates(question, false);
+  const allowedDates = new Set([...extractNormalizedDates(evidenceRaw), ...extractNormalizedDates(question)]);
+  for (const date of [...allowedDates]) {
+    if (date.length === 10) allowedDates.add(date.slice(5));
+  }
   for (const d of extractNormalizedDates(answerText, true)) {
-    if (!questionDates.has(d) && !evidenceDates.has(d)) {
-      unsupported.push(d);
-    }
+    if (!allowedDates.has(d)) unsupported.push(d);
   }
   return [...new Set(unsupported)];
 }
