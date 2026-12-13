@@ -32,11 +32,13 @@ const NUMBERED_FILE = /^(.*\/files\/\d+)(\/download)?$/;
 // this, never the item's name: a coding class's files may not look like files
 // (follow-up plan Step 4). The size check needs a real layout engine, so it
 // runs only where the browser offers checkVisibility().
-function hiddenFrame(element: Element): boolean {
+function isHiddenElement(element: Element): boolean {
   if (element.hasAttribute('hidden')) return true;
-  if (element.closest('[aria-hidden="true"]')) return true;
-  const style = (element.getAttribute('style') ?? '').toLowerCase().replace(/\s+/g, '');
-  if (/(^|;)display:none/.test(style) || /(^|;)visibility:hidden/.test(style)) return true;
+  if (element.closest('[hidden], [aria-hidden="true"]')) return true;
+  for (let cur: Element | null = element; cur; cur = cur.parentElement) {
+    const style = (cur.getAttribute('style') ?? '').toLowerCase().replace(/\s+/g, '');
+    if (/(^|;)display:none/.test(style) || /(^|;)visibility:hidden/.test(style)) return true;
+  }
   if (element.getAttribute('width') === '0' || element.getAttribute('height') === '0') return true;
   const shown = element as Element & { checkVisibility?: () => boolean };
   if (typeof shown.checkVisibility === 'function') {
@@ -116,20 +118,23 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
     }
     found.set(key, embed);
   };
-  for (const link of doc.querySelectorAll('a[href]')) add(link.getAttribute('href'), link.textContent, false, false);
+  for (const link of doc.querySelectorAll('a[href]')) {
+    if (isHiddenElement(link)) continue;
+    add(link.getAttribute('href'), link.textContent, false, false);
+  }
   const pageFile = NUMBERED_FILE.exec(page.pathname);
   const pageFileListed = pageFile !== null && numbered.has(page.origin + pageFile[1]);
   for (const frame of doc.querySelectorAll('iframe[src], embed[src]')) {
-    if (hiddenFrame(frame)) continue;
+    if (isHiddenElement(frame)) continue;
     const src = absolute(frame.getAttribute('src'), pageAddress);
     if (src && pageFileListed && CANVAS_VIEWER.test(src.pathname)) continue;
     add(frame.getAttribute('src'), frame.getAttribute('title'), false, true);
   }
   for (const object of doc.querySelectorAll('object[data]')) {
-    if (!hiddenFrame(object)) add(object.getAttribute('data'), object.getAttribute('title'), false, true);
+    if (!isHiddenElement(object)) add(object.getAttribute('data'), object.getAttribute('title'), false, true);
   }
   for (const media of doc.querySelectorAll('video[src], audio[src], video source[src], audio source[src]')) {
-    add(media.getAttribute('src'), media.getAttribute('title'), true, false);
+    if (!isHiddenElement(media)) add(media.getAttribute('src'), media.getAttribute('title'), true, false);
   }
   return [...found.values()];
 }

@@ -40,8 +40,9 @@ export function startLibraryServer(
   host = LIBRARY_HOST,
 ): Promise<{ port: number; close(): Promise<void> }> {
   const ask = createAsk(app.store, app.gateway ?? modelNotConnected);
+  let boundPort = port;
   const server = createServer((request, response) => {
-    void handle(app, ask, request, response);
+    void handle(app, ask, request, response, boundPort);
   });
   return new Promise((resolve, reject) => {
     server.once("error", (error: NodeJS.ErrnoException) => {
@@ -53,10 +54,10 @@ export function startLibraryServer(
     });
     server.listen(port, host, () => {
       const address = server.address();
-      const bound =
+      boundPort =
         typeof address === "object" && address ? address.port : port;
       resolve({
-        port: bound,
+        port: boundPort,
         close: () =>
           new Promise((done, fail) => {
             server.close((error) => (error ? fail(error) : done()));
@@ -66,11 +67,51 @@ export function startLibraryServer(
   });
 }
 
+function isSameLoopbackOrigin(value: string, boundPort: number): boolean {
+  try {
+    const parsed = new URL(value);
+    const normalizedHost = parsed.hostname.replace(/^\[|\]$/g, "");
+    const effectivePort = parsed.port === "" ? "80" : parsed.port;
+    return (
+      parsed.protocol === "http:" &&
+      ["127.0.0.1", "::1", "localhost"].includes(normalizedHost) &&
+      effectivePort === String(boundPort)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isAllowedBrowserMutation(
+  request: IncomingMessage,
+  boundPort: number,
+): boolean {
+  const secFetchSite = request.headers["sec-fetch-site"];
+  if (typeof secFetchSite === "string" && secFetchSite !== "same-origin") {
+    return false;
+  }
+  const origin = request.headers.origin;
+  if (typeof origin === "string" && !isSameLoopbackOrigin(origin, boundPort)) {
+    return false;
+  }
+  const referer = request.headers.referer;
+  if (typeof referer === "string" && !isSameLoopbackOrigin(referer, boundPort)) {
+    return false;
+  }
+  const contentType = request.headers["content-type"] ?? "";
+  const mime = contentType.toLowerCase().split(";")[0]?.trim() ?? "";
+  if (mime !== "application/json") {
+    return false;
+  }
+  return true;
+}
+
 async function handle(
   app: LibraryApp,
   ask: ReturnType<typeof createAsk>,
   request: IncomingMessage,
   response: ServerResponse,
+  boundPort: number,
 ): Promise<void> {
   try {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
@@ -88,8 +129,47 @@ async function handle(
     // Follow-up plan Step 1: remove one document and what belongs only to it.
     const remove = path.match(/^\/documents\/([^/]+)\/remove$/);
     if (request.method === "POST" && remove) {
-      const removed = app.store.removeDocument(decode(remove[1]));
-      sendJson(response, removed ? 200 : 404, removed ? { removed: true } : { found: false });
+      if (!isAllowedBrowserMutation(request, boundPort)) {
+        sendJson(response, 403, {
+          error: "Cross-origin removal requests are not allowed.",
+        });
+        return;
+      }
+      const rawBody = (await readBody(request)).trim();
+      let expectedCopies: number | undefined;
+      if (rawBody !== "") {
+        let parsedBody: unknown;
+        try {
+          parsedBody = JSON.parse(rawBody);
+        } catch {
+          sendJson(response, 400, { error: "Invalid JSON body." });
+          return;
+        }
+        if (typeof parsedBody !== "object" || parsedBody === null || Array.isArray(parsedBody)) {
+          sendJson(response, 400, { error: "Removal request body must be a JSON object." });
+          return;
+        }
+        const rawExpected = (parsedBody as { expectedCopies?: unknown }).expectedCopies;
+        if (rawExpected !== undefined) {
+          if (typeof rawExpected !== "number" || !Number.isSafeInteger(rawExpected) || rawExpected < 0) {
+            sendJson(response, 400, { error: "expectedCopies must be a non-negative integer." });
+            return;
+          }
+          expectedCopies = rawExpected;
+        }
+      }
+      const removed = app.store.removeDocumentChecked(decode(remove[1]), expectedCopies);
+      if (removed.removed) {
+        sendJson(response, 200, { removed: true });
+      } else if (removed.reason === "conflict") {
+        sendJson(response, 409, {
+          error: "A newer copy was saved after you opened confirmation.",
+          revision: removed.copies,
+          copies: removed.copies,
+        });
+      } else {
+        sendJson(response, 404, { found: false });
+      }
       return;
     }
     // Follow-up plan Step 3: has this (cleaned) web address been saved?
@@ -228,12 +308,23 @@ async function handle(
       /^\/courses\/([^/]+)\/documents\/([^/]+)\/passages$/,
     );
     if (request.method === "GET" && documentPassages) {
+      const offsetParam = url.searchParams.get("offset");
+      const limitParam = url.searchParams.get("limit");
+      const offset =
+        offsetParam !== null && /^\d+$/.test(offsetParam)
+          ? Number(offsetParam)
+          : undefined;
+      const limit =
+        limitParam !== null && /^\d+$/.test(limitParam)
+          ? Number(limitParam)
+          : undefined;
       sendRead(
         response,
         readDocumentPassages(
           app.store,
           decode(documentPassages[1]),
           decode(documentPassages[2]),
+          { offset, limit },
         ),
       );
       return;

@@ -96,7 +96,7 @@ describe("remove from the inbox", () => {
 
     fireEvent.click(screen.getByTestId("inbox-remove-confirm-button"));
     await waitFor(() => expect(screen.getByTestId("inbox-removed-text").textContent).toBe("Removed “Feedback.pdf”."));
-    expect(api.removeDocument).toHaveBeenCalledWith("preview");
+    expect(api.removeDocument).toHaveBeenCalledWith("preview", 2);
     const rows = screen.getAllByTestId("inbox-item-row");
     expect(rows.map((row) => row.getAttribute("data-document-id"))).toEqual(["notes"]);
     expect(within(screen.getByTestId("inbox-detail-region")).getByRole("heading", { level: 2 }).textContent).toBe("Week 3 notes");
@@ -176,7 +176,7 @@ describe("remove from a saved file page", () => {
     );
     fireEvent.click(screen.getByTestId("document-remove-confirm-button"));
     await waitFor(() => expect(window.location.hash).toBe("#/courses/info-5940/files"));
-    expect(api.removeDocument).toHaveBeenCalledWith("syllabus");
+    expect(api.removeDocument).toHaveBeenCalledWith("syllabus", 1);
 
     view.rerender(
       <Courses api={api} route={{ kind: "files", courseId: INFO.id }} focusHeading={false} pollMs={0} today="2026-12-13" />,
@@ -201,6 +201,81 @@ describe("remove from a saved file page", () => {
     await screen.findByTestId("document-remove-button");
     fireEvent.click(screen.getByTestId("details-edit-button"));
     expect(screen.queryByTestId("document-remove-button")).toBeNull();
+  });
+
+  it("does not hijack navigation or show a stale removal notice if the student navigates away while removal is pending", async () => {
+    let resolveRemove!: (value: ApiResult<{ removed: true }>) => void;
+    const files = [doc({ id: "slow-doc", courseId: INFO.id, documentTitle: "Slow Doc", copies: 1 })];
+    const api = {
+      listCourses: vi.fn(() => ok([INFO])),
+      listCourseDocuments: vi.fn(() => ok(files)),
+      readConflicts: vi.fn(() => ok({ courseId: INFO.id, results: [], notBuilt: [] })),
+      searchText: vi.fn(),
+      editMetadata: vi.fn(),
+      readDocument: vi.fn(() => ok(files[0])),
+      readHistory: vi.fn(() => ok([{ id: "v2", firstSaved: "2026-12-13", lastConfirmed: "2026-12-13", current: true }])),
+      readOriginal: vi.fn(() => ok(new Uint8Array())),
+      retryJob: vi.fn(),
+      removeDocument: vi.fn(() => new Promise<ApiResult<{ removed: true }>>((resolve) => { resolveRemove = resolve; })),
+    } as unknown as CoursesApi;
+    window.location.hash = "#/courses/info-5940/documents/slow-doc";
+    const view = render(<Courses api={api} route={{ kind: "document", courseId: INFO.id, documentId: "slow-doc", item: null }} focusHeading={false} pollMs={0} />);
+    fireEvent.click(await screen.findByTestId("document-remove-button"));
+    fireEvent.click(screen.getByTestId("document-remove-confirm-button"));
+    window.location.hash = "#/courses/info-5940/files";
+    resolveRemove({ kind: "ok", value: { removed: true } });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(window.location.hash).toBe("#/courses/info-5940/files");
+    view.rerender(<Courses api={api} route={{ kind: "files", courseId: INFO.id }} focusHeading={false} pollMs={0} />);
+    await screen.findByTestId("files-search-input");
+    expect(screen.queryByTestId("files-removed-text")).toBeNull();
+  });
+
+  it("still navigates to Files if ?item= changed on the same document before confirming removal", async () => {
+    const files = [doc({ id: "item-doc", courseId: INFO.id, documentTitle: "Item Doc", copies: 1 })];
+    const api = {
+      listCourses: vi.fn(() => ok([INFO])),
+      listCourseDocuments: vi.fn(() => ok(files)),
+      readConflicts: vi.fn(() => ok({ courseId: INFO.id, results: [], notBuilt: [] })),
+      searchText: vi.fn(),
+      editMetadata: vi.fn(),
+      readDocument: vi.fn(() => ok(files[0])),
+      readHistory: vi.fn(() => ok([{ id: "v2", firstSaved: "2026-12-13", lastConfirmed: "2026-12-13", current: true }])),
+      readOriginal: vi.fn(() => ok(new Uint8Array())),
+      retryJob: vi.fn(),
+      removeDocument: vi.fn(async () => ({ kind: "ok", value: { removed: true } } as ApiResult<{ removed: true }>)),
+    } as unknown as CoursesApi;
+    window.location.hash = "#/courses/info-5940/documents/item-doc";
+    render(<Courses api={api} route={{ kind: "document", courseId: INFO.id, documentId: "item-doc", item: null }} focusHeading={false} pollMs={0} />);
+    await screen.findByTestId("document-remove-button");
+    window.location.hash = "#/courses/info-5940/documents/item-doc?item=ps1";
+    fireEvent.click(screen.getByTestId("document-remove-button"));
+    fireEvent.click(screen.getByTestId("document-remove-confirm-button"));
+    await waitFor(() => expect(window.location.hash).toBe("#/courses/info-5940/files"));
+  });
+
+  it("reopens confirmation with the updated copy count when a newer copy arrived", async () => {
+    const api = inboxApi([doc({ copies: 1 })], {
+      removeDocument: vi
+        .fn()
+        .mockResolvedValueOnce({ kind: "conflict", revision: 2 } as ApiResult<{ removed: true }>)
+        .mockResolvedValueOnce({ kind: "ok", value: { removed: true } } as ApiResult<{ removed: true }>),
+    });
+    render(<Inbox api={api} pollMs={60_000} />);
+    fireEvent.click(await screen.findByTestId("inbox-remove-button"));
+    expect(screen.getByTestId("inbox-remove-question-text").textContent).toBe(
+      "Remove “Feedback.pdf” and its saved copy? This can't be undone.",
+    );
+    fireEvent.click(screen.getByTestId("inbox-remove-confirm-button"));
+    await waitFor(() =>
+      expect(screen.getByTestId("inbox-remove-question-text").textContent).toBe(
+        "Remove “Feedback.pdf” and its 2 saved copies? This can't be undone.",
+      ),
+    );
+    expect(screen.getByTestId("inbox-remove-problem-text").textContent).toContain("newer copy");
+    fireEvent.click(screen.getByTestId("inbox-remove-confirm-button"));
+    await waitFor(() => expect(api.removeDocument).toHaveBeenLastCalledWith("preview", 2));
   });
 });
 

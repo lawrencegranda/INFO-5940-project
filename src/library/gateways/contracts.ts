@@ -3,10 +3,12 @@ import type { PassageLocation } from "../domain.ts";
 // The model gateway contract agreed on issue 14 (Chloe's question 4).
 // Callers pass data in; the gateway has no database, save, filing, or retry access.
 
-// Facts and summaries use a course scope with passages from that course only.
-// Filing suggestions use the unfiled scope with passages from that one file only.
+// Facts and summaries use a course scope (single or multi-course selection)
+// with passages from those courses only. Filing suggestions use the unfiled
+// scope with passages from that one file only.
 export type GatewayScope =
   | { kind: "course"; courseId: string }
+  | { kind: "courses"; courseIds: string[] }
   | { kind: "unfiled"; itemId: string };
 
 export type GatewayPassage = {
@@ -33,4 +35,6 @@ export type GatewayResult<T> =
 export interface ModelGateway {
   // Never throws. Every failure resolves to `unavailable` or `invalid_output`.
   generate<T>(req: GatewayRequest): Promise<GatewayResult<T>>;
+  // Optional preflight wire-budget check using this gateway's configured limits.
+  fits?(req: GatewayRequest): boolean;
 }

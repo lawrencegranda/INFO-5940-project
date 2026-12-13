@@ -3,6 +3,7 @@ import { runAskHarness } from "../../src/library/ask-harness.ts";
 import { createCourseGate } from "../../src/library/course-gate.ts";
 import type { Course } from "../../src/library/domain.ts";
 import { fakeGateway } from "../../src/library/gateways/fake.ts";
+import { createOllamaGateway } from "../../src/library/gateways/ollama.ts";
 import { createJobRunner, type TextExtractor } from "../../src/library/jobs.ts";
 import { readDocumentPassages } from "../../src/library/query/document-passages.ts";
 import { startLibraryServer } from "../../src/library/server.ts";
@@ -235,10 +236,11 @@ describe("Ask harness", () => {
         text: "Office hours are Tuesdays 2 PM in Gates Hall.",
       });
       const firstCall = gateway.calls[0];
-      expect(firstCall?.scope).toEqual({
-        kind: "course",
-        courseId: `${cs.id}, ${info.id}`,
-      });
+      expect(firstCall?.scope).toMatchObject({ kind: "courses" });
+      if (firstCall?.scope.kind === "courses") {
+        expect(firstCall.scope.courseIds).toHaveLength(2);
+        expect(firstCall.scope.courseIds).toEqual(expect.arrayContaining([cs.id, info.id]));
+      }
       expect(firstCall?.passages.map((p) => p.passageId)).toContain(a.passageId);
     } finally {
       cleanup();
@@ -268,9 +270,772 @@ describe("Ask harness", () => {
         status: "answer",
         text: "Bring a scientific calculator.",
       });
-      expect(gateway.calls[1]?.prompt).toContain("Bring a scientific calculator.");
+      expect(gateway.calls[1]?.passages.map((p) => p.text)).toContain("Bring a scientific calculator.");
+      expect(gateway.calls[1]?.prompt).toContain('"status":"ok"');
+      expect(gateway.calls[1]?.prompt).not.toContain('"quote":"Bring a scientific calculator."');
       expect(gateway.calls[2]?.prompt).toContain("Search requires a non-empty query string.");
       expect(gateway.calls[2]?.prompt).not.toContain("That course is not selected.");
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("preserves deadline standing, revalidates removed sources mid-flight, and pages past passage 50", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const a = await filed(store, info, "Project proposal due 2026-12-16.");
+      const bSaved = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/info-5940/conflict" },
+        bytes: Buffer.from("Project proposal due 2026-12-19."),
+        course: info,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!bSaved.stored) throw new Error("expected bSaved");
+      store.recordExtraction(
+        bSaved.versionId,
+        {
+          status: "success",
+          text: "Project proposal due 2026-12-19.",
+          passages: [{ text: "Project proposal due 2026-12-19.", location: { kind: "page", page: 1 } }],
+          reason: null,
+        },
+        "2026-12-13",
+      );
+      store.saveFacts(
+        bSaved.documentId,
+        bSaved.versionId,
+        [{ subject: "assignment-2:deadline", value: "2026-12-19", role: "unknown", passage: 0, capturedAt: "2026-12-13", origin: "rule" }],
+        "2026-12-13",
+      );
+
+      // Long 52-passage document pagination check
+      const longSaved = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/info-5940/long" },
+        bytes: Buffer.from("long"),
+        course: info,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!longSaved.stored) throw new Error("expected longSaved");
+      const longPassages = Array.from({ length: 52 }, (_, idx) => ({
+        text: idx === 50 ? "Secret passage 51 answer." : `Filler passage ${idx + 1}.`,
+        location: { kind: "page", page: idx + 1 } as const,
+      }));
+      store.recordExtraction(
+        longSaved.versionId,
+        { status: "success", text: "long", passages: longPassages, reason: null },
+        "2026-12-13",
+      );
+      const page2 = readDocumentPassages(store, info.id, longSaved.documentId, { offset: 50 });
+      expect(page2.found).toBe(true);
+      if (page2.found) {
+        expect(page2.value.totalPassages).toBe(52);
+        expect(page2.value.items.map((item) => item.quote)).toEqual([
+          "Secret passage 51 answer.",
+          "Filler passage 52.",
+        ]);
+        expect(page2.value.nextOffset).toBeNull();
+      }
+
+      // Standing preserved + mid-flight document removal invalidates stale citation / regenerates cleanly
+      const removingGateway = {
+        calls: [] as Array<{ prompt: string }>,
+        async generate<T>(req: { prompt: string }) {
+          removingGateway.calls.push({ prompt: req.prompt });
+          if (removingGateway.calls.length === 1) {
+            store.removeDocument(a.documentId);
+          }
+          return {
+            status: "ok" as const,
+            model: "fake",
+            data: {
+              action: "answer",
+              text: "Due 2026-12-16.",
+              passageIds: [a.passageId],
+              notes: [],
+            } as T,
+          };
+        },
+      };
+      const stale = await runAskHarness(store, removingGateway, {
+        questionId: "q-stale",
+        text: "When is assignment 2 due?",
+        courses: [info.id],
+      });
+      expect(removingGateway.calls[0]?.prompt).toContain('"standing":"conflict"');
+      expect(removingGateway.calls.length).toBe(2);
+      expect(removingGateway.calls[1]?.prompt).not.toContain(a.documentId);
+      expect(stale).toMatchObject({
+        status: "error",
+        reason: "The answer cited a passage that was not retrieved.",
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("drops evidence moved to an unselected course mid-turn and enforces delivered citations and Ollama wire budget", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const moved = await filed(store, info, "Unique moved secret note.");
+      const kept = await filed(store, info, "Kept syllabus note.");
+      await filed(store, cs, "CS 4780 note.");
+      let turn = 0;
+      const moveMidTurn = {
+        prompts: [] as string[],
+        passagesSent: [] as string[],
+        async generate<T>(req: { prompt: string; passages: Array<{ passageId: string }> }) {
+          turn += 1;
+          moveMidTurn.prompts.push(req.prompt);
+          moveMidTurn.passagesSent.push(...req.passages.map((p) => p.passageId));
+          if (turn === 1) {
+            store.updateMetadata(moved.documentId, {
+              title: "",
+              folder: "",
+              tags: [],
+              authorityNote: "",
+              course: cs,
+              expectedRevision: 1,
+            });
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "passages", courseId: info.id, documentId: kept.documentId } as T,
+            };
+          }
+          return {
+            status: "ok" as const,
+            model: "fake",
+            data: { action: "answer", text: "Kept.", passageIds: [kept.passageId], notes: [] } as T,
+          };
+        },
+      };
+      const movedRes = await runAskHarness(store, moveMidTurn, {
+        questionId: "q-move",
+        text: "secret",
+        courses: [info.id],
+      });
+      expect(movedRes).toMatchObject({ status: "answer", text: "Kept." });
+      expect(moveMidTurn.prompts[1]).not.toContain("Unique moved secret note.");
+      expect(moveMidTurn.prompts[1]).not.toContain(moved.documentId);
+
+      // Undelivered passage citation rejected when >16 passages exist
+      const bigSaved = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/info-5940/big25" },
+        bytes: Buffer.from("big25"),
+        course: info,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!bigSaved.stored) throw new Error("expected bigSaved");
+      const bigPassages = Array.from({ length: 25 }, (_, i) => ({
+        text: `Big passage ${i}: ${"x".repeat(4_500)}`,
+        location: { kind: "page", page: i + 1 } as const,
+      }));
+      store.recordExtraction(
+        bigSaved.versionId,
+        { status: "success", text: "big", passages: bigPassages, reason: null },
+        "2026-12-13",
+      );
+      const firstId = store.selectedRead(bigSaved.documentId)!.passages[0].passageId;
+      let step = 0;
+      const undelivered = await runAskHarness(store, {
+        async generate<T>() {
+          step += 1;
+          if (step === 1) {
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "passages", courseId: info.id, documentId: bigSaved.documentId, offset: 0 } as T,
+            };
+          }
+          if (step === 2) {
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "passages", courseId: info.id, documentId: bigSaved.documentId, offset: 12 } as T,
+            };
+          }
+          return {
+            status: "ok" as const,
+            model: "fake",
+            data: { action: "answer", text: "From passage 0.", passageIds: [firstId], notes: [] } as T,
+          };
+        },
+      }, { questionId: "q-undelivered", text: "big", courses: [info.id] });
+      expect(undelivered).toMatchObject({
+        status: "error",
+        reason: "The answer cited a passage that was not retrieved.",
+      });
+
+      // Real Ollama gateway wire byte limit stays under 256 KiB even on 25x 4.5KB passages
+      let wireTurn = 0;
+      const ollamaGateway = createOllamaGateway({
+        fetch: (async (_url, init) => {
+          wireTurn += 1;
+          const body = String(init?.body ?? "");
+          expect(Buffer.byteLength(body, "utf8")).toBeLessThanOrEqual(256 * 1024);
+          const payload =
+            wireTurn === 1
+              ? { action: "passages", courseId: info.id, documentId: bigSaved.documentId }
+              : { action: "answer", text: "Summarized within budget.", passageIds: [], notes: [] };
+          return new Response(
+            JSON.stringify({ model: "gemma3:4b", done: true, done_reason: "stop", response: JSON.stringify(payload) }),
+            { status: 200 },
+          );
+        }) as typeof fetch,
+      });
+      const wireRes = await runAskHarness(store, ollamaGateway, {
+        questionId: "q-wire",
+        text: "big",
+        courses: [info.id],
+      });
+      expect(wireRes).toMatchObject({ status: "answer" });
+
+      // Explicit unselected course mention refuses before gateway call
+      const explicitUnselected = await runAskHarness(store, fakeGateway.unavailable(), {
+        questionId: "q-explicit-unselected",
+        text: "What are the office hours for CS 4780?",
+        courses: [info.id],
+      });
+      expect(explicitUnselected).toMatchObject({
+        status: "answer",
+        text: "",
+        citations: [],
+        notes: ["CS 4780 is not in the selected courses."],
+      });
+
+      // Regenerates cleanly if ANY sent document leaves scope during model generation, even when another valid passage is cited
+      let regenTurn = 0;
+      const regenRes = await runAskHarness(store, {
+        async generate<T>(req: { prompt: string }) {
+          regenTurn += 1;
+          if (regenTurn === 1) {
+            store.removeDocument(bigSaved.documentId);
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "answer", text: "Citing kept while big removed.", passageIds: [kept.passageId], notes: [] } as T,
+            };
+          }
+          expect(req.prompt).not.toContain(bigSaved.documentId);
+          return {
+            status: "ok" as const,
+            model: "fake",
+            data: { action: "answer", text: "Clean kept answer.", passageIds: [kept.passageId], notes: [] } as T,
+          };
+        },
+      }, { questionId: "q-regen", text: "Kept", courses: [info.id] });
+      expect(regenTurn).toBe(2);
+      expect(regenRes).toMatchObject({ status: "answer", text: "Clean kept answer." });
+
+      // Escape-heavy text forces wire trimming without exceeding 256 KiB, and harness pagination cursor covers every passage 0..51 with zero gaps
+      const escapeSaved = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/info-5940/escape52" },
+        bytes: Buffer.from("escape52"),
+        course: info,
+        failureReason: null,
+        day: "2026-12-13",
+      });
+      if (!escapeSaved.stored) throw new Error("expected escapeSaved");
+      const escPassages = Array.from({ length: 52 }, (_, idx) => ({
+        text: idx === 50 ? "Passage 51 final answer." : `Row ${idx}: ${'\\"\\\\\\n'.repeat(800)}`,
+        location: { kind: "page", page: idx + 1 } as const,
+      }));
+      store.recordExtraction(
+        escapeSaved.versionId,
+        { status: "success", text: "esc", passages: escPassages, reason: null },
+        "2026-12-13",
+      );
+      const allEscIds = store.selectedRead(escapeSaved.documentId)!.passages.map((p) => p.passageId);
+      const p51Id = allEscIds[50];
+      const deliveredAcrossPages: string[] = [];
+      let pageTurn = 0;
+      const pageGateway = createOllamaGateway({
+        fetch: (async (_url, init) => {
+          pageTurn += 1;
+          const body = String(init?.body ?? "");
+          expect(Buffer.byteLength(body, "utf8")).toBeLessThanOrEqual(256 * 1024);
+          const outer = JSON.parse(body) as { prompt: string };
+          const inner = JSON.parse(outer.prompt) as { task: string; passages: Array<{ passageId: string }> };
+          for (const p of inner.passages) {
+            if (!deliveredAcrossPages.includes(p.passageId)) deliveredAcrossPages.push(p.passageId);
+          }
+          let payload: unknown;
+          if (pageTurn === 1) {
+            payload = { action: "passages", courseId: info.id, documentId: escapeSaved.documentId, offset: 0 };
+          } else {
+            if (pageTurn === 2) expect(inner.passages.length).toBeLessThan(16);
+            const matches = [...inner.task.matchAll(/"nextOffset":(\d+|null)/g)];
+            const match = matches.at(-1) ?? null;
+            expect(match).not.toBeNull();
+            const nextOffset = match?.[1] === "null" ? null : Number(match?.[1]);
+            payload =
+              nextOffset !== null
+                ? { action: "passages", courseId: info.id, documentId: escapeSaved.documentId, offset: nextOffset }
+                : { action: "answer", text: "Passage 51 final answer.", passageIds: [p51Id], notes: [] };
+          }
+          return new Response(
+            JSON.stringify({ model: "gemma3:4b", done: true, done_reason: "stop", response: JSON.stringify(payload) }),
+            { status: 200 },
+          );
+        }) as typeof fetch,
+      });
+      const pagedRes = await runAskHarness(store, pageGateway, {
+        questionId: "q-paged51",
+        text: "final answer",
+        courses: [info.id],
+      });
+      expect(pagedRes).toMatchObject({ status: "answer", text: "Passage 51 final answer." });
+      if (pagedRes.status === "answer") {
+        expect(pagedRes.citations.map((c) => c.passageId)).toEqual([p51Id]);
+      }
+      for (const expectedId of allEscIds) {
+        expect(deliveredAcrossPages).toContain(expectedId);
+      }
+
+      // documents tool returning >8 files preserves the 9th file's real documentId UUID (not redacted as expired-passage)
+      const extraDocs: string[] = [];
+      for (let idx = 0; idx < 9; idx += 1) {
+        const d = await filed(store, info, `Extra catalog doc ${idx + 1}.`);
+        extraDocs.push(d.documentId);
+      }
+      const ninthId = extraDocs[8];
+      let docTurn = 0;
+      const docsListRes = await runAskHarness(store, {
+        async generate<T>(req: { prompt: string }) {
+          docTurn += 1;
+          if (docTurn === 1) {
+            return { status: "ok" as const, model: "fake", data: { action: "documents" } as T };
+          }
+          expect(req.prompt).toContain(ninthId);
+          expect(req.prompt).not.toContain("[expired-passage]");
+          return {
+            status: "ok" as const,
+            model: "fake",
+            data: { action: "answer", text: "Listed.", passageIds: [kept.passageId], notes: [] } as T,
+          };
+        },
+      }, { questionId: "q-docs9", text: "List files", courses: [info.id] });
+      expect(docsListRes).toMatchObject({ status: "answer", text: "Listed." });
+
+      // Moving a document between TWO selected courses invalidates old-course transcript/answers
+      const movable = await filed(store, info, "Movable rubric detail.");
+      let betweenTurn = 0;
+      const betweenRes = await runAskHarness(store, {
+        async generate<T>(req: { prompt: string; passages: Array<{ passageId: string }> }) {
+          betweenTurn += 1;
+          if (betweenTurn === 1) {
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "passages", courseId: info.id, documentId: movable.documentId, offset: 0 } as T,
+            };
+          }
+          if (betweenTurn === 2) {
+            store.updateMetadata(movable.documentId, {
+              title: "",
+              folder: "",
+              tags: [],
+              authorityNote: "",
+              course: cs,
+              expectedRevision: 1,
+            });
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "answer", text: "From info.", passageIds: [kept.passageId], notes: [] } as T,
+            };
+          }
+          expect(req.prompt).toContain("No extra tool calls made yet.");
+          expect(req.passages.some((p) => p.passageId === movable.passageId)).toBe(false);
+          return {
+            status: "ok" as const,
+            model: "fake",
+            data: { action: "answer", text: "Moved cleanly.", passageIds: [kept.passageId], notes: [] } as T,
+          };
+        },
+      }, { questionId: "q-between", text: "Movable", courses: [info.id, cs.id] });
+      expect(betweenTurn).toBe(3);
+      expect(betweenRes).toMatchObject({ status: "answer", text: "Moved cleanly." });
+
+      // Overridden Ollama maxRequestBytes forces harness trimming via gateway.fits
+      const customRes = await runAskHarness(
+        store,
+        createOllamaGateway({
+          maxRequestBytes: 28_000,
+          fetch: (async (_url, init) => {
+            const body = String(init?.body ?? "");
+            expect(Buffer.byteLength(body, "utf8")).toBeLessThanOrEqual(28_000);
+            return new Response(
+              JSON.stringify({
+                model: "gemma3:4b",
+                done: true,
+                done_reason: "stop",
+                response: JSON.stringify({
+                  action: "answer",
+                  text: "Custom fit.",
+                  passageIds: [kept.passageId],
+                  notes: [],
+                }),
+              }),
+              { status: 200 },
+            );
+          }) as typeof fetch,
+        }),
+        { questionId: "q-custom-fit", text: "Kept", courses: [info.id] },
+      );
+      expect(customRes).toMatchObject({ status: "answer", text: "Custom fit." });
+
+      // Changing the selected read invalidates stale cursors and old passageIds before step 2
+      const revSave1 = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/info-5940/rev-doc" },
+        bytes: Buffer.from("rev-v1"),
+        course: info,
+        failureReason: null,
+        day: "2026-12-14",
+      });
+      if (!revSave1.stored) throw new Error("expected revSave1");
+      store.recordExtraction(
+        revSave1.versionId,
+        {
+          status: "success",
+          text: "v1",
+          passages: Array.from({ length: 20 }, (_, idx) => ({
+            text: `V1 passage ${idx}`,
+            location: { kind: "page", page: idx + 1 } as const,
+          })),
+          reason: null,
+        },
+        "2026-12-14",
+      );
+      const v1Ids = store.selectedRead(revSave1.documentId)!.passages.map((p) => p.passageId);
+      let v2Ids: string[] = [];
+      let revTurn = 0;
+      const revRes = await runAskHarness(
+        store,
+        {
+          async generate<T>(req: { prompt: string; passages: Array<{ passageId: string }> }) {
+            revTurn += 1;
+            if (revTurn === 1) {
+              return {
+                status: "ok" as const,
+                model: "fake",
+                data: { action: "passages", courseId: info.id, documentId: revSave1.documentId, offset: 0 } as T,
+              };
+            }
+            if (revTurn === 2) {
+              // Replace v1 with a brand-new current version before step 2 runs.
+              const revSave2 = store.save({
+                place: { kind: "web", address: "https://canvas.example.edu/info-5940/rev-doc" },
+                bytes: Buffer.from("rev-v2"),
+                course: info,
+                failureReason: null,
+                day: "2026-12-14",
+              });
+              if (!revSave2.stored) throw new Error("expected revSave2");
+              store.recordExtraction(
+                revSave2.versionId,
+                {
+                  status: "success",
+                  text: "v2",
+                  passages: Array.from({ length: 20 }, (_, idx) => ({
+                    text: `V2 passage ${idx}`,
+                    location: { kind: "page", page: idx + 1 } as const,
+                  })),
+                  reason: null,
+                },
+                "2026-12-14",
+              );
+              v2Ids = store.selectedRead(revSave1.documentId)!.passages.map((p) => p.passageId);
+              return {
+                status: "ok" as const,
+                model: "fake",
+                data: { action: "passages", courseId: info.id, documentId: revSave1.documentId, offset: 0 } as T,
+              };
+            }
+            for (const oldId of v1Ids) expect(req.prompt).not.toContain(oldId);
+            expect(req.prompt).not.toContain('"offset":16');
+            expect(req.passages.map((p) => p.passageId)).toContain(v2Ids[0]);
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "answer", text: "V2 fresh.", passageIds: [v2Ids[0]], notes: [] } as T,
+            };
+          },
+        },
+        { questionId: "q-rev", text: "Revision check", courses: [info.id] },
+      );
+      expect(revRes).toMatchObject({ status: "answer", text: "V2 fresh." });
+
+      // Saving a new unextracted version updates doc.currentVersionId before selectedRead changes;
+      // scopedDocIsCurrent catches the revision change, drops stale step context, and prevents citing v2.
+      let unextractedTurn = 0;
+      const unextractedRes = await runAskHarness(
+        store,
+        {
+          async generate<T>(req: { prompt: string; passages: Array<{ passageId: string }> }) {
+            unextractedTurn += 1;
+            if (unextractedTurn === 1) {
+              return {
+                status: "ok" as const,
+                model: "fake",
+                data: { action: "passages", courseId: info.id, documentId: revSave1.documentId, offset: 0 } as T,
+              };
+            }
+            if (unextractedTurn === 2) {
+              store.save({
+                place: { kind: "web", address: "https://canvas.example.edu/info-5940/rev-doc" },
+                bytes: Buffer.from("rev-v3-unextracted"),
+                course: info,
+                failureReason: null,
+                day: "2026-12-15",
+              });
+              return {
+                status: "ok" as const,
+                model: "fake",
+                data: { action: "answer", text: "Stale V2 answer.", passageIds: [v2Ids[0]], notes: [] } as T,
+              };
+            }
+            for (const oldId of v2Ids) {
+              expect(req.passages.map((p) => p.passageId)).not.toContain(oldId);
+              expect(req.prompt).not.toContain(oldId);
+            }
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "answer", text: "", passageIds: [], notes: ["The updated version has no extracted text yet."] } as T,
+            };
+          },
+        },
+        { questionId: "q-unextracted-rev", text: "Check unextracted update", courses: [info.id] },
+      );
+      expect(unextractedTurn).toBe(3);
+      expect(unextractedRes).toMatchObject({
+        status: "answer",
+        text: "",
+        citations: [],
+        notes: ["The updated version has no extracted text yet."],
+      });
+
+      // High 1: Re-extracting the same version with changed passage text prevents
+      // citeablePassage from tagging the stale deadline with the new passage ID.
+      const reextractSave = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/info-5940/reextract-fact" },
+        bytes: Buffer.from("reextract-bytes"),
+        course: info,
+        failureReason: null,
+        day: "2026-12-15",
+      });
+      if (!reextractSave.stored) throw new Error("expected reextractSave");
+      store.recordExtraction(
+        reextractSave.versionId,
+        {
+          status: "success",
+          text: "Homework 9 due Dec 20.",
+          passages: [{ text: "Homework 9 due Dec 20.", location: { kind: "page", page: 1 } }],
+          reason: null,
+        },
+        "2026-12-15",
+      );
+      store.saveFacts(
+        reextractSave.documentId,
+        reextractSave.versionId,
+        [{ subject: "hw-9:deadline", value: "2026-12-20", role: "instructor", passage: 0, capturedAt: "2026-12-15", origin: "rule" }],
+        "2026-12-15",
+      );
+      store.recordExtraction(
+        reextractSave.versionId,
+        {
+          status: "success",
+          text: "Unrelated header page.",
+          passages: [{ text: "Unrelated header page.", location: { kind: "page", page: 1 } }],
+          reason: null,
+        },
+        "2026-12-16",
+      );
+      const replacedPassageId = store.selectedRead(reextractSave.documentId)!.passages[0].passageId;
+      await runAskHarness(
+        store,
+        {
+          async generate<T>(req: { prompt: string; passages: Array<{ passageId: string }> }) {
+            expect(req.prompt).not.toContain(`"passageId":"${replacedPassageId}"`);
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "answer", text: "", passageIds: [], notes: ["No current passage citation for stale fact."] } as T,
+            };
+          },
+        },
+        { questionId: "q-reextract-fact", text: "Homework 9", courses: [info.id] },
+      );
+
+      // Medium 4: Asking for continuation offset 16 after a concurrent re-extraction of the
+      // same version restarts at offset 0 so the beginning of the new read is not skipped.
+      const contSave = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/info-5940/cont-reextract" },
+        bytes: Buffer.from("cont-reextract"),
+        course: info,
+        failureReason: null,
+        day: "2026-12-15",
+      });
+      if (!contSave.stored) throw new Error("expected contSave");
+      store.recordExtraction(
+        contSave.versionId,
+        {
+          status: "success",
+          text: "old",
+          passages: Array.from({ length: 24 }, (_, idx) => ({
+            text: `Cont old ${idx}`,
+            location: { kind: "page", page: idx + 1 } as const,
+          })),
+          reason: null,
+        },
+        "2026-12-15",
+      );
+      let contTurn = 0;
+      let newReadFirstId = "";
+      const contRes = await runAskHarness(
+        store,
+        {
+          async generate<T>(req: { passages: Array<{ passageId: string; text: string }> }) {
+            contTurn += 1;
+            if (contTurn === 1) {
+              return {
+                status: "ok" as const,
+                model: "fake",
+                data: { action: "passages", courseId: info.id, documentId: contSave.documentId, offset: 0 } as T,
+              };
+            }
+            if (contTurn === 2) {
+              store.recordExtraction(
+                contSave.versionId,
+                {
+                  status: "success",
+                  text: "new",
+                  passages: Array.from({ length: 24 }, (_, idx) => ({
+                    text: `Cont replacement ${idx}`,
+                    location: { kind: "page", page: idx + 1 } as const,
+                  })),
+                  reason: null,
+                },
+                "2026-12-16",
+              );
+              newReadFirstId = store.selectedRead(contSave.documentId)!.passages[0].passageId;
+              return {
+                status: "ok" as const,
+                model: "fake",
+                data: { action: "passages", courseId: info.id, documentId: contSave.documentId, offset: 16 } as T,
+              };
+            }
+            expect(req.passages.some((p) => p.text === "Cont replacement 0")).toBe(true);
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "answer", text: "Got page 0 of replacement.", passageIds: [newReadFirstId], notes: [] } as T,
+            };
+          },
+        },
+        { questionId: "q-cont-reextract", text: "Check continuation", courses: [info.id] },
+      );
+      expect(contRes).toMatchObject({ status: "answer", text: "Got page 0 of replacement." });
+
+      // Medium 5: When catalog/deadline metadata causes an initial over-budget error,
+      // shrinking metadata preserves the retrieved passage instead of clearing passages to [].
+      const fitGateway = createOllamaGateway({ maxRequestBytes: 9_000 });
+      const fitRes = await runAskHarness(
+        store,
+        {
+          fits: fitGateway.fits,
+          async generate<T>(req: { passages: Array<{ passageId: string }> }) {
+            expect(req.passages.length).toBeGreaterThan(0);
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "answer", text: "Kept passage after metadata trim.", passageIds: [req.passages[0].passageId], notes: [] } as T,
+            };
+          },
+        },
+        { questionId: "q-keep-passage-on-meta-trim", text: "Kept syllabus note", courses: [info.id] },
+      );
+      expect(fitRes).toMatchObject({ status: "answer", text: "Kept passage after metadata trim." });
+
+      // Medium 6: All-course explicit search interleaves hits round-robin across 3 courses.
+      const c2 = { id: "cs-4780", title: "CS 4780 Machine Learning" };
+      const c3 = { id: "econ-3020", title: "ECON 3020 Macro" };
+      for (const [course, label] of [[c2, "cs4780"], [c3, "econ3020"]] as const) {
+        const saved = store.save({
+          place: { kind: "web", address: `https://canvas.example.edu/${label}/multi-search` },
+          bytes: Buffer.from(label),
+          course,
+          failureReason: null,
+          day: "2026-12-15",
+        });
+        if (!saved.stored) throw new Error("expected multi course doc");
+        store.recordExtraction(
+          saved.versionId,
+          {
+            status: "success",
+            text: "rr",
+            passages: Array.from({ length: 8 }, (_, idx) => ({
+              text: `${label} roundrobin match ${idx}`,
+              location: { kind: "page", page: idx + 1 } as const,
+            })),
+            reason: null,
+          },
+          "2026-12-15",
+        );
+        store.refreshWordIndex(saved.documentId);
+      }
+      const infoRR = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/info-5940/multi-search" },
+        bytes: Buffer.from("info-rr"),
+        course: info,
+        failureReason: null,
+        day: "2026-12-15",
+      });
+      if (!infoRR.stored) throw new Error("expected infoRR");
+      store.recordExtraction(
+        infoRR.versionId,
+        {
+          status: "success",
+          text: "rr",
+          passages: Array.from({ length: 8 }, (_, idx) => ({
+            text: `info5940 roundrobin match ${idx}`,
+            location: { kind: "page", page: idx + 1 } as const,
+          })),
+          reason: null,
+        },
+        "2026-12-15",
+      );
+      store.refreshWordIndex(infoRR.documentId);
+      let rrTurn = 0;
+      await runAskHarness(
+        store,
+        {
+          async generate<T>(req: { passages: Array<{ passageId: string; text: string }> }) {
+            rrTurn += 1;
+            if (rrTurn === 1) {
+              return {
+                status: "ok" as const,
+                model: "fake",
+                data: { action: "search", courseId: "all", query: "roundrobin" } as T,
+              };
+            }
+            const texts = req.passages.map((p) => p.text).join("\n");
+            expect(texts).toContain("info5940 roundrobin");
+            expect(texts).toContain("cs4780 roundrobin");
+            expect(texts).toContain("econ3020 roundrobin");
+            return {
+              status: "ok" as const,
+              model: "fake",
+              data: { action: "answer", text: "All three courses kept.", passageIds: [req.passages[0].passageId], notes: [] } as T,
+            };
+          },
+        },
+        { questionId: "q-rr-3-courses", text: "Unmatched query", courses: [info.id, c2.id, c3.id] },
+      );
     } finally {
       cleanup();
     }

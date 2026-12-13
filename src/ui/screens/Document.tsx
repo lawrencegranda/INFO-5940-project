@@ -429,6 +429,14 @@ export function CourseDocument(props: {
     null;
   const chosenVersionId = chosen?.id ?? null;
 
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, [courseId, documentId]);
+
   useEffect(() => {
     if (load.state !== "ready") return;
     if (chosenVersionId === null) {
@@ -523,10 +531,13 @@ export function CourseDocument(props: {
             documentId={documentId}
             name={name}
             copies={load.value.versions.length}
-            onRemoved={(removed) => {
-              // Back to the course's files, which say what was removed.
-              leaveNote(removedNote(removed));
-              window.location.hash = filesHref(courseId);
+            onRemoved={(removed, confirmedHash) => {
+              // Back to the course's files, which say what was removed, unless
+              // the student already navigated elsewhere while waiting.
+              if (mountedRef.current && window.location.hash === confirmedHash) {
+                leaveNote(removedNote(removed));
+                window.location.hash = filesHref(courseId);
+              }
             }}
             testIdPrefix="document"
           />

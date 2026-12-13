@@ -72,4 +72,3 @@ Iris took over PR #38 and approved fixing every finding from her review. Checks 
 - [x] **"Also asked" on a phone.** Five other selections took about 400 px above the answer at 375 px. One or two stay inline; three or more collapse into one closed line, "Also asked: N other questions", with how many are waiting.
 - [x] **Tests.** `tests/ui/ask.example.test.tsx` covers the focusable locked course, full-title names, closing on focus outside and the collapsed "Also asked" line. 15 Ask example tests and 3 scope property tests pass.
 - [ ] Lawrence's integration review before merging into PR #32. `aidlc-state.md` is left to Lawrence (issue 29).
-

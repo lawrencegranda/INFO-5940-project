@@ -37,10 +37,88 @@ it('lists courses from the library and says plainly when it is not running', asy
 });
 
 it('the worker accepts only a well-formed save request', () => {
-  const good = { type: 'course-copilot/save', tabId: 3, course: { id: 'c1', title: 'C' }, selected: ['https://a.example/x.pdf'] };
+  const good = { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/page', course: { id: 'c1', title: 'C' }, selected: ['https://a.example/x.pdf'] };
   expect(isSaveMessage(good)).toBe(true);
   expect(isSaveMessage({ ...good, course: null })).toBe(true);
-  for (const bad of [null, {}, { ...good, type: 'other' }, { ...good, tabId: '3' }, { ...good, selected: [1] }, { ...good, course: { id: 1 } }]) {
+  for (const bad of [null, {}, { ...good, type: 'other' }, { ...good, tabId: '3' }, { ...good, pageAddress: '' }, { ...good, pageAddress: undefined }, { ...good, selected: [1] }, { ...good, course: { id: 1 } }]) {
     expect(isSaveMessage(bad)).toBe(false);
+  }
+});
+
+it('rejects a save when the active tab navigated after the popup opened', async () => {
+  vi.resetModules();
+  let listener: ((message: unknown, sender: unknown, sendResponse: (reply: unknown) => void) => boolean) | undefined;
+  vi.stubGlobal('chrome', {
+    runtime: {
+      onMessage: {
+        addListener: (fn: typeof listener) => { listener = fn; },
+      },
+    },
+  });
+  vi.doMock('../../src/extension/page.ts', () => ({
+    collectPage: vi.fn().mockResolvedValue({ address: 'https://a.example/next-page', html: '<p>New</p>', embeds: [] }),
+    fetchEmbedInPage: vi.fn(),
+  }));
+  vi.doMock('../../src/extension/save-flow.ts', () => ({
+    saveSelection: vi.fn(),
+  }));
+  try {
+    await import('../../src/extension/background.ts');
+    expect(listener).toBeTypeOf('function');
+    const reply = await new Promise((resolve) => {
+      const handled = listener!(
+        { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/old-page', course: null, selected: [] },
+        {},
+        resolve,
+      );
+      expect(handled).toBe(true);
+    });
+    expect(reply).toEqual({
+      ok: false,
+      pageChanged: true,
+      error: 'The page changed. Review the current page before saving.',
+    });
+  } finally {
+    vi.doUnmock('../../src/extension/page.ts');
+    vi.doUnmock('../../src/extension/save-flow.ts');
+    vi.unstubAllGlobals();
+  }
+});
+
+it('rejects a save after a same-URL reload when pageToken changed', async () => {
+  vi.resetModules();
+  let listener: ((message: unknown, sender: unknown, sendResponse: (reply: unknown) => void) => boolean) | undefined;
+  vi.stubGlobal('chrome', {
+    runtime: {
+      onMessage: {
+        addListener: (fn: typeof listener) => { listener = fn; },
+      },
+    },
+  });
+  vi.doMock('../../src/extension/page.ts', () => ({
+    collectPage: vi.fn().mockResolvedValue({ address: 'https://a.example/same', html: '<p>Reloaded</p>', embeds: [], pageToken: 'new-doc-token' }),
+    fetchEmbedInPage: vi.fn(),
+  }));
+  vi.doMock('../../src/extension/save-flow.ts', () => ({
+    saveSelection: vi.fn(),
+  }));
+  try {
+    await import('../../src/extension/background.ts');
+    const reply = await new Promise((resolve) => {
+      listener!(
+        { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/same', pageToken: 'old-doc-token', course: null, selected: [] },
+        {},
+        resolve,
+      );
+    });
+    expect(reply).toEqual({
+      ok: false,
+      pageChanged: true,
+      error: 'The page changed. Review the current page before saving.',
+    });
+  } finally {
+    vi.doUnmock('../../src/extension/page.ts');
+    vi.doUnmock('../../src/extension/save-flow.ts');
+    vi.unstubAllGlobals();
   }
 });

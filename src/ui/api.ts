@@ -193,9 +193,14 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
       return call<MetadataSaved>(paths.metadata(documentId), post(metadata), json);
     },
     // Follow-up Step 1. Removes the document and every saved copy of it. A
-    // document that is already gone is `not-found`.
-    removeDocument(documentId: string) {
-      return call<{ removed: true }>(paths.remove(documentId), { method: "POST" }, json);
+    // document that is already gone is `not-found`. If `expectedCopies` is
+    // given and more copies arrived, returns `conflict` with the new count.
+    removeDocument(documentId: string, expectedCopies?: number) {
+      return call<{ removed: true }>(
+        paths.remove(documentId),
+        post(expectedCopies === undefined ? {} : { expectedCopies }),
+        json,
+      );
     },
     // US-09. Only for an unfiled document; a filed or missing one is `not-found`.
     filingSuggestion(documentId: string) {

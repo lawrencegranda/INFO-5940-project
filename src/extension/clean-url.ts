@@ -1,4 +1,19 @@
-const privateParameter = /^(?:.*token|.*jwt|.*session(?:id|key)?|sid|sessid|phpsessid|jsessionid|auth|authorization|authkey|code|state|verifier|signature|sig|apikey|password|credential|blob|xamz.*|xgoog.*)$/i;
+const SENSITIVE_NAME =
+  /(?:token|jwt|session|secret|csrf|xsrf|nonce|password|passwd|credential|apikey|verifier|signature|xamz|xgoog)/i;
+const SENSITIVE_AUTH =
+  /^(?:auth(?:token|code|key|secret|sig|session|bearer|header|param|creds?)?|oauth\d*|reauth|bearer)$/i;
+const AUTH_SEGMENT = /(?:^|[-_])(?:auth|oauth)(?:$|[-_])/i;
+const EXACT_SENSITIVE_PARAM = /^(?:code|state|sid|sessid|sig|blob)$/i;
+
+export function isSensitiveParameter(rawName: string): boolean {
+  const normalized = rawName.replace(/[-_\s]/g, '');
+  return (
+    SENSITIVE_NAME.test(normalized) ||
+    SENSITIVE_AUTH.test(normalized) ||
+    AUTH_SEGMENT.test(rawName.trim()) ||
+    EXACT_SENSITIVE_PARAM.test(normalized)
+  );
+}
 
 function parameterName(piece: string): string {
   const raw = piece.split('=', 1)[0].replace(/\+/g, ' ');
@@ -14,7 +29,7 @@ function parameterName(piece: string): string {
 // plan Step 6).
 export function keptQuery(query: string): string[] {
   return query.split('&')
-    .filter((piece) => piece !== '' && !privateParameter.test(parameterName(piece).replace(/[-_ ]/g, '')));
+    .filter((piece) => piece !== '' && !isSensitiveParameter(parameterName(piece)));
 }
 
 // Removes credentials, the fragment and login details. Every kept query

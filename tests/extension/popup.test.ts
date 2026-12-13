@@ -106,7 +106,7 @@ describe('extension popup presentation and save controls', () => {
     expect(el('save-label').textContent).toBe('Save page and 1 file');
     await saveWith([row('This page', 'Saved'), row(file.label, 'Saved'), row(blocked.label, 'Not saved', 'not selected'), row(media.label, 'Not supported', 'Audio and video are not supported in this build.')]);
     expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
-      type: 'course-copilot/save', tabId: 12, course, selected: [file.address],
+      type: 'course-copilot/save', tabId: 12, pageAddress: 'https://course.example/', course, selected: [file.address],
     });
     // Only what the student chose is reported, and the library link opens the course.
     expect(resultRows().map(item => item.textContent)).toEqual(['This pageSaved', 'Lecture notes.pdfSaved']);
@@ -124,7 +124,7 @@ describe('extension popup presentation and save controls', () => {
     expect(status()).toBe('');
     await saveWith([row('This page', 'Saved')]);
     expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
-      type: 'course-copilot/save', tabId: 12, course: null, selected: [],
+      type: 'course-copilot/save', tabId: 12, pageAddress: 'https://course.example/', course: null, selected: [],
     });
     expect(status()).toBe('Saved. The library is reading it now.');
     expect(el<HTMLAnchorElement>('open-library').href).toBe('http://127.0.0.1:4310/#/inbox');
@@ -266,6 +266,7 @@ describe('extension popup presentation and save controls', () => {
     expect(savedBeforeText({ ...place, courseId: null, lastConfirmed: '2026-12-01' }, [course], today)).toBe('You saved this page on Dec 1 (in the Inbox)');
     expect(savedBeforeText({ ...place, courseId: course.id, lastConfirmed: '2025-09-02' }, [course], today)).toBe('You saved this page on Sep 2, 2025 (in INFO 5940 Applied Generative AI)');
     expect(savedBeforeText({ ...place, courseId: 'gone', lastConfirmed: null }, [course], today)).toBe('You saved this page before (in a course)');
+    expect(savedBeforeText({ ...place, courseId: course.id, lastConfirmed: '2026-02-31' }, [course], today)).toBe('You saved this page before (in INFO 5940 Applied Generative AI)');
   });
 
   it('tells a new copy from the same copy saved again', async () => {
@@ -285,5 +286,47 @@ describe('extension popup presentation and save controls', () => {
     expect(status()).toBe('Already saved. Nothing changed since your last save.');
     expect(el('status').classList.contains('error')).toBe(false);
     expect(el('open-library').hidden).toBe(false);
+  });
+
+  it('refreshes saved-before after saving and discards stale lookup replies', async () => {
+    let resolveFirst!: (value: null) => void;
+    mocks.fetchSavedBefore
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }))
+      .mockResolvedValueOnce({ documentId: 'd2', courseId: course.id, lastConfirmed: '2026-12-13', copies: 1 });
+    await open([file]);
+    expect(el('saved-before').hidden).toBe(true);
+    picker().value = course.id;
+    await saveWith([row('This page', 'Saved')]);
+    await vi.waitFor(() => expect(el('saved-before').hidden).toBe(false));
+    resolveFirst(null);
+    await Promise.resolve();
+    expect(el('saved-before').hidden).toBe(false);
+    expect(el('saved-before').textContent).toContain('INFO 5940 Applied Generative AI');
+  });
+
+  it('refreshes the displayed page when the worker reports the tab navigated before saving', async () => {
+    await open([file]);
+    mocks.collectPage.mockResolvedValueOnce({
+      address: 'https://course.example/next-page',
+      html: '<title>Week 15 review</title><p>Next</p>',
+      embeds: [],
+    });
+    sendMessage.mockResolvedValueOnce({
+      ok: false,
+      pageChanged: true,
+      error: 'The page changed. Review the current page before saving.',
+    } satisfies SaveReply);
+    save().click();
+    await vi.waitFor(() => expect(save().disabled).toBe(false));
+    expect(status()).toBe('The page changed. Review the current page before saving.');
+    expect(el('page-title').textContent).toBe('Week 15 review');
+    await saveWith([row('This page', 'Saved')]);
+    expect(sendMessage).toHaveBeenLastCalledWith({
+      type: 'course-copilot/save',
+      tabId: 12,
+      pageAddress: 'https://course.example/next-page',
+      course: null,
+      selected: [],
+    });
   });
 });

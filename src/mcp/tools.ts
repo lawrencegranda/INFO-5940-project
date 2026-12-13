@@ -91,7 +91,7 @@ export type ToolArgs = {
   get_conflicts: { courseId: unknown };
   get_deadlines: { courses?: unknown; start?: unknown; end?: unknown; includePast?: unknown };
   list_course_documents: { courses?: unknown };
-  read_document_passages: { courseId: unknown; documentId: unknown };
+  read_document_passages: { courseId: unknown; documentId: unknown; offset?: unknown; limit?: unknown };
 };
 
 export function createTools(client: LibraryClient): { [K in ToolName]: (args: ToolArgs[K]) => Promise<ToolResult<unknown>> } {
@@ -116,7 +116,25 @@ export function createTools(client: LibraryClient): { [K in ToolName]: (args: To
       if (typeof courseId !== 'string') return courseId;
       const documentId = text(args.documentId, 'documentId');
       if (typeof documentId !== 'string') return documentId;
-      return courseRead(client, `/courses/${encode(courseId)}/documents/${encode(documentId)}/passages`, 'document');
+      const params = new URLSearchParams();
+      if (args.offset !== undefined) {
+        if (typeof args.offset !== 'number' || !Number.isSafeInteger(args.offset) || args.offset < 0) {
+          return invalid('offset must be a non-negative integer.');
+        }
+        params.set('offset', String(args.offset));
+      }
+      if (args.limit !== undefined) {
+        if (typeof args.limit !== 'number' || !Number.isSafeInteger(args.limit) || args.limit < 1 || args.limit > 50) {
+          return invalid('limit must be an integer between 1 and 50.');
+        }
+        params.set('limit', String(args.limit));
+      }
+      const query = params.toString();
+      return courseRead(
+        client,
+        `/courses/${encode(courseId)}/documents/${encode(documentId)}/passages${query ? `?${query}` : ''}`,
+        'document',
+      );
     }),
     // Issue 29. One GET /courses/:courseId/documents per course. Omit courses,
     // or pass an empty list, for every course. A course with no files is still

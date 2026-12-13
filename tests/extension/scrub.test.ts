@@ -88,6 +88,94 @@ describe('scrubbed page (follow-up Step 6)', () => {
     expect(scrubAddress('../b?blob=' + jwt)).toBe('../b');
     expect(scrubAddress('mailto:ta@example.edu')).toBe('mailto:ta@example.edu');
     expect(scrubAddress('#' + jwt)).toBe('#');
+    expect(scrubAddress('/cb#access_token=secret123&view=grid')).toBe('/cb#view=grid');
+    expect(scrubAddress('/cb#?token=abc')).toBe('/cb#');
+    expect(scrubAddress('/app#/courses/1/files?token=opaque-route-secret&tab=2')).toBe('/app#/courses/1/files?tab=2');
+  });
+
+  it('scrubs credential-bearing form controls, data-token attributes, xlink:href, srcdoc, template contents with escaped text, selects, and decodes non-UTF-8/XHTML safely', async () => {
+    const page = parse(
+      '<!doctype html><html><body>' +
+        '<input type="hidden" name="authenticity_token" value="csrf-secret-999">' +
+        '<input type="password" value="hunter2">' +
+        '<textarea name="session_token">opaque-session</textarea>' +
+        '<select name="csrf_token"><option value="sel-secret" selected>sel-secret</option></select>' +
+        '<div data-token="opaque-attr-secret" data-session="opaque-sess-2">Attr</div>' +
+        '<svg><a xlink:href="/courses/1/doc?token=opaque-xlink-secret#top">Link</a></svg>' +
+        '<iframe srcdoc="<form><input type=hidden name=authenticity_token value=opaque-srcdoc-secret><p>Frame body</p></form>"></iframe>' +
+        '<template>&lt;escaped-tag&gt;<input type="hidden" name="t_token" value="tmpl-secret"></template>' +
+        '<p>Visible syllabus note</p>' +
+        '</body></html>',
+    );
+    const html = scrubbedHtml(page);
+    expect(html).not.toContain('csrf-secret-999');
+    expect(html).not.toContain('hunter2');
+    expect(html).not.toContain('opaque-session');
+    expect(html).not.toContain('sel-secret');
+    expect(html).not.toContain('opaque-attr-secret');
+    expect(html).not.toContain('opaque-sess-2');
+    expect(html).not.toContain('opaque-xlink-secret');
+    expect(html).toContain('xlink:href="/courses/1/doc#top"');
+    expect(html).not.toContain('opaque-srcdoc-secret');
+    expect(html).toContain('Frame body');
+    expect(html).not.toContain('tmpl-secret');
+    expect(html).toContain('&lt;escaped-tag&gt;');
+    expect(html).toContain('Visible syllabus note');
+
+    const xhtml = '<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><body><input type="hidden" name="authenticity_token" value="xhtml-secret-1"/><p>XHTML body</p></body></html>';
+    const xhtmlSend = (async (url: string) => {
+      const response = new Response(new TextEncoder().encode(xhtml), {
+        headers: { 'content-type': 'application/xhtml+xml; charset=utf-8' },
+      });
+      Object.defineProperty(response, 'url', { value: url });
+      return response;
+    }) as unknown as typeof fetch;
+    const xhtmlSaved = await readEmbed('https://canvas.example.edu/courses/1/page.xhtml', 'https://canvas.example.edu', xhtmlSend);
+    expect('bytesBase64' in xhtmlSaved).toBe(true);
+    if ('bytesBase64' in xhtmlSaved) {
+      const out = Buffer.from(xhtmlSaved.bytesBase64, 'base64').toString('utf8');
+      expect(out).not.toContain('xhtml-secret-1');
+      expect(out).toContain('XHTML body');
+    }
+
+    const latin1Html = '<!doctype html><html><body><p>Café</p><input type="hidden" name="authenticity_token" value="sec-1"></body></html>';
+    const latin1Bytes = Uint8Array.from([...latin1Html].map((ch) => ch.charCodeAt(0)));
+    const latinResponse = vi.fn().mockResolvedValue(new Response(latin1Bytes, { status: 200, headers: { 'content-type': 'text/html; charset=iso-8859-1' } }));
+    const scrubbed = await readEmbed('https://canvas.example.edu/courses/1/page.html', 'https://canvas.example.edu', latinResponse);
+    expect('bytesBase64' in scrubbed).toBe(true);
+    if ('bytesBase64' in scrubbed) {
+      const decoded = Buffer.from(scrubbed.bytesBase64, 'base64').toString('utf8');
+      expect(decoded).toContain('Café');
+      expect(decoded).not.toContain('sec-1');
+    }
+
+    const badCharset = vi.fn().mockResolvedValue(new Response(latin1Bytes, { status: 200, headers: { 'content-type': 'text/html; charset=x-unknown-charset' } }));
+    expect(await readEmbed('https://canvas.example.edu/courses/1/page.html', 'https://canvas.example.edu', badCharset)).toEqual({
+      failureReason: "couldn't download the file",
+    });
+
+    const savedParser = globalThis.DOMParser;
+    vi.stubGlobal('DOMParser', undefined);
+    try {
+      const noDom = vi.fn().mockResolvedValue(new Response('<p>hi</p>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }));
+      expect(await readEmbed('https://canvas.example.edu/courses/1/page.html', 'https://canvas.example.edu', noDom)).toEqual({
+        failureReason: "couldn't download the file",
+      });
+    } finally {
+      vi.stubGlobal('DOMParser', savedParser);
+    }
+
+    // Self-closing XHTML script leaves following body text intact while scrubbing tokens.
+    const selfCloseXhtml = '<html xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="iso-8859-1"/></head><body><script src="https://canvas.example.edu/app.js?token=xhtml-self-close"/><p>Keep XHTML paragraph</p></body></html>';
+    const selfCloseSend = vi.fn().mockResolvedValue(new Response(selfCloseXhtml, { status: 200, headers: { 'content-type': 'application/xhtml+xml' } }));
+    const selfCloseOut = await readEmbed('https://canvas.example.edu/courses/1/self.xhtml', 'https://canvas.example.edu', selfCloseSend);
+    expect('bytesBase64' in selfCloseOut).toBe(true);
+    if ('bytesBase64' in selfCloseOut) {
+      const out = Buffer.from(selfCloseOut.bytesBase64, 'base64').toString('utf8');
+      expect(out).not.toContain('xhtml-self-close');
+      expect(out).toContain('Keep XHTML paragraph');
+      expect(out).toContain('utf-8');
+    }
   });
 
   it('shows addresses in "Show which" without their query', () => {
@@ -150,5 +238,64 @@ describe('property: a scrubbed page keeps no token (follow-up Step 6)', () => {
       }),
       { seed, numRuns: 150 },
     );
+  });
+
+  it('strips URL user:pass authority from absolute and protocol-relative links while preserving relative links and fragments', () => {
+    expect(scrubAddress('https://alice:s3cret@canvas.example.edu/courses/1?module_item_id=5&token=bad#section-2')).toBe(
+      'https://canvas.example.edu/courses/1?module_item_id=5#section-2',
+    );
+    expect(scrubAddress('http://alice@canvas.example.edu/files/guide.pdf')).toBe(
+      'http://canvas.example.edu/files/guide.pdf',
+    );
+    expect(scrubAddress('//alice:s3cret@cdn.example.edu/handout.pdf?session=xyz&v=2#page=3')).toBe(
+      '//cdn.example.edu/handout.pdf?v=2#page=3',
+    );
+    expect(scrubAddress('/courses/1/pages/week-3?token=bad#comments')).toBe(
+      '/courses/1/pages/week-3#comments',
+    );
+    expect(scrubAddress('#local-anchor')).toBe('#local-anchor');
+
+    const page = parse(
+      '<!doctype html><html><head><title>t</title></head><body>' +
+      '<a href="https://alice:hunter2@canvas.example.edu/courses/1?csrf_token=t1&xsrf=x1&nonce=n1&tab=2#top">Course</a>' +
+      '<form action="//alice:hunter2@canvas.example.edu/reply?auth=secret">' +
+      '<button name="csrf_token" value="btn-secret">Submit</button>' +
+      '<input type="text" name="nonce" value="input-secret">' +
+      '<span>Go</span></form>' +
+      '</body></html>',
+    );
+    const html = scrubbedHtml(page);
+    expect(html).not.toContain('hunter2');
+    expect(html).not.toContain('alice');
+    expect(html).not.toContain('btn-secret');
+    expect(html).not.toContain('input-secret');
+    expect(html).not.toContain('csrf_token=t1');
+    expect(html).not.toContain('xsrf=x1');
+    expect(html).not.toContain('nonce=n1');
+    expect(html).toContain('href="https://canvas.example.edu/courses/1?tab=2#top"');
+    expect(html).toContain('action="//canvas.example.edu/reply"');
+    expect(html).toContain('>Submit</button>');
+  });
+
+  it('scrubs credential parameters in meta refresh, ping attributes, and inline or element CSS url()', () => {
+    const page = parse(
+      '<!doctype html><html><head>' +
+      '<meta http-equiv="refresh" content="0;url=https://canvas.example.edu/next?token=meta-secret&page=2">' +
+      `<style>.hero { background: url('https://cdn.example.edu/bg.png?access_token=style-secret&jwt=${jwt}'); }</style>` +
+      '</head><body>' +
+      '<a href="https://canvas.example.edu/doc" ping="https://track.example/a?sig=ping1 https://track.example/b?sid=ping2&v=1">Doc</a>' +
+      '<div style="background-image:url(https://cdn.example.edu/card.png?verifier=inline-secret&w=4)">Card</div>' +
+      '</body></html>',
+    );
+    const html = scrubbedHtml(page);
+    expect(html).not.toContain('meta-secret');
+    expect(html).not.toContain('style-secret');
+    expect(html).not.toContain('ping1');
+    expect(html).not.toContain('ping2');
+    expect(html).not.toContain('inline-secret');
+    expect(html).not.toContain(jwt);
+    expect(html).toContain('https://canvas.example.edu/next?page=2');
+    expect(html).toContain('https://track.example/b?v=1');
+    expect(html).toContain('https://cdn.example.edu/card.png?w=4');
   });
 });

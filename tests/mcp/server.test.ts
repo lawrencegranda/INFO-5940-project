@@ -76,6 +76,60 @@ it('a tool error is marked isError, never an empty answer', async () => {
   expect(bad.isError).toBe(true);
 });
 
+it('read_document_passages paginates with offset and limit and rejects a document outside the course', async () => {
+  const other = { id: 'other-202', title: 'Other 202' };
+  const mineMulti = fixture.store.save({
+    place: { kind: 'web', address: 'https://lms.example.edu/c/1/syllabus' },
+    bytes: new TextEncoder().encode('syllabus pages'),
+    course: mine,
+    failureReason: null,
+    day: '2026-12-12',
+  });
+  const otherDoc = fixture.store.save({
+    place: { kind: 'web', address: 'https://lms.example.edu/c/2/syllabus' },
+    bytes: new TextEncoder().encode('other syllabus'),
+    course: other,
+    failureReason: null,
+    day: '2026-12-12',
+  });
+  if (!mineMulti.stored || !otherDoc.stored) throw new Error('expected fixture saves');
+  fixture.store.recordExtraction(
+    mineMulti.versionId,
+    {
+      status: 'success',
+      text: 'P1 P2 P3 P4 P5',
+      passages: [1, 2, 3, 4, 5].map((page) => ({ text: `Page ${page}`, location: { kind: 'page' as const, page } })),
+      reason: null,
+    },
+    '2026-12-12',
+  );
+  fixture.store.recordExtraction(
+    otherDoc.versionId,
+    { status: 'success', text: 'Other secret', passages: [{ text: 'Other secret', location: { kind: 'page', page: 1 } }], reason: null },
+    '2026-12-12',
+  );
+
+  const page1 = json(await client.callTool({ name: 'read_document_passages', arguments: { courseId: mine.id, documentId: mineMulti.documentId, offset: 0, limit: 2 } }));
+  expect(page1.totalPassages).toBe(5);
+  expect(page1.offset).toBe(0);
+  expect(page1.nextOffset).toBe(2);
+  expect(page1.items.map((item: { quote: string }) => item.quote)).toEqual(['Page 1', 'Page 2']);
+
+  const page2 = json(await client.callTool({ name: 'read_document_passages', arguments: { courseId: mine.id, documentId: mineMulti.documentId, offset: page1.nextOffset, limit: 2 } }));
+  expect(page2.offset).toBe(2);
+  expect(page2.nextOffset).toBe(4);
+  expect(page2.items.map((item: { quote: string }) => item.quote)).toEqual(['Page 3', 'Page 4']);
+
+  const page3 = json(await client.callTool({ name: 'read_document_passages', arguments: { courseId: mine.id, documentId: mineMulti.documentId, offset: page2.nextOffset, limit: 2 } }));
+  expect(page3.offset).toBe(4);
+  expect(page3.nextOffset).toBeNull();
+  expect(page3.items.map((item: { quote: string }) => item.quote)).toEqual(['Page 5']);
+
+  const wrongCourse = await client.callTool({ name: 'read_document_passages', arguments: { courseId: mine.id, documentId: otherDoc.documentId } });
+  expect(wrongCourse.isError).toBe(true);
+  expect(json(wrongCourse)).toMatchObject({ error: 'not_found' });
+});
+
 it('main.ts starts over stdio and answers a tools/list without a library running', async () => {
   const child = spawn(process.execPath, ['--experimental-strip-types', '--disable-warning=ExperimentalWarning', 'src/mcp/main.ts'], { stdio: ['pipe', 'pipe', 'pipe'] });
   let out = '';

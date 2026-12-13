@@ -25,6 +25,8 @@ export type WordIndexWriter = {
   // a failed rebuild). refresh() never refills; callers choose when to rebuild.
   needsRebuild(): boolean;
   refresh(documentId: string): WordIndexRefresh;
+  remove(documentId: string): void;
+  clearDirtyMarker(documentId: string): void;
   rebuild(): WordIndexRebuild;
 };
 export type WordIndexMatch = {
@@ -153,29 +155,69 @@ export function openWordIndex(
         return rebuildFailed || !completed();
       } catch { return true; }
     },
+    clearDirtyMarker(documentId) {
+      dirtyInMemory.delete(documentId);
+    },
+    // Clears a removed document without recreating dirty tracking when the index
+    // is incomplete.
+    remove(documentId) {
+      writer.clearDirtyMarker(documentId);
+      try {
+        if (exists(WORD_INDEX_DIRTY_TABLE)) {
+          database.prepare(`DELETE FROM ${WORD_INDEX_DIRTY_TABLE} WHERE document_id = ?`).run(documentId);
+        }
+        if (exists(WORD_INDEX_TABLE)) {
+          database.prepare(`DELETE FROM ${WORD_INDEX_TABLE} WHERE document_id = ?`).run(documentId);
+        }
+      } catch {
+        // In-memory marker cleared; durable cleanup happens on next sweep/rebuild.
+      }
+    },
     // Replaces one document's entry. It never refills the whole index, so a
     // save or merge does one document's work at most. On failure the document
     // is marked dirty: only its course reports unavailable until a later
     // refresh, a rebuild or the startup check repairs it.
     refresh(documentId) {
+      const isMissingDocument = () =>
+        exists("documents") &&
+        !database.prepare("SELECT 1 FROM documents WHERE id = ?").get(documentId);
+      const markDirtyIfPresent = () => {
+        if (!exists("documents")) {
+          database.prepare(`INSERT OR IGNORE INTO ${WORD_INDEX_DIRTY_TABLE} (document_id) VALUES (?)`).run(documentId);
+          return true;
+        }
+        const info = database
+          .prepare(`INSERT OR IGNORE INTO ${WORD_INDEX_DIRTY_TABLE} (document_id) SELECT id FROM documents WHERE id = ?`)
+          .run(documentId);
+        return Number(info.changes) > 0 || !isMissingDocument();
+      };
       dirtyInMemory.add(documentId);
       try {
         if (!initialize()) return unavailable();
-        database.prepare(`INSERT OR IGNORE INTO ${WORD_INDEX_DIRTY_TABLE} (document_id) VALUES (?)`).run(documentId);
+        if (!markDirtyIfPresent()) {
+          writer.remove(documentId);
+          return { status: "empty" };
+        }
         if (rebuildFailed || !completed()) return unavailable();
-        const result = inTransaction(() => {
+        const result = inTransaction((): WordIndexRefresh | null => {
+          if (isMissingDocument()) return null;
           const refreshed = writeDocument(documentId);
           database.prepare(`DELETE FROM ${WORD_INDEX_DIRTY_TABLE} WHERE document_id = ?`).run(documentId);
           return refreshed;
         });
+        if (result === null) {
+          writer.remove(documentId);
+          return { status: "empty" };
+        }
         dirtyInMemory.delete(documentId);
         return result;
       } catch {
         // The in-memory mark keeps this course unavailable now. If the durable
         // mark also fails, the startup check still finds the out-of-date entry
         // by comparing it with the selected read.
-        try { database.prepare(`INSERT OR IGNORE INTO ${WORD_INDEX_DIRTY_TABLE} (document_id) VALUES (?)`).run(documentId); }
-        catch { /* Covered by the in-memory mark and the startup check. */ }
+        try {
+          if (!markDirtyIfPresent()) writer.remove(documentId);
+        } catch { /* Covered by the in-memory mark and the startup check. */ }
         return unavailable();
       }
     },

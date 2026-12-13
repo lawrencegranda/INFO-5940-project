@@ -8071,3 +8071,118 @@ then, go ahead and review with the brainstorming exercise we did earlier. what a
 
 ---
 
+## PR #32 Step 5 Verification, Independent Review Remediation, and Hardening Plan
+**Timestamp**: 2026-12-13T13:42:30Z
+**User Input**: "now, what can we do?
+
+make a plan for next steps.
+
+i am thinking, if good, we can merge, and then, fixes.
+
+
+i am thinking we can fix 1-4, 5. we can leave 6 as-is for now.
+
+make sure we plan about implementation, and testing + live testing.
+
+
+follow AI-DLC.
+
+make the plan and review the plan. once done and ready, implement and make aure to stay observable and aligned"
+**AI Response**: Created and reviewed the two-phase merge-and-hardening plan (Phase 1: finalize PR #32 merge readiness onto `construction/01-functional-design`; Phase 2: branch for Ask hardening fixes 1–5 while leaving item 6 out of scope). Ran live browser UI verification on PR #32 (course picker, multi-course Ask with citations, unselected-course refusal, and document removal) and an independent Codex CLI review (`gpt-6.2-sol`, `NOT MERGE-READY`). Remediated all actionable findings on `lawrence/ask-harness` before merging: added same-origin/JSON CSRF validation on `POST /documents/:documentId/remove`, decoded declared non-UTF-8 HTML and scrubbed fragment/form-control credentials in `embed-fetch.ts`/`scrub.ts`, preserved `standing` and retrieval-gated `passageId` in `compactDeadlines`/`deadlinesForModel`, added post-gateway source revalidation and serialized request byte budgeting in `ask-harness.ts`, persisted pending original file unlinks in `store.ts`, added cursor pagination (`offset`/`limit`) past passage 50 in `readDocumentPassages`/routes/MCP, refreshed `saved-before` state in `popup.ts`, corrected `ask-harness-benchmark.md` (`1/2` boundary for `gemma3:4b` on Q8), and verified `npm run typecheck`, `npm test` (`77` files, `776` passed), `npm run build:ui`, and `npm run build:extension` before re-running independent review.
+**Context**: Construction, U-01 Step 5 PR #32 merge readiness remediation on `lawrence/ask-harness`.
+
+---
+## PR #32 Second-Round Review Remediation (Scope, Delivered Citations, Wire Budget, Store Lock, Scrubbing, and UI Guard)
+**Timestamp**: 2026-12-13T13:52:30Z
+**User Input**: (Continuation of Step 5 merge-readiness gate on PR #32 before merging to `construction/01-functional-design`.)
+**AI Response**: Resolved all remaining actionable findings from the second independent Codex CLI review (`834fc87`): added per-step stale context pruning (`refreshActiveContext`) and `deliveredIds`-scoped citation validation in `src/library/ask-harness.ts`; matched `ollama.ts` wire-format byte sizing (`MAX_GATEWAY_WIRE_BYTES = 248 * 1024`) with bounded `question`/title lengths; serialized `saveBytes` and `flushPendingOriginalDeletes` under SQLite `BEGIN IMMEDIATE` write locks with `busy_timeout = 5000` and tracked `places.last_confirmed` per web address in `src/library/store.ts`; added `<template>` content and `<select>`/`<option>` credential clearing in `src/extension/scrub.ts` and fail-closed `DOMParser` handling in `src/extension/embed-fetch.ts`; guarded `Document.tsx` removal redirect against mid-request navigation; reused `dayLabel`/`todayDay` in `src/extension/popup.ts`; added reproducible suite details in `ask-harness-benchmark.md`; and verified `npm run typecheck`, `npm test` (`77` files, `779` passed), `npm run build:ui`, and `npm run build:extension`. Note on merge audit verification: `git log --first-parent --numstat c1282d9..HEAD -- aidlc-docs/audit.md` has `-0` deletions on every commit (second-parent diffs on consolidation merges reflect preserved reordering of earlier `#32` entries across branches with zero dropped records).
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+## PR #32 Third-Round Review Remediation (Atomic Locking, Place Ownership, Scrubbing, Unselected Guard, Shared Sizing, and Pagination)
+**Timestamp**: 2026-12-13T14:00:00Z
+**User Input**: (Continuation of Step 5 merge-readiness gate on PR #32 before merging to `construction/01-functional-design`.)
+**AI Response**: Resolved all third-round independent Codex CLI review findings (`eca76c2`): wrapped `deleteDocumentRows` hash reads/deletes and `recordExtraction` existence checks/inserts inside `BEGIN IMMEDIATE` in `src/library/store.ts` and updated `attachPlace` to reassign `places.document_id` when `same-bytes` resolves to another document; added `srcdoc` recursive/fail-closed scrubbing and routed-fragment query scrubbing in `src/extension/scrub.ts`; exported `measureOllamaWireBytes` from `src/library/gateways/ollama.ts` and wired `src/library/ask-harness.ts` to share exact wire sizing, filter prompt/deadlines to final delivered passages, track all sent document IDs against mid-inference scope changes, bound `passages` reads (`MAX_HARNESS_PASSAGES_PER_READ = 12`) with `"offset"` cursor pagination, and refuse unambiguous unselected course mentions before generation; moved `Document.tsx` removal `leaveNote` inside the active-route guard; added two-connection, `srcdoc`/fragment, pagination, wire-trimming, and navigation-notice regression tests; and verified `npm run typecheck`, `npm test` (`77` files, `779` passed), `npm run build:ui`, and `npm run build:extension`.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+## PR #32 Fourth-Round Review Remediation (XHTML Scrubbing, Inter-Course Move Invalidation, Knowledge Locking, Cursor Reach, and Prompt-Validator Parity)
+**Timestamp**: 2026-12-13T14:09:00Z
+**User Input**: (Continuation of Step 5 merge-readiness gate on PR #32 before merging to `construction/01-functional-design`.)
+**AI Response**: Resolved all fourth-round independent Codex CLI review findings (`631bd57`): routed `application/xhtml+xml` through `embed-fetch.ts` scrubbing and switched `<template>` scrubbing in `scrub.ts` to DOM-cloned `innerHTML` serialization so escaped text stays escaped; tracked `{ courseId, documentId }` pairs in `src/library/ask-harness.ts` so documents moved between two selected courses invalidate stale context/answers, raised `MAX_HARNESS_PASSAGES_PER_READ` to `16` so cursor pagination reaches past passage `48` within `MAX_STEPS`, refreshed recency in `remember()`, redacted expired `passageId` UUIDs in retained transcripts so `prompt()` and `finish()` share the exact `deliveredIds` set, and dropped the unused `_previous` parameter; wrapped `saveFactRows` and `saveSummaryRow` validation and writes in `BEGIN IMMEDIATE` in `src/library/store.ts`, guarded `flushPendingOriginalDeletes` in `removeDocument` so committed deletions report success while keeping pending hashes queued, and returned `place.lastConfirmed ?? null` for legacy places; shared `serializeOllamaRequest` in `src/library/gateways/ollama.ts`; captured `confirmedHash` at confirmation time in `Remove.tsx`/`Document.tsx`; added regressions for all items; and verified `npm run typecheck`, `npm test` (`77` files, `780` passed), `npm run build:ui`, and `npm run build:extension`.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+## PR #32 Fifth-Round Review Remediation (HTML Sniffing, Attribute/XLink Scrubbing, Typed Redaction, Cursor Preservation, Visibility, and Flag Guard)
+**Timestamp**: 2026-12-13T14:18:30Z
+**User Input**: (Continuation of Step 5 merge-readiness gate on PR #32 before merging to `construction/01-functional-design`.)
+**AI Response**: Resolved all fifth-round independent Codex CLI review findings (`f7f6bad`): added conservative HTML content/path sniffing (`looksLikeHtmlBytes`) for missing/generic content-types in `src/extension/embed-fetch.ts`; extended `src/extension/scrub.ts` to scrub credential-named attributes (`data-token`, etc.) and namespaced URL attributes (`xlink:href`); restricted `redactExpiredPassageIds` in `src/library/ask-harness.ts` to `"passageId"` JSON fields so `documentId`s in `documents` replies stay intact, kept `passages` tool transcripts compact and preserved `Pagination cursors` separately from quote trimming, and shared `collectDeadlineDocs` across initial/tool deadline tracking; guarded `flagPair` in `src/library/store.ts` with `INSERT ... SELECT WHERE EXISTS (...)`; required `application/json` on every `POST /documents/:documentId/remove` request in `src/library/server.ts`; extended hidden-element filtering (`isHiddenElement`) to links and containers in `src/extension/discover.ts`; added regressions for all items (including dynamic cursor-driven `q-paged51` and interleaved `flagPair`); and verified `npm run typecheck`, `npm test` (`77` files, `782` passed), `npm run build:ui`, and `npm run build:extension`.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+## PR #32 Sixth-Round Review Remediation (Ambiguous HTML Classification, Link Authority Scrubbing, Gap-Free Pagination, Save Outcome Fidelity, and Multi-Course Gateway Scope)
+**Timestamp**: 2026-12-13T14:32:58Z
+**User Input**: Continuation of Step 5 merge-readiness gate on PR #32 plus user progress check (`give me an update of progress. where are are, and what is next?`).
+**AI Response**: Resolved all sixth-round independent Codex CLI review findings (previous historical entries remain untouched per strict append-only audit policy, and new entries use repository-relative paths only):
+- `src/extension/embed-fetch.ts`: replaced prefix-only sniffing with `classifyAmbiguousPayload` supporting leading XML declarations and HTML comments, BOM/declared UTF-16/ISO-8859-1 charsets, safe binary signatures, and fail-closed rejection (`"couldn't download the file"`) on undecodable or ambiguous non-HTML bytes.
+- `src/extension/scrub.ts`: updated `scrubAddress` to reuse `cleanUrl` authority stripping for `http(s)://` and protocol-relative `//` URLs while preserving relative links and fragments.
+- `src/library/ask-harness.ts`, `src/library/gateways/contracts.ts`, `src/library/gateways/ollama.ts`: added explicit `{ kind: "courses", courseIds: string[] }` to `GatewayScope` (preserving `{ kind: "course", courseId }` for single-course callers), preserved contiguous page prefixes under wire-budget trimming with `nextOffset` derived from delivered passages (`adjustCursorToDelivered`), aligned `Supplied passageIds` to delivered passages, and unified scoped/all-course `search` into `searchCourseForTranscript` with compact metadata only.
+- `src/library/store.ts`: derived `same-bytes` `copy` outcomes (`"new"` / `"new-copy"` / `"same-copy"`) from actual place, filing, or current-version changes while preserving byte deduplication and clearing `pending_original_deletes`.
+- Added regression tests across `tests/extension/embed-fetch.test.ts`, `tests/extension/scrub.test.ts`, `tests/library/ask-harness.example.test.ts` (gap-free 52-passage coverage and compact search transcript), `tests/library/saved-before.example.test.ts`, `tests/library/remove.example.test.ts` (held pending-unlink across resave race), and `tests/mcp/server.test.ts` (`read_document_passages` pagination and cross-course `not_found`). Verified `npm run typecheck`, `npm test` (`77` files, `785` passed), `npm run build:ui`, `npm run build:extension`, and `git diff --check`.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+## PR #32 Seventh-Round Review Remediation (Format Verification, Unified Credential Rules, Revision-Bound Cursors, Removal Index Guard, Configured Wire Fit, and Structured Transcripts)
+**Timestamp**: 2026-12-13T14:45:03Z
+**User Input**: Continuation of Step 5 merge-readiness gate on PR #32 before merging to `construction/01-functional-design`.
+**AI Response**: Resolved all seventh-round independent Codex CLI review findings (`04acc67`):
+- `src/extension/embed-fetch.ts`: replaced the narrow MIME allowlist in `readEmbed` with `classifyPayload` across non-HTML responses so HTML disguised under arbitrary MIME types is detected and scrubbed/rejected, non-matching binary MIME claims without magic bytes fail format verification cleanly, and legacy OLE2 Compound Binary Files (`.doc`, `.xls`, `.ppt`) downloaded with generic MIME types succeed.
+- `src/extension/clean-url.ts`, `src/extension/scrub.ts`: unified normalized sensitive-name matching via `isSensitiveParameter` (covering `csrf`, `xsrf`, `nonce`, tokens, secrets, signatures, and keys across URLs, HTML attributes, and form controls including `<button>`).
+- `src/library/ask-harness.ts`, `src/library/gateways/contracts.ts`, `src/library/gateways/ollama.ts`: bound `PassageCursor` to `(versionId, textReadId)` and checked `selectedRead` in `refreshActiveContext` and `stillInScope` so read changes restart paging cleanly from offset `0`; replaced stringified transcripts and regex redaction with structured `TranscriptEntry` rendering filtered against `deliveredIds`; exposed `ModelGateway.fits?(req)` on `createOllamaGateway` and wired it into `buildBoundedGatewayRequest` so custom gateway `maxRequestBytes`/model overrides drive trimming accurately.
+- `src/library/index/word-index.ts`, `src/library/store.ts`: added `wordIndex.writer.remove(documentId)` and guarded `word_index_dirty` writes against missing documents so deleting or merging documents with an incomplete index never creates orphan dirty rows.
+- `aidlc-docs/construction/plans/u-01-ask-harness-code-generation-plan.md`: corrected Step 5's checked-off summary to document explicit `{ kind: "courses", courseIds }` alongside `{ kind: "course", courseId }` and `{ kind: "unfiled", itemId }`.
+- Added regressions in `tests/extension/embed-fetch.test.ts`, `tests/extension/clean-url.test.ts`, `tests/extension/scrub.test.ts`, `tests/library/ask-harness.example.test.ts`, and `tests/library/remove.example.test.ts`; verified `npm run typecheck`, `npm test` (`77` files, `786` passed), `npm run build:ui`, `npm run build:extension`, and `git diff --check`.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+
+## Alignment Checkpoint and Pause Before Completing PR #32 Eighth-Round Patch
+**Timestamp**: 2026-12-13T14:55:12Z
+**User Input**: "check alignment with plan, where we are, and pause"
+**AI Response**: Reported exact status in Phase 1 (paused prior to merging PR #32 after independent review of `de4c3b9` identified remaining blockers; drafted the eighth-round remediation patch locally in `scratch-integrate` across `clean-url.ts`, `embed-fetch.ts`, `background.ts`, `messages.ts`, `popup.ts`, `ask-harness.ts`, `word-index.ts`, and `store.ts`; verified `typecheck` and `git diff --check`; noted pending regression tests, full CI, live UI checks, and fresh independent review).
+**Context**: Construction, U-01 Step 5 PR #32 alignment pause on `lawrence/ask-harness`.
+
+---
+## Resume Phase 1 Completion and Regression Test Fixes
+**Timestamp**: 2026-12-13T15:03:10Z
+**User Input**: "go ahead. continue, following AI-DLC and aligned with the plan"
+**AI Response**: Resumed Phase 1 execution under AI-DLC rules. Added regression tests for the eighth-round patch across `tests/extension/boundary.test.ts` (`isSaveMessage` `pageAddress` validation and `handleSave` page-change rejection), `tests/extension/popup.test.ts` (`pageChanged` reload flow and fixed test references), `tests/extension/clean-url.test.ts` (exact vs. substring matching for `sid`, `sessid`, `sig`, `blob`), `tests/extension/embed-fetch.test.ts` (HTML fragment detection and scrubbing), and `tests/library/ask-harness.example.test.ts` (`scopedDocIsCurrent` catching unextracted `currentVersionId` updates). Verified full local CI: `npm run typecheck`, `npm test` (`77` files, `789` passed, `0` failed), `npm run build:ui`, `npm run build:extension`, and `git diff --check`.
+**Context**: Construction, U-01 Step 5 PR #32 remediation on `lawrence/ask-harness`.
+
+---
+## Review Priority Alignment, Post-Hardening Live-Model Re-Verification, and Live UI Check
+**Timestamp**: 2026-12-13T15:14:30Z
+**User Input**: "make sure to also have this in mind. verify and update  plan if needed, and keep aligned.
+
+Priority	Finding
+High	Repeat real-model testing after the five hardening rounds. The earlier benchmark does not certify the latest code.
+High	The 248 KiB request budget controls bytes, not the actual 16,384-token model context. Verify genuinely long inputs.
+Medium	The action schema still requires only action. Empty answers and repeated reads remain possible.
+Medium	The gateway's system instruction says the model has no tools, while the harness prompt tells it to ignore that instruction. This is unnecessarily contradictory.
+Medium	Citation validation establishes that references exist, not necessarily that every factual claim is supported.
+Medium	Broader, unbiased brainstorm-question results are not yet visible in the committed benchmark record."
+**AI Response**: Updated the two-phase merge-and-hardening plan to incorporate all six review priority findings (re-certifying real-model performance on PR #32 now in Phase 1; enforcing token-aware `num_ctx` budgeting, repeated-read/empty-answer schema/runtime guards, non-contradictory `ollama.ts` system prompt, factual-support citation checks, and committing the full 23-question + long-input benchmark record in Phase 2). Re-ran the 9-question live-Ollama benchmark on the latest hardened PR #32 code (`qwen3-vl:8b-instruct`: `7/7` answerable + `2/2` boundaries, `15.35s` avg; `gemma3:4b`: `7/7` answerable + `2/2` boundaries, `8.01s` avg), ran end-to-end live browser verification (multi-course picker, Ask with 2 cited source cards, unselected-course boundary, and document removal followed by Ask re-query), updated `aidlc-docs/construction/u-01/code/ask-harness-benchmark.md` with Section 6, and prepared the commit for independent CLI subagent review.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---
+## PR #32 Ninth-Round Review Remediation and Append-Only History Reconstruction
+**Timestamp**: 2026-12-13T15:30:00Z
+**User Input**: Continuation of Step 5 merge-readiness gate on PR #32 before merging to `construction/01-functional-design`.
+**AI Response**: Resolved all remaining High, Medium, and Low findings from the independent Codex CLI review of `4bf71eb`:
+- `src/library/store.ts`, `src/library/knowledge/precedence.ts`, `src/library/knowledge/deadlines.ts`, `src/library/ask-harness.ts`: stored `text_read_id` and `passage_id` on `course_facts` and verified `textReadId`, `passageId`, and `quote` match in `citeablePassage` so re-extracting a version cannot bind stale deadlines to unrelated passages; authorized continuation `offset > 0` only against a matching `(versionId, textReadId)` cursor (restarting at `offset: 0` otherwise); shrank bulky metadata in `buildBoundedGatewayRequest` before discarding retrieved passages; interleaved explicit all-course `search` hits round-robin across courses.
+- `src/library/index/word-index.ts`, `src/library/store.ts`, `src/library/server.ts`, `src/ui/api.ts`, `src/ui/screens/Remove.tsx`: made `word_index_dirty` insertion conditional on `documents` existence inside SQL and moved optional index table checks inside the `BEGIN IMMEDIATE` removal transaction; cleaned up newly written uncommitted original files on `saveBytes` rollback; added `removeDocumentChecked` copy-count conflict checks (`409` on `POST /documents/:documentId/remove` with `RemoveDocument` reopening confirmation with the updated copy count); simplified `deleteDocumentRows` to return `boolean`.
+- `src/extension/clean-url.ts`, `src/extension/scrub.ts`, `src/extension/embed-fetch.ts`, `src/extension/capture.ts`, `src/extension/page.ts`, `src/extension/messages.ts`, `src/extension/background.ts`, `src/extension/popup.ts`, `src/extension/chrome-api.d.ts`: narrowed `auth` matching so ordinary parameters like `author` stay intact; scrubbed `<meta http-equiv="refresh">`, `ping`, inline `style`, and `<style>` CSS `url(...)` values and rewrote `<meta charset>`/`content-type` to UTF-8; prioritized BOM over declared charset, prevented `List<T>` generics from triggering HTML classification, required `%PDF` magic bytes on `pdfOnly`, handled XHTML self-closing tags via `application/xhtml+xml` parsing, un-exported `scrubbedFile`, and bound saves and embed fetches to a per-document `pageToken` / `documentId`.
+- Reconstructed `lawrence/ask-harness` cleanly on top of `origin/construction/01-functional-design` (`c5b239f`) so every commit touching `aidlc-docs/audit.md` has strictly `+N, -0` insertions. Added regressions across `tests/extension/` and `tests/library/`, updated `ask-harness-benchmark.md`, and verified `npm run typecheck`, `npm test` (`77` files, `792` passed), `npm run build:ui`, and `npm run build:extension`.
+**Context**: Construction, U-01 Step 5 PR #32 merge-readiness verification on `lawrence/ask-harness`.
+
+---

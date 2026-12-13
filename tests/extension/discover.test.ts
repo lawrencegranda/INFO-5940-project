@@ -162,3 +162,15 @@ it('a link already known to be a file is not marked PDF-only', () => {
   const embeds = findEmbeds(doc('<a href="/files/notes.docx">Notes (not a PDF)</a>'), page);
   expect(embeds).toEqual([{ address: 'https://canvas.example.edu/files/notes.docx', label: 'Notes (not a PDF)', kind: 'file' }]);
 });
+
+it('skips hidden links and hidden containers so they cannot supply download URLs', () => {
+  const embeds = findEmbeds(doc(`
+    <a href="/courses/1/files/42?wrap=1">Visible.pdf</a>
+    <a hidden href="/courses/1/files/42/download">Download Visible.pdf</a>
+    <div style="display: none"><a href="/courses/1/files/99/download">Hidden container.pdf</a></div>
+    <div aria-hidden="true"><a href="/courses/1/files/100/download">Aria hidden.pdf</a></div>
+  `), page);
+  expect(embeds).toEqual([
+    { address: 'https://canvas.example.edu/courses/1/files/42?wrap=1', label: 'Visible.pdf', kind: 'file' },
+  ]);
+});

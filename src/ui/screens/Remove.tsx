@@ -23,7 +23,7 @@ export function removedNote(name: string): string {
 
 type State =
   | { kind: "idle" }
-  | { kind: "asking" }
+  | { kind: "asking"; message?: string }
   | { kind: "removing" }
   | { kind: "problem"; message: string };
 
@@ -33,15 +33,21 @@ export function RemoveDocument(props: {
   name: string;
   copies: number | undefined;
   // After the library removed the file (or it was already gone). The owner
-  // leaves the page or reloads its list, and says so.
-  onRemoved: (name: string) => void;
+  // leaves the page or reloads its list, and says so. `confirmedHash` is the
+  // URL hash at the moment the student confirmed removal.
+  onRemoved: (name: string, confirmedHash: string) => void;
   testIdPrefix: string;
 }) {
   const [state, setState] = useState<State>({ kind: "idle" });
+  const [latestCopies, setLatestCopies] = useState<number | undefined>(props.copies);
   const trigger = useRef<HTMLButtonElement>(null);
   const keep = useRef<HTMLButtonElement>(null);
   const backToTrigger = useRef(false);
   const questionId = useId();
+
+  useEffect(() => {
+    setLatestCopies(props.copies);
+  }, [props.documentId, props.copies]);
 
   useEffect(() => {
     if (state.kind === "asking") keep.current?.focus();
@@ -57,10 +63,19 @@ export function RemoveDocument(props: {
   }
 
   async function remove() {
+    const confirmedHash = window.location.hash;
     setState({ kind: "removing" });
-    const result = await props.api.removeDocument(props.documentId);
+    const result = await props.api.removeDocument(props.documentId, latestCopies);
     if (result.kind === "ok" || result.kind === "not-found") {
-      props.onRemoved(props.name);
+      props.onRemoved(props.name, confirmedHash);
+      return;
+    }
+    if (result.kind === "conflict") {
+      setLatestCopies(result.revision);
+      setState({
+        kind: "asking",
+        message: "A newer copy was saved after you opened confirmation. Review the updated count and confirm again.",
+      });
       return;
     }
     setState({
@@ -105,7 +120,7 @@ export function RemoveDocument(props: {
       data-testid={`${props.testIdPrefix}-remove-region`}
     >
       <p id={questionId} className="remove-question" data-testid={`${props.testIdPrefix}-remove-question-text`}>
-        {removeQuestion(props.name, props.copies)}
+        {removeQuestion(props.name, latestCopies)}
       </p>
       <div className="remove-actions">
         <button
@@ -129,7 +144,7 @@ export function RemoveDocument(props: {
           Keep
         </button>
       </div>
-      {state.kind === "problem" ? (
+      {(state.kind === "problem" || (state.kind === "asking" && state.message)) ? (
         <p className="remove-problem" role="alert" data-testid={`${props.testIdPrefix}-remove-problem-text`}>
           {state.message}
         </p>

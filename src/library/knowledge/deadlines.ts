@@ -12,6 +12,8 @@ export type DeadlineSource = {
   documentId: string;
   versionId: string;
   passage: number;
+  textReadId?: string;
+  passageId?: string;
 };
 
 export type DeadlineItem = {
@@ -166,10 +168,12 @@ export function readDeadlines(
       .filter((fact) => factKind(fact.subject));
     for (const result of precedenceView(course.id, facts)) {
       for (const { fact, standing } of currentClaims(result)) {
-        const source = {
+        const source: DeadlineSource = {
           documentId: fact.source.documentId,
           versionId: fact.source.versionId,
           passage: fact.source.passage,
+          ...(fact.source.textReadId ? { textReadId: fact.source.textReadId } : {}),
+          ...(fact.source.passageId ? { passageId: fact.source.passageId } : {}),
         };
         const shared = {
           courseId: course.id,

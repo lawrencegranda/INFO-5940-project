@@ -3,6 +3,7 @@
 // the student clicks Save. Presentation only: what is read from the page, how
 // it is saved and what the library is sent are the worker's and capture's.
 import type { Course, SavedPlace } from '../library/domain.ts';
+import { dayLabel, todayDay } from '../ui/view.ts';
 import { cleanUrl } from './clean-url.ts';
 import type { Embed } from './discover.ts';
 import { fetchCourses, fetchSavedBefore, LIBRARY_ORIGIN } from './library.ts';
@@ -44,20 +45,11 @@ export function pageTitle(html: string, address: string): string {
   }
 }
 
-// "Dec 13", or "Dec 13, 2025" for another year. `day` is YYYY-MM-DD.
-function shortDay(day: string, today: Date): string {
-  const [year, month, date] = day.split('-').map(Number);
-  const when = new Date(year, month - 1, date);
-  if (Number.isNaN(when.getTime())) return day;
-  return when.toLocaleDateString('en-US', year === today.getFullYear()
-    ? { month: 'short', day: 'numeric' }
-    : { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
 // The line under the page title when this page is already in the library
 // (follow-up plan Step 3).
 export function savedBeforeText(place: SavedPlace, courses: Course[], today = new Date()): string {
-  const when = place.lastConfirmed ? ` on ${shortDay(place.lastConfirmed, today)}` : ' before';
+  const day = dayLabel(place.lastConfirmed, todayDay(today));
+  const when = day !== 'Unknown' ? ` on ${day}` : ' before';
   const course = courses.find((item) => item.id === place.courseId);
   const where = place.courseId === null ? 'in the Inbox' : course ? `in ${course.title}` : 'in a course';
   return `You saved this page${when} (${where})`;
@@ -248,7 +240,11 @@ function renderRows(reply: SaveReply, course: Course | null): void {
   else show('Nothing new: this is already in your library.');
 }
 
+let savedLookupId = 0;
+
 async function showSavedBefore(address: string, courses: Course[]): Promise<void> {
+  const lookupId = ++savedLookupId;
+  const line = $('saved-before');
   let cleaned: string;
   try {
     cleaned = cleanUrl(address);
@@ -256,8 +252,12 @@ async function showSavedBefore(address: string, courses: Course[]): Promise<void
     return; // Not a web page: nothing to look up.
   }
   const place = await fetchSavedBefore(cleaned);
-  if (!place) return;
-  const line = $('saved-before');
+  if (lookupId !== savedLookupId) return;
+  if (!place) {
+    line.textContent = '';
+    line.hidden = true;
+    return;
+  }
   line.textContent = savedBeforeText(place, courses);
   line.hidden = false;
 }
@@ -276,19 +276,26 @@ async function main(): Promise<void> {
   const save = $<HTMLButtonElement>('save');
   let courses: Course[];
   let tabId: number;
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (tab?.id === undefined) throw new Error('No page to save.');
-    tabId = tab.id;
-    courses = await fetchCourses();
-    renderCourses(courses);
+  let pageAddress = '';
+  let pageToken: string | undefined;
+  const loadPage = async () => {
     const page = await collectPage(tabId);
+    pageAddress = page.address;
+    pageToken = (page as { pageToken?: string }).pageToken;
     const title = $('page-title');
     title.textContent = pageTitle(page.html, page.address);
     title.title = page.address;
     title.hidden = false;
     renderEmbeds(page.embeds);
     void showSavedBefore(page.address, courses);
+  };
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab?.id === undefined) throw new Error('No page to save.');
+    tabId = tab.id;
+    courses = await fetchCourses();
+    renderCourses(courses);
+    await loadPage();
   } catch (error) {
     $('save-controls').setAttribute('aria-busy', 'false');
     show(error instanceof Error ? error.message : String(error), true);
@@ -303,6 +310,8 @@ async function main(): Promise<void> {
     const message: SaveMessage = {
       type: 'course-copilot/save',
       tabId,
+      pageAddress,
+      ...(pageToken ? { pageToken } : {}),
       course,
       selected: chosenFiles().map((box) => box.value),
     };
@@ -310,7 +319,12 @@ async function main(): Promise<void> {
     clearResults();
     show('Saving…');
     try {
-      renderRows(await chrome.runtime.sendMessage<SaveReply>(message), course);
+      const reply = await chrome.runtime.sendMessage<SaveReply>(message);
+      if (!reply.ok && reply.pageChanged) await loadPage();
+      renderRows(reply, course);
+      if (reply.ok && reply.rows.some((row) => chosenRow(row) && (row.outcome === 'Saved' || row.outcome === 'Saved a new copy' || row.outcome === 'Already saved, nothing changed'))) {
+        void showSavedBefore(pageAddress, courses);
+      }
     } catch (error) {
       show(error instanceof Error ? error.message : String(error), true);
     } finally {

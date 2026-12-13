@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -8,6 +8,7 @@ import type { Course } from "../../src/library/domain.ts";
 import { createJobRunner, type TextExtractor } from "../../src/library/jobs.ts";
 import { startLibraryServer } from "../../src/library/server.ts";
 import { openStore, sha256, type LibraryStore } from "../../src/library/store.ts";
+import { WORD_INDEX_DIRTY_TABLE, WORD_INDEX_STATE_TABLE } from "../../src/library/index/word-index.ts";
 
 // Follow-up plan Step 1: POST /documents/:documentId/remove and
 // store.removeDocument remove one document and everything that belongs only
@@ -138,7 +139,11 @@ describe("remove a document (follow-up Step 1)", () => {
       if (!goneRead) throw new Error("Expected a read.");
 
       await withServer(store, async (base) => {
-        const response = await fetch(`${base}/documents/${gone.documentId}/remove`, { method: "POST" });
+        const response = await fetch(`${base}/documents/${gone.documentId}/remove`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}",
+        });
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ removed: true });
 
@@ -239,12 +244,17 @@ describe("remove a document (follow-up Step 1)", () => {
     try {
       const saved = addRead(store, null, "https://example.edu/once", "once");
       await withServer(store, async (base) => {
-        const first = await fetch(`${base}/documents/${saved.documentId}/remove`, { method: "POST" });
+        const jsonPost = {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}",
+        };
+        const first = await fetch(`${base}/documents/${saved.documentId}/remove`, jsonPost);
         expect(first.status).toBe(200);
-        const second = await fetch(`${base}/documents/${saved.documentId}/remove`, { method: "POST" });
+        const second = await fetch(`${base}/documents/${saved.documentId}/remove`, jsonPost);
         expect(second.status).toBe(404);
         expect(await second.json()).toEqual({ found: false });
-        const unknown = await fetch(`${base}/documents/no-such-file/remove`, { method: "POST" });
+        const unknown = await fetch(`${base}/documents/no-such-file/remove`, jsonPost);
         expect(unknown.status).toBe(404);
       });
     } finally {
@@ -297,6 +307,255 @@ describe("remove a document (follow-up Step 1)", () => {
       expect(orphanReads(dir)).toBe(0);
       expect(store.getJob(saved.jobId)).toBeNull();
     } finally {
+      cleanup();
+    }
+  });
+
+  it("rejects cross-origin and form browser POSTs on /remove while allowing same-origin JSON", async () => {
+    const { store, cleanup } = library();
+    try {
+      const saved = addRead(store, info, "https://example.edu/csrf", "Syllabus");
+      await withServer(store, async (base) => {
+        const port = new URL(base).port;
+        const badOrigin = await fetch(`${base}/documents/${saved.documentId}/remove`, {
+          method: "POST",
+          headers: { origin: "https://evil.example", "content-type": "application/json" },
+          body: "{}",
+        });
+        expect(badOrigin.status).toBe(403);
+
+        const badFetchSite = await fetch(`${base}/documents/${saved.documentId}/remove`, {
+          method: "POST",
+          headers: {
+            origin: `http://127.0.0.1:${port}`,
+            "sec-fetch-site": "cross-site",
+            "content-type": "application/json",
+          },
+          body: "{}",
+        });
+        expect(badFetchSite.status).toBe(403);
+
+        const formPost = await fetch(`${base}/documents/${saved.documentId}/remove`, {
+          method: "POST",
+          headers: {
+            origin: `http://127.0.0.1:${port}`,
+            "sec-fetch-site": "same-origin",
+            "content-type": "application/x-www-form-urlencoded",
+          },
+          body: "",
+        });
+        expect(formPost.status).toBe(403);
+        const bareFormPost = await fetch(`${base}/documents/${saved.documentId}/remove`, {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          body: "",
+        });
+        expect(bareFormPost.status).toBe(403);
+        expect(store.getDocument(saved.documentId)).not.toBeNull();
+
+        const good = await fetch(`${base}/documents/${saved.documentId}/remove`, {
+          method: "POST",
+          headers: {
+            origin: `http://127.0.0.1:${port}`,
+            "sec-fetch-site": "same-origin",
+            "content-type": "application/json",
+          },
+          body: "{}",
+        });
+        expect(good.status).toBe(200);
+        expect(await good.json()).toEqual({ removed: true });
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("persists pending original deletion on unlink failure and sweeps it on reopen", () => {
+    const { dir, store, cleanup } = library();
+    const originalsDir = join(dir, "originals");
+    try {
+      const saved = addRead(store, info, "https://example.edu/locked", "Locked original");
+      const hash = sha256(Buffer.from("bytes of https://example.edu/locked"));
+      const originalPath = join(originalsDir, hash);
+      expect(existsSync(originalPath)).toBe(true);
+
+      chmodSync(originalsDir, 0o555);
+      try {
+        expect(store.removeDocument(saved.documentId)).toBe(true);
+        expect(store.getDocument(saved.documentId)).toBeNull();
+        expect(existsSync(originalPath)).toBe(true);
+      } finally {
+        chmodSync(originalsDir, 0o755);
+      }
+      const reopened = openStore(dir);
+      try {
+        expect(existsSync(originalPath)).toBe(false);
+      } finally {
+        reopened.close();
+      }
+
+      // Two connections: removing/sweeping on store B after store A saves the same bytes never deletes A's original
+      const storeB = openStore(dir);
+      try {
+        const resaved = store.save({
+          place: { kind: "web", address: "https://example.edu/resaved" },
+          bytes: Buffer.from("shared across connections"),
+          course: info,
+          failureReason: null,
+          day: DAY,
+        });
+        expect(resaved.stored).toBe(true);
+        const sharedHash = sha256(Buffer.from("shared across connections"));
+        expect(storeB.removeDocument(resaved.documentId)).toBe(true);
+        const resaved2 = store.save({
+          place: { kind: "web", address: "https://example.edu/resaved2" },
+          bytes: Buffer.from("shared across connections"),
+          course: info,
+          failureReason: null,
+          day: DAY,
+        });
+        expect(resaved2.stored).toBe(true);
+        expect(existsSync(join(originalsDir, sharedHash))).toBe(true);
+
+        // Hold a pending unlink across a same-hash resave on another connection before sweeping
+        const queuedBytes = Buffer.from("queued unlink across resave");
+        const queuedHash = sha256(queuedBytes);
+        const queuedPath = join(originalsDir, queuedHash);
+        const queuedFirst = store.save({
+          place: { kind: "web", address: "https://example.edu/queued-first" },
+          bytes: queuedBytes,
+          course: info,
+          failureReason: null,
+          day: DAY,
+        });
+        if (!queuedFirst.stored) throw new Error("expected queuedFirst");
+        chmodSync(originalsDir, 0o555);
+        try {
+          expect(storeB.removeDocument(queuedFirst.documentId)).toBe(true);
+        } finally {
+          chmodSync(originalsDir, 0o755);
+        }
+        // Re-save the same bytes before any sweep drains pending_original_deletes.
+        const queuedSecond = store.save({
+          place: { kind: "web", address: "https://example.edu/queued-second" },
+          bytes: queuedBytes,
+          course: info,
+          failureReason: null,
+          day: DAY,
+        });
+        expect(queuedSecond.stored).toBe(true);
+        // Trigger a sweep on storeB (reopen) and verify the newly referenced original stays intact and readable.
+        const swept = openStore(dir);
+        try {
+          expect(existsSync(queuedPath)).toBe(true);
+          expect(readFileSync(queuedPath)).toEqual(queuedBytes);
+        } finally {
+          swept.close();
+        }
+
+        // Concurrent recordExtraction after removeDocument leaves no orphan reads/passages
+        const docB = store.save({
+          place: { kind: "web", address: "https://example.edu/concurrent-extract" },
+          bytes: Buffer.from("extract target"),
+          course: info,
+          failureReason: null,
+          day: DAY,
+        });
+        if (!docB.stored) throw new Error("expected docB");
+        expect(storeB.removeDocument(docB.documentId)).toBe(true);
+        store.recordExtraction(
+          docB.versionId,
+          { status: "success", text: "stale text", passages: [{ text: "stale text", location: { kind: "page", page: 1 } }], reason: null },
+          DAY,
+        );
+        expect(orphanReads(dir)).toBe(0);
+
+        // Saving identical bytes from a previously saved address aligns places.document_id with saveResult.documentId
+        const firstAddr = "https://example.edu/orig-place";
+        const ownerA = store.save({
+          place: { kind: "web", address: firstAddr },
+          bytes: Buffer.from("version A"),
+          course: info,
+          failureReason: null,
+          day: DAY,
+        });
+        const ownerB = store.save({
+          place: { kind: "web", address: "https://example.edu/second-place" },
+          bytes: Buffer.from("version B"),
+          course: info,
+          failureReason: null,
+          day: DAY,
+        });
+        if (!ownerA.stored || !ownerB.stored) throw new Error("expected owners");
+        const moved = store.save({
+          place: { kind: "web", address: firstAddr },
+          bytes: Buffer.from("version B"),
+          course: info,
+          failureReason: null,
+          day: "2026-12-14",
+        });
+        if (!moved.stored) throw new Error("expected moved");
+        expect(moved.documentId).toBe(ownerB.documentId);
+        expect(store.findWebPlace(firstAddr)?.documentId).toBe(moved.documentId);
+
+        // Concurrent saveFacts / saveSummary after removeDocument leaves no orphan knowledge rows
+        const docC = addRead(store, info, "https://example.edu/knowledge-race", "Midterm is May 10.");
+        expect(storeB.removeDocument(docC.documentId)).toBe(true);
+        expect(
+          store.saveFacts(
+            docC.documentId,
+            docC.versionId,
+            [{ subject: "midterm", value: "May 10", role: "staff", passage: 0, capturedAt: DAY, origin: "rule" }],
+            DAY,
+          ).saved,
+        ).toBe(false);
+        expect(
+          store.saveSummary(docC.documentId, docC.versionId, { text: "Midterm.", passages: [0], model: "test" }, DAY).saved,
+        ).toBe(false);
+        expect(rowsFor(dir, docC.documentId)).toMatchObject({ facts: 0, summaries: 0, builds: 0 });
+
+        // Interleaved flagPair on store A after store B removes the document leaves zero orphan duplicate notices
+        const docD = addRead(store, info, "https://example.edu/flag-race", "Overlap text.");
+        expect(storeB.removeDocument(docD.documentId)).toBe(true);
+        store.flagPair(info.id, docD.documentId, "Flag after remove");
+        expect(rowsFor(dir, docD.documentId).notices).toBe(0);
+
+        // Removing a document while the word index is incomplete leaves zero dirty rows for that deleted document
+        const docE = addRead(store, info, "https://example.edu/incomplete-remove", "Incomplete remove text.");
+        const inspectDb = new DatabaseSync(join(dir, "library.sqlite"));
+        try {
+          inspectDb.exec(`UPDATE ${WORD_INDEX_STATE_TABLE} SET complete = 0 WHERE singleton = 1`);
+          expect(store.removeDocument(docE.documentId)).toBe(true);
+          const dirtyRow = inspectDb
+            .prepare(`SELECT COUNT(*) AS count FROM ${WORD_INDEX_DIRTY_TABLE} WHERE document_id = ?`)
+            .get(docE.documentId) as { count: number };
+          expect(dirtyRow.count).toBe(0);
+        } finally {
+          inspectDb.close();
+        }
+
+        // Medium 13: removeDocumentChecked returns conflict when a newer copy was saved after confirmation opened
+        const docF = addRead(store, info, "https://example.edu/conflict-remove", "Copy 1 text.");
+        const secondCopy = store.save({
+          place: { kind: "web", address: "https://example.edu/conflict-remove" },
+          bytes: Buffer.from("Copy 2 text."),
+          course: info,
+          failureReason: null,
+          day: "2026-12-15",
+        });
+        if (!secondCopy.stored) throw new Error("expected secondCopy");
+        expect(store.removeDocumentChecked(docF.documentId, 1)).toEqual({
+          removed: false,
+          reason: "conflict",
+          copies: 2,
+        });
+        expect(store.getDocument(docF.documentId)?.copies).toBe(2);
+        expect(store.removeDocumentChecked(docF.documentId, 2)).toEqual({ removed: true });
+      } finally {
+        storeB.close();
+      }
+    } finally {
+      chmodSync(originalsDir, 0o755);
       cleanup();
     }
   });

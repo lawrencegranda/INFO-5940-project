@@ -83,7 +83,12 @@ export function createMcpServer(tools: Tools): McpServer {
 
   server.registerTool('read_document_passages', {
     description: TOOL_DESCRIPTIONS.read_document_passages,
-    inputSchema: { courseId, documentId },
+    inputSchema: {
+      courseId,
+      documentId,
+      offset: z.number().int().nonnegative().optional().describe('Zero-based passage offset for paging past 50 passages.'),
+      limit: z.number().int().min(1).max(50).optional().describe('Maximum passages to return in this page (1-50).'),
+    },
     annotations,
   }, async (args) => reply(await tools.read_document_passages(args)));
 

@@ -17,7 +17,13 @@ export type Claim = {
   // Set only when the source explicitly changes this subject from an earlier
   // value, for example "Assignment 2 moves from November 20 to November 22".
   replaces?: string;
-  source: { documentId: string; versionId: string; passage: number };
+  source: {
+    documentId: string;
+    versionId: string;
+    passage: number;
+    textReadId?: string;
+    passageId?: string;
+  };
   capturedAt: string;
 };
 

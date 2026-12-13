@@ -2,8 +2,8 @@
 // same ones fetchPassages accepts. A file in another course is not found.
 
 import type { LibraryStore } from "../store.ts";
+import { FETCH_MAX_REFS, type FetchResult } from "./contracts.ts";
 import { fetchPassages } from "./word-search.ts";
-import type { FetchResult } from "./contracts.ts";
 
 export type DocumentPassages =
   | { found: false }
@@ -13,6 +13,9 @@ export type DocumentPassages =
         documentId: string;
         versionId: string | null;
         textReadId: string | null;
+        totalPassages: number;
+        offset: number;
+        nextOffset: number | null;
       } & FetchResult;
     };
 
@@ -20,10 +23,23 @@ export function readDocumentPassages(
   store: LibraryStore,
   courseId: string,
   documentId: string,
+  options: { offset?: number; limit?: number } = {},
 ): DocumentPassages {
   const document = store.getDocument(documentId);
   if (!document || document.courseId !== courseId) return { found: false };
   const read = store.selectedRead(documentId);
+  const offset =
+    typeof options.offset === "number" &&
+    Number.isSafeInteger(options.offset) &&
+    options.offset >= 0
+      ? options.offset
+      : 0;
+  const limit =
+    typeof options.limit === "number" &&
+    Number.isSafeInteger(options.limit) &&
+    options.limit >= 1
+      ? Math.min(FETCH_MAX_REFS, options.limit)
+      : FETCH_MAX_REFS;
   if (!read) {
     return {
       found: true,
@@ -31,14 +47,19 @@ export function readDocumentPassages(
         documentId,
         versionId: document.currentVersionId,
         textReadId: null,
+        totalPassages: 0,
+        offset,
+        nextOffset: null,
         items: [],
         missing: [],
       },
     };
   }
+  const totalPassages = read.passages.length;
+  const slice = read.passages.slice(offset, offset + limit);
   const fetched = fetchPassages(store, {
     courseId,
-    refs: read.passages.map((passage) => ({
+    refs: slice.map((passage) => ({
       courseId,
       documentId,
       versionId: read.versionId,
@@ -46,12 +67,16 @@ export function readDocumentPassages(
       passageId: passage.passageId,
     })),
   });
+  const end = offset + slice.length;
   return {
     found: true,
     value: {
       documentId,
       versionId: read.versionId,
       textReadId: read.textReadId,
+      totalPassages,
+      offset,
+      nextOffset: end < totalPassages ? end : null,
       ...fetched,
     },
   };

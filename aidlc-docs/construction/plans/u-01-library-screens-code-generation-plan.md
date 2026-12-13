@@ -227,4 +227,3 @@ Not in this step, and why: deleting from the inbox needs a library route (Lawren
 | Lawrence or Chloe | Saved web pages have no readable name. The page's `<title>` is not stored, so lists show the address (for example a Canvas discussion shows as `canvas.cornell.edu/courses/87794/discussion_topics/1124595`). Storing the page title at save would let the screens show it. | Inbox, course pages |
 | Lawrence | Ask (PR #32 harness, with `qwen3:8b` standing in for `gemma3:4b`) answers specific questions with citations but returns "Not from a file" for general ones such as "When is the final exam?" in one- and two-course scopes. | Ask |
 | Lawrence | PR #38 adds two lines to `aidlc-state.md`, while issue 29 says each branch leaves that file until its merge. | PR #38 diff |
-
