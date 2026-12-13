@@ -6826,3 +6826,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Step 9d merge.
 
 ---
+
+## PR 32 — Re-test with the Real Model
+**Timestamp**: 2026-12-13T15:33:09Z
+**User Input**: "Yes, re-test PR 32"
+**AI Response**: "Re-tested PR 32 at 4bf71eb (now based on construction, with PR 44's num_ctx 16384): typecheck clean, 789 tests pass (Node 22.21). With the real gemma3:4b on Ollama 0.40.22, 7 questions through runAskHarness on a synthetic temp store (12-page syllabus, Assignment 2, Lab report 4, an INFO 6010 midterm page): 6 correct answers with one citation each, in 8-14 s. The 7th (INFO 6010 midterm, all courses) returned answer with empty text and one citation, which the Ask card shows with no sentence and no files link. The final-project answer embedded a passage UUID in its text. Could not reproduce Xiaolong's 0-of-7 at this commit; the harness now pre-retrieves before the first model call. Drafted a re-test comment that approves with the two items as follow-ups. Mid-run, the user asked \"anyrhing else i need to do\"; answered with the partial results and the pending PR 47 vote. Not posted."
+**Context**: Issue 29 review, third round.
+
+---
