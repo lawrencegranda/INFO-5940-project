@@ -19,6 +19,10 @@ This slice does not build the Chrome extension, the screens, a PDF parser, the w
 
 X and Y are unmeasured, so this library does not merge or flag a pair. When those numbers are measured, the database tests in `tests/library/thresholds.later.test.ts` have to be written. The pure threshold table is already tested.
 
+**Correction, 2026-12-13 (pull request 42, keyword-only duplicates):** the X and Y thresholds and the semantic score are gone. `rules.ts` decides by word overlap only (`literalOverlap`): `MERGE_AT = 0.9` merges, `REVIEW_AT = 0.7` flags, anything lower or in another course stays separate. `domain.ts` keeps only `separate`, `merge` and `flag`. `jobs.ts` compares once after each successful read, with no scorer or threshold arguments, and `main.ts` passes none. `gateways/semantic-score.ts`, its smoke script and its tests are deleted, and `tests/library/thresholds.later.test.ts` is replaced by `tests/library/duplicates.test.ts` (real store and job runner, synthetic text: merge, flag, separate, other course, failed read, and pairs built to 0.997, 0.985 and 0.949). The rows above for `domain.ts` and `rules.ts` describe the slice before this correction.
+
+**Flag-only, 2026-12-13 (review on pull request 45):** nothing is merged on word overlap for now. `rules.ts` keeps only `REVIEW_AT = 0.7`: at or above it the pair stays as two searchable documents with a review flag; below it, or in another course, nothing happens. The `merge` decision stays in `domain.ts` but the rule does not return it, so automatic merging can return later together with a split action. `jobs.ts` now builds course facts on the document that holds the version after a comparison (`compareWithinCourse` returns the kept document's id), so a future merge cannot lose the new file's deadlines. `tests/library/duplicates.test.ts` covers Xiaolong's two cases: a short page whose words all appear in a long syllabus, and two homeworks from one template.
+
 # Extraction and Knowledge (M-05, M-07)
 
 **Stage:** Construction / Code Generation

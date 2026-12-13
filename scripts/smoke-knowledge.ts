@@ -7,10 +7,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
-import { UNMEASURED_THRESHOLDS } from "../src/library/domain.ts";
 import { textExtractor } from "../src/library/extraction/extractor.ts";
 import { createOllamaGateway } from "../src/library/gateways/ollama.ts";
-import { createJobRunner, semanticScoreMissing } from "../src/library/jobs.ts";
+import { createJobRunner } from "../src/library/jobs.ts";
 import { buildFacts, type FactsBuild } from "../src/library/knowledge/build.ts";
 import { readConflicts } from "../src/library/knowledge/conflicts.ts";
 import { suggestFiling } from "../src/library/knowledge/filing.ts";
@@ -54,8 +53,6 @@ try {
   const runner = createJobRunner(
     store,
     textExtractor,
-    semanticScoreMissing,
-    UNMEASURED_THRESHOLDS,
     async (documentId, versionId) => {
       const started = performance.now();
       builds.push({ name: current, started, result: await buildFacts(store, gateway, documentId, versionId) });

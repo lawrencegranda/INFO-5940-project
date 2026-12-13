@@ -1,9 +1,7 @@
 import type {
   MemoryRow,
   SameDocumentDecision,
-  SemanticScore,
   TextReadStatus,
-  Thresholds,
 } from "./domain.ts";
 
 export type IncomingSave = {
@@ -90,26 +88,22 @@ export function visibleInCourse(
   return documentCourseId !== null && documentCourseId === requestedCourseId;
 }
 
+// Word overlap at or above REVIEW_AT keeps two saves in one course separate
+// with a review flag. Nothing is merged on word overlap for now (review on PR
+// 45): a short page inside a long syllabus scores 1.0, and two homeworks from
+// one template score above a real revised syllabus. Automatic merging can
+// return together with a split action.
+export const REVIEW_AT = 0.7;
+
 export function decideSameDocument(input: {
   sameCourse: boolean;
   overlap: number;
-  semantic: SemanticScore;
-  thresholds: Thresholds;
 }): SameDocumentDecision {
-  if (input.thresholds.literal === null || input.thresholds.semantic === null) {
-    return { kind: "not-measured" };
-  }
   if (!input.sameCourse) {
     return { kind: "separate" };
   }
-  if (input.overlap < input.thresholds.literal) {
-    return { kind: "separate" };
-  }
-  if (input.semantic.kind !== "score") {
+  if (input.overlap >= REVIEW_AT) {
     return { kind: "flag" };
-  }
-  if (input.semantic.value >= input.thresholds.semantic) {
-    return { kind: "merge" };
   }
   return { kind: "separate" };
 }
