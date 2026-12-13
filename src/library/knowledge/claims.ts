@@ -123,11 +123,14 @@ const DATE_WORDS =
   /\b(due|deadline|submit|submission|moved|extended|changed|rescheduled|postponed)\b/i;
 const CHANGE_WORDS =
   /\b(moved|extended|changed|rescheduled|postponed|replaces|supersedes)\b/i;
+// An item word, then at most one listed word ("Lab report 4"), then its number.
 const ITEM_NAME =
-  /\b(final\s+project|course\s+project|final\s+exam|midterm(?:\s+exam)?|(?:project|assignment|homework|hw|problem\s+set|ps|quiz|lab|exam|prelim)\s*#?\s*\d+)\b/i;
+  /\b(final\s+project|course\s+project|final\s+exam|midterm(?:\s+exam)?|(?:project|assignment|homework|hw|problem\s+set|ps|quiz|lab|exam|prelim|reading)(?:\s+(?:report|proposal|response|write-?up|draft|reflection|memo|essay|checkpoint|milestone|presentation|part))?\s*#?\s*\d+)\b/i;
 
-// "not January 8", "instead of Dec 1", "rather than on Oct 7", "no longer Nov 4".
-const RULED_OUT = /\b(?:not|instead\s+of|rather\s+than|no\s+longer)\s+(?:(?:on|by|the)\s+)?$/i;
+// "not January 8", "instead of Dec 1", "rather than on Oct 7", "no longer due Nov 4",
+// "not be held on Nov 4". "not due until Jan 8" keeps its date.
+const RULED_OUT =
+  /\b(?:not|instead\s+of|rather\s+than|no\s+longer)\s+(?:(?:be|due|held|on|by|the)\s+){0,3}$/i;
 
 // The year among the dated year and its neighbours that puts the date closest
 // to the dated date, so "December 28 to January 3, 2027" keeps 2026-12-28.

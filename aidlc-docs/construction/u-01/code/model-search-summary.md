@@ -34,7 +34,7 @@ The two-course, cross-course fetch, damaged PDF and MCP rows were run again in b
 ### Found, not changed here
 
 1. **Ask is slow while new files are being processed.** Ask took 2-3 seconds for a short course and up to 12 seconds for a longer document. Right after files were saved it took 32 and 42 seconds, because the model was still drafting facts from them. The gateway stops waiting after 60 seconds, and Ask then returns only passages. For a demo, save the files a few minutes before asking.
-2. **A deadline can stay missing after the model returns.** With the model unreachable, only the date rules run. They did not recognize "Lab report 4 is due December 15, 2026". After a restart with the model on, the date was still missing from `GET /deadlines`, and `notBuilt` was empty. A similar file saved with the model on gave the right date. The file can still be found by search. The facts code belongs to Chloe.
+2. **A deadline can stay missing after the model returns.** With the model unreachable, only the date rules run. They did not recognize "Lab report 4 is due December 15, 2026". After a restart with the model on, the date was still missing from `GET /deadlines`, and `notBuilt` was empty. A similar file saved with the model on gave the right date. The file can still be found by search. The rule part is fixed in PR #43, so "Lab report 4" is now found without the model. Building facts again when the model returns is open (Question 6 in the extraction plan). Until then, start Ollama before importing files.
 3. **An answer can copy a long passage.** "How many points is the mid-semester milestone worth?" returned 593 characters copied from the page. They include the right number and cite the right passage.
 
 ## Step 13 - Keyword fallback
