@@ -8,6 +8,9 @@ export const OLLAMA_DEFAULTS = Object.freeze({
   maxRequestBytes: 256 * 1024,
   maxResponseBytes: 1024 * 1024,
   maxOutputTokens: 2048,
+  // Prompt and answer together. Ollama's own default depends on the computer and can be too
+  // small for a long syllabus, so every request names it.
+  contextTokens: 16_384,
 });
 
 export type OllamaGatewayOptions = {
@@ -17,6 +20,7 @@ export type OllamaGatewayOptions = {
   maxRequestBytes?: number;
   maxResponseBytes?: number;
   maxOutputTokens?: number;
+  contextTokens?: number;
   fetch?: typeof globalThis.fetch;
   // A factory-level cancellation signal; GatewayRequest stays unchanged.
   signal?: AbortSignal;
@@ -118,7 +122,8 @@ export function createOllamaGateway(options: OllamaGatewayOptions = {}): ModelGa
           url = endpoint(config.baseUrl);
           if (!nonempty(config.model) || !positive(config.timeoutMs) ||
               config.timeoutMs > 2_147_483_647 || !positive(config.maxRequestBytes) ||
-              !positive(config.maxResponseBytes) || !positive(config.maxOutputTokens)) {
+              !positive(config.maxResponseBytes) || !positive(config.maxOutputTokens) ||
+              !positive(config.contextTokens)) {
             throw new Error("Invalid configuration");
           }
         } catch {
@@ -138,7 +143,9 @@ export function createOllamaGateway(options: OllamaGatewayOptions = {}): ModelGa
           body = JSON.stringify({
             model: config.model, system: SYSTEM, prompt: JSON.stringify(input),
             stream: false, format: input.outputSchema,
-            options: { temperature: 0, num_predict: config.maxOutputTokens },
+            options: {
+              temperature: 0, num_predict: config.maxOutputTokens, num_ctx: config.contextTokens,
+            },
           });
           if (Buffer.byteLength(body, "utf8") > config.maxRequestBytes) {
             return { status: "invalid_output", reason: "Gateway request exceeds the configured byte limit." };
