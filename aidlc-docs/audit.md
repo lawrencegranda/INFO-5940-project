@@ -7025,3 +7025,11 @@ The eight entries cover Iris’s review request, findings, and posted feedback o
 **Context**: Construction, library screens Step 12 (Code Generation Part 1, approval gate); PR 38.
 
 ---
+
+## Step 12 Approved: Fix All UI Issues First
+**Timestamp**: 2026-12-13T01:05:31Z
+**User Input**: "you first double check and then 就是我之前提到的那些问题，就比如说很多页面每一个 item 都不能删除，类似于这种问题都解决一下好吗？ 先把所有的ui问题解决"
+**AI Response**: Took this as approval of Step 12 (12a to 12h), UI first. Double-checked deletion: the library has no delete or remove route, and the requirements never included deletion. The only `DELETE FROM documents` in `store.ts` merges a duplicate into the same document. So removing items needs a new library capability (Lawrence's store and routes, plus the related tables for passages, facts and the index) and cannot be done in the screens alone. It is kept as the next step after the UI items, not faked in the browser. Started implementing 12a to 12g.
+**Context**: Construction, library screens Step 12 (Code Generation Part 2, approved); PR 38.
+
+---
