@@ -44,6 +44,37 @@ async function withServer(store: LibraryStore, run: (base: string) => Promise<vo
 }
 
 describe("search routes (Step 7a)", () => {
+  it("returns the same partial-match evidence through /hits and Ask without a model", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const text = "Assignment 2 is due December 16";
+      const query = "When is Assignment 2 due?";
+      const saved = addDocument(store, info, text, 1);
+      await withServer(store, async (base) => {
+        const course = `${base}/courses/${info.id}`;
+        const hits = await fetch(`${course}/hits?q=${encodeURIComponent(query)}`);
+        expect(hits.status).toBe(200);
+        const found = await hits.json();
+        expect(found).toMatchObject({
+          status: "ok", mode: "keyword",
+          items: [{ ref: { documentId: saved.documentId }, preview: text }],
+        });
+        const ask = await fetch(`${course}/ask`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ questionId: "due", text: query }),
+        });
+        expect(ask.status).toBe(200);
+        expect(await ask.json()).toMatchObject({
+          status: "retrieval-only", questionId: "due",
+          passages: [{ ref: found.items[0].ref, quote: text }],
+        });
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
   it("returns hits for a match, ok with no items for no match, and fetches the hit", async () => {
     const { store, cleanup } = tempStore();
     try {

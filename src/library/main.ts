@@ -1,8 +1,7 @@
 import { resolve } from "node:path";
 import { createCourseGate } from "./course-gate.ts";
 import { textExtractor } from "./extraction/extractor.ts";
-import { UNMEASURED_THRESHOLDS } from "./domain.ts";
-import { createJobRunner, semanticScoreMissing } from "./jobs.ts";
+import { createJobRunner } from "./jobs.ts";
 import { createOllamaGateway } from "./gateways/ollama.ts";
 import { buildFacts } from "./knowledge/build.ts";
 import {
@@ -23,8 +22,6 @@ const gateway = createOllamaGateway({ model: process.env.OLLAMA_MODEL ?? "gemma3
 const jobs = createJobRunner(
   store,
   textExtractor,
-  semanticScoreMissing,
-  UNMEASURED_THRESHOLDS,
   async (documentId, versionId) => {
     const built = await buildFacts(store, gateway, documentId, versionId);
     if (built.status === "refused") {

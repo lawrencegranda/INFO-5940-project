@@ -1,3 +1,4 @@
+import type { WordIndexSearch } from "../index/word-index.ts";
 import type { LibraryStore } from "../store.ts";
 import {
   FETCH_MAX_REFS,
@@ -19,6 +20,16 @@ import {
 // Mode is "keyword"; this is not hybrid retrieval.
 
 const MAX_QUERY_WORDS = 32;
+// Only the second pass drops question words and common English function
+// words. A full match must still include them (including literal "or"/"not").
+const FALLBACK_STOP_WORDS = new Set([
+  "when", "where", "what", "which", "who", "whom", "whose", "why", "how",
+  "am", "is", "are", "was", "were", "be", "been", "being",
+  "do", "does", "did", "have", "has", "had", "can", "could", "will", "would", "should",
+  "i", "me", "my", "we", "our", "you", "your", "it", "its", "they", "their",
+  "a", "an", "the", "this", "that", "these", "those", "and", "or", "not", "but",
+  "at", "by", "for", "from", "in", "of", "on", "to", "with",
+]);
 // Letters, numbers and combining marks.
 const WORD = /[\p{L}\p{N}\p{M}]+/gu;
 // How much text to keep before the first match when a preview is cut.
@@ -44,6 +55,30 @@ export function queryWords(query: unknown): string[] {
     }
   }
   return words;
+}
+
+function fallbackWords(query: string, original: string[]): string[] {
+  // Only the raw query distinguishes "I'd" from a standalone "D". Strip
+  // attached suffixes first so even "wouldn't've" loses the whole negative.
+  const cleaned = query
+    .replace(/(?<=[\p{L}\p{N}\p{M}])['’](?:s|m|d|ll|re|ve)(?![\p{L}\p{N}\p{M}])/giu, "")
+    .replace(/(?<![\p{L}\p{N}\p{M}])[a-z]+n['’]t(?![\p{L}\p{N}\p{M}])/giu, " ");
+  // Removing a fragment must not admit terms beyond the original 32-word cap.
+  const words = cleaned === query
+    ? original
+    : queryWords(cleaned).filter((word) => original.includes(word));
+  const seen = new Set<string>();
+  const content: string[] = [];
+  for (const word of words) {
+    // ASCII case variants count once. Keep the original literal for FTS
+    // and avoid conflating letters outside unicode61's case table.
+    const key = /^[a-z0-9]+$/i.test(word) ? word.toLowerCase() : word;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (!FALLBACK_STOP_WORDS.has(key)) content.push(word);
+  }
+  // Count distinct words before removing function words ("when exam").
+  return seen.size >= 2 ? content : [];
 }
 
 function clampLimit(limit: unknown): number {
@@ -99,7 +134,21 @@ export function searchCourse(
   if (words.length === 0) {
     return { status: "ok", mode: "keyword", items: [] };
   }
-  const found = store.matchWordIndex(request.courseId, words);
+  const first = searchResult(store, request, store.matchWordIndex(request.courseId, words));
+  // Decide after checking membership and read identity. A stale row is not a hit.
+  if (first.status !== "ok" || first.items.length || words.length < 2) {
+    return first;
+  }
+  const content = fallbackWords(request.query, words);
+  if (!content.length) return first;
+  return searchResult(store, request, store.matchWordIndex(request.courseId, content, "any"));
+}
+
+function searchResult(
+  store: LibraryStore,
+  request: SearchRequest,
+  found: WordIndexSearch,
+): SearchResult {
   if (found.status === "unavailable") {
     return { status: "index_unavailable", mode: "keyword", items: [] };
   }

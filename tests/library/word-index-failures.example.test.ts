@@ -208,6 +208,29 @@ describe("word index recovery and revision", () => {
     expect(index.reader.match("course-a", ["Monday"])).toMatchObject({ status: "ok", matches: [{ passageId: "a-p0" }] });
   });
 
+  it("skips absent terms and stale reads in partial matches but detects a mismatched body", () => {
+    const { db, add, select, reads } = fixture();
+    add("a", "course-a", ["lab", "lab report"]);
+    const stale = add("stale", "course-a", ["lab exam report"]);
+    add("b", "course-b", ["lab"]);
+    const index = openWordIndex(db, select);
+    reads.set("stale", { ...stale, textReadId: "new-read" });
+    const terms = ["lab", "exam", "report"];
+    const before = db.prepare("SELECT total_changes() AS n").get();
+    expect(index.reader.match("course-a", terms)).toEqual({ status: "ok", matches: [] });
+    expect(index.reader.match("course-a", terms, "any")).toMatchObject({
+      status: "ok", matches: [{ documentId: "a", passageId: "a-p1" }],
+    });
+    expect(index.writer.health()).toEqual({ status: "ok" });
+    expect(index.reader.match("course-a", ["lab"]).status).toBe("ok");
+    expect(db.prepare("SELECT total_changes() AS n").get()).toEqual(before);
+
+    db.exec(`UPDATE ${WORD_INDEX_TABLE} SET body = 'lab tampered' WHERE document_id = 'a'`);
+    expect(index.reader.match("course-a", terms, "any").status).toBe("unavailable");
+    expect(index.writer.health("a").status).toBe("unavailable");
+    expect(index.reader.match("course-b", terms, "any").status).toBe("ok");
+  });
+
   it("chooses the passage with most distinct FTS terms and uses position for ties", () => {
     const { db, add, select } = fixture();
     add("a", "course-a", ["report report", "😀 report deadline", "deadline report"]);

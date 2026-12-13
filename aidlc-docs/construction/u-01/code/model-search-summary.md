@@ -1,5 +1,56 @@
 # Model and Search - Delivery and Review Status
 
+Steps 1-11 and 13 are approved and merged. Step 12 is below. Older sections are dated records of earlier deliveries.
+
+## Step 12 - Checks on the merged branch
+
+December 12, on `construction/01-functional-design` at `32301a1`, which includes PRs #30, #34, #35, #36 and #37. Node 22.23.3, npm 10.9.9, Apple M2 Pro.
+
+### Tests
+
+- After a clean `npm ci`, `npm test` passed 729 tests with 2 threshold todos (68 files passed, 1 skipped). Typecheck and the whitespace check passed.
+- With PR #32 (`5dd7530`) merged locally, 734 tests passed with 2 threshold todos, and typecheck passed. The five extra tests come from PR #32.
+- `npm run smoke:gateway` and `npm run smoke:semantic` passed with `gemma3:4b` and `nomic-embed-text:latest`.
+
+### Running app
+
+`npm start` ran with an empty library. Two synthetic pages were imported through the Import screen. Other synthetic files and renderings of the two `course-materials/` documents were saved through `POST /saves`. For the second run, the app was restarted on the same library with its connection to Ollama blocked.
+
+| Check | Model on | Model unreachable |
+| --- | --- | --- |
+| All-words search, and the partial match for "When is Assignment 2 due?" | Right passage | Same results |
+| PDF hit | Page 2, as expected | Same |
+| Same question in two courses | Each course returns its own file | Same |
+| File moved to another course | Found only in the new course | Found in the new course after restart |
+| Fetch a passage through another course | Listed in `missing` | Same |
+| Damaged PDF | Two attempts, then a recorded reason | Same |
+| Ask, with evidence | Correct answer that cites the saved passage | Matching passages, and the screen says the model is not available |
+| Ask, with no match | `no-evidence` | `no-evidence` |
+| New file saved | Read and searchable | Read and searchable |
+| `search_course` through the MCP server | Same references as `/hits` | Same |
+
+The two-course, cross-course fetch, damaged PDF and MCP rows were run again in both columns after review, on a new empty library. Search took 1-14 ms. The MCP server was called by a small test client, not by Codex CLI. The Chrome extension was not part of this check.
+
+### Found, not changed here
+
+1. **Ask is slow while new files are being processed.** Ask took 2-3 seconds for a short course and up to 12 seconds for a longer document. Right after files were saved it took 32 and 42 seconds, because the model was still drafting facts from them. The gateway stops waiting after 60 seconds, and Ask then returns only passages. For a demo, save the files a few minutes before asking.
+2. **A deadline can stay missing after the model returns.** With the model unreachable, only the date rules run. They did not recognize "Lab report 4 is due December 15, 2026". After a restart with the model on, the date was still missing from `GET /deadlines`, and `notBuilt` was empty. A similar file saved with the model on gave the right date. The file can still be found by search. The rule part is fixed in PR #43, so "Lab report 4" is now found without the model. Building facts again when the model returns is open (Question 6 in the extraction plan). Until then, start Ollama before importing files.
+3. **An answer can copy a long passage.** "How many points is the mid-semester milestone worth?" returned 593 characters copied from the page. They include the right number and cite the right passage.
+
+## Step 13 - Keyword fallback
+
+Under [Issue #29, section 3](https://github.com/lawrencegranda/INFO-5940-project/issues/29), `searchCourse` first searches for all query words, including common English words. It returns any hits in their original order. Only a successful search with zero valid hits and at least two distinct words can retry. The retry ignores common English function and question words, counts ASCII case variants once and skips the query if no words remain. An unavailable index never triggers a retry.
+
+Before filtering function words, the retry strips attached English suffixes (`'s`, `'m`, `'d`, `'ll`, `'re`, `'ve`) and removes whole negative contractions such as `don't`, `can't` and `isn't`. It accepts both straight and curly apostrophes. A suffix cannot supply a second distinct word. Standalone letters such as the D in "Section D" remain searchable. The retry stays within the original 32-word limit.
+
+Partial matches are ordered by the number of distinct remaining words found across the document, highest first, then by FTS5 rank and document ID. Both passes use quoted literal words, current course membership, the selected read, and the same limits and evidence references. A missing word is normal during the retry. A mismatch between the indexed body and the selected read still makes the affected course unavailable.
+
+The Step 13 property compares complete all-words results with the original FTS5 ordering on generated course files. A route test checks that `/hits` and Ask return the same evidence for the assignment due-date question with the model disconnected.
+
+## PR #23 review snapshot - December 9 (historical)
+
+Lawrence approved Steps 7-10 on December 10, and PR #23 was merged the same day.
+
 **Owner:** Xiaolong (M-06, M-08). Steps 1-5 are delivered through PRs #18/#19/#21. Lawrence [approved Step 6 at `c0e9174`](https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7569422348) and permitted Steps 7-10 and Step 12 preparation on PR #23. PR #23 contains that expanded scope and awaits his broader review; it is not merged. Step 11 remains pending. The pushed correction baseline `e69b761` passed 392 tests with 2 threshold todos, typecheck and whitespace checks. The schema-isolation follow-up in `52a86d6` is published on PR #23 and passes 400 tests with 2 threshold todos, typecheck and whitespace checks. X/Y remain unmeasured and the scorer unwired. This is a partial U-01 delivery, not completed code generation or Build and Test for the unit.
 
 ## Published correction baseline and local follow-up
@@ -36,7 +87,7 @@ The adapter uses `POST /api/generate`, `stream: false`, a separate system instru
 
 Transport/model-missing/timeout/cancellation failures return `unavailable`; callers use their no-model path. Invalid generated JSON, schema mismatch, incomplete generation, malformed envelopes and oversized/invalid UTF-8 responses return `invalid_output`; callers show an error. Invalid caller requests/schemas also return `invalid_output`, because the published union has no separate caller-error status. Invalid adapter settings return `unavailable`. Reasons contain no raw source, output or exception details.
 
-Defaults: `http://127.0.0.1:11434`, `gemma3:4b`, 60-second full network-operation timeout, 256 KiB UTF-8 request cap, 1 MiB UTF-8 response-envelope cap and 2,048 output tokens. Options configure those values, injected fetch and a cancellation signal. Only literal HTTP loopback origins are allowed, with no redirects, model pulls, retries or provider fallback. Protective defaults are not measured performance targets. CPU work on caller-supplied schemas is synchronous; the timer is a network-operation deadline, not CPU isolation.
+Defaults: `http://127.0.0.1:11434`, `gemma3:4b`, 60-second full network-operation timeout, 256 KiB UTF-8 request cap, 1 MiB UTF-8 response-envelope cap, 2,048 output tokens and a 16,384-token context length for the prompt and answer together. Options configure those values, injected fetch and a cancellation signal. Only literal HTTP loopback origins are allowed, with no redirects, model pulls, retries or provider fallback. Protective defaults are not measured performance targets. CPU work on caller-supplied schemas is synchronous; the timer is a network-operation deadline, not CPU isolation.
 
 ## Validation
 
@@ -118,9 +169,9 @@ Published on `xiaolong/model-search` in PR #23 at `8058875`. The implementation 
 - **Word index (Step 7).** `src/library/index/word-index.ts` keeps one FTS5 row per document (`unicode61 remove_diacritics 2`), holding the selected read's passages joined by newlines and the version and read IDs. It stores no course column. If FTS5 is unavailable the library still opens and the index reports `unavailable`.
 - **Wiring (Step 8).** The store refreshes the affected entry after `save`, `recordExtraction` and `mergeInto`. Background reads, both automatic attempts and manual retries therefore update the index through the existing job runner, without changes to `jobs.ts`, `main.ts` or `server.ts`. A refresh failure is logged and never fails the write. The table is filled once when it is first created, so earlier libraries become searchable. `CourseGate.search` and the `/search` response are unchanged.
 - **Search and fetch (Step 9).** `src/library/query/contracts.ts` holds the accepted Section 4.2 types and limits. `src/library/query/word-search.ts` exports `searchCourse(store, { courseId, query, limit? })` and `fetchPassages(store, { courseId, refs })`.
-  - Search turns query text into at most 32 distinct lower-cased literal words and quotes each one, so FTS operators stay literal. Every word must occur in the document's indexed read.
+  - Search quotes up to 32 distinct query words as literals. Step 13 retains the original all-words search as the first pass and adds the fallback described above.
   - Membership is read from `documents.course_id` at query time, and entries that no longer name the selected read are skipped.
-  - Results are ordered by FTS5 rank, then document ID. The default is 10 and the maximum 50. Each hit carries the passage with the most distinct query words and a preview of at most 320 code points.
+  - Full matches are ordered by FTS5 rank, then document ID. The default is 10 and the maximum 50. Each hit carries the passage with the most distinct query words and a preview of at most 320 code points.
   - Fetch returns up to 50 references in request order and caps each quote at 8,000 code points, with `complete`, `returnedRange` and `totalCharacters`. Foreign, unfiled, moved, broken and over-limit references all appear in `missing`.
   - The mode is always `"keyword"`.
 - **Properties (Step 10).** `tests/library/model-search.property.test.ts` adds five fast-check properties (seed 20261209, shrinking on). The query-word property found that FTS5 keeps the accent on Cyrillic `й` while query parsing removed it. Query words are now only lower-cased, and the index tokenizer folds each quoted word. The minimized case is kept as an example.
@@ -154,11 +205,67 @@ The normal suite needs no model, and no model is called by search or fetch.
 - One index row per document. When query words fall in different passages, the preview shows only the passage with the most of them.
 - Fetch returns a quote from the start of the passage only. There is no continuation request beyond 8,000 code points.
 - The pushed baseline includes persistent failure/completion metadata and bounded writer/startup repair. Dirty-document failures affect their current course; true global index failures may affect all courses. The schema-check latch correction is verified by eight initialization regressions and published in `52a86d6`, with 400 full-suite tests passing and 2 threshold todos. Search/fetch do not rebuild the index.
-- Real extracted PDF/HTML text has not been searched yet. Step 11 remains pending under Lawrence's December 9 PR #23 review boundary; this local correction does not repeat or reopen Chloe's accepted Gate 1.
+- Real extracted PDF/HTML text is now searched by automated tests and a local check; see [Step 11](#step-11---search-over-real-extracted-text). Three files from a live Canvas course were also checked.
 
 ### Integration and remaining work
 
-- The routes `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` belong to Iris, who adds them after merge.
-- Lawrence has approved Step 6 at `c0e9174`; he still reviews the broader FTS/store-hooks diff in PR #23. Update from the shared branch before a future push and preserve both audit sides if they conflict.
-- Source/merge coordination uses GitHub; WhatsApp remains read-only. Integrate branches into `construction/01-functional-design` one at a time, then notify Iris that the exported search/fetch functions are available on the shared branch.
-- Step 6 is checked and approved. Steps 7-10 and Step 12 remain unchecked pending broader review/integration, and Step 11 remains pending for real extracted PDF/HTML validation. X/Y stay unmeasured, the semantic scorer stays unwired, and Operations has not started.
+- Iris added `GET /courses/:courseId/hits` and `POST /courses/:courseId/passages` in PR #26.
+- Lawrence approved Step 6 at `c0e9174` and [Steps 7-10 with `52a86d6`](https://github.com/lawrencegranda/INFO-5940-project/pull/23#issuecomment-7593044449). PR #23 is merged at `b56240c`.
+- Steps 6-11 and 13 are approved and merged. Step 12 is recorded above and stays open until review and a repeat Ask check after PR #32. X/Y stay unmeasured, the semantic scorer stays unwired, and Operations has not started.
+
+## Step 11 - Search over real extracted text
+
+Saved bytes go through the real extractor and job runner, then `/hits`, `/passages` and Ask. No test writes passages or index rows by hand, and no model is used. This is keyword search, not hybrid retrieval.
+
+### Automated checks
+
+`tests/library/real-text-search.example.test.ts` has 12 cases. They use the extraction fixtures and `tests/library/fixtures/printed-notes.pdf`, a synthetic page printed by Chrome.
+
+- PDF hits carry the right page, and the fetched quote is the exact page text. Page numbers stay correct after a page with no text layer.
+- HTML hits carry a character range that points to the same text in the stored read. Scripts, the title, hidden text, form controls and embedded file names are not searchable.
+- Partly read, scanned, damaged and script-only files stay out of search with a recorded reason. Other files in the course stay searchable.
+- Results stay inside their course. Without a model, Ask returns the PDF page as retrieval-only evidence.
+
+### Local check, December 12
+
+Node 22.23.3 on an Apple M2 Pro. The two documents in `course-materials/` were rendered as Chrome PDF, macOS Quartz PDF and two kinds of HTML. Each distinct word of the source (264 and 912 words) was searched in each rendering.
+
+| Rendering | Words not found | Cause |
+| --- | --- | --- |
+| Chrome PDF, HTML, `textutil` HTML | 0 | |
+| Quartz PDF from plain text | 7 and 17 | The converter cut words in half at the line end. |
+| Chrome PDF in three justified columns (longer document) | 34 of 912 | Words hyphenated at a line end stay in two parts. |
+
+Every word that was found returned a quote containing it, at the location shown in the hit.
+
+| Time | Observed |
+| --- | --- |
+| Read and index one file | 9-131 ms |
+| One-word search, one file in the course | median 0.5-1.6 ms |
+| Multi-word search, six readable files | median 5-10 ms |
+
+These are single-machine observations, not limits. To check other files, run the script below. It uses a temporary library, deletes it afterwards and makes no network call.
+
+```bash
+node --experimental-strip-types scripts/smoke-text-search.ts notes.pdf page.html -- "exam date"
+```
+
+### Live Canvas course check, December 12
+
+Two PDFs and one assignment page from a live course were downloaded by hand, checked on the same laptop and deleted. The page was saved as its full rendered HTML, the form the Chrome extension stores. No file name or course content is recorded here. Saving through the extension was not part of this check.
+
+| File | Read | Words checked | Not found | One-word search, median / slowest |
+| --- | --- | --- | --- | --- |
+| Text PDF | 6 of 6 pages, 150 ms | 779 | 0 | 1.1 / 2.8 ms |
+| Slide PDF | 25 of 25 pages, 99 ms | 851 | 0 | 1.0 / 2.8 ms |
+| Canvas page | 58 passages, 51 ms | 1,052 | 21 | 1.1 / 3.2 ms |
+
+The PDF words and page numbers were compared with macOS PDFKit: every hit pointed to a page that contains the word. The page was compared with `textutil`. Its 21 missing words are control labels, which fits the HTML reader skipping buttons, drop-downs, other form controls and hidden content, or are labels that `textutil` joins together. Ordinary menu links are kept (finding 4). Every quote contained the searched word. With the three files in one course, multi-word searches took a median of 1-6 ms, and "When is the final project due?" returned the passage with the due date.
+
+### Found, not changed here
+
+1. **A question can return the wrong passage of the right file.** A hit shows the passage with the most distinct query words, and "is" counts as much as "final". In the milestone page, "When is the final project due?" returns the passage about the November 24 milestone, not the next one with December 16. "final project due" returns the right one. This belongs to `word-index.ts`. It changes which passage an all-words hit returns, so it needs Lawrence's agreement under rule 35.
+2. **Hyphenated line ends.** "Offi-" and "cial" are two words in the text, so "official" does not match them. This is common in typeset papers. The text comes from the PDF reader.
+3. **A heading can end one passage while its text starts the next.** This happened to 1 of 6 and 6 of 21 headings. The text comes from the HTML passage splitter.
+4. **Canvas menu text is searchable.** The saved page starts with the Canvas menu ("Dashboard", "Syllabus", "Modules"), so a search for one of those words can find every saved Canvas page. The text comes from the HTML reader.
+5. **The read message can show a token from an embedded address.** The Canvas page embeds a frame whose address contains a `token=` value. The message that lists unread embedded files prints the whole address. Showing the address without its query string would avoid this. The message comes from `describeOmissions` in `extractor.ts`.
