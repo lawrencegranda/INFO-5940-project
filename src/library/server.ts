@@ -237,6 +237,16 @@ async function handle(
       sendJson(response, 200, app.gate.listCourses());
       return;
     }
+    if (request.method === "POST" && path === "/courses") {
+      if (!isAllowedBrowserJsonPost(request, boundPort)) {
+        sendJson(response, 403, {
+          error: "Cross-origin course creation requests are not allowed.",
+        });
+        return;
+      }
+      await postCourses(app, request, response);
+      return;
+    }
     const courseDocuments = path.match(/^\/courses\/([^/]+)\/documents$/);
     if (request.method === "GET" && courseDocuments) {
       sendRead(
@@ -529,6 +539,68 @@ function parseCourse(value: unknown): Course | null | undefined {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+async function postCourses(
+  app: LibraryApp,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  let raw: string;
+  try {
+    raw = await readBody(request, MAX_ASK_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof RequestTooLargeError) {
+      sendJson(response, 413, { error: "The course list is too large." });
+      return;
+    }
+    throw error;
+  }
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    sendJson(response, 400, { error: "Invalid JSON body." });
+    return;
+  }
+  if (!isRecord(body)) {
+    sendJson(response, 400, { error: "Request body must be a JSON object." });
+    return;
+  }
+  const rawList = Array.isArray(body.courses)
+    ? body.courses
+    : typeof body.title === "string"
+      ? [{ title: body.title }]
+      : null;
+  if (!rawList || rawList.length === 0) {
+    sendJson(response, 400, {
+      error: "Include at least one course with a non-empty title.",
+    });
+    return;
+  }
+  const entries: Array<{ title: string }> = [];
+  for (const item of rawList) {
+    if (!isRecord(item) || typeof item.title !== "string") {
+      sendJson(response, 400, {
+        error: "Each course must include a string title.",
+      });
+      return;
+    }
+    const title = item.title.trim();
+    if (title === "") {
+      sendJson(response, 400, {
+        error: "Course titles cannot be blank.",
+      });
+      return;
+    }
+    entries.push({ title });
+  }
+  try {
+    const result = app.store.createCourses(entries);
+    sendJson(response, result.created.length > 0 ? 201 : 200, result);
+  } catch {
+    sendJson(response, 500, { error: "The library could not save the courses." });
+  }
 }
 
 async function save(

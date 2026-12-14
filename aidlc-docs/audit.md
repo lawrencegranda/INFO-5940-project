@@ -9164,6 +9164,26 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 ---
 
+## Bulk Empty Course Creation Modal (`feat/create-courses-modal`)
+**Timestamp**: 2026-12-14T14:46:30Z
+**User Input**:
+> in a new worktree + branch, while I test, i want you to add a feature in the courses tab to create courses (empty). maybe a modal where can create multiple courses, at once. design it and show me
+
+**Outcome**: Created worktree `wt-create-courses` on branch `feat/create-courses-modal` off `main`, added `POST /courses` (`src/library/server.ts`) and transactional `store.createCourses` (`src/library/store.ts`), implemented `CreateCoursesModal` and Courses tab triggers (`src/ui/screens/Course.tsx`, `src/ui/App.tsx`, `src/ui/api.ts`, `src/ui/styles.css`), verified with `npm run typecheck`, `npm test` (`78/78` files, `834/834` passed), `npm run build:ui`, and real browser before/after screenshots.
+**Context**: Courses tab enhancement built in an isolated worktree while `main`/live testing remained untouched.
+
+---
+
+## Codex Review Fixes & PR Submission (`feat/create-courses-modal`)
+**Timestamp**: 2026-12-14T14:55:00Z
+**User Input**:
+> perfect. do a review + create PR, and tag iris as reviewer
+
+**Outcome**: Ran unbiased Codex (`gpt-6.2-sol` Medium) review (`NOT MERGE-READY`), fixed all flagged items (Unicode code-point slug truncation in `store.ts` and `view.ts`, `info.changes > 0` insert reporting, title-only `POST /courses` with `413`/`500` error mapping, modal `Tab`/`Shift+Tab` focus containment and post-creation focus restoration, stale-poll sequence guard `reloadSeq`, direct `onCoursesChanged(courses)` sidebar sync, `\r\n|\r|\n` selection-preserving paste, `isComposing` Enter guard, and regression tests in `tests/ui/api.example.test.ts` and `tests/ui/course.example.test.tsx`), appended this entry to `aidlc-docs/audit.md` (`-0` deletions), and opened a PR targeting `main` with `irisli0926` requested as reviewer.
+**Context**: Independent review resolution and PR handoff on `feat/create-courses-modal`.
+
+---
+
 ## Evaluate Adding a Past Deadlines Tab to Coming Up
 **Timestamp**: 2026-12-14T14:50:26Z
 **User Input**:

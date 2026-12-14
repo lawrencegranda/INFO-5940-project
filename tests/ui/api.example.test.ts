@@ -219,6 +219,64 @@ describe("route client against the running library", () => {
     });
   });
 
+  it("creates one or more empty courses and skips case-insensitive duplicates", async () => {
+    const beforeCount = ok(await api.listCourses()).length;
+    const first = ok(
+      await api.createCourses([
+        { title: "INFO 5940: AI-Driven Development" },
+        { title: "CS 4780: Machine Learning" },
+      ]),
+    );
+    expect(first.created).toEqual([
+      { id: "info-5940-ai-driven-development", title: "INFO 5940: AI-Driven Development" },
+      { id: "cs-4780-machine-learning", title: "CS 4780: Machine Learning" },
+    ]);
+    expect(first.courses).toHaveLength(beforeCount + 2);
+
+    const second = ok(
+      await api.createCourses([
+        { title: "info 5940: ai-driven development" },
+        { title: "STS 4110: Ethics" },
+      ]),
+    );
+    expect(second.created).toEqual([{ id: "sts-4110-ethics", title: "STS 4110: Ethics" }]);
+    expect(second.courses).toHaveLength(beforeCount + 3);
+    expect(ok(await api.listCourses())).toHaveLength(beforeCount + 3);
+
+    // Rejects invalid batches atomically without partial writes.
+    const invalidBatch = await api.createCourses([
+      { title: "BIO 1100: Should Not Persist" },
+      { title: "   " },
+    ]);
+    expect(invalidBatch).toEqual({
+      kind: "error",
+      message: "Course titles cannot be blank.",
+    });
+    expect(ok(await api.listCourses())).toHaveLength(beforeCount + 3);
+
+    // Non-BMP code points at the 60-char slug boundary never split into lone surrogates.
+    const longEmoji = `${"a".repeat(59)}𐐷b`;
+    const unicodeRes = await fetch(`http://127.0.0.1:${library.port}/courses`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ courses: [{ title: longEmoji }] }),
+    });
+    expect(unicodeRes.status).toBe(201);
+    const unicodeBody = (await unicodeRes.json()) as { created: Course[] };
+    expect(unicodeBody.created).toHaveLength(1);
+    expect(() => encodeURIComponent(unicodeBody.created[0].id)).not.toThrow();
+
+    // Duplicate-only batch returns 200 with empty created list.
+    const dupRes = await fetch(`http://127.0.0.1:${library.port}/courses`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ courses: [{ title: "STS 4110: Ethics" }] }),
+    });
+    expect(dupRes.status).toBe(200);
+    const dupBody = (await dupRes.json()) as { created: Course[] };
+    expect(dupBody.created).toEqual([]);
+  });
+
   it("encodes bytes the way the server decodes them", () => {
     const bytes = new Uint8Array(70_000).map((_, i) => (i * 31) % 256);
     expect(Buffer.from(bytesToBase64(bytes), "base64")).toEqual(Buffer.from(bytes));

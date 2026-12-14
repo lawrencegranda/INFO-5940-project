@@ -73,7 +73,7 @@ export function App(props: {
   }, []);
 
   // The course list in the panel. Read again on every move, so a course made
-  // in the inbox shows up. A failed read keeps the list it had.
+  // in the inbox or Courses tab shows up. A failed read keeps the list it had.
   useEffect(() => {
     let live = true;
     void api.listCourses().then((result) => {
@@ -109,6 +109,7 @@ export function App(props: {
         focusHeading={moved}
         pollMs={props.pollMs}
         today={props.today}
+        onCoursesChanged={(nextCourses) => setCourses(nextCourses)}
       />
     );
   } else {
