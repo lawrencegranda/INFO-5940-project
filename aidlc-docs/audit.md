@@ -9119,3 +9119,13 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Expanded Section 2 (`How the LLM Works in the Built Product`) in `README.md` to explain why an LLM is necessary compared to rules/keyword search alone and to list all five built LLM steps (`src/library/knowledge/filing.ts`, `claims.ts`, `summaries.ts`, `ask.ts` / `ask-harness.ts`, and `src/mcp/`), appended this entry to `aidlc-docs/audit.md` (`-0` deletions), and pushed `main`.
 **Context**: Final README polish on `main`.
+
+---
+
+## Remove Bold Lead-In Heading in Section 2 of `README.md`
+**Timestamp**: 2026-12-14T08:47:17Z
+**User Input**:
+> remove the heading "Why an LLM is necessary (and why rules or keyword search alone were not enough):" . keep the text afterwards
+
+**Outcome**: Removed the bold lead-in line `**Why an LLM is necessary (and why rules or keyword search alone were not enough):**` in `README.md` while keeping the paragraph below it, appended this entry to `aidlc-docs/audit.md` (`-0` deletions), and pushed `main`.
+**Context**: README formatting polish on `main`.

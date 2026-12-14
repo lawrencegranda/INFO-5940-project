@@ -24,7 +24,6 @@ Students juggling several courses have to piece together instructions from Canva
 
 ## 2. How the LLM Works in the Built Product
 
-**Why an LLM is necessary (and why rules or keyword search alone were not enough):**
 Course updates are scattered across Canvas pages, PDFs, Gradescope, and Ed posts in inconsistent, informal prose (for example, an announcement saying *"we're pushing Project 2 back to Monday night"* without matching the wording or table format of the syllabus). Traditional keyword search and regex rules can find exact strings, but they cannot reliably classify an unfiled page into the right course, normalize differently phrased dates and policies into comparable claims, or synthesize an answer across multiple sources while pointing out a conflict. Course Copilot uses an LLM specifically for those semantic steps, while keeping deterministic checks (JSON Schema validation, existing-course allowlists, and exact passage-citation verification) around every model call.
 
 **Where the built product uses LLMs:**
