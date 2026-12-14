@@ -9432,3 +9432,10 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Construction and review loop; merge awaits an independent review and Lawrence's instruction.
 ---
 
+## Independent Review Finds Date and Item-Name Defects; Fixes and Re-Verification
+**Timestamp**: 2026-12-14T17:00:29Z
+**User Input**: None (continuation of the 2026-12-14T16:33:12Z instruction).
+**Outcome**: A fresh-context independent review of PR #59 returned CHANGES-NEEDED with five findings. High: the day-first branch read ordinary words after a number as month names ("Assignment 1 may be due", "worth 10 marks"). Medium: unnumbered item names dropped modifiers, so "exploratory paper" and "final paper" both became `paper` and collided. Low: ordinal short forms ("first hw") produced `hw-1` instead of `homework-1`; the UI quote excerpt used its own sentence splitter, so a quote could stop at "Nov."; and a read with no citable passages stayed unbuilt forever. The review also verified the empty-build guard and the retry path. Commit `4a1b5cf` adds `DAY_MONTH` (whole-word month, "may" only before a year or punctuation), keeps a known item qualifier in the subject, normalizes ordinal subjects through `subjectName`, shares the date-aware `sentences` splitter with `quoteExcerpt`, treats a no-passage read as a clean empty build, and adds tests for each case. Typecheck, 869 tests in 79 files, and both builds passed. Manual CI re-run on port 4319 with the final code saved 7 facts with rule subjects `problem-set-1` 9/16, `problem-set-2` 9/30, `exploratory-paper` 11/2, `roadmap-document` 11/16, `presentation` 11/23, plus model facts; screenshots `04-before-document.png` and `07-after-final.png` recorded. A second focused review of `4a1b5cf` was launched.
+**Context**: Review loop on PR #59; merge awaits the second review and Lawrence's instruction.
+---
+
