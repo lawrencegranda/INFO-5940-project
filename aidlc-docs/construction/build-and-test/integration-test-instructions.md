@@ -36,3 +36,8 @@ Verified end-to-end on `construction/01-functional-design` (`92d2cd8`) against a
 - `OLLAMA_MODEL=qwen3-vl:8b-instruct npm run smoke:gateway` and `npm run smoke:knowledge` passed.
 - `src/mcp/main.ts` over `StdioClientTransport` passed all `9` read-only tools (`list_courses`, `search_course`, `list_course_documents`, `fetch_document`, `fetch_passages`, `read_document_passages`, `get_document_history`, `get_conflicts`, `get_deadlines`).
 - Headless Playwright Chromium rendered `#/inbox`, `#/courses/info-5940`, and `#/ask` (desktop `1280x860` and mobile `375x812`), returning a live `qwen3-vl:8b-instruct` grounded answer (`Assignment 2 is due November 22, 2026.`) with Mochi and the cited `Canvas · announcement` source.
+
+## Post-Integration `main` (PRs #55–#59), 2026-12-14
+
+- On `main` (`d1ed000`), manual verification on an isolated port-4319 copy of the saved library confirmed `Re-extract` rebuilt the CS 6850 coursework page with live Ollama (`gemma3:4b`) from `0` stored dates to `7` extracted facts.
+- Manual check reported on [Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7705862733) confirmed the UI, save flow, and read-only MCP integration with the Antigravity (`agy`) harness.

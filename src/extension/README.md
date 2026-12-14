@@ -12,7 +12,7 @@ After every rebuild, click the reload button on the extension's card in `chrome:
 
 ## Use
 
-Open the popup on a page. If the page is already in the library, the popup says when you saved it and where. Choose a course, or "Inbox (choose a course later)" to send the save to the library inbox. Tick any files you want saved; all start unticked. Click Save. Each item gets its own row: saved, saved a new copy, already saved with nothing changed, nothing stored, not saved with the reason, or failed after two tries (non-retryable 4xx errors such as HTTP 413 fail immediately without retrying).
+Open the popup on a page (including an open PDF tab in Chrome). If the page is already in the library, the popup says when you saved it and where. Choose a course, or "Inbox (choose a course later)" to send the save to the library inbox. Tick any files you want saved; all start unticked. Click Save. Each item gets its own row: saved, saved a new copy, already saved with nothing changed, nothing stored, not saved with the reason, or failed after two tries (non-retryable 4xx errors such as HTTP 413 fail immediately without retrying). On direct PDF tabs (`application/pdf`), the extension fetches and uploads the PDF bytes directly rather than Chrome's empty viewer wrapper.
 
 Which links are listed as files:
 
@@ -24,7 +24,7 @@ Which links are listed as files:
 
 Reasons shown for a file that was not saved: "File not found." (404), "Sign in to the site, then save again." (401 or a sign-in page), "Access denied." (403), "Couldn't download the file (HTTP n)." (other errors), "Couldn't download the file." (no response, or an HTML page where a file was expected), blocked embed, empty file, cancelled capture, and not selected.
 
-## Checked on real sites (2026-12-12)
+## Checked on real sites (2026-12-12, with 2026-12-14 follow-up trial)
 
 | Site | Address saved without login or session parameters | File saved | Page HTML free of the site's own tokens |
 | ---- | ---- | ---- | ---- |
@@ -33,9 +33,11 @@ Reasons shown for a file that was not saved: "File not found." (404), "Sign in t
 | Ed Discussion | Yes | No attached file was available to test | Yes |
 | A public page (arXiv) | Yes | Yes ("View PDF") | Yes |
 
+On 2026-12-14 (PR #55), re-extraction against saved HTML originals confirmed `<main>` boilerplate pruning stripped navigation/sidebars on Canvas, Gradescope, and Ed Discussion while plain pages without `<main>` (`cs.cornell.edu`) fell back to full body unchanged (`aidlc-docs/construction/build-and-test/real-site-capture-trial.md`); direct PDF tab capture in `capture.ts` still awaits a live unpacked Chrome check.
+
 ## Known limits
 
-- **Tokens inside some sites' pages.** Canvas and Gradescope write short-lived values into their own page HTML (credential query parameters, inline scripts, and JWTs). Before a page's HTML leaves the browser (`src/extension/scrub.ts`), `scrubbedHtml` strips credential parameters from address attributes, empties inline scripts, and removes JWTs in attributes while keeping the page's text, links, and layout. A saved page is therefore the page after this targeted cleanup, not its exact bytes; arbitrary page text is not scanned for secrets.
+- **Tokens and chrome inside some sites' pages.** Canvas and Gradescope write short-lived values into their own page HTML (credential query parameters, inline scripts, and JWTs) alongside navigation/sidebar chrome. Before a page's HTML leaves the browser (`src/extension/clean-html.ts` and `src/extension/scrub.ts`), `cleanCapturedHtml` keeps visible `<main>` content when present, strips navigation, hidden dialogs/styles, `<noscript>`, and icon-only buttons, and runs `scrubTree` to remove credential parameters from address attributes, empty inline scripts, and strip JWTs in attributes while keeping page text, links, and layout. A saved page is therefore the page after this targeted cleanup, not its exact bytes; arbitrary page text is not scanned for secrets.
 - **Gradescope inside Canvas.** When Canvas shows Gradescope (or another tool) in a frame, the extension sees only the Canvas page. Open the tool in its own tab to save it.
 - **Files the site serves from another domain** are blocked embeds and are not saved (eligible same-origin downloads can still follow a redirect to a file host).
 - **Request size limit.** The library enforces a 16,000,000-byte JSON/base64 request-body limit (~12 MB raw file size); larger uploads return HTTP 413 immediately without retrying.

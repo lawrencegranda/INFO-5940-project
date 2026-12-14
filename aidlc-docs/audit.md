@@ -9453,3 +9453,55 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Outcome**: A focused independent review of `508d379` returned CHANGES-NEEDED with four findings. Commit `0e44c0f` fixes all: `may at` is accepted only before a time digit, so "may at times" and "may at least" stay prose; a number after a named item is not taken when it starts a date ("report 2 Nov", "report 2/15/2026"); `ORDINAL_ITEM` accepts the item qualifier and the named-only nouns, so "2nd group report" and "Group report 2" are one subject; and `hasDate` requires a real calendar day, so `quoteExcerpt` ignores `11/31/26` and keeps the true dated sentence. Tests were added for each case. Local CI: `npm run typecheck`, 874 tests in 79 files, `build:ui`, and `build:extension` all passed. The manual CS 6850 rebuild has no named report or ordinal-qualifier items, so its verified 7-fact result is unchanged.
 **Context**: Third and final review round on PR #59; merge awaits Lawrence's instruction.
 ---
+
+## Issue #54 UI, Save, MCP, and Antigravity Harness Verification
+**Timestamp**: 2026-12-14T16:20:42Z
+**User Input** (`lawrencegranda` on Issue #54, comment `7705862733`):
+> I tested the UI + save + MCP and it works. I tried AGY (google antigravity harness) and works perfectly!
+
+**Outcome**: Recorded Lawrence's manual verification on Issue #54 confirming the library UI, save flow, and read-only MCP integration work end-to-end with the Antigravity (`agy`) harness, accompanied by a screenshot of the live connection.
+**Context**: Post-integration verification on [Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7705862733).
+
+---
+
+## Merge PR #59 into `main`
+**Timestamp**: 2026-12-14T19:22:31.774Z
+**User Input**:
+> merge
+
+**Outcome**: Merged [PR #59](https://github.com/lawrencegranda/INFO-5940-project/pull/59) (`fix/date-extraction-and-rebuild`) into `main` at 2026-12-14T19:22:51Z with merge commit `d1ed0000c8741a71b74dd9ad641d9116cb7892c0`. Deleted the local and remote `fix/date-extraction-and-rebuild` branch, stopped the port-4319 test harness, removed `wt-date-fix` and temporary screenshots/backup, and fast-forwarded local `main` to `d1ed000`.
+**Context**: Final integration of PR #59 on `main`.
+
+---
+
+## Comment PR #59 Summary on Issue #54
+**Timestamp**: 2026-12-14T19:22:46.193Z
+**User Input**:
+> once done, comment on the issue
+
+**Outcome**: Posted the PR #59 merge summary on [Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7711126790) at 2026-12-14T19:23:50Z (`openbotgit`), documenting merge commit `d1ed000`, date-extraction formats, item-name matching, the empty-build guard, `Re-extract`, the 79-file / 874-test CI pass, manual CS 6850 rebuild results, and the remaining `23 Nov 26` two-digit year limitation.
+**Context**: Issue #54 closeout update after PR #59 merge.
+
+---
+
+## Final Submission Closeout Check on `main`
+**Timestamp**: 2026-12-14T19:24:07Z
+**User Input**:
+> now, do a final pass over the closeout submision stuff. check readmes and audit and AI-DLC states, etc.
+>
+> is everything up to date?
+
+**Outcome**: Verified `main` at `d1ed000`: `npm run typecheck`, `npm test` (`79` files, `874/874` passed, `0` failed, `0` todo), `npm run build:ui`, and `npm run build:extension` all passed; repository visibility is `PUBLIC` with no `.env` or secret files; all README relative links resolve; and all AI-DLC agent rule files are present. Reported three closeout documentation gaps (`aidlc-docs/audit.md` missing PR #59 closeout entries, `aidlc-docs/aidlc-state.md` and `aidlc-docs/construction/build-and-test/` stopping before PRs #55–#59, and `README.md` / `src/extension/README.md` lagging behind PRs #55–#59) plus remaining external submission items (Draft PR #49 video, Issue #54 team fresh-setup & real-site checklists, `course-materials/final-project.md` checklist, and individual peer evaluations).
+**Context**: Pre-submission audit on `main`.
+
+---
+
+## Apply Closeout Documentation Updates (Items 1–3)
+**Timestamp**: 2026-12-14T19:27:12Z
+**User Input**:
+> go ahead and do 1-3
+
+**Outcome**: Appended the missing PR #59 and Issue #54 closeout entries to `aidlc-docs/audit.md` (strictly append-only with zero deletions), updated `aidlc-docs/aidlc-state.md` and `aidlc-docs/construction/build-and-test/` (`build-and-test-summary.md`, `build-instructions.md`, `unit-test-instructions.md`, `integration-test-instructions.md`) to reflect PRs #55–#59 and the verified `79`-file / `874`-test suite at `d1ed000`, and updated `README.md` and `src/extension/README.md` to match the shipped extension cleanup (`clean-html.ts` + `scrub.ts`), direct PDF capture, bulk course creation, `Past` tab, manual `Merge…`/`Dismiss`, expanded date extraction, and `Re-extract`.
+**Context**: Submission documentation closeout on `main`.
+
+---

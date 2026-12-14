@@ -96,3 +96,17 @@ A live save from Canvas, Gradescope, or Ed was not run. The Chrome extension is 
 - **Live MCP (`src/mcp/main.ts` over stdio against `http://127.0.0.1:4310`):** All `9` read-only tools (`list_courses`, `search_course`, `list_course_documents`, `fetch_document`, `fetch_passages`, `read_document_passages`, `get_document_history`, `get_conflicts`, `get_deadlines`) succeeded against the running library server.
 - **Live Browser UI (Playwright Chromium against `http://127.0.0.1:4310`):** Verified Inbox (`#/inbox`), Course deadlines & saved files (`#/courses/info-5940`), desktop Ask (`#/ask` with live `qwen3-vl:8b-instruct` grounded answer, Mochi Ask buddy, and cited source), and `375px` mobile Ask layout.
 - **Operations:** Out of scope / not started.
+
+## Post-Integration Follow-Ups on `main` (PRs #55–#59), 2026-12-14
+
+**Scope:** `main` at `d1ed000` after merging PR #55 (`ef17f04`, open PDF tab capture & `<main>` HTML pruning), PR #56 (`b8b2c7f`, bulk empty course creation modal), PR #57 (`0b3f84c`, `Past` deadlines tab), PR #58 (`ef3c3eb`, deduplicated same-document warning & manual `Merge…` / `Dismiss` modal), and PR #59 (`d1ed000`, expanded date/item parsing, untrustworthy empty-build preservation, and `Re-extract`).
+
+- **Tools:** Node.js `v22.23.3`, npm `10.9.9`, TypeScript `tsc --noEmit`, Vitest `5.1.2`.
+- **Typecheck & Builds:** `npm run typecheck`, `npm run build:ui` (`dist/ui/`), and `npm run build:extension` (`dist/extension/`) all exited `0`.
+- **Unit & Property Tests (`npm test`):** `79` test files passed, `874` tests passed, `0` failed, `0` todo (`10.23s`).
+- **Additional verified checks:**
+  - PR #55 HTML re-extraction against saved Canvas, Gradescope, EdStem, and `cs.cornell.edu` HTML originals (`real-site-capture-trial.md`).
+  - PR #58 HTTP & UI verification of deduplicated warnings, metadata-conflict resolution, and `409` concurrency guards.
+  - PR #59 isolated port-4319 manual rebuild of the saved CS 6850 coursework page with live Ollama (`gemma3:4b`), recovering `7` dated facts via `Re-extract` where the previous stored build had `0`.
+  - [Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7705862733) manual check (`lawrencegranda`) confirming UI, save, and read-only MCP via the Antigravity (`agy`) harness.
+- **Operations:** Out of scope / not started.

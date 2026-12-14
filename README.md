@@ -16,7 +16,7 @@ Cornell University · **INFO 5940: Special Topics in Information Science (AI Cha
 
 ---
 
-**Project status** — Inception and Construction are complete through Build and Test and integrated into `main` ([PR #10](https://github.com/lawrencegranda/INFO-5940-project/pull/10), [PR #53](https://github.com/lawrencegranda/INFO-5940-project/pull/53)). Operations is out of scope for the local course deliverable.
+**Project status** — Inception and Construction are complete through Build and Test and integrated into `main` ([PR #10](https://github.com/lawrencegranda/INFO-5940-project/pull/10), [PR #53](https://github.com/lawrencegranda/INFO-5940-project/pull/53), with post-integration polish through [PR #59](https://github.com/lawrencegranda/INFO-5940-project/pull/59)). Operations is out of scope for the local course deliverable.
 
 ## 1. Problem & Why an LLM Fits
 
@@ -28,7 +28,7 @@ Course updates are scattered across Canvas pages, PDFs, Gradescope, and Ed posts
 
 **Where the built product uses LLMs:**
 1. **Inbox filing suggestions (`src/library/knowledge/filing.ts`):** When an Inbox item is selected and courses exist, the LLM reads its extracted passages and suggests a matching course from the user's existing courses.
-2. **Structured fact & deadline extraction (`src/library/knowledge/claims.ts`):** After a filed document's text is read, a background job sends its passages to the LLM to extract structured deadlines, exam dates, and course facts from unstructured prose so the conflict detector can compare them across sources.
+2. **Structured fact & deadline extraction (`src/library/knowledge/claims.ts`, `src/library/knowledge/build.ts`):** After a filed document's text is read (or re-run via **Re-extract**), deterministic rule matching and the LLM extract structured deadlines, exam dates, and course facts from unstructured prose so the conflict detector can compare them across sources, while an untrustworthy empty model run keeps previously saved facts intact.
 3. **Document summary drafting (`src/library/knowledge/summaries.ts`):** Drafts concise summaries grounded in a document version's extracted passages (verified via `npm run smoke:knowledge`; not wired to a separate UI/HTTP summary route).
 4. **Grounded Ask & multi-step Ask harness (`src/library/ask.ts`, `src/library/ask-harness.ts`):** Retrieves passages via SQLite FTS5 keyword search (and in the Ask harness, iteratively chooses search, deadline, document-list, or passage-read actions), synthesizes an answer, checks every citation in the final answer against the retrieved `passageIds`, and flags missing or conflicting evidence. When Ollama is unavailable, saving, text extraction, duplicate flagging, and keyword search continue to work, and Ask returns retrieved evidence on its own.
 5. **External LLM integration via read-only MCP (`src/mcp/`):** Exposes 9 read-only tools over stdio (`list_courses`, `search_course`, `fetch_document`, `fetch_passages`, `get_document_history`, `get_conflicts`, `get_deadlines`, `list_course_documents`, `read_document_passages`) so an external coding/chat agent such as Codex CLI can query the local library through its HTTP routes.
@@ -37,7 +37,7 @@ Course updates are scattered across Canvas pages, PDFs, Gradescope, and Ed posts
 
 ## 3. Final Scope
 
-- **Shipped:** Chrome capture extension (`src/extension/`) and local file import; original file preservation and version history; native HTML, text, and PDF extraction; SQLite FTS5 keyword search; per-course workspace (Import, Inbox, Courses, Deadlines, Conflicts, and Ask with Mochi); flag-only duplicate review; and the 9-tool read-only MCP server (`src/mcp/`).
+- **Shipped:** Chrome capture extension (`src/extension/`, including direct PDF tab capture and `<main>` HTML cleanup) and local file import; original file preservation, version history, and **Re-extract**; native HTML, text, and PDF extraction; SQLite FTS5 keyword search; per-course workspace (Import, Inbox, Courses with bulk course creation, Deadlines with **Coming up** and **Past** tabs, Conflicts, and Ask with Mochi); word-overlap duplicate flagging with manual **Merge…** and **Dismiss** controls; and the 9-tool read-only MCP server (`src/mcp/`).
 - **Deferred (post-MVP):** Semantic duplicate scoring (removed in PR #45 in favor of word-overlap duplicate flagging; search uses SQLite FTS5 keyword search), scan/image OCR, advanced math/diagram recognition, audio/video processing, remote ChatGPT MCP, and hosted Jev reranking. See [Approved MVP and later work](aidlc-docs/inception/requirements/mvp-scope.md).
 
 ## 4. How the Team Worked
@@ -49,7 +49,7 @@ All five teammates aligned on the student problem and MVP scope during the Novem
 - [Issue #14](https://github.com/lawrencegranda/INFO-5940-project/issues/14) — Dec 5 meeting notes, module ownership, and Construction code-generation order (61 comments)
 - [Issue #29](https://github.com/lawrencegranda/INFO-5940-project/issues/29) — Cross-module design questions (deadlines by date, file list, and keyword fallback)
 
-Inception was approved in [PR #8](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386), Construction modules were built on feature branches, verified together in Build and Test, and merged into `main` via [PR #53](https://github.com/lawrencegranda/INFO-5940-project/pull/53).
+Inception was approved in [PR #8](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386), Construction modules were built on feature branches, verified together in Build and Test, and merged into `main` via [PR #53](https://github.com/lawrencegranda/INFO-5940-project/pull/53), followed by real-site capture, UI, and date-extraction fixes in [PR #55](https://github.com/lawrencegranda/INFO-5940-project/pull/55)–[PR #59](https://github.com/lawrencegranda/INFO-5940-project/pull/59).
 
 ---
 

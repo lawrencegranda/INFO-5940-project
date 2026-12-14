@@ -47,3 +47,7 @@ The two todo tests are `tests/library/thresholds.later.test.ts`. They wait until
 ## Integrated Construction Candidate, 2026-12-14
 
 `npm test` on `construction/01-functional-design` (`92d2cd8`) with Node `v22.23.3` / npm `10.9.9`: `78` test files passed, `832` tests passed, `0` failed, `0` todo (`10.62s`), including PR #50 Ask hardening and PR #52's `tests/ui/remove.example.test.tsx` mount-effect synchronization fix. Coverage was not measured.
+
+## Post-Integration `main` (`d1ed000`), 2026-12-14
+
+`npm test` on `main` (`d1ed000`, Vitest `5.1.2`) with Node `v22.23.3` / npm `10.9.9`: `79` test files passed, `874` tests passed, `0` failed, `0` todo (`10.23s`), covering PRs #55–#59 regressions. Coverage was not measured.
