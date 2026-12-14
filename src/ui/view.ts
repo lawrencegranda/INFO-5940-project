@@ -2,6 +2,7 @@
 // screens call these so every screen words jobs, dates, originals, and tags
 // the same way. Screen rules are in `frontend-components.md`.
 import { detectFormat } from "../library/extraction/detect.ts";
+import { sentences } from "../library/knowledge/claims.ts";
 
 // ---- Jobs (screen rule 2, US-23) -------------------------------------------
 
@@ -741,16 +742,15 @@ export function claimDocuments<C extends ItemClaim>(claims: readonly C[]): Array
 // way the library's date rules cut them. With no such sentence, the sentences
 // that name the item; with none of those, the whole quote. Nothing is added.
 export function quoteExcerpt(quote: string, item: string): string {
-  const sentences = quote
-    .split(/\n+|(?<=[.!?])\s+/)
+  const parts = sentences(quote)
     .map((sentence) => sentence.trim())
     .filter((sentence) => sentence !== "");
   // A sentence that names the item but gives no date keeps the next sentence
   // when that one gives the date ("Assignment 4: Agents. Due December 16.").
   const named: string[] = [];
-  sentences.forEach((sentence, index) => {
+  parts.forEach((sentence, index) => {
     if (!namesItem(sentence, item)) return;
-    const next = sentences[index + 1];
+    const next = parts[index + 1];
     named.push(
       !DATE_IN_TEXT.test(sentence) && next && DATE_IN_TEXT.test(next) ? `${sentence} ${next}` : sentence,
     );

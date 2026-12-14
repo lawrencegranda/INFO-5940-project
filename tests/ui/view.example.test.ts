@@ -482,6 +482,10 @@ describe("quote excerpts (rule 18)", () => {
     expect(quoteExcerpt("Syllabus\nAssignment 4: Agents. Due Wednesday, December 16.\nOffice hours.", "assignment-4")).toBe(
       "Assignment 4: Agents. Due Wednesday, December 16.",
     );
+    // The period of "Nov." does not end the sentence, so the date stays whole.
+    expect(quoteExcerpt("Assignment 2 is due Nov. 4. Submit it on the portal.", "assignment-2")).toBe(
+      "Assignment 2 is due Nov. 4.",
+    );
   });
 });
 

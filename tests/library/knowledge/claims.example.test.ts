@@ -378,13 +378,32 @@ describe("date formats and item names the rule path reads (fix/date-extraction)"
     ).toEqual([{ subject: "problem-set-2:deadline", value: "2026-09-30" }]);
   });
 
-  it("reads an unnumbered item in prose", () => {
+  it("reads an unnumbered item in prose with the word that names it", () => {
     expect(facts("The exploratory papers will be due on November 2.\n")).toEqual([
-      { subject: "paper:deadline", value: "2026-11-02" },
+      { subject: "exploratory-paper:deadline", value: "2026-11-02" },
+    ]);
+    expect(facts("The final paper will be due December 15.\n")).toEqual([
+      { subject: "final-paper:deadline", value: "2026-12-15" },
     ]);
     expect(facts("The roadmap document will be due November 16.\n")).toEqual([
       { subject: "roadmap-document:deadline", value: "2026-11-16" },
     ]);
+    expect(facts("The papers are due November 2.\n")).toEqual([
+      { subject: "paper:deadline", value: "2026-11-02" },
+    ]);
+  });
+
+  it("normalizes an ordinal short form the same way as a number", () => {
+    expect(facts("The first hw is due Nov 2.\n")).toEqual([
+      { subject: "homework-1:deadline", value: "2026-11-02" },
+    ]);
+  });
+
+  it("does not read ordinary words after a number as a month", () => {
+    expect(facts("Assignment 1 may be due Friday.\n")).toEqual([]);
+    expect(findDates("The quiz is worth 10 marks.", 2026)).toEqual([]);
+    expect(findDates("The exam is on 2 May.", 2026)).toEqual(["2026-05-02"]);
+    expect(findDates("The exam is on 2 May 2027.", 2026)).toEqual(["2027-05-02"]);
   });
 
   it("still gives no fact when two dates both follow a due word", () => {

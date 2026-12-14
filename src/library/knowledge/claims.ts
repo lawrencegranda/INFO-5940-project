@@ -43,6 +43,13 @@ const MONTHS: Record<string, number> = {
 const MONTH_NAME =
   "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
 
+// A month in day-first order ("23 Nov"). After a number, a short month name is
+// often the start of an ordinary word ("10 marks") and "may" is usually the
+// verb ("Assignment 1 may be due"), so the month must end the word and "may"
+// must be followed by a year, a punctuation mark, or the end of the text.
+const DAY_MONTH =
+  "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may(?=\\s*(?:,?\\s*20\\d{2}\\b|[.,;:!?)]|$))|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?!\\w)";
+
 // ISO; month first ("Sep. 16", "November 2nd, 2026"); day first ("23 Nov",
 // "2nd of November 2026"); and month/day/year with an explicit year
 // ("11/2/2026", "11/2/26"). A bare "11/2" stays out: it is as often a fraction
@@ -51,7 +58,7 @@ const DATE_PATTERN = new RegExp(
   [
     String.raw`\b(20\d{2})-(\d{2})-(\d{2})\b`,
     String.raw`\b${MONTH_NAME}\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(20\d{2})\b)?`,
-    String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${MONTH_NAME}\.?(?:,?\s+(20\d{2})\b)?`,
+    String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${DAY_MONTH}\.?(?:,?\s+(20\d{2})\b)?`,
     String.raw`\b(\d{1,2})/(\d{1,2})/(20\d{2}|\d{2})\b`,
   ].join("|"),
   "gi",
@@ -181,19 +188,29 @@ const ORDINAL_ITEM =
 
 // Unnumbered items in prose ("the exploratory papers will be due on November
 // 2"). Only nouns that rarely carry a point value, so "Assignment worth 10
-// points" is not read as an item.
+// points" is not read as an item. One word in front of the noun distinguishes
+// "exploratory paper" from "final paper" (rule 26: similar wording never
+// merges two subjects).
 const NAMED_ITEM =
-  /\b(problem\s+set|paper|write-?up|proposal|presentation|roadmap(?:\s+document)?|report)s?\b/i;
+  /\b(?:([A-Za-z][A-Za-z-]*)\s+)?(problem\s+set|paper|write-?up|proposal|presentation|roadmap(?:\s+document)?|report)s?\b/i;
+
+// Words that name which item of that kind is meant. Any other word in front
+// ("the", "open", "short") says nothing about the item and is left out, so an
+// "open presentation" stays the same subject it was before.
+const ITEM_QUALIFIER =
+  /^(?:exploratory|final|term|research|group|individual|team|midterm|draft)$/i;
 
 function itemName(sentence: string): string | null {
   const ordinal = ORDINAL_ITEM.exec(sentence);
   if (ordinal) {
-    return `${subjectName(ordinal[2])}-${ORDINALS[ordinal[1].toLowerCase()]}`;
+    return subjectName(`${ordinal[2]} ${ORDINALS[ordinal[1].toLowerCase()]}`);
   }
   const numbered = NUMBERED_ITEM.exec(sentence);
   if (numbered) return subjectName(numbered[1]);
   const named = NAMED_ITEM.exec(sentence);
-  return named ? subjectName(named[1]) : null;
+  if (!named) return null;
+  const modifier = named[1] && ITEM_QUALIFIER.test(named[1]) ? `${named[1]} ` : "";
+  return subjectName(`${modifier}${named[2]}`);
 }
 
 // How far back a due word may sit and still belong to the date after it.
@@ -247,7 +264,7 @@ function sentenceDates(
 
 // Sentence breaks, except one that would fall inside a date. The period in
 // "Sep. 16" belongs to the date, so it must not end the sentence.
-function sentences(text: string): string[] {
+export function sentences(text: string): string[] {
   const spans = dateMatches(text);
   const parts: string[] = [];
   let start = 0;
