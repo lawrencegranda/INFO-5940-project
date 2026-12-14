@@ -541,21 +541,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function isSafeCourseId(id: string): boolean {
-  if (id === "" || id === "." || id === ".." || id.includes("/")) return false;
-  for (let index = 0; index < id.length; index += 1) {
-    const code = id.charCodeAt(index);
-    if (code < 0x20 || code === 0x7f) return false;
-  }
-  return true;
-}
-
 async function postCourses(
   app: LibraryApp,
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
-  const raw = await readBody(request, MAX_ASK_BODY_BYTES);
+  let raw: string;
+  try {
+    raw = await readBody(request, MAX_ASK_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof RequestTooLargeError) {
+      sendJson(response, 413, { error: "The course list is too large." });
+      return;
+    }
+    throw error;
+  }
   let body: unknown;
   try {
     body = JSON.parse(raw);
@@ -570,7 +570,7 @@ async function postCourses(
   const rawList = Array.isArray(body.courses)
     ? body.courses
     : typeof body.title === "string"
-      ? [{ id: body.id, title: body.title }]
+      ? [{ title: body.title }]
       : null;
   if (!rawList || rawList.length === 0) {
     sendJson(response, 400, {
@@ -578,7 +578,7 @@ async function postCourses(
     });
     return;
   }
-  const entries: Array<{ id?: string; title: string }> = [];
+  const entries: Array<{ title: string }> = [];
   for (const item of rawList) {
     if (!isRecord(item) || typeof item.title !== "string") {
       sendJson(response, 400, {
@@ -593,20 +593,14 @@ async function postCourses(
       });
       return;
     }
-    if (item.id !== undefined) {
-      if (typeof item.id !== "string" || !isSafeCourseId(item.id.trim())) {
-        sendJson(response, 400, {
-          error: "Course id must be a non-empty safe identifier.",
-        });
-        return;
-      }
-      entries.push({ id: item.id.trim(), title });
-    } else {
-      entries.push({ title });
-    }
+    entries.push({ title });
   }
-  const result = app.store.createCourses(entries);
-  sendJson(response, result.created.length > 0 ? 201 : 200, result);
+  try {
+    const result = app.store.createCourses(entries);
+    sendJson(response, result.created.length > 0 ? 201 : 200, result);
+  } catch {
+    sendJson(response, 500, { error: "The library could not save the courses." });
+  }
 }
 
 async function save(

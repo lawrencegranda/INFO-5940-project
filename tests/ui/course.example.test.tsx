@@ -328,9 +328,54 @@ describe("Courses home (rule 17)", () => {
     await waitFor(() => {
       expect(screen.queryByTestId("create-courses-modal")).toBeNull();
     });
-    expect(onCoursesChanged).toHaveBeenCalledTimes(1);
+    expect(onCoursesChanged).toHaveBeenCalledWith(stored);
     expect(await screen.findByText("CS 4780: Machine Learning")).toBeTruthy();
     expect(screen.getByText("STS 4110: Ethics")).toBeTruthy();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByTestId("create-courses-button"));
+    });
+  });
+
+  it("splits pasted multiline courses, keeps errors inline, and traps focus", async () => {
+    const createCourses = vi.fn(async () => ({
+      kind: "error" as const,
+      message: "The library could not save the courses.",
+    }));
+    const api = stubApi({
+      listCourses: vi.fn(() => ok([])),
+      createCourses,
+    });
+    open(api, { kind: "home" });
+    const trigger = await screen.findByTestId("create-courses-button");
+    fireEvent.click(trigger);
+
+    const row1 = screen.getByLabelText("Course 1 name") as HTMLInputElement;
+    fireEvent.paste(row1, {
+      clipboardData: { getData: () => "INFO 5940\rCS 4780\r\nSTS 4110" },
+    });
+    expect((screen.getByLabelText("Course 1 name") as HTMLInputElement).value).toBe("INFO 5940");
+    expect((screen.getByLabelText("Course 2 name") as HTMLInputElement).value).toBe("CS 4780");
+    expect((screen.getByLabelText("Course 3 name") as HTMLInputElement).value).toBe("STS 4110");
+
+    // Failed save shows error and keeps entered rows.
+    fireEvent.click(screen.getByTestId("submit-create-courses"));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "The library could not save the courses.",
+    );
+    expect((screen.getByLabelText("Course 1 name") as HTMLInputElement).value).toBe("INFO 5940");
+
+    // Tab containment wraps from last button back to first button inside modal.
+    const submitBtn = screen.getByTestId("submit-create-courses");
+    submitBtn.focus();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
+
+    // Escape closes modal and restores focus to trigger.
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByTestId("create-courses-modal")).toBeNull();
+    });
+    expect(document.activeElement).toBe(trigger);
   });
 
   it("says which course's dates could not be read, and keeps the others", async () => {

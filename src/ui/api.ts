@@ -250,7 +250,7 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
     listCourses() {
       return call<Course[]>(paths.courses(), undefined, json);
     },
-    createCourses(courses: ReadonlyArray<{ id?: string; title: string }>) {
+    createCourses(courses: ReadonlyArray<{ title: string }>) {
       return call<{ created: Course[]; courses: Course[] }>(
         paths.courses(),
         post({ courses }),

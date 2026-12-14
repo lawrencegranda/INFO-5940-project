@@ -341,14 +341,12 @@ export function snippet(
 // "..", never holds a control character, and never one of `taken`.
 export function newCourseId(title: string, taken: Iterable<string>): string {
   const used = new Set(taken);
-  const base =
-    title
-      .normalize("NFKC")
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60)
-      .replace(/-+$/g, "") || "course";
+  const slug = title
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
+  const base = Array.from(slug).slice(0, 60).join("").replace(/-+$/g, "") || "course";
   let id = base;
   for (let n = 2; used.has(id); n += 1) id = `${base}-${n}`;
   return id;

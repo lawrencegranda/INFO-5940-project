@@ -130,7 +130,7 @@ export function Courses(props: {
   focusHeading: boolean;
   pollMs?: number;
   today?: string;
-  onCoursesChanged?: () => void;
+  onCoursesChanged?: (courses: Course[]) => void;
 }) {
   const { route } = props;
   const today = props.today ?? todayDay();
@@ -180,7 +180,7 @@ type PageProps = {
   focusHeading: boolean;
   pollMs: number;
   today: string;
-  onCoursesChanged?: () => void;
+  onCoursesChanged?: (courses: Course[]) => void;
 };
 
 // ---- Remembered views -------------------------------------------------------------
@@ -683,10 +683,12 @@ function CoursesHome(props: PageProps) {
   const { api, today, pollMs } = props;
   const [load, setLoad] = useState<Load<HomeData>>({ state: "loading" });
   const alive = useRef(true);
+  const reloadSeq = useRef(0);
 
   const reload = useCallback(async () => {
+    const seq = ++reloadSeq.current;
     const courses = await api.listCourses();
-    if (!alive.current) return;
+    if (!alive.current || reloadSeq.current !== seq) return;
     if (courses.kind !== "ok") {
       setLoad({ state: "error", message: problemText(courses) });
       return;
@@ -695,7 +697,7 @@ function CoursesHome(props: PageProps) {
     const reads = await Promise.all(
       courses.value.map((course) => readCourse(api, course, colours.get(course.id)!)),
     );
-    if (!alive.current) return;
+    if (!alive.current || reloadSeq.current !== seq) return;
     const read: CourseDates[] = [];
     const failed: HomeData["failed"] = [];
     reads.forEach((result, index) => {
@@ -716,6 +718,7 @@ function CoursesHome(props: PageProps) {
 
   const [createOpen, setCreateOpen] = useState(false);
   const createTrigger = useRef<HTMLButtonElement>(null);
+  const pendingRestoreFocus = useRef(false);
 
   const checking =
     load.state === "ready" ? load.value.read.reduce((sum, course) => sum + course.checking, 0) : 0;
@@ -728,16 +731,23 @@ function CoursesHome(props: PageProps) {
     </h1>
   );
 
+  useEffect(() => {
+    if (!createOpen && pendingRestoreFocus.current && createTrigger.current) {
+      pendingRestoreFocus.current = false;
+      createTrigger.current.focus();
+    }
+  }, [createOpen, load]);
+
   function closeCreateModal() {
+    pendingRestoreFocus.current = true;
     setCreateOpen(false);
-    requestAnimationFrame(() => createTrigger.current?.focus());
   }
 
-  function handleCreated() {
+  function handleCreated(nextCourses: Course[]) {
+    pendingRestoreFocus.current = true;
     setCreateOpen(false);
-    props.onCoursesChanged?.();
+    props.onCoursesChanged?.(nextCourses);
     void reload();
-    requestAnimationFrame(() => createTrigger.current?.focus());
   }
 
   if (load.state === "loading") {
@@ -764,6 +774,15 @@ function CoursesHome(props: PageProps) {
   }
 
   const { courses, read, failed } = load.value;
+  const modal = createOpen ? (
+    <CreateCoursesModal
+      api={api}
+      existingCourses={courses}
+      onClose={closeCreateModal}
+      onCreated={handleCreated}
+    />
+  ) : null;
+
   if (courses.length === 0) {
     return (
       <Page>
@@ -789,14 +808,7 @@ function CoursesHome(props: PageProps) {
             </a>
           </div>
         </div>
-        {createOpen ? (
-          <CreateCoursesModal
-            api={api}
-            existingCourses={courses}
-            onClose={closeCreateModal}
-            onCreated={handleCreated}
-          />
-        ) : null}
+        {modal}
       </Page>
     );
   }
@@ -887,14 +899,7 @@ function CoursesHome(props: PageProps) {
             : "No deadlines or exam dates in your saved files yet. Saving each course's syllabus usually helps."
         }
       />
-      {createOpen ? (
-        <CreateCoursesModal
-          api={api}
-          existingCourses={courses}
-          onClose={closeCreateModal}
-          onCreated={handleCreated}
-        />
-      ) : null}
+      {modal}
     </Page>
   );
 }
@@ -904,15 +909,19 @@ type CourseRowDraft = {
   title: string;
 };
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+
 function CreateCoursesModal(props: {
   api: CoursesApi;
   existingCourses: readonly Course[];
   onClose: () => void;
-  onCreated: () => void;
+  onCreated: (courses: Course[]) => void;
 }) {
   const titleId = useId();
   const subtitleId = useId();
   const nextKey = useRef(3);
+  const modalRef = useRef<HTMLDivElement>(null);
   const inputRefs = useRef(new Map<number, HTMLInputElement>());
   const [rows, setRows] = useState<CourseRowDraft[]>([
     { key: 1, title: "" },
@@ -930,9 +939,34 @@ function CreateCoursesModal(props: {
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape" && !saving) {
+      if (event.key === "Escape") {
+        if (!saving) {
+          event.preventDefault();
+          props.onClose();
+        }
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const dialog = modalRef.current;
+      if (!dialog) return;
+      const focusable = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)];
+      if (focusable.length === 0) {
         event.preventDefault();
-        props.onClose();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (!active || !dialog.contains(active)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -984,33 +1018,45 @@ function CreateCoursesModal(props: {
   function handlePaste(index: number, event: ClipboardEvent<HTMLInputElement>) {
     const pasted = event.clipboardData.getData("text");
     if (!/[\r\n]/.test(pasted)) return;
-    const lines = pasted
-      .split(/\r?\n/)
+    const rawLines = pasted
+      .split(/\r\n|\r|\n/)
       .map((line) => line.trim())
       .filter((line) => line !== "");
-    if (lines.length <= 1) return;
+    if (rawLines.length === 0) return;
     event.preventDefault();
     setError(null);
+    const input = event.currentTarget;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    const prefix = input.value.slice(0, start);
+    const suffix = input.value.slice(end);
+    const mergedLines = rawLines.map((line, offset) => {
+      let next = line;
+      if (offset === 0 && prefix !== "") next = `${prefix}${next}`;
+      if (offset === rawLines.length - 1 && suffix !== "") next = `${next}${suffix}`;
+      return next;
+    });
     let lastAddedKey: number | null = null;
     setRows((current) => {
       const before = current.slice(0, index);
       const after = current.slice(index + 1);
-      const inserted = lines.map((line, offset) => {
+      const inserted = mergedLines.map((line, offset) => {
         if (offset === 0) return { key: current[index].key, title: line };
         const key = nextKey.current;
         nextKey.current += 1;
         lastAddedKey = key;
         return { key, title: line };
       });
-      // Drop trailing blank rows that were only initial placeholders.
-      const cleanedAfter = after.filter((entry) => entry.title.trim() !== "");
+      // Only trim trailing blank placeholder if we added rows and the last row was empty.
+      const cleanedAfter =
+        after.length === 1 && after[0].title.trim() === "" && inserted.length > 1 ? [] : after;
       return [...before, ...inserted, ...cleanedAfter];
     });
     if (lastAddedKey !== null) setPendingFocusKey(lastAddedKey);
   }
 
   function handleRowKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key !== "Enter") return;
+    if (event.key !== "Enter" || event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.metaKey || event.ctrlKey) {
       if (readyCourses.length > 0 && !saving) {
         event.preventDefault();
@@ -1041,9 +1087,10 @@ function CreateCoursesModal(props: {
     }
     setSaving(true);
     setError(null);
+    modalRef.current?.focus();
     const result = await props.api.createCourses(readyCourses);
     if (result.kind === "ok") {
-      props.onCreated();
+      props.onCreated(result.value.courses);
       return;
     }
     setSaving(false);
@@ -1061,11 +1108,13 @@ function CreateCoursesModal(props: {
       }}
     >
       <div
+        ref={modalRef}
         className="modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={subtitleId}
+        tabIndex={-1}
         data-testid="create-courses-modal"
       >
         <div className="modal-head">

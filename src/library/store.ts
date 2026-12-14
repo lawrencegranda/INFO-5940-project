@@ -160,7 +160,7 @@ export type LibraryStore = {
   save(input: SaveInput): SaveResult;
   listCourses(): Course[];
   createCourses(
-    courses: ReadonlyArray<{ id?: string; title: string }>,
+    courses: ReadonlyArray<{ title: string }>,
   ): { created: Course[]; courses: Course[] };
   listInbox(): StoredDocument[];
   listCourseDocuments(courseId: string): StoredDocument[];
@@ -457,18 +457,15 @@ export function openStore(dataDir: string): LibraryStore {
           if (title === "") continue;
           const titleKey = title.toLowerCase();
           if (usedTitles.has(titleKey)) continue;
-          const explicitId = entry.id?.trim() ?? "";
-          let id = explicitId !== "" ? explicitId : courseIdFromTitle(title, usedIds);
-          if (usedIds.has(id)) {
-            if (explicitId !== "") continue;
-            id = courseIdFromTitle(title, usedIds);
-          }
-          database
+          const id = courseIdFromTitle(title, usedIds);
+          const info = database
             .prepare("INSERT OR IGNORE INTO courses (id, title) VALUES (?, ?)")
             .run(id, title);
-          usedIds.add(id);
-          usedTitles.add(titleKey);
-          created.push({ id, title });
+          if (info.changes > 0) {
+            usedIds.add(id);
+            usedTitles.add(titleKey);
+            created.push({ id, title });
+          }
         }
         const courses = database
           .prepare("SELECT id, title FROM courses ORDER BY title")
@@ -1208,14 +1205,13 @@ function ensureCourse(database: DatabaseSync, course: Course | null): void {
 }
 
 function courseIdFromTitle(title: string, usedIds: ReadonlySet<string>): string {
+  const slug = title
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
   const base =
-    title
-      .normalize("NFKC")
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60)
-      .replace(/-+$/g, "") || "course";
+    Array.from(slug).slice(0, 60).join("").replace(/-+$/g, "") || "course";
   let id = base;
   for (let n = 2; usedIds.has(id); n += 1) id = `${base}-${n}`;
   return id;
