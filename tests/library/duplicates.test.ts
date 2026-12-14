@@ -3,13 +3,17 @@
 // shared words divided by the smaller word set (`literalOverlap`), so each
 // pair is built to an exact value.
 import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { createCourseGate } from "../../src/library/course-gate.ts";
 import { textExtractor } from "../../src/library/extraction/extractor.ts";
 import { fakeGateway } from "../../src/library/gateways/fake.ts";
 import { createJobRunner, type TextExtractor } from "../../src/library/jobs.ts";
 import { buildFacts } from "../../src/library/knowledge/build.ts";
 import { literalOverlap } from "../../src/library/rules.ts";
-import type { LibraryStore } from "../../src/library/store.ts";
+import { openStore, type LibraryStore } from "../../src/library/store.ts";
 import { tempStore } from "./helpers.ts";
 
 const courseA = { id: "synthetic-a", title: "Synthetic Course A" };
@@ -270,6 +274,17 @@ describe("course facts after a same-document comparison", () => {
   it("deduplicates same-document-flag notices on repeated saves and supports manual merge + dismiss", async () => {
     await withStore(async (store) => {
       const [left, right] = pair(900, "dedupe");
+      // Save a failed older version on `first` before its succeeded version to verify jobs are reassigned.
+      const failedCopy = save(
+        store,
+        "https://lms.example/courses/1",
+        `${left}\nfailed first\n`,
+        courseA,
+        "2026-11-30",
+      );
+      await createJobRunner(store, failsToRead).schedule(failedCopy.jobId);
+      expect(store.getJob(failedCopy.jobId)?.status).toBe("failed");
+
       const first = save(store, "https://lms.example/courses/1", `${left}\n`, courseA, "2026-12-01");
       await createJobRunner(store, textExtractor).schedule(first.jobId);
 
@@ -293,15 +308,62 @@ describe("course facts after a same-document comparison", () => {
       expect(candidates).toHaveLength(1);
       expect(candidates[0]?.documentId).toBe(first.documentId);
       expect(candidates[0]?.overlap).toBeGreaterThanOrEqual(0.7);
+      expect(candidates[0]?.currentVersionId).toBe(first.versionId);
 
-      // Merging first into second keeps second current, moves first's place/versions, and clears the flag.
-      store.mergeInto(
+      // Stale version validation rejects before mutating.
+      expect(
+        store.mergeInto(
+          second.documentId,
+          first.documentId,
+          "Should not merge.",
+          {
+            keepTargetCurrent: true,
+            clearSameDocumentFlags: true,
+            validate: {
+              courseId: courseA.id,
+              expectedTargetVersionId: "wrong-version",
+              expectedSourceVersionId: first.versionId,
+            },
+          },
+        ),
+      ).toMatchObject({ ok: false, reason: "stale" });
+
+      // Wrong course validation returns not-found.
+      expect(
+        store.mergeInto(
+          second.documentId,
+          first.documentId,
+          "Should not merge.",
+          {
+            keepTargetCurrent: true,
+            clearSameDocumentFlags: true,
+            validate: {
+              courseId: "other-course",
+              expectedTargetVersionId: secondAgain.versionId,
+              expectedSourceVersionId: first.versionId,
+            },
+          },
+        ),
+      ).toEqual({ ok: false, reason: "not-found" });
+
+      // Merging first into second keeps second current, moves first's place/versions/jobs, and clears the flag.
+      const mergeResult = store.mergeInto(
         second.documentId,
         first.documentId,
         "This file was combined with a matching saved file. Both saved links and versions are kept here.",
-        { keepTargetCurrent: true, clearSameDocumentFlags: true },
+        {
+          keepTargetCurrent: true,
+          clearSameDocumentFlags: true,
+          validate: {
+            courseId: courseA.id,
+            expectedTargetVersionId: secondAgain.versionId,
+            expectedSourceVersionId: first.versionId,
+          },
+        },
       );
+      expect(mergeResult).toEqual({ ok: true });
       expect(store.getDocument(first.documentId)).toBeNull();
+      expect(store.getJob(failedCopy.jobId)?.documentId).toBe(second.documentId);
       const merged = store.getDocument(second.documentId);
       expect(merged?.places.map((p) => p.label).sort()).toEqual([
         "https://lms.example/courses/1",
@@ -314,5 +376,24 @@ describe("course facts after a same-document comparison", () => {
       expect(store.dismissNotice(courseA.id, second.documentId, "same-document")).toBe(true);
       expect(store.getDocument(second.documentId)?.notices).toEqual([]);
     });
+  });
+
+  it("writes only one raw notice row in SQLite when flagPair is called repeatedly", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "dup-notice-"));
+    const store = openStore(dir);
+    try {
+      const saved = save(store, "https://lms.example/courses/1", "alpha beta gamma", courseA, "2026-12-01");
+      store.flagPair(courseA.id, saved.documentId, "Duplicate warning.");
+      store.flagPair(courseA.id, saved.documentId, "Duplicate warning.");
+      const db = new DatabaseSync(join(dir, "library.sqlite"));
+      const row = db
+        .prepare("SELECT COUNT(*) AS count FROM notices WHERE document_id = ? AND kind = 'same-document-flag'")
+        .get(saved.documentId) as { count: number };
+      db.close();
+      expect(row.count).toBe(1);
+    } finally {
+      store.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -277,6 +277,82 @@ describe("route client against the running library", () => {
     expect(dupBody.created).toEqual([]);
   });
 
+  it("lists merge candidates, merges with stale-version check, and validates dismiss requests over HTTP", async () => {
+    const shared = Array.from({ length: 40 }, (_, i) => `word${i}`).join(" ");
+    const firstSave = ok(
+      await api.save({
+        place: { kind: "web", address: "https://canvas.cornell.edu/courses/90028" },
+        course,
+        bytes: text(shared),
+      }),
+    );
+    if (!firstSave.stored) throw new Error(firstSave.reason);
+    await waitFor(() => store.getJob(firstSave.jobId ?? "")?.status === "succeeded");
+
+    const secondSave = ok(
+      await api.save({
+        place: { kind: "web", address: "https://canvas.cornell.edu/courses/90028/assignments" },
+        course,
+        bytes: text(`${shared} extra`),
+      }),
+    );
+    if (!secondSave.stored) throw new Error(secondSave.reason);
+    await waitFor(() => store.getJob(secondSave.jobId ?? "")?.status === "succeeded");
+
+    const candidatesRes = ok(await api.readMergeCandidates(course.id, secondSave.documentId));
+    expect(candidatesRes.candidates).toHaveLength(1);
+    expect(candidatesRes.candidates[0]).toMatchObject({
+      documentId: firstSave.documentId,
+      currentVersionId: firstSave.versionId,
+    });
+
+    // Stale version returns 409 conflict through the route client.
+    const stale = await api.mergeDocument(
+      course.id,
+      secondSave.documentId,
+      firstSave.documentId,
+      "stale-version",
+      firstSave.versionId,
+    );
+    expect(stale.kind).toBe("conflict");
+
+    // Malformed dismiss JSON returns 400 and does not delete the notice.
+    const badJson = await fetch(
+      `http://127.0.0.1:${library.port}/courses/${encodeURIComponent(course.id)}/documents/${secondSave.documentId}/notices/dismiss`,
+      { method: "POST", headers: { "content-type": "application/json" }, body: "{" },
+    );
+    expect(badJson.status).toBe(400);
+
+    // Cross-origin POST is rejected with 403.
+    const crossOrigin = await fetch(
+      `http://127.0.0.1:${library.port}/courses/${encodeURIComponent(course.id)}/documents/${secondSave.documentId}/notices/dismiss`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://evil.example" },
+        body: JSON.stringify({ kind: "same-document-flag" }),
+      },
+    );
+    expect(crossOrigin.status).toBe(403);
+
+    // Wrong-course document returns 404.
+    const wrongCourse = await api.dismissNotice("wrong-course", secondSave.documentId);
+    expect(wrongCourse).toEqual({ kind: "not-found" });
+
+    // Valid merge succeeds and removes the source document.
+    const merged = ok(
+      await api.mergeDocument(
+        course.id,
+        secondSave.documentId,
+        firstSave.documentId,
+        secondSave.versionId,
+        firstSave.versionId,
+      ),
+    );
+    expect(merged).toEqual({ merged: true, documentId: secondSave.documentId });
+    expect(ok(await api.readDocument(course.id, secondSave.documentId)).places).toHaveLength(2);
+    expect(await api.readDocument(course.id, firstSave.documentId)).toEqual({ kind: "not-found" });
+  });
+
   it("encodes bytes the way the server decodes them", () => {
     const bytes = new Uint8Array(70_000).map((_, i) => (i * 31) % 256);
     expect(Buffer.from(bytesToBase64(bytes), "base64")).toEqual(Buffer.from(bytes));

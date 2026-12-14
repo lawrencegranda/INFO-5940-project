@@ -280,13 +280,23 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
       return call<{ candidates: MergeCandidate[] }>(
         paths.mergeCandidates(courseId, documentId),
         undefined,
-        found,
+        json,
       );
     },
-    mergeDocument(courseId: string, documentId: string, sourceDocumentId: string) {
+    mergeDocument(
+      courseId: string,
+      documentId: string,
+      sourceDocumentId: string,
+      expectedTargetVersionId: string | null = null,
+      expectedSourceVersionId: string | null = null,
+    ) {
       return call<{ merged: true; documentId: string }>(
         paths.mergeDocument(courseId, documentId),
-        post({ sourceDocumentId }),
+        post({
+          sourceDocumentId,
+          expectedTargetVersionId,
+          expectedSourceVersionId,
+        }),
         json,
       );
     },

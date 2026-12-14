@@ -9213,3 +9213,15 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Added generic pre-save HTML cleanup (`src/extension/clean-html.ts`, wired into `src/extension/capture.ts`) to strip `<noscript>`, `<nav>`, `<dialog>`/`[aria-modal="true"]`, live `getComputedStyle`-hidden and inline-hidden elements, browser-extension overlays outside `<head>`/`<body>`, and icon-only controls/SVGs while keeping `<main>`/`[role="main"]` (falling back to `<body>` when `<main>` lacks readable content), preserving outside embeds for omission tracking, and running `scrubTree`. Added defensive viewer CSS in `src/ui/screens/Document.tsx`, updated `src/library/extraction/html.ts` to skip `<dialog>`/`[aria-modal="true"]`/`[role="dialog"]`, evaluate `display` and `visibility` independently, and preserve `<th>`-wrapped `<button>` labels (such as unsubmitted Gradescope assignments). Addressed all actionable findings from the independent Codex `gpt-6.2-sol` Medium review, verified `npm run typecheck`, `npm test` (`79/79` files, `842/842` tests), `npm run build:ui`, `npm run build:extension`, and re-verified against all 7 saved HTML originals in `data/originals/`.
 **Context**: PR #55 takeover on `fix/pdf-and-main-content-extraction`.
+
+---
+
+## Codex Review Fixes & Rebase onto `main` (`fix/dedupe-notice-and-merge`)
+**Timestamp**: 2026-12-14T15:36:03Z
+**User Input**:
+> we want to fix + add the merge button. how hard to do is it?
+>
+> use AI-DLC and audit. implement on new worktree/branch, and then push, open PR, review, test manually, and if good, merge
+
+**Outcome**: Rebased onto `origin/main` (`ef17f04`, preserving all prior `aidlc-docs/audit.md` lines with `0` deletions) and resolved all 8 findings from the independent Codex (`gpt-6.2-sol` Medium) review: switched `api.readMergeCandidates` to `json` so `{ candidates }` unwraps properly, added `BEGIN IMMEDIATE` version/candidate validation with `409` stale responses in `store.mergeInto` and `server.ts`, reassigned `jobs` instead of deleting them on merge (plus owner lookup in `jobs.ts`), fixed `findMergeCandidates` title fallback (`documentTitle` / `primaryPlace.label` instead of course title), validated `POST .../notices/dismiss` JSON and restricted it to `same-document-flag` via shared `readJsonObjectBody`, added `reloadSeq` stale-poll guard and `MergeDocumentModal` initial/trap/post-action focus management in `Document.tsx`, and added SQLite raw-row, HTTP route, and UI focus/race regression tests.
+**Context**: Pre-merge review remediation on [PR #58](https://github.com/lawrencegranda/INFO-5940-project/pull/58).

@@ -363,15 +363,17 @@ export function CourseDocument(props: {
   const [noticeError, setNoticeError] = useState<string | null>(null);
   const mergeTriggerRef = useRef<HTMLButtonElement | null>(null);
   const alive = useRef(true);
+  const reloadSeq = useRef(0);
 
   const reload = useCallback(async () => {
+    const seq = ++reloadSeq.current;
     const [courses, document, history, conflicts] = await Promise.all([
       api.listCourses(),
       api.readDocument(courseId, documentId),
       api.readHistory(courseId, documentId),
       api.readConflicts(courseId),
     ]);
-    if (!alive.current) return;
+    if (!alive.current || seq !== reloadSeq.current) return;
     // Screen rule 5: a read that is not found shows "Not in this course".
     if (document.kind === "not-found" || history.kind === "not-found") {
       setLoad({ state: "not-found" });
@@ -420,7 +422,8 @@ export function CourseDocument(props: {
     if (!alive.current) return;
     setDismissing(false);
     if (result.kind === "ok") {
-      void reload();
+      await reload();
+      queueMicrotask(() => heading.current?.focus());
       return;
     }
     setNoticeError(problemText(result));
@@ -730,14 +733,22 @@ export function CourseDocument(props: {
           api={api}
           courseId={courseId}
           documentId={documentId}
+          targetVersionId={document.currentVersionId}
           documentName={name}
           onClose={() => {
             setMergeOpen(false);
-            queueMicrotask(() => mergeTriggerRef.current?.focus());
+            queueMicrotask(() => {
+              if (mergeTriggerRef.current?.isConnected) {
+                mergeTriggerRef.current.focus();
+              } else {
+                heading.current?.focus();
+              }
+            });
           }}
-          onMerged={() => {
+          onMerged={async () => {
             setMergeOpen(false);
-            void reload();
+            await reload();
+            queueMicrotask(() => heading.current?.focus());
           }}
           onDismiss={async () => {
             setMergeOpen(false);
@@ -856,12 +867,14 @@ function MergeDocumentModal(props: {
   api: DocumentApi;
   courseId: string;
   documentId: string;
+  targetVersionId: string | null;
   documentName: string;
   onClose: () => void;
   onMerged: () => void;
   onDismiss: () => Promise<void>;
 }) {
-  const { api, courseId, documentId, documentName, onClose, onMerged, onDismiss } = props;
+  const { api, courseId, documentId, targetVersionId, documentName, onClose, onMerged, onDismiss } =
+    props;
   const titleId = useId();
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [candidates, setCandidates] = useState<MergeCandidate[] | null>(null);
@@ -870,25 +883,31 @@ function MergeDocumentModal(props: {
   const [merging, setMerging] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    void api.readMergeCandidates(courseId, documentId).then((result) => {
-      if (!active) return;
-      if (result.kind !== "ok") {
-        setLoadError(
-          result.kind === "not-found" ? "Document not found in this course." : problemText(result),
-        );
-        return;
-      }
-      setCandidates(result.value.candidates);
-      if (result.value.candidates.length > 0) {
-        setSelectedId(result.value.candidates[0].documentId);
-      }
-    });
-    return () => {
-      active = false;
-    };
+  const loadCandidates = useCallback(async () => {
+    setLoadError(null);
+    const result = await api.readMergeCandidates(courseId, documentId);
+    if (result.kind !== "ok") {
+      setLoadError(
+        result.kind === "not-found" ? "Document not found in this course." : problemText(result),
+      );
+      return;
+    }
+    setCandidates(result.value.candidates);
+    setSelectedId(result.value.candidates[0]?.documentId ?? "");
   }, [api, courseId, documentId]);
+
+  useEffect(() => {
+    void loadCandidates();
+  }, [loadCandidates]);
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    const first = card.querySelector<HTMLElement>(
+      'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    (first ?? card).focus();
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -901,13 +920,21 @@ function MergeDocumentModal(props: {
         const focusables = cardRef.current.querySelectorAll<HTMLElement>(
           'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
         );
-        if (focusables.length === 0) return;
+        if (focusables.length === 0) {
+          event.preventDefault();
+          cardRef.current.focus();
+          return;
+        }
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
+        const active = document.activeElement;
+        if (!cardRef.current.contains(active) || active === cardRef.current) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        } else if (event.shiftKey && active === first) {
           event.preventDefault();
           last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
+        } else if (!event.shiftKey && active === last) {
           event.preventDefault();
           first.focus();
         }
@@ -919,14 +946,26 @@ function MergeDocumentModal(props: {
 
   async function submitMerge() {
     if (!selectedId || merging) return;
+    const selectedCandidate = candidates?.find((c) => c.documentId === selectedId);
     setMerging(true);
     setSubmitError(null);
-    const result = await api.mergeDocument(courseId, documentId, selectedId);
+    const result = await api.mergeDocument(
+      courseId,
+      documentId,
+      selectedId,
+      targetVersionId,
+      selectedCandidate?.currentVersionId ?? null,
+    );
     if (result.kind === "ok") {
       onMerged();
       return;
     }
     setMerging(false);
+    if (result.kind === "conflict") {
+      setSubmitError("One of the files changed while the dialog was open. Review the updated matches.");
+      await loadCandidates();
+      return;
+    }
     setSubmitError(problemText(result));
   }
 
@@ -944,6 +983,7 @@ function MergeDocumentModal(props: {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         data-testid="merge-document-modal"
       >
         <div className="modal-header">

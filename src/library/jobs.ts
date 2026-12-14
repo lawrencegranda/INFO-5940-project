@@ -106,8 +106,10 @@ async function runJob(
     );
     store.updateJob(jobId, attempts, status, message);
     if (draft.status === "success") {
+      // A concurrent merge may have moved this version to another document.
+      const ownerDocumentId = store.getJob(jobId)?.documentId ?? job.documentId;
       // A merge deletes this document, so facts are built on the one kept.
-      const keptDocumentId = compareWithinCourse(store, job.documentId);
+      const keptDocumentId = compareWithinCourse(store, ownerDocumentId);
       try {
         await afterRead(keptDocumentId, job.versionId);
       } catch (error) {

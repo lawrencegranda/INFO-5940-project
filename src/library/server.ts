@@ -595,20 +595,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-async function postMergeDocument(
-  app: LibraryApp,
-  courseId: string,
-  documentId: string,
+async function readJsonObjectBody(
   request: IncomingMessage,
   response: ServerResponse,
-): Promise<void> {
+): Promise<Record<string, unknown> | null> {
   let raw: string;
   try {
     raw = await readBody(request, MAX_ASK_BODY_BYTES);
   } catch (error) {
     if (error instanceof RequestTooLargeError) {
       sendJson(response, 413, { error: "The request body is too large." });
-      return;
+      return null;
     }
     throw error;
   }
@@ -617,14 +614,39 @@ async function postMergeDocument(
     body = JSON.parse(raw);
   } catch {
     sendJson(response, 400, { error: "Invalid JSON body." });
+    return null;
+  }
+  if (!isRecord(body)) {
+    sendJson(response, 400, { error: "Request body must be a JSON object." });
+    return null;
+  }
+  return body;
+}
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === "string";
+}
+
+async function postMergeDocument(
+  app: LibraryApp,
+  courseId: string,
+  documentId: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const body = await readJsonObjectBody(request, response);
+  if (!body) return;
+  if (typeof body.sourceDocumentId !== "string" || body.sourceDocumentId.trim() === "") {
+    sendJson(response, 400, { error: "Merge needs a sourceDocumentId." });
     return;
   }
   if (
-    !isRecord(body) ||
-    typeof body.sourceDocumentId !== "string" ||
-    body.sourceDocumentId.trim() === ""
+    !isNullableString(body.expectedTargetVersionId) ||
+    !isNullableString(body.expectedSourceVersionId)
   ) {
-    sendJson(response, 400, { error: "Merge needs a sourceDocumentId." });
+    sendJson(response, 400, {
+      error: "Merge needs expectedTargetVersionId and expectedSourceVersionId.",
+    });
     return;
   }
   const sourceDocumentId = body.sourceDocumentId;
@@ -632,19 +654,32 @@ async function postMergeDocument(
     sendJson(response, 400, { error: "Cannot merge a document with itself." });
     return;
   }
-  const targetDoc = app.gate.readDocument(courseId, documentId);
-  const sourceDoc = app.gate.readDocument(courseId, sourceDocumentId);
-  if (!targetDoc.found || !sourceDoc.found) {
-    sendJson(response, 404, { error: "Document not found in this course." });
-    return;
-  }
   try {
-    app.store.mergeInto(
+    const result = app.store.mergeInto(
       documentId,
       sourceDocumentId,
       "This file was combined with a matching saved file. Both saved links and versions are kept here.",
-      { keepTargetCurrent: true, clearSameDocumentFlags: true },
+      {
+        keepTargetCurrent: true,
+        clearSameDocumentFlags: true,
+        validate: {
+          courseId,
+          expectedTargetVersionId: body.expectedTargetVersionId,
+          expectedSourceVersionId: body.expectedSourceVersionId,
+        },
+      },
     );
+    if (!result.ok) {
+      if (result.reason === "not-found") {
+        sendJson(response, 404, { error: "Document not found in this course." });
+        return;
+      }
+      sendJson(response, 409, {
+        error: "One of the files changed while the dialog was open. Review the updated matches.",
+        revision: result.revision ?? 0,
+      });
+      return;
+    }
     sendJson(response, 200, { merged: true, documentId });
   } catch (error) {
     console.error("Failed to merge documents:", error);
@@ -659,32 +694,18 @@ async function postDismissNotice(
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
-  let raw: string;
-  try {
-    raw = await readBody(request, MAX_ASK_BODY_BYTES);
-  } catch (error) {
-    if (error instanceof RequestTooLargeError) {
-      sendJson(response, 413, { error: "The request body is too large." });
-      return;
-    }
-    throw error;
+  const body = await readJsonObjectBody(request, response);
+  if (!body) return;
+  if (body.kind !== undefined && body.kind !== "same-document-flag") {
+    sendJson(response, 400, { error: "Only same-document-flag notices can be dismissed." });
+    return;
   }
-  let body: unknown;
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    body = null;
-  }
-  const kind =
-    isRecord(body) && typeof body.kind === "string"
-      ? body.kind
-      : "same-document-flag";
   const doc = app.gate.readDocument(courseId, documentId);
   if (!doc.found) {
     sendJson(response, 404, { found: false });
     return;
   }
-  const dismissed = app.store.dismissNotice(courseId, documentId, kind);
+  const dismissed = app.store.dismissNotice(courseId, documentId, "same-document-flag");
   sendJson(response, 200, { dismissed });
 }
 

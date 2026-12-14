@@ -186,8 +186,8 @@ function textHits(...hits: Array<[string, string]>): SearchResult {
   };
 }
 
-function open(api: CoursesApi, route: CourseRoute) {
-  return render(<Courses api={api} route={route} focusHeading={false} pollMs={0} today={TODAY} />);
+function open(api: CoursesApi, route: CourseRoute, pollMs = 0) {
+  return render(<Courses api={api} route={route} focusHeading={false} pollMs={pollMs} today={TODAY} />);
 }
 
 const openDocument = (api: CoursesApi, courseId = INFO.id, documentId = "doc-1", item: string | null = null) =>
@@ -733,6 +733,7 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
             title: "Assignments",
             origin: "https://canvas.cornell.edu/courses/1/assignments",
             overlap: 0.85,
+            currentVersionId: "v2",
           },
         ],
       }),
@@ -769,12 +770,48 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
 
     fireEvent.click(within(notice).getByTestId("document-merge-button"));
     const modal = await screen.findByTestId("merge-document-modal");
+    expect(modal.contains(document.activeElement)).toBe(true);
     expect(modal.textContent).toContain("Assignments");
     expect(modal.textContent).toContain("85% word overlap");
 
     fireEvent.click(within(modal).getByTestId("merge-modal-confirm-button"));
-    await waitFor(() => expect(mergeDocument).toHaveBeenCalledWith(INFO.id, "doc-1", "doc-2"));
+    await waitFor(() =>
+      expect(mergeDocument).toHaveBeenCalledWith(INFO.id, "doc-1", "doc-2", "v1", "v2"),
+    );
     await waitFor(() => expect(screen.queryByTestId("document-notice-same-document-flag")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("document-heading")));
+  });
+
+  it("ignores stale reload responses after dismissing a notice", async () => {
+    const message = "These files share many words, so they may be the same document. They were not combined.";
+    let resolveStalePoll!: (value: ApiResult<StoredDocument>) => void;
+    const stalePoll = new Promise<ApiResult<StoredDocument>>((resolve) => {
+      resolveStalePoll = resolve;
+    });
+    const readDocument = vi
+      .fn()
+      .mockImplementationOnce(() =>
+        ok(
+          doc({
+            notices: [{ kind: "same-document-flag", message }],
+            jobs: [job({ status: "pending" })],
+          }),
+        ),
+      )
+      .mockImplementationOnce(() => stalePoll)
+      .mockImplementation(() => ok(doc({ notices: [], jobs: [job({ status: "succeeded" })] })));
+    const dismissNotice = vi.fn(() => ok({ dismissed: true }));
+
+    open(stubApi({ readDocument, dismissNotice }), { kind: "document", courseId: INFO.id, documentId: "doc-1", item: null }, 10);
+    const notice = await screen.findByTestId("document-notice-same-document-flag");
+    await waitFor(() => expect(readDocument).toHaveBeenCalledTimes(2));
+
+    fireEvent.click(within(notice).getByTestId("document-dismiss-notice-button"));
+    await waitFor(() => expect(screen.queryByTestId("document-notice-same-document-flag")).toBeNull());
+
+    resolveStalePoll(ok(doc({ notices: [{ kind: "same-document-flag", message }] })));
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(screen.queryByTestId("document-notice-same-document-flag")).toBeNull();
   });
 
   it("dismisses a not-combined notice from the banner", async () => {

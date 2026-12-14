@@ -32,7 +32,12 @@ export type MergeCandidate = {
   title: string;
   origin: string | null;
   overlap: number;
+  currentVersionId: string | null;
 };
+
+export type MergeResult =
+  | { ok: true }
+  | { ok: false; reason: "not-found" | "stale"; revision?: number };
 
 export type StoredDocument = {
   id: string;
@@ -226,8 +231,13 @@ export type LibraryStore = {
     options?: {
       keepTargetCurrent?: boolean;
       clearSameDocumentFlags?: boolean;
+      validate?: {
+        courseId: string;
+        expectedTargetVersionId: string | null;
+        expectedSourceVersionId: string | null;
+      };
     },
-  ): void;
+  ): MergeResult;
   findMergeCandidates(courseId: string, documentId: string): MergeCandidate[];
   dismissNotice(courseId: string, documentId: string, kind: string): boolean;
   flagPair(courseId: string, documentId: string, message: string): void;
@@ -679,16 +689,61 @@ export function openStore(dataDir: string): LibraryStore {
       });
     },
     mergeInto(targetDocumentId, sourceDocumentId, message, options) {
-      const target = database
-        .prepare("SELECT course_id FROM documents WHERE id = ?")
-        .get(targetDocumentId) as { course_id: string | null } | undefined;
-      const newer = database
-        .prepare(
-          "SELECT id FROM versions WHERE document_id = ? AND current = 1",
-        )
-        .get(sourceDocumentId) as { id: string } | undefined;
-      database.exec("BEGIN");
+      database.exec("BEGIN IMMEDIATE");
+      let targetCourseId: string | null = null;
       try {
+        const target = database
+          .prepare("SELECT course_id, revision FROM documents WHERE id = ?")
+          .get(targetDocumentId) as { course_id: string | null; revision: number } | undefined;
+        const source = database
+          .prepare("SELECT course_id FROM documents WHERE id = ?")
+          .get(sourceDocumentId) as { course_id: string | null } | undefined;
+        const targetCurrent = database
+          .prepare(
+            "SELECT id FROM versions WHERE document_id = ? AND current = 1 LIMIT 1",
+          )
+          .get(targetDocumentId) as { id: string } | undefined;
+        const newer = database
+          .prepare(
+            "SELECT id FROM versions WHERE document_id = ? AND current = 1 LIMIT 1",
+          )
+          .get(sourceDocumentId) as { id: string } | undefined;
+
+        if (options?.validate) {
+          const { courseId, expectedTargetVersionId, expectedSourceVersionId } =
+            options.validate;
+          if (
+            !target ||
+            !source ||
+            target.course_id !== courseId ||
+            source.course_id !== courseId
+          ) {
+            database.exec("ROLLBACK");
+            return { ok: false, reason: "not-found" };
+          }
+          if (
+            (targetCurrent?.id ?? null) !== expectedTargetVersionId ||
+            (newer?.id ?? null) !== expectedSourceVersionId
+          ) {
+            database.exec("ROLLBACK");
+            return { ok: false, reason: "stale", revision: target.revision };
+          }
+          const targetText = latestSuccess(database, targetDocumentId);
+          const sourceText = latestSuccess(database, sourceDocumentId);
+          if (
+            !targetText ||
+            !sourceText ||
+            decideSameDocument({
+              sameCourse: true,
+              overlap: literalOverlap(targetText, sourceText),
+            }).kind !== "flag"
+          ) {
+            database.exec("ROLLBACK");
+            return { ok: false, reason: "stale", revision: target.revision };
+          }
+        }
+        targetCourseId = target?.course_id ?? null;
+
         database
           .prepare("UPDATE places SET document_id = ? WHERE document_id = ?")
           .run(targetDocumentId, sourceDocumentId);
@@ -713,6 +768,9 @@ export function openStore(dataDir: string): LibraryStore {
           }
         }
         database
+          .prepare("UPDATE jobs SET document_id = ? WHERE document_id = ?")
+          .run(targetDocumentId, sourceDocumentId);
+        database
           .prepare("DELETE FROM course_facts WHERE document_id = ?")
           .run(sourceDocumentId);
         database
@@ -720,9 +778,6 @@ export function openStore(dataDir: string): LibraryStore {
           .run(sourceDocumentId);
         database
           .prepare("DELETE FROM knowledge_builds WHERE document_id = ?")
-          .run(sourceDocumentId);
-        database
-          .prepare("DELETE FROM jobs WHERE document_id = ?")
           .run(sourceDocumentId);
         database
           .prepare("DELETE FROM notices WHERE document_id = ?")
@@ -738,14 +793,14 @@ export function openStore(dataDir: string): LibraryStore {
         database
           .prepare("UPDATE documents SET revision = revision + 1 WHERE id = ?")
           .run(targetDocumentId);
-        if (target?.course_id) {
+        if (targetCourseId) {
           database
             .prepare(
               "INSERT INTO notices (id, course_id, document_id, kind, message) VALUES (?, ?, ?, ?, ?)",
             )
             .run(
               randomUUID(),
-              target.course_id,
+              targetCourseId,
               targetDocumentId,
               "same-document",
               message,
@@ -760,6 +815,7 @@ export function openStore(dataDir: string): LibraryStore {
       // The source entry goes away; the target now indexes the newer copy.
       wordIndex.writer.remove(sourceDocumentId);
       refreshIndex(targetDocumentId);
+      return { ok: true };
     },
     findMergeCandidates(courseId, documentId) {
       const ownDoc = database
@@ -779,7 +835,6 @@ export function openStore(dataDir: string): LibraryStore {
         const primaryPlace = doc.places[0];
         const title =
           doc.documentTitle.trim() ||
-          doc.title?.trim() ||
           primaryPlace?.label.trim() ||
           other.documentId;
         candidates.push({
@@ -787,6 +842,7 @@ export function openStore(dataDir: string): LibraryStore {
           title,
           origin: primaryPlace?.label ?? null,
           overlap,
+          currentVersionId: doc.currentVersionId,
         });
       }
       candidates.sort((a, b) => b.overlap - a.overlap || a.title.localeCompare(b.title));
