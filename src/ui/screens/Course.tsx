@@ -409,11 +409,20 @@ function WeekTabs(props: {
   const line = useRef<HTMLSpanElement>(null);
   const placed = useRef(false);
 
-  const place = useCallback((animate: boolean) => {
-    const chosen = box.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+  const place = useCallback((animate: boolean, reveal = false) => {
+    const strip = box.current;
+    const chosen = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
     const underline = line.current;
-    if (!chosen || !underline) return;
-    chosen.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    if (!strip || !chosen || !underline) return;
+    if (reveal && strip.scrollWidth > strip.clientWidth) {
+      const left = chosen.offsetLeft;
+      const right = left + chosen.offsetWidth;
+      if (left < strip.scrollLeft) {
+        strip.scrollTo({ left, behavior: animate ? "smooth" : "auto" });
+      } else if (right > strip.scrollLeft + strip.clientWidth) {
+        strip.scrollTo({ left: right - strip.clientWidth, behavior: animate ? "smooth" : "auto" });
+      }
+    }
     if (!animate) underline.style.transition = "none";
     underline.style.setProperty("--x", `${chosen.offsetLeft}px`);
     underline.style.setProperty("--w", `${chosen.offsetWidth}px`);
@@ -424,16 +433,13 @@ function WeekTabs(props: {
   }, []);
 
   useLayoutEffect(() => {
-    place(placed.current);
+    place(placed.current, true);
     placed.current = true;
-  }, [
-    props.active,
-    props.counts.this,
-    props.counts.next,
-    props.counts.later,
-    props.counts.past,
-    place,
-  ]);
+  }, [props.active, place]);
+
+  useLayoutEffect(() => {
+    if (placed.current) place(false, false);
+  }, [props.counts.this, props.counts.next, props.counts.later, props.counts.past, place]);
 
   useEffect(() => {
     const onResize = () => place(false);

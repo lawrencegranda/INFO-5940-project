@@ -340,7 +340,7 @@ describe("one course", () => {
     expect((await screen.findByTestId("course-empty")).textContent).toContain("No files in this course yet");
   });
 
-  it("shows past dates newest first in the Past tab, shows an empty state when none exist, and switches back to This week", async () => {
+  it("shows past dates newest first in the Past tab and switches back to This week", async () => {
     const withTwoPast = [
       ...INFO_FACTS,
       fact("assignment-1:deadline", "2026-11-15", "doc-1", "Assignment 1 due Nov 15"),
@@ -361,8 +361,9 @@ describe("one course", () => {
     fireEvent.click(screen.getByTestId("week-this-button"));
     expect(pastTab.getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByText("Assignment 2")).toBeNull();
-    cleanup();
+  });
 
+  it("says nothing is due in the past when the Past tab is empty", async () => {
     open(stubApi({ listCourses: vi.fn(() => ok([HIST])) }), { kind: "home" });
     fireEvent.click(await screen.findByTestId("week-past-button"));
     expect((await screen.findByTestId("coming-up-empty-tab")).textContent).toBe(
