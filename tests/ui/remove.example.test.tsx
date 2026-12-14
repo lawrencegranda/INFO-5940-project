@@ -56,6 +56,22 @@ function doc(overrides: Partial<StoredDocument> = {}): StoredDocument {
 
 const ok = <T,>(value: T): Promise<ApiResult<T>> => Promise.resolve({ kind: "ok", value });
 
+// The details appear after an async load, so React commits them outside act()
+// and runs their effects later, in a scheduler task (setImmediate in Node).
+// RemoveDocument's mount effect sets it to "idle"; if that effect runs after a
+// click, it closes the question the click just opened. findBy* can return
+// before that task runs (it waits on a setTimeout), so wait one setImmediate
+// turn before clicking.
+async function afterMountEffects(): Promise<void> {
+  await new Promise<void>((resolve) => setImmediate(resolve));
+}
+
+async function findReady(testId: string): Promise<HTMLElement> {
+  await screen.findByTestId(testId);
+  await afterMountEffects();
+  return screen.getByTestId(testId);
+}
+
 function inboxApi(documents: StoredDocument[], overrides: Partial<InboxApi> = {}) {
   let left = [...documents];
   const removeDocument = vi.fn(async (documentId: string) => {
@@ -86,7 +102,7 @@ describe("remove from the inbox", () => {
   it("asks in place, removes on Remove, and says what was removed", async () => {
     const api = inboxApi([doc(), doc({ id: "notes", documentTitle: "Week 3 notes", copies: 1 })]);
     render(<Inbox api={api} pollMs={60_000} />);
-    const trigger = await screen.findByTestId("inbox-remove-button");
+    const trigger = await findReady("inbox-remove-button");
     fireEvent.click(trigger);
     const question = screen.getByTestId("inbox-remove-question-text");
     expect(question.textContent).toBe("Remove “Feedback.pdf” and its 2 saved copies? This can't be undone.");
@@ -109,7 +125,7 @@ describe("remove from the inbox", () => {
   it("keeps the file on Keep or Escape and puts focus back on the action", async () => {
     const api = inboxApi([doc()]);
     render(<Inbox api={api} pollMs={60_000} />);
-    fireEvent.click(await screen.findByTestId("inbox-remove-button"));
+    fireEvent.click(await findReady("inbox-remove-button"));
     fireEvent.click(screen.getByTestId("inbox-remove-keep-button"));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("inbox-remove-button")));
     expect(screen.queryByTestId("inbox-remove-region")).toBeNull();
@@ -128,7 +144,7 @@ describe("remove from the inbox", () => {
       ),
     });
     render(<Inbox api={api} pollMs={60_000} />);
-    fireEvent.click(await screen.findByTestId("inbox-remove-button"));
+    fireEvent.click(await findReady("inbox-remove-button"));
     fireEvent.click(screen.getByTestId("inbox-remove-confirm-button"));
     const problem = await screen.findByTestId("inbox-remove-problem-text");
     expect(problem.textContent).toBe("Nothing was removed. The library is not answering at 127.0.0.1:4310.");
@@ -143,6 +159,7 @@ describe("remove from the inbox", () => {
     const api = inboxApi([reading]);
     render(<Inbox api={api} pollMs={60_000} />);
     await screen.findByText("Reading…");
+    await afterMountEffects();
     fireEvent.click(screen.getByTestId("inbox-remove-button"));
     fireEvent.click(screen.getByTestId("inbox-remove-confirm-button"));
     await screen.findByTestId("inbox-empty-region");
@@ -172,7 +189,7 @@ describe("remove from a saved file page", () => {
     const view = render(
       <Courses api={api} route={{ kind: "document", courseId: INFO.id, documentId: "syllabus", item: null }} focusHeading={false} pollMs={0} today="2026-12-13" />,
     );
-    const details = await screen.findByTestId("document-details-region");
+    const details = await findReady("document-details-region");
     fireEvent.click(within(details).getByTestId("document-remove-button"));
     expect(screen.getByTestId("document-remove-question-text").textContent).toBe(
       "Remove “Syllabus” and its saved copy? This can't be undone.",
@@ -204,7 +221,7 @@ describe("remove from a saved file page", () => {
       removeDocument: vi.fn(),
     } as unknown as CoursesApi;
     render(<Courses api={api} route={{ kind: "document", courseId: INFO.id, documentId: "preview", item: null }} focusHeading={false} pollMs={0} />);
-    await screen.findByTestId("document-remove-button");
+    await findReady("document-remove-button");
     fireEvent.click(screen.getByTestId("details-edit-button"));
     expect(screen.queryByTestId("document-remove-button")).toBeNull();
   });
@@ -226,7 +243,7 @@ describe("remove from a saved file page", () => {
     } as unknown as CoursesApi;
     window.location.hash = "#/courses/info-5940/documents/slow-doc";
     const view = render(<Courses api={api} route={{ kind: "document", courseId: INFO.id, documentId: "slow-doc", item: null }} focusHeading={false} pollMs={0} />);
-    fireEvent.click(await screen.findByTestId("document-remove-button"));
+    fireEvent.click(await findReady("document-remove-button"));
     fireEvent.click(screen.getByTestId("document-remove-confirm-button"));
     window.location.hash = "#/courses/info-5940/files";
     resolveRemove({ kind: "ok", value: { removed: true } });
@@ -254,7 +271,7 @@ describe("remove from a saved file page", () => {
     } as unknown as CoursesApi;
     window.location.hash = "#/courses/info-5940/documents/item-doc";
     render(<Courses api={api} route={{ kind: "document", courseId: INFO.id, documentId: "item-doc", item: null }} focusHeading={false} pollMs={0} />);
-    await screen.findByTestId("document-remove-button");
+    await findReady("document-remove-button");
     window.location.hash = "#/courses/info-5940/documents/item-doc?item=ps1";
     fireEvent.click(screen.getByTestId("document-remove-button"));
     fireEvent.click(screen.getByTestId("document-remove-confirm-button"));
@@ -269,7 +286,7 @@ describe("remove from a saved file page", () => {
         .mockResolvedValueOnce({ kind: "ok", value: { removed: true } } as ApiResult<{ removed: true }>),
     });
     render(<Inbox api={api} pollMs={60_000} />);
-    fireEvent.click(await screen.findByTestId("inbox-remove-button"));
+    fireEvent.click(await findReady("inbox-remove-button"));
     expect(screen.getByTestId("inbox-remove-question-text").textContent).toBe(
       "Remove “Feedback.pdf” and its saved copy? This can't be undone.",
     );
@@ -321,7 +338,7 @@ describe("remove from a saved file page", () => {
       })),
     });
     render(<Inbox api={api} pollMs={20} />);
-    fireEvent.click(await screen.findByTestId("inbox-remove-button"));
+    fireEvent.click(await findReady("inbox-remove-button"));
     expect(screen.getByTestId("inbox-remove-question-text").textContent).toBe(
       "Remove “Polled.pdf” and its saved copy? This can't be undone.",
     );
@@ -391,7 +408,7 @@ describe("remove from a saved file page", () => {
       })),
     } as unknown as CoursesApi;
     render(<Courses api={courseApi} route={{ kind: "document", courseId: INFO.id, documentId: "conflict-doc", item: null }} focusHeading={false} pollMs={0} />);
-    await screen.findByTestId("document-remove-button");
+    await findReady("document-remove-button");
     const readsBefore = (courseApi.readDocument as ReturnType<typeof vi.fn>).mock.calls.length;
     fireEvent.click(screen.getByTestId("document-remove-button"));
     fireEvent.click(screen.getByTestId("document-remove-confirm-button"));
@@ -410,7 +427,7 @@ describe("remove from a saved file page", () => {
       })),
     });
     render(<Inbox api={inboxRef} pollMs={60_000} />);
-    fireEvent.click(await screen.findByTestId("inbox-remove-button"));
+    fireEvent.click(await findReady("inbox-remove-button"));
     const inboxLoadsBefore = (inboxRef.listInbox as ReturnType<typeof vi.fn>).mock.calls.length;
     fireEvent.click(screen.getByTestId("inbox-remove-confirm-button"));
     await waitFor(() =>

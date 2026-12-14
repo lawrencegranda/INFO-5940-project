@@ -8908,3 +8908,23 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Integration: audit reconciliation.
 
 ---
+
+---
+
+## Flaky Remove Test Fixed in the Test (`safi/fix-flaky-remove-test`)
+**Recorded At**: 2026-12-13T23:30:00Z
+**User Input**:
+> Open a PR for the flaky-test fix in tests/ui/remove.example.test.tsx (already in my working tree). Why: Chloe flagged this test as flaky, and Lawrence needs a stable suite before the final Build and Test.
+
+**Outcome**: Chloe reported `tests/ui/remove.example.test.tsx` failing intermittently in her review of PR #47. Run alone on Node 22.23.3 it passed 20 of 20; under 8-way parallel load 5 of 24 runs failed, across five different tests, each time because the remove question was gone right after clicking "Remove from library". Cause: the details render after an async load, outside `act()`, so React runs their effects in a later scheduler task; `RemoveDocument`'s mount effect sets it to idle, and when the test clicked first that effect closed the question. Confirmed by disabling that effect temporarily (32 of 32 loaded runs passed; reverted). Fix in the test only: a `findReady` helper waits one `setImmediate` turn after the control appears, used at the 11 clicks after an async load. No skip, no retry, no app code change. Checks on `dde8e0d` with Node 22.23.3 / npm 10.9.9: typecheck clean; full suite 77 files, 819 passed, 0 failed; the remove test 50 of 50 sequential and 64 of 64 under 8-way load. `Remove.tsx` is unchanged; an optional app-side guard is left to Lawrence.
+**Context**: Construction, U-01 Build and Test preparation.
+
+---
+
+## PR #52 Conflict Resolution (`safi/fix-flaky-remove-test`)
+**Recorded At**: 2026-12-14T07:56:37Z
+**User Input**:
+> take over the flaky test one, and fix the conflict
+
+**Outcome**: Merged `origin/construction/01-functional-design` (`3e07b5d`) into `safi/fix-flaky-remove-test` (`e874422`), preserving the shared `aidlc-docs/audit.md` bytes verbatim and appending Safi's PR #52 audit entry at the end (`-0` deletions), then verified full local CI on the merged tree.
+**Context**: Construction, U-01 Build and Test preparation (PR #52 conflict resolution).
