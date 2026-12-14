@@ -548,7 +548,7 @@ describe("remove a document (follow-up Step 1)", () => {
           removed: false,
           reason: "conflict",
           copies: 2,
-          revision: 1,
+          revision: 2,
           currentVersionId: secondCopy.versionId,
         });
         expect(store.getDocument(docF.documentId)?.copies).toBe(2);

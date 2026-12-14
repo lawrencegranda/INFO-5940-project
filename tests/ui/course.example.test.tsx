@@ -788,7 +788,7 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
           doc({
             notices: [
               { kind: "same-document-flag", message },
-              { kind: "same-document-flag", message },
+              { kind: "same-document-flag", message: "Earlier warning wording." },
             ],
           }),
         ),
