@@ -9213,3 +9213,44 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Added generic pre-save HTML cleanup (`src/extension/clean-html.ts`, wired into `src/extension/capture.ts`) to strip `<noscript>`, `<nav>`, `<dialog>`/`[aria-modal="true"]`, live `getComputedStyle`-hidden and inline-hidden elements, browser-extension overlays outside `<head>`/`<body>`, and icon-only controls/SVGs while keeping `<main>`/`[role="main"]` (falling back to `<body>` when `<main>` lacks readable content), preserving outside embeds for omission tracking, and running `scrubTree`. Added defensive viewer CSS in `src/ui/screens/Document.tsx`, updated `src/library/extraction/html.ts` to skip `<dialog>`/`[aria-modal="true"]`/`[role="dialog"]`, evaluate `display` and `visibility` independently, and preserve `<th>`-wrapped `<button>` labels (such as unsubmitted Gradescope assignments). Addressed all actionable findings from the independent Codex `gpt-6.2-sol` Medium review, verified `npm run typecheck`, `npm test` (`79/79` files, `842/842` tests), `npm run build:ui`, `npm run build:extension`, and re-verified against all 7 saved HTML originals in `data/originals/`.
 **Context**: PR #55 takeover on `fix/pdf-and-main-content-extraction`.
+
+---
+
+## Evaluate Adding a Past Deadlines Tab to Coming Up
+**Timestamp**: 2026-12-14T14:50:26Z
+**User Input**:
+> can we have a past deadlines? would it work? easy or hard?
+
+**Outcome**: Inspected `src/ui/view.ts`, `src/ui/screens/Course.tsx`, and `tests/ui/course.example.test.tsx`; confirmed `weekTab()` and `ComingUp` already bucket past dates into `by.past` and `counts.past`, and reported that promoting Past to a tab in `WEEK_TABS` is straightforward with two design choices (newest-first sort order and rightmost tab placement).
+**Context**: Courses UI planning on `main` (`b9fbe6a`).
+
+---
+
+## Implement Past Deadlines Tab in Coming Up
+**Timestamp**: 2026-12-14T14:59:54Z
+**User Input**:
+> sounds perfect.
+>
+> use AI-DLC and audit. implement on new worktree, and then push, open PR, review, test manually, and if good, merge
+
+**Outcome**: Created worktree `wt-past-deadlines` on branch `feat/past-deadlines-tab` from `origin/main` (`b9fbe6a`); added `{ id: "past", label: "Past" }` to `WEEK_TABS` in `src/ui/view.ts`; updated `ComingUp`, `WeekTabs`, `EMPTY_WHEN`, and `remembered.tab` in `src/ui/screens/Course.tsx` to render past deadlines in the `Past` tab (newest first) and removed the footer toggle; updated `tests/ui/course.example.test.tsx`; and appended these entries to `aidlc-docs/audit.md` (`-0` deletions).
+**Context**: UI enhancement on feature branch `feat/past-deadlines-tab`.
+
+---
+
+## AI Response & Review Follow-Up Record for PR #57
+**Timestamp**: 2026-12-14T15:15:30Z
+**User Input**:
+> (Audit correction & review follow-up for the 2026-12-14T14:50:26Z and 2026-12-14T14:59:54Z entries above)
+
+**AI Response**:
+- **2026-12-14T14:50:26Z**: Confirmed `weekTab()` in `src/ui/view.ts` and `ComingUp` in `src/ui/screens/Course.tsx` already bucket past dates into `by.past` and `counts.past`, and recommended promoting `Past` into `WEEK_TABS` (newest-first, rightmost tab) with an updated test in `tests/ui/course.example.test.tsx`.
+- **2026-12-14T14:59:54Z**: Implemented `Past` in `feat/past-deadlines-tab` (`wt-past-deadlines`), opened PR #57, tested manually in browser (`#/courses` and `#/courses/cs-6850`), and resolved all Codex review findings across `bee7c24`, `e91e2f0`, and this commit (single-row horizontal tab strip without vertical page scroll, reduced-motion `"auto"` scroll behavior, inset `:focus-visible` outline, split `tests/ui/course.example.test.tsx` tests, and updated `aidlc-docs/construction/u-01/functional-design/frontend-components.md`, `aidlc-docs/construction/u-01/functional-design/course-page-journey.md`, and `aidlc-docs/aidlc-state.md`).
+**Context**: Append-only audit correction (`-0` deletions) on `feat/past-deadlines-tab`.
+
+---
+
+## Clarify Upstream Audit Integration on `feat/past-deadlines-tab`
+**Timestamp**: 2026-12-14T15:33:00Z
+**Outcome**: Confirmed `6d3f948` and `25943a6` integrated upstream `origin/main` entries (#56, #55) with `-0` deletions across every commit parent, leaving the combined `origin/main..HEAD` diff on `aidlc-docs/audit.md` strictly EOF-appended after upstream entries.
+**Context**: Audit precision clarification on `feat/past-deadlines-tab`.

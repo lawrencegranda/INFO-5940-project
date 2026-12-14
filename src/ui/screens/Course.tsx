@@ -188,14 +188,12 @@ type PageProps = {
 // so coming back from a check page does not lose them. A reload clears them.
 
 const remembered = {
-  tab: new Map<string, Exclude<WeekTab, "past">>(),
-  past: new Map<string, boolean>(),
+  tab: new Map<string, WeekTab>(),
   query: new Map<string, string>(),
 };
 
 export function forgetCourseViews(): void {
   remembered.tab.clear();
-  remembered.past.clear();
   remembered.query.clear();
 }
 
@@ -421,18 +419,28 @@ function DayList(props: { rows: readonly AgendaRow[]; across: boolean; today: st
 // placed without moving when the page first draws and when the window is
 // resized; with reduced motion the stylesheet turns the slide off.
 function WeekTabs(props: {
-  active: Exclude<WeekTab, "past">;
+  active: WeekTab;
   counts: Record<WeekTab, number>;
-  onChoose: (tab: Exclude<WeekTab, "past">) => void;
+  onChoose: (tab: WeekTab) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLSpanElement>(null);
-  const placed = useRef(false);
+  const prevActive = useRef<WeekTab | null>(null);
 
   const place = useCallback((animate: boolean) => {
-    const chosen = box.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    const strip = box.current;
+    const chosen = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
     const underline = line.current;
-    if (!chosen || !underline) return;
+    if (!strip || !chosen || !underline) return;
+    if (strip.scrollWidth > strip.clientWidth) {
+      const left = chosen.offsetLeft;
+      const right = left + chosen.offsetWidth;
+      if (left < strip.scrollLeft) {
+        strip.scrollTo({ left, behavior: "auto" });
+      } else if (right > strip.scrollLeft + strip.clientWidth) {
+        strip.scrollTo({ left: right - strip.clientWidth, behavior: "auto" });
+      }
+    }
     if (!animate) underline.style.transition = "none";
     underline.style.setProperty("--x", `${chosen.offsetLeft}px`);
     underline.style.setProperty("--w", `${chosen.offsetWidth}px`);
@@ -443,9 +451,17 @@ function WeekTabs(props: {
   }, []);
 
   useLayoutEffect(() => {
-    place(placed.current);
-    placed.current = true;
-  }, [props.active, place]);
+    const animate = prevActive.current !== null && prevActive.current !== props.active;
+    prevActive.current = props.active;
+    place(animate);
+  }, [
+    props.active,
+    props.counts.this,
+    props.counts.next,
+    props.counts.later,
+    props.counts.past,
+    place,
+  ]);
 
   useEffect(() => {
     const onResize = () => place(false);
@@ -472,10 +488,11 @@ function WeekTabs(props: {
   );
 }
 
-const EMPTY_WHEN: Record<Exclude<WeekTab, "past">, string> = {
+const EMPTY_WHEN: Record<WeekTab, string> = {
   this: "this week",
   next: "next week",
   later: "after next week",
+  past: "in the past",
 };
 
 function ComingUp(props: {
@@ -488,18 +505,17 @@ function ComingUp(props: {
 }) {
   const { viewKey, today, across } = props;
   const [tab, setTab] = useState(() => remembered.tab.get(viewKey) ?? "this");
-  const [pastOpen, setPastOpen] = useState(() => remembered.past.get(viewKey) ?? false);
 
   useEffect(() => {
     remembered.tab.set(viewKey, tab);
-    remembered.past.set(viewKey, pastOpen);
-  }, [viewKey, tab, pastOpen]);
+  }, [viewKey, tab]);
 
-  const head = (
+  const head = (tabs?: ReactNode) => (
     <div className="section-head">
       <h2 className="section-title" id={`${viewKey}-coming-title`}>
         Coming up
       </h2>
+      {tabs}
     </div>
   );
 
@@ -507,7 +523,7 @@ function ComingUp(props: {
   if (sorted.length === 0) {
     return (
       <section aria-labelledby={`${viewKey}-coming-title`}>
-        {head}
+        {head()}
         <p className="quiet" role="status" data-testid="coming-up-empty">
           {props.empty}
         </p>
@@ -517,8 +533,8 @@ function ComingUp(props: {
 
   const by: Record<WeekTab, AgendaRow[]> = { this: [], next: [], later: [], past: [] };
   for (const row of sorted) by[weekTab(row.date, today)].push(row);
+  by.past.reverse();
   const counts = { this: by.this.length, next: by.next.length, later: by.later.length, past: by.past.length };
-  const past = [...by.past].reverse();
 
   let list: ReactNode;
   if (by[tab].length > 0) {
@@ -550,35 +566,12 @@ function ComingUp(props: {
 
   return (
     <section aria-labelledby={`${viewKey}-coming-title`}>
-      <div className="section-head">
-        <h2 className="section-title" id={`${viewKey}-coming-title`}>
-          Coming up
-        </h2>
-        <WeekTabs active={tab} counts={counts} onChoose={setTab} />
-      </div>
+      {head(<WeekTabs active={tab} counts={counts} onChoose={setTab} />)}
       {list}
       <p className="foot">
         Only dates written in files you saved. A change posted somewhere you didn't save won't show
         here.
-        {past.length > 0 ? (
-          <>
-            {" "}
-            <button
-              type="button"
-              className="link-button"
-              aria-expanded={pastOpen}
-              aria-controls={`${viewKey}-past`}
-              onClick={() => setPastOpen((open) => !open)}
-              data-testid="coming-up-past-button"
-            >
-              {pastOpen ? "Hide past dates" : `Show ${plural(past.length, "past date", "past dates")}`}
-            </button>
-          </>
-        ) : null}
       </p>
-      <div id={`${viewKey}-past`} className="past">
-        {pastOpen ? <DayList rows={past} across={across} today={today} /> : null}
-      </div>
     </section>
   );
 }
