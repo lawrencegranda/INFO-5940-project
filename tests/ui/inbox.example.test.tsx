@@ -100,7 +100,8 @@ describe("inbox list and details", () => {
     expect(screen.getByTestId("inbox-job-text-read-status-text").textContent).toBe(
       "Ready to search",
     );
-    expect(screen.queryByTestId("inbox-job-text-read-retry-button")).toBeNull();
+    // A finished read can be run again: course facts come from it.
+    expect(screen.getByTestId("inbox-job-text-read-retry-button").textContent).toBe("Re-extract");
     expect(screen.getByText("1 file")).toBeTruthy();
   });
 

@@ -2,6 +2,7 @@
 // screens call these so every screen words jobs, dates, originals, and tags
 // the same way. Screen rules are in `frontend-components.md`.
 import { detectFormat } from "../library/extraction/detect.ts";
+import { hasDate, sentences } from "../library/knowledge/claims.ts";
 
 // ---- Jobs (screen rule 2, US-23) -------------------------------------------
 
@@ -82,7 +83,9 @@ export function jobView(job: {
         tone: "done",
         reason: message,
         details,
-        canRetry: false,
+        // A read can be run again: course facts come from it, and a page saved
+        // while the local model was busy has none until it is.
+        canRetry: isTextRead(job.kind),
       };
     case "pending":
       return { kindLabel, label: "Waiting", tone: "waiting", reason: null, details: [], canRetry: false };
@@ -739,30 +742,27 @@ export function claimDocuments<C extends ItemClaim>(claims: readonly C[]): Array
 // way the library's date rules cut them. With no such sentence, the sentences
 // that name the item; with none of those, the whole quote. Nothing is added.
 export function quoteExcerpt(quote: string, item: string): string {
-  const sentences = quote
-    .split(/\n+|(?<=[.!?])\s+/)
+  const parts = sentences(quote)
     .map((sentence) => sentence.trim())
     .filter((sentence) => sentence !== "");
   // A sentence that names the item but gives no date keeps the next sentence
   // when that one gives the date ("Assignment 4: Agents. Due December 16.").
   const named: string[] = [];
-  sentences.forEach((sentence, index) => {
+  parts.forEach((sentence, index) => {
     if (!namesItem(sentence, item)) return;
-    const next = sentences[index + 1];
+    const next = parts[index + 1];
     named.push(
-      !DATE_IN_TEXT.test(sentence) && next && DATE_IN_TEXT.test(next) ? `${sentence} ${next}` : sentence,
+      !hasDate(sentence) && next && hasDate(next) ? `${sentence} ${next}` : sentence,
     );
   });
-  const dated = named.filter((sentence) => DATE_IN_TEXT.test(sentence));
+  const dated = named.filter((sentence) => hasDate(sentence));
   const chosen = dated.length > 0 ? dated : named;
   return chosen.length > 0 ? chosen.join(" … ") : quote.trim();
 }
 
-const DATE_IN_TEXT =
-  /\b20\d{2}-\d{2}-\d{2}\b|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+\d{1,2}\b/i;
-
 // The sentence, written the way the library writes subject keys ("PS9" is
-// "problem-set-9", "HW #3" is "homework-3"), contains the item's key.
+// "problem-set-9", "HW #3" is "homework-3"), contains the item's key. A plural
+// noun ("exploratory papers") names the singular subject it creates.
 function namesItem(sentence: string, item: string): boolean {
   const key = sentence
     .toLowerCase()
@@ -770,7 +770,8 @@ function namesItem(sentence: string, item: string): boolean {
     .replace(/(^|-)hw-?(?=\d)/g, "$1homework-")
     .replace(/(^|-)ps-?(?=\d)/g, "$1problem-set-")
     .replace(/(^|-)midterm-exam(?=-|$)/g, "$1midterm");
-  return `-${key}-`.includes(`-${item}-`);
+  const singular = key.replace(/s(?=-|$)/g, "");
+  return `-${key}-`.includes(`-${item}-`) || `-${singular}-`.includes(`-${item}-`);
 }
 
 // ---- Ask (plan Step 10) ---------------------------------------------------------

@@ -11,6 +11,15 @@ export type FactsBuild =
   | { status: "unfiled" }
   // The store refused the save, for example because a newer version is current.
   | { status: "refused"; reason: string }
+  // The read found nothing and the model did not answer cleanly. Saving would
+  // delete the facts already there and mark the document as built, so it is
+  // left alone: the document stays listed for a rebuild.
+  | {
+      status: "empty";
+      rejected: RejectedFact[];
+      error: string | null;
+      model: string | null;
+    }
   | {
       status: "saved";
       facts: number;
@@ -51,6 +60,20 @@ export async function buildFacts(
     },
     gateway,
   );
+  // A model that answered cleanly and found no deadline means the page has
+  // none; anything else means the answer is unreadable, not that the page is
+  // empty. A successful read with no citable passages needs no model at all,
+  // and a build whose only model facts were rejected found nothing usable.
+  // Without a successful read there is nothing to build from, and saving would
+  // wipe facts already there.
+  const rejectedAll = result.facts.length === 0 && result.rejected.length > 0;
+  const trustworthy =
+    textReadId !== null &&
+    (passages.length === 0 ||
+      (result.error === null && result.model !== null && !rejectedAll));
+  if (result.facts.length === 0 && !trustworthy) {
+    return { status: "empty", rejected: result.rejected, error: result.error, model: result.model };
+  }
   const saved = store.saveFacts(documentId, versionId, result.facts, day, textReadId);
   if (!saved.saved) {
     return { status: "refused", reason: saved.reason };

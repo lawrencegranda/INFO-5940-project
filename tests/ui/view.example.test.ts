@@ -50,13 +50,15 @@ describe("job labels", () => {
       tone: "done",
       reason: null,
       details: [],
-      canRetry: false,
+      canRetry: true,
     });
     expect(
       jobView({ status: "succeeded", message: "Page 2 has no text layer and was not read." })
         .reason,
     ).toBe("Page 2 has only a picture of text (likely scanned), so it was not read.");
     expect(jobView({ kind: "summary", status: "succeeded", message: null }).label).toBe("Done");
+    // Only a text read can be run again; a summary has nothing to redo.
+    expect(jobView({ kind: "summary", status: "succeeded", message: null }).canRetry).toBe(false);
   });
 
   it("says waiting for pending", () => {
@@ -480,6 +482,22 @@ describe("quote excerpts (rule 18)", () => {
     expect(quoteExcerpt("Syllabus\nAssignment 4: Agents. Due Wednesday, December 16.\nOffice hours.", "assignment-4")).toBe(
       "Assignment 4: Agents. Due Wednesday, December 16.",
     );
+    // The period of "Nov." does not end the sentence, so the date stays whole.
+    expect(quoteExcerpt("Assignment 2 is due Nov. 4. Submit it on the portal.", "assignment-2")).toBe(
+      "Assignment 2 is due Nov. 4.",
+    );
+    // A day-first date keeps the next sentence too.
+    expect(quoteExcerpt("Assignment 2: Agents. Due 23 Nov. Submit it.", "assignment-2")).toBe(
+      "Assignment 2: Agents. Due 23 Nov.",
+    );
+    // A plural noun in the quote names the singular item the fact uses.
+    expect(
+      quoteExcerpt("Intro. The exploratory papers will be due on November 2. Office hours.", "exploratory-paper"),
+    ).toBe("The exploratory papers will be due on November 2.");
+    // A calendar-invalid match is not a date, so the real dated sentence is kept.
+    expect(
+      quoteExcerpt("Assignment 2 meets on 11/31/26. It is due Nov 4.", "assignment-2"),
+    ).toBe("Assignment 2 meets on 11/31/26. It is due Nov 4.");
   });
 });
 

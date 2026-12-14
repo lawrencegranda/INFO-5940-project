@@ -40,8 +40,35 @@ const MONTHS: Record<string, number> = {
   jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
 };
 
-const DATE_PATTERN =
-  /\b(20\d{2})-(\d{2})-(\d{2})\b|\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(20\d{2})\b)?/gi;
+const MONTH_NAME =
+  "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+
+// A month in day-first order ("23 Nov"). After a number, a short month name is
+// often the start of an ordinary word ("10 marks") and "may" is usually the
+// verb ("Assignment 1 may be due"), so the month must end the word and "may"
+// must be followed by a year, a punctuation mark, a line break, or the end of
+// the text.
+const DAY_MONTH =
+  "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may(?=\\s*(?:,?\\s*20\\d{2}\\b|[.,;:!?)\\n]|at\\s+\\d|$))|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?!\\w)";
+
+// ISO; month first ("Sep. 16", "November 2nd, 2026"); day first ("23 Nov",
+// "2nd of November 2026"); and month/day/year with an explicit year
+// ("11/2/2026", "11/2/26"). A bare "11/2" stays out: it is as often a fraction
+// or a section number as a date.
+const DATE_PATTERN = new RegExp(
+  [
+    String.raw`\b(20\d{2})-(\d{2})-(\d{2})\b`,
+    String.raw`\b${MONTH_NAME}\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(20\d{2})\b)?`,
+    String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${DAY_MONTH}\.?(?:,?\s+(20\d{2})\b)?`,
+    String.raw`\b(\d{1,2})/(\d{1,2})/(20\d{2}|\d{2})\b`,
+  ].join("|"),
+  "gi",
+);
+
+// "26" in "11/2/26" means 2026 in a saved course page, never 1926.
+function twoDigitYear(two: number): number {
+  return two <= 69 ? 2000 + two : 1900 + two;
+}
 
 function isoDate(year: number, month: number, day: number): string | null {
   const date = new Date(Date.UTC(year, month - 1, day));
@@ -57,40 +84,70 @@ function isoDate(year: number, month: number, day: number): string | null {
 
 type DateMatch = {
   index: number;
+  // One past the last character of the date, so a sentence break can never
+  // fall inside it ("Sep. 16").
+  end: number;
   month: number;
   day: number;
   // Null when the text gives no year.
   year: number | null;
 };
 
+function monthNumber(name: string): number {
+  return MONTHS[name.slice(0, 3).toLowerCase()];
+}
+
 // Every date-shaped match in the text, in order, before a year is chosen.
 function dateMatches(text: string): DateMatch[] {
-  return [...text.matchAll(DATE_PATTERN)].map((match) =>
-    match[1]
-      ? { index: match.index, year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) }
-      : {
-          index: match.index,
-          year: match[6] ? Number(match[6]) : null,
-          month: MONTHS[match[4].slice(0, 3).toLowerCase()],
-          day: Number(match[5]),
-        },
-  );
+  return [...text.matchAll(DATE_PATTERN)].map((match): DateMatch => {
+    const index = match.index ?? 0;
+    const end = index + match[0].length;
+    if (match[1] !== undefined) {
+      return { index, end, year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+    }
+    if (match[4] !== undefined) {
+      return {
+        index,
+        end,
+        year: match[6] ? Number(match[6]) : null,
+        month: monthNumber(match[4]),
+        day: Number(match[5]),
+      };
+    }
+    if (match[7] !== undefined) {
+      return {
+        index,
+        end,
+        year: match[9] ? Number(match[9]) : null,
+        month: monthNumber(match[8]),
+        day: Number(match[7]),
+      };
+    }
+    return {
+      index,
+      end,
+      year: match[12].length === 2 ? twoDigitYear(Number(match[12])) : Number(match[12]),
+      month: Number(match[10]),
+      day: Number(match[11]),
+    };
+  });
 }
 
 // Every valid date in the text, as YYYY-MM-DD, in the order it appears.
 export function findDates(text: string, year: number): string[] {
   const dates: string[] = [];
-  for (const match of text.matchAll(DATE_PATTERN)) {
-    const date = match[1]
-      ? isoDate(Number(match[1]), Number(match[2]), Number(match[3]))
-      : isoDate(
-          match[6] ? Number(match[6]) : year,
-          MONTHS[match[4].slice(0, 3).toLowerCase()],
-          Number(match[5]),
-        );
+  for (const match of dateMatches(text)) {
+    const date = isoDate(match.year ?? year, match.month, match.day);
     if (date) dates.push(date);
   }
   return dates;
+}
+
+// Whether the text contains a date the rules accept as a real calendar day.
+export function hasDate(text: string): boolean {
+  return dateMatches(text).some(
+    (match) => isoDate(match.year ?? 2000, match.month, match.day) !== null,
+  );
 }
 
 // A value that is exactly one date, as YYYY-MM-DD; otherwise null.
@@ -125,8 +182,65 @@ const DATE_WORDS =
 const CHANGE_WORDS =
   /\b(moved|extended|changed|rescheduled|postponed|replaces|supersedes)\b/i;
 // An item word, then at most one listed word ("Lab report 4"), then its number.
-const ITEM_NAME =
+const NUMBERED_ITEM =
   /\b(final\s+project|course\s+project|final\s+exam|midterm(?:\s+exam)?|(?:project|assignment|homework|hw|problem\s+set|ps|quiz|lab|exam|prelim|reading)(?:\s+(?:report|proposal|response|write-?up|draft|reflection|memo|essay|checkpoint|milestone|presentation|part))?\s*#?\s*\d+)\b/i;
+
+// Words that name which item of that kind is meant. Any other word in front
+// ("the", "open", "short") says nothing about the item and is left out, so an
+// "open presentation" stays the same subject it was before.
+const ITEM_QUALIFIERS =
+  "(exploratory|final|term|research|group|individual|team|midterm|draft)";
+const ITEM_QUALIFIER = new RegExp(`^${ITEM_QUALIFIERS}$`, "i");
+
+// "The first problem set will be handed out on Sep. 2" names the item with a
+// word, not a digit. Named items accept the same qualifier so "the 2nd group
+// report" and "Group report 2" are one subject.
+const ORDINALS: Record<string, number> = {
+  first: 1, second: 2, third: 3, fourth: 4, fifth: 5,
+  sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10,
+};
+const ORDINAL_ITEM = new RegExp(
+  String.raw`\b(?:the\s+)?(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+(?:st|nd|rd|th))\s+` +
+    String.raw`(?:${ITEM_QUALIFIERS}\s+)?` +
+    String.raw`(problem\s+set|assignment|homework|hw|project|paper|exam|quiz|lab|presentation|proposal|write-?up|roadmap(?:\s+document)?|report)\b`,
+  "i",
+);
+
+// Unnumbered items in prose ("the exploratory papers will be due on November
+// 2"). Only nouns that rarely carry a point value, so "Assignment worth 10
+// points" is not read as an item. One word in front of the noun distinguishes
+// "exploratory paper" from "final paper" (rule 26: similar wording never
+// merges two subjects). A number after the noun ("Group report 2") is part of
+// the item, as it is for "Assignment 2", unless it starts a date ("report 2
+// Nov", "report 2/15/2026").
+const MONTH_WORD =
+  "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
+const NAMED_ITEM = new RegExp(
+  String.raw`\b(?:([A-Za-z][A-Za-z-]*)\s+)?` +
+    String.raw`(problem\s+set|paper|write-?up|proposal|presentation|roadmap(?:\s+document)?|report)s?` +
+    String.raw`(?:\s*#?\s*(\d+)(?!\s*\/|\s+(?:of\s+)?(?:${MONTH_WORD})\b))?\b`,
+  "i",
+);
+
+function itemName(sentence: string): string | null {
+  const ordinal = ORDINAL_ITEM.exec(sentence);
+  if (ordinal) {
+    const word = ordinal[1].toLowerCase();
+    const number = ORDINALS[word] ?? Number(word.replace(/(?:st|nd|rd|th)$/, ""));
+    const modifier = ordinal[2] ? `${ordinal[2]} ` : "";
+    return subjectName(`${modifier}${ordinal[3]} ${number}`);
+  }
+  const numbered = NUMBERED_ITEM.exec(sentence);
+  if (numbered) return subjectName(numbered[1]);
+  const named = NAMED_ITEM.exec(sentence);
+  if (!named) return null;
+  const modifier = named[1] && ITEM_QUALIFIER.test(named[1]) ? `${named[1]} ` : "";
+  const number = named[3] ? ` ${named[3]}` : "";
+  return subjectName(`${modifier}${named[2]}${number}`);
+}
+
+// How far back a due word may sit and still belong to the date after it.
+const DUE_WINDOW = 45;
 
 // "not January 8", "instead of Dec 1", "rather than on Oct 7", "no longer due Nov 4",
 // "not be held on Nov 4". "not due until Jan 8" keeps its date.
@@ -150,10 +264,10 @@ function closestYear(match: DateMatch, anchor: DateMatch & { year: number }): nu
 function sentenceDates(
   sentence: string,
   saveYear: number,
-): Array<{ date: string; ruledOut: boolean }> {
+): Array<{ date: string; index: number; ruledOut: boolean }> {
   const matches = dateMatches(sentence);
   const dated = matches.filter((match): match is DateMatch & { year: number } => match.year !== null);
-  const dates: Array<{ date: string; ruledOut: boolean }> = [];
+  const dates: Array<{ date: string; index: number; ruledOut: boolean }> = [];
   for (const match of matches) {
     let year = match.year;
     if (year === null) {
@@ -163,13 +277,31 @@ function sentenceDates(
       year = anchor ? closestYear(match, anchor) : saveYear;
     }
     const date = isoDate(year, match.month, match.day);
-    if (date) dates.push({ date, ruledOut: RULED_OUT.test(sentence.slice(0, match.index)) });
+    if (date) {
+      dates.push({
+        date,
+        index: match.index,
+        ruledOut: RULED_OUT.test(sentence.slice(0, match.index)),
+      });
+    }
   }
   return dates;
 }
 
-function sentences(text: string): string[] {
-  return text.split(/\n+|(?<=[.!?])\s+/).filter((sentence) => sentence.trim());
+// Sentence breaks, except one that would fall inside a date. The period in
+// "Sep. 16" belongs to the date, so it must not end the sentence.
+export function sentences(text: string): string[] {
+  const spans = dateMatches(text);
+  const parts: string[] = [];
+  let start = 0;
+  for (const match of text.matchAll(/\n+|(?<=[.!?])\s+/g)) {
+    const cut = (match.index ?? 0) + match[0].length;
+    if (spans.some((span) => cut > span.index && cut < span.end)) continue;
+    parts.push(text.slice(start, cut));
+    start = cut;
+  }
+  parts.push(text.slice(start));
+  return parts.filter((part) => part.trim() !== "");
 }
 
 // Deadline sentences with an item name and a date, without a model.
@@ -179,16 +311,27 @@ export function ruleFacts(input: FactsInput): FactDraft[] {
   input.passages.forEach((passage, index) => {
     for (const sentence of sentences(passage.text)) {
       if (!DATE_WORDS.test(sentence)) continue;
-      const item = ITEM_NAME.exec(sentence);
-      if (!item) continue;
+      const name = itemName(sentence);
+      if (!name) continue;
       const dates = sentenceDates(sentence, year);
-      const remaining = dates.filter((date) => !date.ruledOut).map((date) => date.date);
+      const remaining = dates.filter((date) => !date.ruledOut);
       if (remaining.length === 0) continue;
       const change = CHANGE_WORDS.test(sentence);
-      // Without a change word, two remaining dates cannot be told apart.
-      if (!change && remaining.length > 1) continue;
-      const name = subjectName(item[1]);
-      const value = remaining[remaining.length - 1];
+      // Without a change word, take the one date a due word sits closest
+      // before ("handed out on Sep. 2 and due on Sep. 16"). Two dates that
+      // both follow a due word cannot be told apart, so neither is taken.
+      const value =
+        remaining.length === 1
+          ? remaining[0].date
+          : change
+            ? remaining[remaining.length - 1].date
+            : (() => {
+                const due = remaining.filter((date) =>
+                  DATE_WORDS.test(sentence.slice(Math.max(0, date.index - DUE_WINDOW), date.index)),
+                );
+                return due.length === 1 ? due[0].date : null;
+              })();
+      if (!value) continue;
       const fact: FactDraft = {
         subject: `${name}:${dateKind(name)}`,
         value,
