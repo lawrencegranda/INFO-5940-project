@@ -2,8 +2,8 @@
 
 **Stage:** Construction / Code Generation review
 **Plan reviewed:** `aidlc-docs/construction/plans/u-01-extraction-code-generation-plan.md` on `chloe/extraction`
-**Answered by:** Lawrence, 2026-12-06
-**Status:** Questions 1, 2, 3, 5, and 6 are answered. Question 4 is for Xiaolong and is still open.
+**Answered by:** Lawrence, 2026-12-06; Question 4 by Xiaolong, recorded 2026-12-14 after implementation.
+**Status:** All six questions are answered. Question 4 was recorded retroactively, after the gateway it describes had shipped.
 
 Chloe's reader can return text, a status, and a reason. The library today saves one text body for that read. It does not save a quotable piece with its page or character range. Her questions ask who adds that, how a PDF with an empty page is classified, where facts and summaries are stored, who appends `audit.md`, and what to do before `unsupported` is on the shared branch.
 
@@ -55,7 +55,7 @@ C) Facts and summaries stay in memory and are not saved.
 
 ## Question 4
 
-This question is for Xiaolong. It is not answered.
+This question is for Xiaolong. It was recorded on 2026-12-14, after implementation, and matches the gateway that shipped.
 
 Her fact, summary, and filing steps assume one gateway call. It takes a prompt plus the passages and returns structured JSON, or a result that says the model is unavailable.
 
@@ -65,7 +65,7 @@ B) No. He names the shape, and she adjusts Steps 8–11 before writing them.
 
 C) He does not have a plan yet. He adopts this shape.
 
-[Answer]:
+[Answer]: A. Recorded after implementation on 2026-12-14: `src/library/gateways/contracts.ts` defines exactly this shape, one `generate` call taking `scope`, `prompt`, `passages`, and a JSON Schema, returning `ok` with structured data, `unavailable`, or `invalid_output`. The shipped Ollama adapter (`src/library/gateways/ollama.ts`) and the fake follow it, so Steps 8–11 were correct as written. The comment in `contracts.ts` names this as Chloe's question 4.
 
 ## Question 5
 

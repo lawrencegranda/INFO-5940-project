@@ -9567,3 +9567,15 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Closeout documentation wording on `main`; no application code changed.
 
 ---
+
+## Record the Last Two Question Answers and the Team Q&A Count
+**Timestamp**: 2026-12-14T22:05:00Z
+**User Input**:
+> for the unresolved questions, we can add an answer now, and note in the answer that answering after implementation. (make sure to verify)
+>
+> then, tell me, how many total answers? how should we phrase/put this in the readme?
+
+**Outcome**: Answered the two remaining question tags, each marked as recorded after implementation and verified against the shipped code. `u-01-functional-design-plan.md` Question 9 is A: Questions 1-8 and the four follow-up clarifications were answered and Functional Design proceeded on that set, so the set was correct. `u-01-extraction-review-questions.md` Question 4 is A: `src/library/gateways/contracts.ts` defines exactly that gateway shape, one `generate` call taking `scope`, `prompt`, `passages`, and a JSON Schema and returning `ok` with structured data, `unavailable`, or `invalid_output`, with `contracts.ts` naming the question, and the Ollama adapter and fake implementing it. Updated both status headers, then added the Q&A total to `README.md`: `92` answered decision questions (`51` Inception: `43` requirements verification plus `8` clarifications; `41` Construction), one earlier amendment question withdrawn rather than answered, and `19` GitHub question-and-answer threads across Issues `#9`, `#14`, `#29`, and `#54` and the PRs within `182` comments and reviews, plus a new Evidence Map row linking the question documents. No empty `[Answer]:` tags remain in `aidlc-docs/`.
+**Context**: Closeout documentation on `main`; no application code changed. Counts verified by searching every `aidlc-docs` Markdown file for question headings and `[Answer]:` tags, and by reading the GitHub issues, PR conversation comments, inline review comments, and review bodies through the GitHub API.
+
+---

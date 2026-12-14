@@ -234,4 +234,4 @@ B) No. Change the questions before the team answers them. Describe the change af
 
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]:
+[Answer]: A. Recorded after implementation on 2026-12-14: Questions 1–8 and the four follow-up clarifications were answered and Functional Design proceeded on that set, so the set was the right one. This confirms the question set retroactively and changes no earlier answer.
