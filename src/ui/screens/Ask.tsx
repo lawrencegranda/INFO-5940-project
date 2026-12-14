@@ -19,7 +19,9 @@
 //   "verified";
 // - the route sends one response with no progress, so waiting shows the
 //   question, that it can take a minute, how long it has been, and three dots
-//   that only say it is still working. No made-up steps;
+//   that only say it is still working. No made-up steps. Mochi, the Ask buddy
+//   (mochi.tsx), keeps the student company there and beside the answer and
+//   the model-off card; it never names or counts a step;
 // - the route reports no conflicts, so when the course's files give different
 //   dates the page links to the check page that already shows them.
 import {
@@ -45,12 +47,12 @@ import type {
   StoredDocument,
 } from "../api.ts";
 import { askReducer, courseAsk, emptyAsk, type AskState, type CourseAsk } from "../ask-state.ts";
+import { buddyPose, Mochi, upcomingLine, useFirstShowing, useRotatingLine, waitingLines } from "../mochi.tsx";
 import { courseColours } from "../course-colours.ts";
 import {
   ArrowRightIcon,
   AskIcon,
   ChevronDownIcon,
-  ClockIcon,
   CoursesIcon,
   FileIcon,
   GlobeIcon,
@@ -679,6 +681,10 @@ function CourseAskView(props: {
   const looking = one
     ? `Looking through ${name}'s files and writing an answer`
     : "Looking through the selected courses and writing an answer";
+  // Mochi wears the course's colour; with several courses, the accent.
+  const colour = single ? props.colours.get(single.id) : undefined;
+  const place = one ? `${name}'s files` : "the selected courses";
+  const upcoming = useMemo(() => (one ? upcomingLine(items, today) : null), [one, items, today]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -752,7 +758,15 @@ function CourseAskView(props: {
       <OtherCourses courses={props.courses} currentKey={scope.key} state={ask.state} colours={props.colours} />
 
       {entry.pending ? (
-        <Waiting ask={ask} entry={entry} looking={looking} tickMs={props.tickMs} />
+        <Waiting
+          ask={ask}
+          entry={entry}
+          looking={looking}
+          tickMs={props.tickMs}
+          colour={colour}
+          place={place}
+          upcoming={upcoming}
+        />
       ) : entry.asked !== null ? (
         <Result
           api={props.api}
@@ -763,6 +777,7 @@ function CourseAskView(props: {
           items={items}
           today={today}
           box={box}
+          colour={colour}
         />
       ) : null}
 
@@ -799,20 +814,32 @@ function Card(props: { question: string; testId: string; children: ReactNode }) 
   );
 }
 
-function Waiting(props: { ask: AskController; entry: CourseAsk<HarnessResult>; looking: string; tickMs: number }) {
+function Waiting(props: {
+  ask: AskController;
+  entry: CourseAsk<HarnessResult>;
+  looking: string;
+  tickMs: number;
+  colour: string | undefined;
+  place: string;
+  upcoming: string | null;
+}) {
   const pending = props.entry.pending;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), props.tickMs);
     return () => clearInterval(timer);
   }, [props.tickMs]);
+  const since = (pending ? props.ask.startedAt(pending.requestId) : undefined) ?? now;
+  // After 30 s Mochi runs in its wheel, so a long wait doesn't look stuck.
+  const pose = buddyPose(now - since);
+  const lines = useMemo(() => waitingLines(pose, props.place, props.upcoming), [pose, props.place, props.upcoming]);
+  const line = useRotatingLine(lines);
   if (!pending) return null;
-  const since = props.ask.startedAt(pending.requestId) ?? now;
   return (
     <div className="ask-groups">
       <Card question={pending.question} testId="ask-waiting-region">
-        <div className="ask-state">
-          <ClockIcon />
+        <div className="ask-state with-buddy">
+          <Mochi pose={pose} colour={props.colour} />
           <div className="ask-state-text">
             {/* Announced once; the elapsed time is not, so a screen reader is
                 not interrupted every second. */}
@@ -824,9 +851,10 @@ function Waiting(props: { ask: AskController; entry: CourseAsk<HarnessResult>; l
                 <i />
               </span>
             </p>
-            <p className="ask-muted">
-              On this laptop this can take a minute. You can switch pages or courses; the answer will be here when you
-              come back.
+            <p className="ask-muted">On this laptop this can take a minute.</p>
+            {/* Not a live region: only the title above is announced. */}
+            <p className={`ask-muted ask-buddy-line${line.out ? " is-out" : ""}`} data-testid="ask-buddy-line">
+              {line.text}
             </p>
             <p className="ask-elapsed" data-testid="ask-elapsed-text">
               Waiting {elapsedLabel(now - since)}
@@ -847,6 +875,7 @@ function Result(props: {
   items: readonly CourseItem[];
   today: string;
   box: RefObject<HTMLTextAreaElement | null>;
+  colour: string | undefined;
 }) {
   const { api, course, name, entry } = props;
   const result = entry.answer;
@@ -867,42 +896,45 @@ function Result(props: {
     );
   } else if (result?.status === "answer") {
     body = (
-      <>
-        <h2 className="visually-hidden" data-testid="ask-status-text">
-          Answer
-        </h2>
-        {result.text.trim() !== "" ? (
-          <p className="ask-answer" data-testid="ask-answer-text">
-            {result.text}
-          </p>
-        ) : null}
-        {result.notes.length > 0 ? (
-          <div className="ask-uncited" data-testid="ask-uncited-region">
-            <p className="ask-label">Not from a file</p>
-            <ul>
-              {result.notes.map((note, index) => (
-                <li key={`${index}:${note}`} data-testid="ask-uncited-text">
-                  {withCourseNames(note, props.courses)}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        {result.citations.length === 0 && result.text.trim() === "" && course ? (
-          <div className="ask-actions">
-            <a className="button button-secondary" href={filesHref(course.id)} data-testid="ask-files-link">
-              <CoursesIcon />
-              Show all files
-            </a>
-          </div>
-        ) : null}
-        {result.model !== "none" ? (
-          <p className="ask-model" data-testid="ask-model-text">
-            <LaptopIcon />
-            <span>Written by {result.model} on this laptop.</span>
-          </p>
-        ) : null}
-      </>
+      <div className="ask-state with-buddy is-answer">
+        <AnswerBuddy questionId={result.questionId} colour={props.colour} />
+        <div className="ask-state-text">
+          <h2 className="visually-hidden" data-testid="ask-status-text">
+            Answer
+          </h2>
+          {result.text.trim() !== "" ? (
+            <p className="ask-answer" data-testid="ask-answer-text">
+              {result.text}
+            </p>
+          ) : null}
+          {result.notes.length > 0 ? (
+            <div className="ask-uncited" data-testid="ask-uncited-region">
+              <p className="ask-label">Not from a file</p>
+              <ul>
+                {result.notes.map((note, index) => (
+                  <li key={`${index}:${note}`} data-testid="ask-uncited-text">
+                    {withCourseNames(note, props.courses)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {result.citations.length === 0 && result.text.trim() === "" && course ? (
+            <div className="ask-actions">
+              <a className="button button-secondary" href={filesHref(course.id)} data-testid="ask-files-link">
+                <CoursesIcon />
+                Show all files
+              </a>
+            </div>
+          ) : null}
+          {result.model !== "none" ? (
+            <p className="ask-model" data-testid="ask-model-text">
+              <LaptopIcon />
+              <span>Written by {result.model} on this laptop.</span>
+            </p>
+          ) : null}
+        </div>
+      </div>
     );
     sources =
       result.citations.length > 0 ? (
@@ -911,13 +943,18 @@ function Result(props: {
   } else if (result?.status === "retrieval-only") {
     const preview = "preview" in result && result.preview;
     body = (
-      <>
-        <StateHead tone="info" title="No written answer" />
-        <p className="ask-muted">{result.reason}</p>
-        <p className="ask-muted">
-          {preview ? "Here are the opening passages from the file you named." : `Here are the passages in ${name}'s files that match your question. Read them to find the answer.`}
-        </p>
-      </>
+      <div className="ask-state with-buddy">
+        <Mochi pose="napping" colour={props.colour} />
+        <div className="ask-state-text">
+          <StateHead tone="info" title="No written answer" />
+          <p className="ask-muted">{result.reason}</p>
+          <p className="ask-muted">
+            {preview
+              ? "Here are the opening passages from the file you named."
+              : `Mochi is napping. Here are the passages in ${name}'s files that match your question. Read them to find the answer.`}
+          </p>
+        </div>
+      </div>
     );
     sources = (
       <FileList
@@ -967,6 +1004,12 @@ function Result(props: {
       </div>
     </div>
   );
+}
+
+// Mochi holds the answer up; it hops only the first time that answer is shown.
+function AnswerBuddy(props: { questionId: string; colour: string | undefined }) {
+  const first = useFirstShowing(props.questionId);
+  return <Mochi pose="holding" hop={first} colour={props.colour} />;
 }
 
 function StateHead(props: { tone: "info" | "problem" | "search"; title: string }) {

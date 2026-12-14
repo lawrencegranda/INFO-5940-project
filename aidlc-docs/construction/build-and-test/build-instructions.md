@@ -53,3 +53,7 @@ There is no separate compile step. `npm start` runs `src/library/main.ts` direct
 ## Deadline read, 2026-12-12
 
 Same commands, on `lawrence/deadlines`. `npm run typecheck` exited 0. `npm test` exited 0: 690 passed, 2 todo. Node 22.23.3, npm 10.9.9. The SQLite experimental warning is still expected. `GET /deadlines` is served by `npm start` on `127.0.0.1:4310`. No new environment variable.
+
+## Ask buddy (Mochi), 2026-12-13
+
+Same commands, on `iris/ask-buddy` at `383d93d` (PR 47, stacked on PR 32). `npm run typecheck` exited 0. `npm run build:ui` wrote `dist/ui`; `npm run build:extension` exited 0. Node 22.22.3, npm 10.9.8: the team's 22.23.3 is not installed on this laptop. Mochi is inline SVG and CSS in the library page: no new dependency, asset, environment variable or route.
