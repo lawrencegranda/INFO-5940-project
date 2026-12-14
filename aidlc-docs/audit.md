@@ -9151,3 +9151,13 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Opened [Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54) instructing all teammates to pull `main`, test on real Canvas, Gradescope, and Ed Discussion posts, run an unbiased zero-context agent audit against `course-materials/final-project.md` and AI-DLC `v1.0.1`, and post findings before finalizing PR #49 and submitting; appended this record to `aidlc-docs/audit.md` (`-0` deletions) and pushed `main`.
 **Context**: Final submission verification and team handoff on `main`.
+
+---
+
+## Upgrade `vitest` to `5.1.2` to Resolve `npm audit` Advisories
+**Timestamp**: 2026-12-14T14:10:00Z
+**User Input**:
+> run fix and push if needed
+
+**Outcome**: Upgraded `vitest` devDependency to `^5.1.2` (updating `package.json` and `package-lock.json`), verified `npm audit` (`0 vulnerabilities`), `npm run typecheck` (`0`), and `npm test` (`78/78` files, `832/832` passed), appended this record to `aidlc-docs/audit.md` (`-0` deletions), and pushed `main`.
+**Context**: Dependency audit fix on `main`.
