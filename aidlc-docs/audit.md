@@ -9579,3 +9579,15 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Closeout documentation on `main`; no application code changed. Counts verified by searching every `aidlc-docs` Markdown file for question headings and `[Answer]:` tags, and by reading the GitHub issues, PR conversation comments, inline review comments, and review bodies through the GitHub API.
 
 ---
+
+## Remove the Withdrawn-Question Mention from README
+**Timestamp**: 2026-12-14T22:14:00Z
+**User Input**:
+> "One earlier amendment question was withdrawn rather than answered" remove this.
+>
+> then add to the readme
+
+**Outcome**: Removed the withdrawn-question sentence from the Project Q&A paragraph in `README.md` and the `1` withdrawn fragment from the Team Q&A & Decisions Evidence Map row. The README now states only the `92` answered decision questions (`51` Inception, `41` Construction) and the `19` GitHub Q&A threads. The withdrawn question record itself is unchanged in `aidlc-docs/inception/plans/step2-story-amendment-questions.md`.
+**Context**: Closeout documentation wording on `main`; no application code changed.
+
+---
