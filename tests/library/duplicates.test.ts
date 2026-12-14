@@ -534,19 +534,79 @@ describe("course facts after a same-document comparison", () => {
     });
   });
 
-  it("writes only one raw notice row in SQLite when flagPair is called repeatedly", async () => {
+  it("does not restore a dismissed warning when a merged historical version finishes reading", async () => {
+    await withStore(async (store) => {
+      const [left, right] = pair(900, "delayed");
+      const sourceAddress = "https://lms.example/delayed/source";
+      const runner = createJobRunner(store, readsText);
+      const source = save(store, sourceAddress, left, courseA, "2026-12-01");
+      await runner.schedule(source.jobId);
+
+      const pending = save(store, sourceAddress, `${left} pending`, courseA, "2026-12-02");
+      let resumeRead = () => {};
+      const readGate = new Promise<void>((resolve) => {
+        resumeRead = resolve;
+      });
+      const delayedRunner = createJobRunner(store, {
+        async read(bytes) {
+          await readGate;
+          return readsText.read(bytes);
+        },
+      });
+      const delayed = delayedRunner.schedule(pending.jobId);
+      try {
+        expect(store.save({
+          place: { kind: "web", address: sourceAddress },
+          bytes: Buffer.from(left),
+          course: courseA,
+          failureReason: null,
+          day: "2026-12-03",
+        })).toMatchObject({ versionId: source.versionId, jobId: null });
+
+        const third = save(store, "https://lms.example/delayed/third", `${right} third`, courseA, "2026-12-04");
+        const target = save(store, "https://lms.example/delayed/target", right, courseA, "2026-12-05");
+        await runner.schedule(third.jobId);
+        await runner.schedule(target.jobId);
+        expect(store.mergeInto(target.documentId, source.documentId, "Combined", {
+          keepTargetCurrent: true,
+          clearSameDocumentFlags: true,
+        })).toEqual({ ok: true });
+        expect(store.dismissNotice(courseA.id, target.documentId, "same-document-flag")).toBe(true);
+        resumeRead();
+        await delayed;
+        expect(store.getJob(pending.jobId)).toMatchObject({
+          documentId: target.documentId,
+          status: "succeeded",
+        });
+        expect(store.findMergeCandidates(courseA.id, target.documentId)).toHaveLength(1);
+        expect(store.getDocument(target.documentId)?.notices.map((notice) => notice.kind)).toEqual([
+          "same-document",
+        ]);
+      } finally {
+        resumeRead();
+        await delayed;
+      }
+    });
+  });
+
+  it("stores and displays one warning per document across different warning wording", () => {
     const dir = mkdtempSync(join(tmpdir(), "dup-notice-"));
     const store = openStore(dir);
     try {
       const saved = save(store, "https://lms.example/courses/1", "alpha beta gamma", courseA, "2026-12-01");
       store.flagPair(courseA.id, saved.documentId, "Duplicate warning.");
-      store.flagPair(courseA.id, saved.documentId, "Duplicate warning.");
+      store.flagPair(courseA.id, saved.documentId, "Possible match.");
       const db = new DatabaseSync(join(dir, "library.sqlite"));
       const row = db
         .prepare("SELECT COUNT(*) AS count FROM notices WHERE document_id = ? AND kind = 'same-document-flag'")
         .get(saved.documentId) as { count: number };
-      db.close();
       expect(row.count).toBe(1);
+      db.prepare("INSERT INTO notices (id, course_id, document_id, kind, message) VALUES (?, ?, ?, ?, ?)")
+        .run("legacy-notice", courseA.id, saved.documentId, "same-document-flag", "Older warning wording.");
+      db.close();
+      expect(store.getDocument(saved.documentId)?.notices).toEqual([
+        { kind: "same-document-flag", message: "Duplicate warning." },
+      ]);
     } finally {
       store.close();
       rmSync(dir, { recursive: true, force: true });

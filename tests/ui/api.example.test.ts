@@ -363,7 +363,32 @@ describe("route client against the running library", () => {
     const wrongCourse = await api.dismissNotice("wrong-course", secondSave.documentId);
     expect(wrongCourse).toEqual({ kind: "not-found" });
 
-    // Valid merge succeeds and removes the source document.
+    // Returning to the reviewed bytes does not make an older confirmation valid.
+    const targetPlace = { kind: "web" as const, address: "https://canvas.cornell.edu/courses/90028/assignments" };
+    const newBytes = text(`${shared} unreviewed change`);
+    const changed = ok(await api.save({ place: targetPlace, course, bytes: newBytes }));
+    if (!changed.stored) throw new Error(changed.reason);
+    await waitFor(() => store.getJob(changed.jobId ?? "")?.status === "succeeded");
+    const restored = ok(await api.save({ place: targetPlace, course, bytes: text(`${shared} extra`) }));
+    expect(restored).toMatchObject({ stored: true, versionId: secondSave.versionId });
+    const stillStale = await api.mergeDocument(
+      course.id,
+      secondSave.documentId,
+      firstSave.documentId,
+      secondSave.versionId,
+      firstSave.versionId,
+      1,
+      1,
+    );
+    expect(stillStale.kind).toBe("conflict");
+    expect(ok(await api.readDocument(course.id, firstSave.documentId)).id).toBe(firstSave.documentId);
+
+    const refreshed = ok(await api.readDocument(course.id, secondSave.documentId));
+    expect(refreshed.notices).toEqual([expect.objectContaining({ kind: "same-document-flag" })]);
+    expect(ok(await api.dismissNotice(course.id, secondSave.documentId))).toEqual({ dismissed: true });
+    expect(ok(await api.readDocument(course.id, secondSave.documentId)).notices).toEqual([]);
+
+    // A freshly reviewed merge succeeds and removes the source document.
     const merged = ok(
       await api.mergeDocument(
         course.id,
@@ -371,13 +396,20 @@ describe("route client against the running library", () => {
         firstSave.documentId,
         secondSave.versionId,
         firstSave.versionId,
-        1,
-        1,
+        refreshed.revision,
+        candidatesRes.candidates[0].revision,
       ),
     );
     expect(merged).toEqual({ merged: true, documentId: secondSave.documentId });
     expect(ok(await api.readDocument(course.id, secondSave.documentId)).places).toHaveLength(2);
     expect(await api.readDocument(course.id, firstSave.documentId)).toEqual({ kind: "not-found" });
+    for (const [versionId, bytes] of [
+      [firstSave.versionId, text(shared)],
+      [secondSave.versionId, text(`${shared} extra`)],
+      [changed.versionId, newBytes],
+    ] as const) {
+      expect(ok(await api.readOriginal(course.id, secondSave.documentId, versionId))).toEqual(bytes);
+    }
   });
 
   it("encodes bytes the way the server decodes them", () => {

@@ -9323,3 +9323,21 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 > push and merge
 
 **Outcome**: Prepared the fourth-pass changes for the first push. Conflicting metadata requires an explicit choice, stale selections are refreshed, self-merges are rejected, and both matching paths use the shared course text lookup. On the existing feature base, Node 22.23.3 passed type checking, 855 tests in 79 files, both builds, and whitespace checks. The shell's default Node 20.11.0 could not start Vitest.
+
+---
+
+## Parallel Verification for PR #58
+**Timestamp**: 2026-12-14T15:53:31.408Z
+**User Input**:
+> feel free to parallelize
+
+**Outcome**: Ran independent review, Chromium verification, and local Ollama smoke checks as separate jobs. The merge from `main` (which includes PR #57 at `0b3f84c`) had one conflict in this audit. The resolution preserved both sets of entries and removed no lines from either parent. On the combined branch, type checking, 858 tests in 79 files, both builds, the secret scan, and the gateway and knowledge smoke commands passed. The knowledge smoke run exercised the course-scope rejection path. In Chromium on a synthetic library, resaving displayed one warning, cancelling restored focus, conflicting details required explicit choices, combining preserved three saved versions and both links, and dismissal kept both documents after reload.
+
+---
+
+## Personal Test Instructions for PR #58
+**Timestamp**: 2026-12-14T15:55:06.757Z
+**User Input**:
+> i also want to test myself. give me instructions
+
+**Outcome**: Shared commands for a separate checkout and an empty library, with steps to verify repeated saves, explicit merge choices, preserved history, and dismissal. The independent review found a version switch could make an old confirmation usable again, older warnings with different wording could still display together, and a delayed historical read could restore a dismissed warning. The fixes advance the document revision when its current version, source links, or course changes, deduplicate similarity warnings by kind, and compare only completed reads of the current version. The focused run passed 86 tests across three files, including original-byte preservation and successful dismissal over HTTP.

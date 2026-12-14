@@ -807,7 +807,8 @@ function uniqueNotices(
   const seen = new Set<string>();
   const unique: Array<{ kind: string; message: string }> = [];
   for (const notice of notices) {
-    const key = `${notice.kind}\0${notice.message}`;
+    const key =
+      notice.kind === "same-document-flag" ? notice.kind : `${notice.kind}\0${notice.message}`;
     if (seen.has(key)) continue;
     seen.add(key);
     unique.push(notice);

@@ -753,8 +753,6 @@ export function openStore(dataDir: string): LibraryStore {
             expectedSourceRevision,
           } = options.validate;
           if (
-            !target ||
-            !source ||
             target.course_id !== courseId ||
             source.course_id !== courseId
           ) {
@@ -786,7 +784,7 @@ export function openStore(dataDir: string): LibraryStore {
             return { ok: false, reason: "stale", revision: target.revision };
           }
         }
-        targetCourseId = target?.course_id ?? null;
+        targetCourseId = target.course_id;
 
         database
           .prepare("UPDATE places SET document_id = ? WHERE document_id = ?")
@@ -830,65 +828,59 @@ export function openStore(dataDir: string): LibraryStore {
           .prepare("DELETE FROM documents WHERE id = ?")
           .run(sourceDocumentId);
 
-        if (target && source) {
-          const titleConflict =
-            target.doc_title.trim() !== "" &&
-            source.doc_title.trim() !== "" &&
-            target.doc_title !== source.doc_title;
-          const folderConflict =
-            target.folder.trim() !== "" &&
-            source.folder.trim() !== "" &&
-            target.folder !== source.folder;
-          const noteConflict =
-            target.authority_note.trim() !== "" &&
-            source.authority_note.trim() !== "" &&
-            target.authority_note !== source.authority_note;
-          if (
-            options?.validate &&
-            ((titleConflict && !options.metadataChoices?.title) ||
-              (folderConflict && !options.metadataChoices?.folder) ||
-              (noteConflict && !options.metadataChoices?.authorityNote))
-          ) {
-            database.exec("ROLLBACK");
-            return { ok: false, reason: "stale", revision: target.revision };
-          }
-          const mergedTitle =
-            titleConflict && options?.metadataChoices?.title === "source"
-              ? source.doc_title
-              : target.doc_title.trim() !== ""
-                ? target.doc_title
-                : source.doc_title;
-          const mergedFolder =
-            folderConflict && options?.metadataChoices?.folder === "source"
-              ? source.folder
-              : target.folder.trim() !== ""
-                ? target.folder
-                : source.folder;
-          const mergedNote =
-            noteConflict && options?.metadataChoices?.authorityNote === "source"
-              ? source.authority_note
-              : target.authority_note.trim() !== ""
-                ? target.authority_note
-                : source.authority_note;
-          const targetTags = parseTags(target.tags);
-          const sourceTags = parseTags(source.tags);
-          const mergedTags = Array.from(new Set([...targetTags, ...sourceTags]));
-          database
-            .prepare(
-              "UPDATE documents SET doc_title = ?, folder = ?, tags = ?, authority_note = ?, revision = revision + 1 WHERE id = ?",
-            )
-            .run(
-              mergedTitle,
-              mergedFolder,
-              JSON.stringify(mergedTags),
-              mergedNote,
-              targetDocumentId,
-            );
-        } else {
-          database
-            .prepare("UPDATE documents SET revision = revision + 1 WHERE id = ?")
-            .run(targetDocumentId);
+        const titleConflict =
+          target.doc_title.trim() !== "" &&
+          source.doc_title.trim() !== "" &&
+          target.doc_title !== source.doc_title;
+        const folderConflict =
+          target.folder.trim() !== "" &&
+          source.folder.trim() !== "" &&
+          target.folder !== source.folder;
+        const noteConflict =
+          target.authority_note.trim() !== "" &&
+          source.authority_note.trim() !== "" &&
+          target.authority_note !== source.authority_note;
+        if (
+          options?.validate &&
+          ((titleConflict && !options.metadataChoices?.title) ||
+            (folderConflict && !options.metadataChoices?.folder) ||
+            (noteConflict && !options.metadataChoices?.authorityNote))
+        ) {
+          database.exec("ROLLBACK");
+          return { ok: false, reason: "stale", revision: target.revision };
         }
+        const mergedTitle =
+          titleConflict && options?.metadataChoices?.title === "source"
+            ? source.doc_title
+            : target.doc_title.trim() !== ""
+              ? target.doc_title
+              : source.doc_title;
+        const mergedFolder =
+          folderConflict && options?.metadataChoices?.folder === "source"
+            ? source.folder
+            : target.folder.trim() !== ""
+              ? target.folder
+              : source.folder;
+        const mergedNote =
+          noteConflict && options?.metadataChoices?.authorityNote === "source"
+            ? source.authority_note
+            : target.authority_note.trim() !== ""
+              ? target.authority_note
+              : source.authority_note;
+        const targetTags = parseTags(target.tags);
+        const sourceTags = parseTags(source.tags);
+        const mergedTags = normalizeTags([...targetTags, ...sourceTags]);
+        database
+          .prepare(
+            "UPDATE documents SET doc_title = ?, folder = ?, tags = ?, authority_note = ?, revision = revision + 1 WHERE id = ?",
+          )
+          .run(
+            mergedTitle,
+            mergedFolder,
+            JSON.stringify(mergedTags),
+            mergedNote,
+            targetDocumentId,
+          );
 
         if (options?.clearSameDocumentFlags) {
           const hasRemainingCandidate =
@@ -969,7 +961,7 @@ export function openStore(dataDir: string): LibraryStore {
            WHERE EXISTS (SELECT 1 FROM documents WHERE id = ? AND course_id = ?)
              AND NOT EXISTS (
                SELECT 1 FROM notices
-               WHERE document_id = ? AND kind = 'same-document-flag' AND message = ?
+               WHERE document_id = ? AND kind = 'same-document-flag'
              )`,
         )
         .run(
@@ -981,7 +973,6 @@ export function openStore(dataDir: string): LibraryStore {
           documentId,
           courseId,
           documentId,
-          message,
         );
     },
     getJob(jobId) {
@@ -1102,6 +1093,9 @@ function saveBytes(
       database
         .prepare("DELETE FROM pending_original_deletes WHERE byte_hash = ?")
         .run(hash);
+      if (madeCurrent || attachedNewPlace || filed) {
+        advanceDocumentRevision(database, decision.documentId);
+      }
       if (madeCurrent) {
         markWordIndexDirty(database, decision.documentId);
       }
@@ -1133,6 +1127,7 @@ function saveBytes(
     if (decision.kind === "new-version") {
       fileIfUnfiled(database, documentId, input.course);
       attachPlace(database, documentId, input.place, day);
+      advanceDocumentRevision(database, documentId);
     } else {
       ensureCourse(database, input.course);
       database
@@ -1402,6 +1397,12 @@ function loadRows(database: DatabaseSync): MemoryRow[] {
   });
 }
 
+function advanceDocumentRevision(database: DatabaseSync, documentId: string): void {
+  database
+    .prepare("UPDATE documents SET revision = revision + 1 WHERE id = ?")
+    .run(documentId);
+}
+
 function attachPlace(
   database: DatabaseSync,
   documentId: string,
@@ -1416,7 +1417,9 @@ function attachPlace(
     database
       .prepare("UPDATE places SET document_id = ?, last_confirmed = ? WHERE id = ?")
       .run(documentId, day, existing.id);
-    return existing.document_id !== documentId;
+    if (existing.document_id === documentId) return false;
+    advanceDocumentRevision(database, existing.document_id);
+    return true;
   }
   database
     .prepare(
@@ -1532,7 +1535,10 @@ function documentsWhere(
     copies: row.copies,
     notices: database
       .prepare(
-        "SELECT kind, message FROM notices WHERE document_id = ? GROUP BY kind, message ORDER BY MIN(rowid)",
+        `SELECT kind, message FROM notices WHERE rowid IN (
+           SELECT MIN(rowid) FROM notices WHERE document_id = ?
+           GROUP BY kind, CASE WHEN kind = 'same-document-flag' THEN NULL ELSE message END
+         ) ORDER BY rowid`,
       )
       .all(row.id) as Array<{ kind: string; message: string }>,
     places: documentPlaces(database, row.id),

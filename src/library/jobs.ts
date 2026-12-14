@@ -109,7 +109,7 @@ async function runJob(
       // A concurrent merge may have moved this version to another document.
       const ownerDocumentId = store.getJob(jobId)?.documentId ?? job.documentId;
       // A merge deletes this document, so facts are built on the one kept.
-      const keptDocumentId = compareWithinCourse(store, ownerDocumentId);
+      const keptDocumentId = compareWithinCourse(store, ownerDocumentId, job.versionId);
       try {
         await afterRead(keptDocumentId, job.versionId);
       } catch (error) {
@@ -120,10 +120,13 @@ async function runJob(
 }
 
 // Returns the id of the document that holds this version afterwards.
-function compareWithinCourse(store: LibraryStore, documentId: string): string {
+function compareWithinCourse(store: LibraryStore, documentId: string, versionId: string): string {
   const document = store.getDocument(documentId);
+  if (!document?.courseId || document.currentVersionId !== versionId) {
+    return documentId;
+  }
   const ownText = store.searchableText(documentId);
-  if (!document?.courseId || !ownText) {
+  if (!ownText) {
     return documentId;
   }
   const others = store.comparableTexts(document.courseId, documentId);
