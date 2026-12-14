@@ -291,6 +291,11 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
       expectedSourceVersionId: string | null = null,
       expectedTargetRevision = 0,
       expectedSourceRevision = 0,
+      metadataChoices?: {
+        title?: "target" | "source";
+        folder?: "target" | "source";
+        authorityNote?: "target" | "source";
+      },
     ) {
       return call<{ merged: true; documentId: string }>(
         paths.mergeDocument(courseId, documentId),
@@ -300,6 +305,7 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
           expectedSourceVersionId,
           expectedTargetRevision,
           expectedSourceRevision,
+          ...(metadataChoices ? { metadataChoices } : {}),
         }),
         json,
       );

@@ -243,6 +243,11 @@ export type LibraryStore = {
         expectedTargetRevision?: number;
         expectedSourceRevision?: number;
       };
+      metadataChoices?: {
+        title?: "target" | "source";
+        folder?: "target" | "source";
+        authorityNote?: "target" | "source";
+      };
     },
   ): MergeResult;
   findMergeCandidates(courseId: string, documentId: string): MergeCandidate[];
@@ -687,15 +692,12 @@ export function openStore(dataDir: string): LibraryStore {
       return rows.map(rowToPassage);
     },
     comparableTexts(courseId, exceptDocumentId) {
-      const rows = database
-        .prepare("SELECT id FROM documents WHERE course_id = ? AND id != ?")
-        .all(courseId, exceptDocumentId) as Array<{ id: string }>;
-      return rows.flatMap((row) => {
-        const text = latestSuccess(database, row.id);
-        return text === null ? [] : [{ documentId: row.id, text }];
-      });
+      return courseDocumentTexts(database, courseId, exceptDocumentId);
     },
     mergeInto(targetDocumentId, sourceDocumentId, message, options) {
+      if (targetDocumentId === sourceDocumentId) {
+        return { ok: false, reason: "not-found" };
+      }
       database.exec("BEGIN IMMEDIATE");
       let targetCourseId: string | null = null;
       try {
@@ -727,6 +729,10 @@ export function openStore(dataDir: string): LibraryStore {
               authority_note: string;
             }
           | undefined;
+        if (!target || !source) {
+          database.exec("ROLLBACK");
+          return { ok: false, reason: "not-found" };
+        }
         const targetCurrent = database
           .prepare(
             "SELECT id FROM versions WHERE document_id = ? AND current = 1 LIMIT 1",
@@ -825,12 +831,45 @@ export function openStore(dataDir: string): LibraryStore {
           .run(sourceDocumentId);
 
         if (target && source) {
+          const titleConflict =
+            target.doc_title.trim() !== "" &&
+            source.doc_title.trim() !== "" &&
+            target.doc_title !== source.doc_title;
+          const folderConflict =
+            target.folder.trim() !== "" &&
+            source.folder.trim() !== "" &&
+            target.folder !== source.folder;
+          const noteConflict =
+            target.authority_note.trim() !== "" &&
+            source.authority_note.trim() !== "" &&
+            target.authority_note !== source.authority_note;
+          if (
+            options?.validate &&
+            ((titleConflict && !options.metadataChoices?.title) ||
+              (folderConflict && !options.metadataChoices?.folder) ||
+              (noteConflict && !options.metadataChoices?.authorityNote))
+          ) {
+            database.exec("ROLLBACK");
+            return { ok: false, reason: "stale", revision: target.revision };
+          }
           const mergedTitle =
-            target.doc_title.trim() !== "" ? target.doc_title : source.doc_title;
+            titleConflict && options?.metadataChoices?.title === "source"
+              ? source.doc_title
+              : target.doc_title.trim() !== ""
+                ? target.doc_title
+                : source.doc_title;
           const mergedFolder =
-            target.folder.trim() !== "" ? target.folder : source.folder;
+            folderConflict && options?.metadataChoices?.folder === "source"
+              ? source.folder
+              : target.folder.trim() !== ""
+                ? target.folder
+                : source.folder;
           const mergedNote =
-            target.authority_note.trim() !== "" ? target.authority_note : source.authority_note;
+            noteConflict && options?.metadataChoices?.authorityNote === "source"
+              ? source.authority_note
+              : target.authority_note.trim() !== ""
+                ? target.authority_note
+                : source.authority_note;
           const targetTags = parseTags(target.tags);
           const sourceTags = parseTags(source.tags);
           const mergedTags = Array.from(new Set([...targetTags, ...sourceTags]));
@@ -1526,6 +1565,20 @@ function documentPlaces(
   });
 }
 
+function courseDocumentTexts(
+  database: DatabaseSync,
+  courseId: string,
+  exceptDocumentId: string,
+): Array<{ documentId: string; text: string }> {
+  const rows = database
+    .prepare("SELECT id FROM documents WHERE course_id = ? AND id != ?")
+    .all(courseId, exceptDocumentId) as Array<{ id: string }>;
+  return rows.flatMap((row) => {
+    const text = latestSuccess(database, row.id);
+    return text === null ? [] : [{ documentId: row.id, text }];
+  });
+}
+
 function findFlaggedMatchIds(
   database: DatabaseSync,
   courseId: string,
@@ -1538,16 +1591,12 @@ function findFlaggedMatchIds(
   if (!ownDoc) return [];
   const ownText = latestSuccess(database, documentId);
   if (!ownText) return [];
-  const others = database
-    .prepare("SELECT id FROM documents WHERE course_id = ? AND id != ?")
-    .all(courseId, documentId) as Array<{ id: string }>;
+  const others = courseDocumentTexts(database, courseId, documentId);
   const matches: Array<{ documentId: string; overlap: number }> = [];
   for (const other of others) {
-    const otherText = latestSuccess(database, other.id);
-    if (!otherText) continue;
-    const overlap = literalOverlap(ownText, otherText);
+    const overlap = literalOverlap(ownText, other.text);
     if (decideSameDocument({ sameCourse: true, overlap }).kind === "flag") {
-      matches.push({ documentId: other.id, overlap });
+      matches.push({ documentId: other.documentId, overlap });
       if (stopAfterFirst) break;
     }
   }

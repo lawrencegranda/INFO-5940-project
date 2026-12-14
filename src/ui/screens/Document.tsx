@@ -735,12 +735,25 @@ export function CourseDocument(props: {
           documentId={documentId}
           targetVersionId={document.currentVersionId}
           targetRevision={document.revision}
+          targetMetadata={{
+            documentTitle: document.documentTitle,
+            folder: document.folder,
+            authorityNote: document.authorityNote,
+          }}
           documentName={name}
           onRefreshTarget={async () => {
             const refreshed = await api.readDocument(courseId, documentId);
             await reload();
             if (refreshed.kind === "ok") {
-              return { versionId: refreshed.value.currentVersionId, revision: refreshed.value.revision };
+              return {
+                versionId: refreshed.value.currentVersionId,
+                revision: refreshed.value.revision,
+                metadata: {
+                  documentTitle: refreshed.value.documentTitle,
+                  folder: refreshed.value.folder,
+                  authorityNote: refreshed.value.authorityNote,
+                },
+              };
             }
             return null;
           }}
@@ -878,8 +891,13 @@ function MergeDocumentModal(props: {
   documentId: string;
   targetVersionId: string | null;
   targetRevision: number;
+  targetMetadata: { documentTitle: string; folder: string; authorityNote: string };
   documentName: string;
-  onRefreshTarget: () => Promise<{ versionId: string | null; revision: number } | null>;
+  onRefreshTarget: () => Promise<{
+    versionId: string | null;
+    revision: number;
+    metadata: { documentTitle: string; folder: string; authorityNote: string };
+  } | null>;
   onClose: () => void;
   onMerged: () => void;
   onDismiss: () => Promise<void>;
@@ -890,6 +908,7 @@ function MergeDocumentModal(props: {
     documentId,
     targetVersionId,
     targetRevision,
+    targetMetadata,
     documentName,
     onRefreshTarget,
     onClose,
@@ -898,18 +917,29 @@ function MergeDocumentModal(props: {
   } = props;
   const titleId = useId();
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const [reviewedTarget, setReviewedTarget] = useState<{ versionId: string | null; revision: number }>(
-    () => ({ versionId: targetVersionId, revision: targetRevision }),
-  );
+  const [reviewedTarget, setReviewedTarget] = useState<{
+    versionId: string | null;
+    revision: number;
+    metadata: { documentTitle: string; folder: string; authorityNote: string };
+  }>(() => ({
+    versionId: targetVersionId,
+    revision: targetRevision,
+    metadata: targetMetadata,
+  }));
   const [candidates, setCandidates] = useState<MergeCandidate[] | null>(null);
   const [selectedId, setSelectedId] = useState<string>("");
+  const [metadataChoices, setMetadataChoices] = useState<{
+    title?: "target" | "source";
+    folder?: "target" | "source";
+    authorityNote?: "target" | "source";
+  }>({});
   const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [merging, setMerging] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const loadCandidates = useCallback(
-    async (preferredId?: string) => {
+    async (preferredId?: string, clearIfMissing = false) => {
       setLoadError(null);
       const result = await api.readMergeCandidates(courseId, documentId);
       if (result.kind !== "ok") {
@@ -921,11 +951,13 @@ function MergeDocumentModal(props: {
       }
       const next = result.value.candidates;
       setCandidates(next);
-      setSelectedId(
-        preferredId && next.some((c) => c.documentId === preferredId)
-          ? preferredId
-          : (next[0]?.documentId ?? ""),
-      );
+      if (preferredId && next.some((c) => c.documentId === preferredId)) {
+        setSelectedId(preferredId);
+      } else if (clearIfMissing) {
+        setSelectedId("");
+      } else {
+        setSelectedId(next[0]?.documentId ?? "");
+      }
       return true;
     },
     [api, courseId, documentId],
@@ -979,9 +1011,29 @@ function MergeDocumentModal(props: {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [merging, onClose]);
 
+  const selectedCandidate = candidates?.find((c) => c.documentId === selectedId);
+  const titleConflict =
+    Boolean(selectedCandidate) &&
+    reviewedTarget.metadata.documentTitle.trim() !== "" &&
+    selectedCandidate!.documentTitle.trim() !== "" &&
+    reviewedTarget.metadata.documentTitle !== selectedCandidate!.documentTitle;
+  const folderConflict =
+    Boolean(selectedCandidate) &&
+    reviewedTarget.metadata.folder.trim() !== "" &&
+    selectedCandidate!.folder.trim() !== "" &&
+    reviewedTarget.metadata.folder !== selectedCandidate!.folder;
+  const noteConflict =
+    Boolean(selectedCandidate) &&
+    reviewedTarget.metadata.authorityNote.trim() !== "" &&
+    selectedCandidate!.authorityNote.trim() !== "" &&
+    reviewedTarget.metadata.authorityNote !== selectedCandidate!.authorityNote;
+  const unresolvedMetadataConflict =
+    (titleConflict && !metadataChoices.title) ||
+    (folderConflict && !metadataChoices.folder) ||
+    (noteConflict && !metadataChoices.authorityNote);
+
   async function submitMerge() {
-    if (!selectedId || merging || refreshing || loadError) return;
-    const selectedCandidate = candidates?.find((c) => c.documentId === selectedId);
+    if (!selectedId || merging || refreshing || loadError || unresolvedMetadataConflict) return;
     setMerging(true);
     setSubmitError(null);
     const result = await api.mergeDocument(
@@ -992,6 +1044,7 @@ function MergeDocumentModal(props: {
       selectedCandidate?.currentVersionId ?? null,
       reviewedTarget.revision,
       selectedCandidate?.revision ?? 0,
+      metadataChoices,
     );
     if (result.kind === "ok") {
       onMerged();
@@ -1005,7 +1058,8 @@ function MergeDocumentModal(props: {
       if (refreshedTarget) {
         setReviewedTarget(refreshedTarget);
       }
-      await loadCandidates(selectedId);
+      await loadCandidates(selectedId, true);
+      setMetadataChoices({});
       setRefreshing(false);
       return;
     }
@@ -1072,7 +1126,10 @@ function MergeDocumentModal(props: {
                   name="merge-candidate"
                   value={candidate.documentId}
                   checked={selectedId === candidate.documentId}
-                  onChange={() => setSelectedId(candidate.documentId)}
+                  onChange={() => {
+                    setSelectedId(candidate.documentId);
+                    setMetadataChoices({});
+                  }}
                   disabled={merging || refreshing}
                   style={{ marginTop: "4px" }}
                 />
@@ -1092,6 +1149,82 @@ function MergeDocumentModal(props: {
             ))}
           </div>
         )}
+        {selectedCandidate && (titleConflict || folderConflict || noteConflict) ? (
+          <div className="modal-rows" data-testid="merge-metadata-conflicts" style={{ marginTop: "12px" }}>
+            <p className="hint">
+              <strong>Choose which details to keep:</strong>
+            </p>
+            {titleConflict ? (
+              <div style={{ display: "grid", gap: "4px" }}>
+                <span className="hint">Title</span>
+                <label style={{ display: "flex", gap: "8px", cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="merge-title"
+                    checked={metadataChoices.title === "target"}
+                    onChange={() => setMetadataChoices((prev) => ({ ...prev, title: "target" }))}
+                  />
+                  <span>Keep “{reviewedTarget.metadata.documentTitle}”</span>
+                </label>
+                <label style={{ display: "flex", gap: "8px", cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="merge-title"
+                    checked={metadataChoices.title === "source"}
+                    onChange={() => setMetadataChoices((prev) => ({ ...prev, title: "source" }))}
+                  />
+                  <span>Use “{selectedCandidate.documentTitle}”</span>
+                </label>
+              </div>
+            ) : null}
+            {folderConflict ? (
+              <div style={{ display: "grid", gap: "4px" }}>
+                <span className="hint">Folder</span>
+                <label style={{ display: "flex", gap: "8px", cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="merge-folder"
+                    checked={metadataChoices.folder === "target"}
+                    onChange={() => setMetadataChoices((prev) => ({ ...prev, folder: "target" }))}
+                  />
+                  <span>Keep “{reviewedTarget.metadata.folder}”</span>
+                </label>
+                <label style={{ display: "flex", gap: "8px", cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="merge-folder"
+                    checked={metadataChoices.folder === "source"}
+                    onChange={() => setMetadataChoices((prev) => ({ ...prev, folder: "source" }))}
+                  />
+                  <span>Use “{selectedCandidate.folder}”</span>
+                </label>
+              </div>
+            ) : null}
+            {noteConflict ? (
+              <div style={{ display: "grid", gap: "4px" }}>
+                <span className="hint">Note</span>
+                <label style={{ display: "flex", gap: "8px", cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="merge-note"
+                    checked={metadataChoices.authorityNote === "target"}
+                    onChange={() => setMetadataChoices((prev) => ({ ...prev, authorityNote: "target" }))}
+                  />
+                  <span>Keep “{reviewedTarget.metadata.authorityNote}”</span>
+                </label>
+                <label style={{ display: "flex", gap: "8px", cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="merge-note"
+                    checked={metadataChoices.authorityNote === "source"}
+                    onChange={() => setMetadataChoices((prev) => ({ ...prev, authorityNote: "source" }))}
+                  />
+                  <span>Use “{selectedCandidate.authorityNote}”</span>
+                </label>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         {submitError ? (
           <p className="field-error" role="alert">
             {submitError}
@@ -1120,7 +1253,15 @@ function MergeDocumentModal(props: {
               type="button"
               className="button button-primary"
               onClick={() => void submitMerge()}
-              disabled={merging || refreshing || Boolean(loadError) || !candidates || candidates.length === 0 || !selectedId}
+              disabled={
+                merging ||
+                refreshing ||
+                Boolean(loadError) ||
+                !candidates ||
+                candidates.length === 0 ||
+                !selectedId ||
+                unresolvedMetadataConflict
+              }
               data-testid="merge-modal-confirm-button"
             >
               {merging ? "Combining…" : refreshing ? "Refreshing…" : "Combine files"}

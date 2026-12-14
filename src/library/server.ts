@@ -627,6 +627,25 @@ function isNullableString(value: unknown): value is string | null {
   return value === null || typeof value === "string";
 }
 
+function parseMetadataChoices(value: unknown):
+  | { title?: "target" | "source"; folder?: "target" | "source"; authorityNote?: "target" | "source" }
+  | undefined {
+  if (value === undefined) return {};
+  if (!isRecord(value)) return undefined;
+  const out: {
+    title?: "target" | "source";
+    folder?: "target" | "source";
+    authorityNote?: "target" | "source";
+  } = {};
+  for (const key of ["title", "folder", "authorityNote"] as const) {
+    const choice = value[key];
+    if (choice === undefined) continue;
+    if (choice !== "target" && choice !== "source") return undefined;
+    out[key] = choice;
+  }
+  return out;
+}
+
 async function postMergeDocument(
   app: LibraryApp,
   courseId: string,
@@ -660,6 +679,11 @@ async function postMergeDocument(
   }
   const expectedTargetRevision = body.expectedTargetRevision as number;
   const expectedSourceRevision = body.expectedSourceRevision as number;
+  const metadataChoices = parseMetadataChoices(body.metadataChoices);
+  if (metadataChoices === undefined) {
+    sendJson(response, 400, { error: "Invalid metadataChoices." });
+    return;
+  }
   const sourceDocumentId = body.sourceDocumentId;
   if (sourceDocumentId === documentId) {
     sendJson(response, 400, { error: "Cannot merge a document with itself." });
@@ -673,6 +697,7 @@ async function postMergeDocument(
       {
         keepTargetCurrent: true,
         clearSameDocumentFlags: true,
+        metadataChoices,
         validate: {
           courseId,
           expectedTargetVersionId: body.expectedTargetVersionId,

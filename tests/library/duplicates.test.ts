@@ -464,6 +464,76 @@ describe("course facts after a same-document comparison", () => {
     });
   });
 
+  it("rejects self-merges and resolves conflicting metadata only with explicit choices", async () => {
+    await withStore(async (store) => {
+      const [left, right] = pair(900, "metaconflict");
+      const doc1 = save(store, "https://lms.example/mc1", `${left}\n`, courseA, "2026-12-01");
+      const doc2 = save(store, "https://lms.example/mc2", `${right}\n`, courseA, "2026-12-02");
+      const runner = createJobRunner(store, textExtractor);
+      await runner.schedule(doc1.jobId);
+      await runner.schedule(doc2.jobId);
+
+      // Self-merge is rejected without mutating rows.
+      expect(store.mergeInto(doc1.documentId, doc1.documentId, "Self")).toEqual({
+        ok: false,
+        reason: "not-found",
+      });
+      expect(store.getDocument(doc1.documentId)).not.toBeNull();
+
+      store.updateMetadata(doc1.documentId, {
+        title: "Target Title",
+        folder: "Target Folder",
+        tags: [],
+        authorityNote: "Target Note",
+        course: courseA,
+        expectedRevision: 1,
+      });
+      store.updateMetadata(doc2.documentId, {
+        title: "Source Title",
+        folder: "Source Folder",
+        tags: [],
+        authorityNote: "Source Note",
+        course: courseA,
+        expectedRevision: 1,
+      });
+
+      // Validated merge without choices rejects as stale.
+      expect(
+        store.mergeInto(doc1.documentId, doc2.documentId, "Conflict", {
+          keepTargetCurrent: true,
+          clearSameDocumentFlags: true,
+          validate: {
+            courseId: courseA.id,
+            expectedTargetVersionId: doc1.versionId,
+            expectedSourceVersionId: doc2.versionId,
+            expectedTargetRevision: 2,
+            expectedSourceRevision: 2,
+          },
+        }),
+      ).toMatchObject({ ok: false, reason: "stale" });
+
+      // Explicit choices apply cleanly.
+      expect(
+        store.mergeInto(doc1.documentId, doc2.documentId, "Resolved", {
+          keepTargetCurrent: true,
+          clearSameDocumentFlags: true,
+          metadataChoices: { title: "source", folder: "target", authorityNote: "source" },
+          validate: {
+            courseId: courseA.id,
+            expectedTargetVersionId: doc1.versionId,
+            expectedSourceVersionId: doc2.versionId,
+            expectedTargetRevision: 2,
+            expectedSourceRevision: 2,
+          },
+        }),
+      ).toEqual({ ok: true });
+      const merged = store.getDocument(doc1.documentId);
+      expect(merged?.documentTitle).toBe("Source Title");
+      expect(merged?.folder).toBe("Target Folder");
+      expect(merged?.authorityNote).toBe("Source Note");
+    });
+  });
+
   it("writes only one raw notice row in SQLite when flagPair is called repeatedly", async () => {
     const dir = mkdtempSync(join(tmpdir(), "dup-notice-"));
     const store = openStore(dir);

@@ -9249,3 +9249,36 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Resolved all 4 Medium and 2 Low third-pass Codex (`gpt-6.2-sol` Medium) findings: scoped `latestJobs` in `store.ts` to the current version so historical source jobs never override the current copy's job status, authorized `dismissNotice` against the document's current course in SQL, enforced `Number.isSafeInteger` revisions in `server.ts` and pinned `reviewedTarget` in `MergeDocumentModal` (`Document.tsx`) with refresh on both `409` and `404`, extracted shared `findFlaggedMatchIds` in `store.ts`, added regression tests (`duplicates.test.ts`, `api.example.test.ts`), and verified `npm run typecheck`, `npm test` (`79/79` files, `853/853` tests), and `npm run build:ui`.
 **Context**: Final pre-merge review remediation on [PR #58](https://github.com/lawrencegranda/INFO-5940-project/pull/58).
+
+---
+
+## Pause PR #58
+**Timestamp**: 2026-12-14T15:49:00.035Z
+**User Input**:
+> pause
+
+**Outcome**: Paused with the fourth-pass review fixes in the worktree and no jobs running.
+
+---
+
+## PR #58 Completion Order
+**Timestamp**: 2026-12-14T15:49:59.729Z
+**User Input**:
+> 1. commit and push
+> 2. resolve merge conflicts
+> 3. run CI + review
+> 4. push and merge
+
+**Outcome**: Resumed work on the existing PR and its isolated worktree.
+
+---
+
+## Resume PR #58
+**Timestamp**: 2026-12-14T15:50:23.674Z
+**User Input**:
+> commit and push
+> resolve merge conflicts
+> run CI + review
+> push and merge
+
+**Outcome**: Prepared the fourth-pass changes for the first push. Conflicting metadata requires an explicit choice, stale selections are refreshed, self-merges are rejected, and both matching paths use the shared course text lookup. On the existing feature base, Node 22.23.3 passed type checking, 855 tests in 79 files, both builds, and whitespace checks. The shell's default Node 20.11.0 could not start Vitest.
