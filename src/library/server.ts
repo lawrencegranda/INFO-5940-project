@@ -255,6 +255,60 @@ async function handle(
       );
       return;
     }
+    const mergeCandidates = path.match(
+      /^\/courses\/([^/]+)\/documents\/([^/]+)\/merge-candidates$/,
+    );
+    if (request.method === "GET" && mergeCandidates) {
+      const courseId = decode(mergeCandidates[1]);
+      const documentId = decode(mergeCandidates[2]);
+      const doc = app.gate.readDocument(courseId, documentId);
+      if (!doc.found) {
+        sendJson(response, 404, { found: false });
+        return;
+      }
+      sendJson(response, 200, {
+        candidates: app.store.findMergeCandidates(courseId, documentId),
+      });
+      return;
+    }
+    const mergeDocument = path.match(
+      /^\/courses\/([^/]+)\/documents\/([^/]+)\/merge$/,
+    );
+    if (request.method === "POST" && mergeDocument) {
+      if (!isAllowedBrowserJsonPost(request, boundPort)) {
+        sendJson(response, 403, {
+          error: "Cross-origin merge requests are not allowed.",
+        });
+        return;
+      }
+      await postMergeDocument(
+        app,
+        decode(mergeDocument[1]),
+        decode(mergeDocument[2]),
+        request,
+        response,
+      );
+      return;
+    }
+    const dismissNotice = path.match(
+      /^\/courses\/([^/]+)\/documents\/([^/]+)\/notices\/dismiss$/,
+    );
+    if (request.method === "POST" && dismissNotice) {
+      if (!isAllowedBrowserJsonPost(request, boundPort)) {
+        sendJson(response, 403, {
+          error: "Cross-origin notice requests are not allowed.",
+        });
+        return;
+      }
+      await postDismissNotice(
+        app,
+        decode(dismissNotice[1]),
+        decode(dismissNotice[2]),
+        request,
+        response,
+      );
+      return;
+    }
     const history = path.match(
       /^\/courses\/([^/]+)\/documents\/([^/]+)\/history$/,
     );
@@ -539,6 +593,99 @@ function parseCourse(value: unknown): Course | null | undefined {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+async function postMergeDocument(
+  app: LibraryApp,
+  courseId: string,
+  documentId: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  let raw: string;
+  try {
+    raw = await readBody(request, MAX_ASK_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof RequestTooLargeError) {
+      sendJson(response, 413, { error: "The request body is too large." });
+      return;
+    }
+    throw error;
+  }
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    sendJson(response, 400, { error: "Invalid JSON body." });
+    return;
+  }
+  if (
+    !isRecord(body) ||
+    typeof body.sourceDocumentId !== "string" ||
+    body.sourceDocumentId.trim() === ""
+  ) {
+    sendJson(response, 400, { error: "Merge needs a sourceDocumentId." });
+    return;
+  }
+  const sourceDocumentId = body.sourceDocumentId;
+  if (sourceDocumentId === documentId) {
+    sendJson(response, 400, { error: "Cannot merge a document with itself." });
+    return;
+  }
+  const targetDoc = app.gate.readDocument(courseId, documentId);
+  const sourceDoc = app.gate.readDocument(courseId, sourceDocumentId);
+  if (!targetDoc.found || !sourceDoc.found) {
+    sendJson(response, 404, { error: "Document not found in this course." });
+    return;
+  }
+  try {
+    app.store.mergeInto(
+      documentId,
+      sourceDocumentId,
+      "This file was combined with a matching saved file. Both saved links and versions are kept here.",
+      { keepTargetCurrent: true, clearSameDocumentFlags: true },
+    );
+    sendJson(response, 200, { merged: true, documentId });
+  } catch (error) {
+    console.error("Failed to merge documents:", error);
+    sendJson(response, 500, { error: "Could not combine the documents." });
+  }
+}
+
+async function postDismissNotice(
+  app: LibraryApp,
+  courseId: string,
+  documentId: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  let raw: string;
+  try {
+    raw = await readBody(request, MAX_ASK_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof RequestTooLargeError) {
+      sendJson(response, 413, { error: "The request body is too large." });
+      return;
+    }
+    throw error;
+  }
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    body = null;
+  }
+  const kind =
+    isRecord(body) && typeof body.kind === "string"
+      ? body.kind
+      : "same-document-flag";
+  const doc = app.gate.readDocument(courseId, documentId);
+  if (!doc.found) {
+    sendJson(response, 404, { found: false });
+    return;
+  }
+  const dismissed = app.store.dismissNotice(courseId, documentId, kind);
+  sendJson(response, 200, { dismissed });
 }
 
 async function postCourses(

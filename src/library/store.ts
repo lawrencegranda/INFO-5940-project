@@ -25,7 +25,14 @@ import {
   type WordIndexRefresh,
 } from "./index/word-index.ts";
 import type { Claim, PublisherRole } from "./knowledge/precedence.ts";
-import { classifySave } from "./rules.ts";
+import { classifySave, decideSameDocument, literalOverlap } from "./rules.ts";
+
+export type MergeCandidate = {
+  documentId: string;
+  title: string;
+  origin: string | null;
+  overlap: number;
+};
 
 export type StoredDocument = {
   id: string;
@@ -216,7 +223,13 @@ export type LibraryStore = {
     targetDocumentId: string,
     sourceDocumentId: string,
     message: string,
+    options?: {
+      keepTargetCurrent?: boolean;
+      clearSameDocumentFlags?: boolean;
+    },
   ): void;
+  findMergeCandidates(courseId: string, documentId: string): MergeCandidate[];
+  dismissNotice(courseId: string, documentId: string, kind: string): boolean;
   flagPair(courseId: string, documentId: string, message: string): void;
   getJob(jobId: string): LibraryJob | null;
   updateJob(
@@ -665,7 +678,7 @@ export function openStore(dataDir: string): LibraryStore {
         return text === null ? [] : [{ documentId: row.id, text }];
       });
     },
-    mergeInto(targetDocumentId, sourceDocumentId, message) {
+    mergeInto(targetDocumentId, sourceDocumentId, message, options) {
       const target = database
         .prepare("SELECT course_id FROM documents WHERE id = ?")
         .get(targetDocumentId) as { course_id: string | null } | undefined;
@@ -679,20 +692,52 @@ export function openStore(dataDir: string): LibraryStore {
         database
           .prepare("UPDATE places SET document_id = ? WHERE document_id = ?")
           .run(targetDocumentId, sourceDocumentId);
-        database
-          .prepare("UPDATE versions SET document_id = ? WHERE document_id = ?")
-          .run(targetDocumentId, sourceDocumentId);
-        database
-          .prepare("UPDATE versions SET current = 0 WHERE document_id = ?")
-          .run(targetDocumentId);
-        if (newer) {
+        if (options?.keepTargetCurrent) {
           database
-            .prepare("UPDATE versions SET current = 1 WHERE id = ?")
-            .run(newer.id);
+            .prepare("UPDATE versions SET current = 0 WHERE document_id = ?")
+            .run(sourceDocumentId);
+          database
+            .prepare("UPDATE versions SET document_id = ? WHERE document_id = ?")
+            .run(targetDocumentId, sourceDocumentId);
+        } else {
+          database
+            .prepare("UPDATE versions SET document_id = ? WHERE document_id = ?")
+            .run(targetDocumentId, sourceDocumentId);
+          database
+            .prepare("UPDATE versions SET current = 0 WHERE document_id = ?")
+            .run(targetDocumentId);
+          if (newer) {
+            database
+              .prepare("UPDATE versions SET current = 1 WHERE id = ?")
+              .run(newer.id);
+          }
         }
+        database
+          .prepare("DELETE FROM course_facts WHERE document_id = ?")
+          .run(sourceDocumentId);
+        database
+          .prepare("DELETE FROM document_summaries WHERE document_id = ?")
+          .run(sourceDocumentId);
+        database
+          .prepare("DELETE FROM knowledge_builds WHERE document_id = ?")
+          .run(sourceDocumentId);
+        database
+          .prepare("DELETE FROM jobs WHERE document_id = ?")
+          .run(sourceDocumentId);
+        database
+          .prepare("DELETE FROM notices WHERE document_id = ?")
+          .run(sourceDocumentId);
         database
           .prepare("DELETE FROM documents WHERE id = ?")
           .run(sourceDocumentId);
+        if (options?.clearSameDocumentFlags) {
+          database
+            .prepare("DELETE FROM notices WHERE document_id = ? AND kind = 'same-document-flag'")
+            .run(targetDocumentId);
+        }
+        database
+          .prepare("UPDATE documents SET revision = revision + 1 WHERE id = ?")
+          .run(targetDocumentId);
         if (target?.course_id) {
           database
             .prepare(
@@ -716,14 +761,65 @@ export function openStore(dataDir: string): LibraryStore {
       wordIndex.writer.remove(sourceDocumentId);
       refreshIndex(targetDocumentId);
     },
+    findMergeCandidates(courseId, documentId) {
+      const ownDoc = database
+        .prepare("SELECT id FROM documents WHERE id = ? AND course_id = ?")
+        .get(documentId, courseId) as { id: string } | undefined;
+      if (!ownDoc) return [];
+      const ownText = latestSuccess(database, documentId);
+      if (!ownText) return [];
+      const others = this.comparableTexts(courseId, documentId);
+      const candidates: MergeCandidate[] = [];
+      for (const other of others) {
+        const overlap = literalOverlap(ownText, other.text);
+        const decision = decideSameDocument({ sameCourse: true, overlap });
+        if (decision.kind !== "flag") continue;
+        const doc = this.getDocument(other.documentId);
+        if (!doc) continue;
+        const primaryPlace = doc.places[0];
+        const title =
+          doc.documentTitle.trim() ||
+          doc.title?.trim() ||
+          primaryPlace?.label.trim() ||
+          other.documentId;
+        candidates.push({
+          documentId: other.documentId,
+          title,
+          origin: primaryPlace?.label ?? null,
+          overlap,
+        });
+      }
+      candidates.sort((a, b) => b.overlap - a.overlap || a.title.localeCompare(b.title));
+      return candidates;
+    },
+    dismissNotice(courseId, documentId, kind) {
+      const info = database
+        .prepare("DELETE FROM notices WHERE course_id = ? AND document_id = ? AND kind = ?")
+        .run(courseId, documentId, kind);
+      return Number(info.changes) > 0;
+    },
     flagPair(courseId, documentId, message) {
       database
         .prepare(
           `INSERT INTO notices (id, course_id, document_id, kind, message)
            SELECT ?, ?, ?, ?, ?
-           WHERE EXISTS (SELECT 1 FROM documents WHERE id = ? AND course_id = ?)`,
+           WHERE EXISTS (SELECT 1 FROM documents WHERE id = ? AND course_id = ?)
+             AND NOT EXISTS (
+               SELECT 1 FROM notices
+               WHERE document_id = ? AND kind = 'same-document-flag' AND message = ?
+             )`,
         )
-        .run(randomUUID(), courseId, documentId, "same-document-flag", message, documentId, courseId);
+        .run(
+          randomUUID(),
+          courseId,
+          documentId,
+          "same-document-flag",
+          message,
+          documentId,
+          courseId,
+          documentId,
+          message,
+        );
     },
     getJob(jobId) {
       const row = database
@@ -1273,7 +1369,7 @@ function documentsWhere(
     copies: row.copies,
     notices: database
       .prepare(
-        "SELECT kind, message FROM notices WHERE document_id = ? ORDER BY id",
+        "SELECT kind, message FROM notices WHERE document_id = ? GROUP BY kind, message ORDER BY MIN(rowid)",
       )
       .all(row.id) as Array<{ kind: string; message: string }>,
     places: documentPlaces(database, row.id),

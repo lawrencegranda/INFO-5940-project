@@ -163,6 +163,9 @@ function stubApi(overrides: Partial<CoursesApi> = {}): CoursesApi {
     readHistory: vi.fn(() => ok([version("v1", "2026-09-01", true)])),
     readOriginal: vi.fn(() => ok(bytes("Office hours move to Thursday."))),
     retryJob: vi.fn(() => ok({} as LibraryJob)),
+    readMergeCandidates: vi.fn(() => ok({ candidates: [] })),
+    mergeDocument: vi.fn(() => ok({ merged: true as const, documentId: "doc-1" })),
+    dismissNotice: vi.fn(() => ok({ dismissed: true })),
     ...overrides,
   };
 }
@@ -719,17 +722,75 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
     expect(hint?.textContent).toBe("Not available yet");
   });
 
-  it("shows a not-combined notice without Split", async () => {
+  it("shows a not-combined notice once without Split, with Merge and Dismiss actions", async () => {
     const message =
-      "These files share many words, and there is no usable similarity score. They were not combined.";
-    openDocument(
-      stubApi({
-        readDocument: vi.fn(() => ok(doc({ notices: [{ kind: "same-document-flag", message }] }))),
+      "These files share many words, so they may be the same document. They were not combined.";
+    const readMergeCandidates = vi.fn(() =>
+      ok({
+        candidates: [
+          {
+            documentId: "doc-2",
+            title: "Assignments",
+            origin: "https://canvas.cornell.edu/courses/1/assignments",
+            overlap: 0.85,
+          },
+        ],
       }),
     );
-    const notice = await screen.findByTestId("document-notice-same-document-flag");
+    const mergeDocument = vi.fn(() => ok({ merged: true as const, documentId: "doc-1" }));
+    const dismissNotice = vi.fn(() => ok({ dismissed: true }));
+    const readDocument = vi
+      .fn()
+      .mockImplementationOnce(() =>
+        ok(
+          doc({
+            notices: [
+              { kind: "same-document-flag", message },
+              { kind: "same-document-flag", message },
+            ],
+          }),
+        ),
+      )
+      .mockImplementation(() => ok(doc({ notices: [] })));
+
+    openDocument(
+      stubApi({
+        readDocument,
+        readMergeCandidates,
+        mergeDocument,
+        dismissNotice,
+      }),
+    );
+    const notices = await screen.findAllByTestId("document-notice-same-document-flag");
+    expect(notices).toHaveLength(1);
+    const notice = notices[0];
     expect(notice.textContent).toContain(message);
-    expect(within(notice).queryByRole("button")).toBeNull();
+    expect(within(notice).queryByRole("button", { name: "Split" })).toBeNull();
+
+    fireEvent.click(within(notice).getByTestId("document-merge-button"));
+    const modal = await screen.findByTestId("merge-document-modal");
+    expect(modal.textContent).toContain("Assignments");
+    expect(modal.textContent).toContain("85% word overlap");
+
+    fireEvent.click(within(modal).getByTestId("merge-modal-confirm-button"));
+    await waitFor(() => expect(mergeDocument).toHaveBeenCalledWith(INFO.id, "doc-1", "doc-2"));
+    await waitFor(() => expect(screen.queryByTestId("document-notice-same-document-flag")).toBeNull());
+  });
+
+  it("dismisses a not-combined notice from the banner", async () => {
+    const message =
+      "These files share many words, so they may be the same document. They were not combined.";
+    const dismissNotice = vi.fn(() => ok({ dismissed: true }));
+    const readDocument = vi
+      .fn()
+      .mockImplementationOnce(() => ok(doc({ notices: [{ kind: "same-document-flag", message }] })))
+      .mockImplementation(() => ok(doc({ notices: [] })));
+
+    openDocument(stubApi({ readDocument, dismissNotice }));
+    const notice = await screen.findByTestId("document-notice-same-document-flag");
+    fireEvent.click(within(notice).getByTestId("document-dismiss-notice-button"));
+    await waitFor(() => expect(dismissNotice).toHaveBeenCalledWith(INFO.id, "doc-1"));
+    await waitFor(() => expect(screen.queryByTestId("document-notice-same-document-flag")).toBeNull());
   });
 
   it("lists saved copies newest first, marks the one on screen, and opens an older one", async () => {

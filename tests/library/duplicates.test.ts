@@ -266,4 +266,53 @@ describe("course facts after a same-document comparison", () => {
       ]);
     });
   });
+
+  it("deduplicates same-document-flag notices on repeated saves and supports manual merge + dismiss", async () => {
+    await withStore(async (store) => {
+      const [left, right] = pair(900, "dedupe");
+      const first = save(store, "https://lms.example/courses/1", `${left}\n`, courseA, "2026-12-01");
+      await createJobRunner(store, textExtractor).schedule(first.jobId);
+
+      const second = save(store, "https://lms.example/courses/1/assignments", `${right}\n`, courseA, "2026-12-02");
+      await createJobRunner(store, textExtractor).schedule(second.jobId);
+
+      // Re-saving the second URL creates a second version/job and runs compareWithinCourse again.
+      const secondAgain = save(
+        store,
+        "https://lms.example/courses/1/assignments",
+        `${right}\nupdated\n`,
+        courseA,
+        "2026-12-03",
+      );
+      await createJobRunner(store, textExtractor).schedule(secondAgain.jobId);
+
+      const flagged = store.getDocument(second.documentId);
+      expect(flagged?.notices.filter((n) => n.kind === "same-document-flag")).toHaveLength(1);
+
+      const candidates = store.findMergeCandidates(courseA.id, second.documentId);
+      expect(candidates).toHaveLength(1);
+      expect(candidates[0]?.documentId).toBe(first.documentId);
+      expect(candidates[0]?.overlap).toBeGreaterThanOrEqual(0.7);
+
+      // Merging first into second keeps second current, moves first's place/versions, and clears the flag.
+      store.mergeInto(
+        second.documentId,
+        first.documentId,
+        "This file was combined with a matching saved file. Both saved links and versions are kept here.",
+        { keepTargetCurrent: true, clearSameDocumentFlags: true },
+      );
+      expect(store.getDocument(first.documentId)).toBeNull();
+      const merged = store.getDocument(second.documentId);
+      expect(merged?.places.map((p) => p.label).sort()).toEqual([
+        "https://lms.example/courses/1",
+        "https://lms.example/courses/1/assignments",
+      ]);
+      expect(merged?.currentVersionId).toBe(secondAgain.versionId);
+      expect(merged?.notices.map((n) => n.kind)).toEqual(["same-document"]);
+
+      // Dismissing removes notices of the given kind.
+      expect(store.dismissNotice(courseA.id, second.documentId, "same-document")).toBe(true);
+      expect(store.getDocument(second.documentId)?.notices).toEqual([]);
+    });
+  });
 });
