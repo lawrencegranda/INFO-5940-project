@@ -5,7 +5,7 @@
 // loaded from. A stale save gets 409: nothing is overwritten, the page reloads
 // the newer details into the form, and says so. Moving a file to the inbox
 // clears its folder, because an inbox file has none.
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Course, LibraryApi, StoredDocument } from "../api.ts";
 import { documentName, formatTags, newCourseId, parseTags } from "../view.ts";
 
@@ -26,6 +26,9 @@ export function DocumentDetails(props: {
   // After a save that moved the file: to another course, or to the inbox
   // (`null`). The page opens the file's new place.
   onMoved: (course: Course | null) => void;
+  // Shown under the details when the form is closed: the remove action
+  // (follow-up Step 2).
+  removal?: ReactNode;
 }) {
   const { document } = props;
   const [editing, setEditing] = useState(false);
@@ -104,6 +107,7 @@ export function DocumentDetails(props: {
           <p className="hint" role="status" data-testid="details-saved-text">
             {note?.tone === "saved" ? note.text : ""}
           </p>
+          {props.removal}
         </>
       )}
     </section>
@@ -229,7 +233,7 @@ function DetailsForm(props: {
               </option>
             ))}
             <option value={NEW_COURSE}>New course…</option>
-            <option value={INBOX}>Inbox (no course)</option>
+            <option value={INBOX}>Inbox (choose a course later)</option>
           </select>
         </div>
       </div>

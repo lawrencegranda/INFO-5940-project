@@ -14,6 +14,7 @@ import type {
   StoredVersion,
 } from "../api.ts";
 import {
+  todayDay,
   courseItems,
   dayLabel,
   documentName,
@@ -30,7 +31,9 @@ import {
   type JobTone,
   type OriginalView,
 } from "../view.ts";
+import { leaveNote } from "../leave-note.ts";
 import { DocumentDetails } from "./Metadata.tsx";
+import { RemoveDocument, removedNote } from "./Remove.tsx";
 
 export type RetryJob = (jobId: string) => Promise<ApiResult<LibraryJob>>;
 
@@ -115,6 +118,16 @@ function JobRow(props: {
           <p className="job-reason" data-testid={`${props.testId}-reason-text`}>
             {view.reason}
           </p>
+        ) : null}
+        {view.details.length > 0 && !retrying ? (
+          <details className="job-details" data-testid={`${props.testId}-details`}>
+            <summary>Show which</summary>
+            <ul>
+              {view.details.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </details>
         ) : null}
         {problem ? (
           <p className="job-reason" role="alert">
@@ -303,6 +316,7 @@ export type DocumentApi = Pick<
   | "readConflicts"
   | "retryJob"
   | "editMetadata"
+  | "removeDocument"
 >;
 
 type DocumentPage = {
@@ -415,6 +429,14 @@ export function CourseDocument(props: {
     null;
   const chosenVersionId = chosen?.id ?? null;
 
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, [courseId, documentId]);
+
   useEffect(() => {
     if (load.state !== "ready") return;
     if (chosenVersionId === null) {
@@ -503,6 +525,26 @@ export function CourseDocument(props: {
         onMoved={(course) => {
           window.location.hash = course ? documentHref(course.id, documentId) : "#/inbox";
         }}
+        removal={
+          <RemoveDocument
+            api={api}
+            documentId={documentId}
+            name={name}
+            copies={load.value.versions.length}
+            revision={document.revision}
+            currentVersionId={document.currentVersionId}
+            onConflict={reload}
+            onRemoved={(removed, confirmedHash) => {
+              // Back to the course's files, which say what was removed, unless
+              // the student already navigated elsewhere while waiting.
+              if (mountedRef.current && window.location.hash === confirmedHash) {
+                leaveNote(removedNote(removed));
+                window.location.hash = filesHref(courseId);
+              }
+            }}
+            testIdPrefix="document"
+          />
+        }
       />
 
       {dates.length > 0 ? (
@@ -540,7 +582,7 @@ export function CourseDocument(props: {
                   data-testid="document-version-button"
                 >
                   <span className="copy-mark">{onScreen ? <StatusIcon tone="done" /> : null}</span>
-                  <span>{dayLabel(version.firstSaved)}</span>
+                  <span>{dayLabel(version.firstSaved, todayDay())}</span>
                   <span className="note">{versionNote(version)}</span>
                 </button>
               </li>
@@ -582,7 +624,7 @@ export function CourseDocument(props: {
             {document.places.map((place) => (
               <li key={`${place.kind}:${place.label}`} data-testid="document-place-text">
                 {place.kind === "web" ? (
-                  <a href={place.label} target="_blank" rel="noreferrer noopener">
+                  <a href={place.label} title={place.label} target="_blank" rel="noreferrer noopener">
                     {placeName(place)}
                   </a>
                 ) : (
@@ -606,11 +648,11 @@ export function CourseDocument(props: {
         <span>{fileSource(document)}</span>
         {older && chosen ? (
           <>
-            <span>Saved {dayLabel(chosen.firstSaved)}</span>
+            <span>Saved {dayLabel(chosen.firstSaved, todayDay())}</span>
             <span>Older copy</span>
           </>
         ) : (
-          savedDates(document).map((line) => (
+          savedDates(document, todayDay()).map((line) => (
             <span key={line.label}>
               {line.label} {line.value}
             </span>
@@ -641,7 +683,7 @@ export function CourseDocument(props: {
 
       <section aria-labelledby="document-original-title">
         <h2 className="visually-hidden" id="document-original-title">
-          {older && chosen ? `Saved copy from ${dayLabel(chosen.firstSaved)}` : "Saved copy"}
+          {older && chosen ? `Saved copy from ${dayLabel(chosen.firstSaved, todayDay())}` : "Saved copy"}
         </h2>
         <OriginalViewer original={original} name={name} quote={older ? null : quote} />
       </section>
@@ -651,8 +693,8 @@ export function CourseDocument(props: {
 
 function versionNote(version: StoredVersion): string {
   const base = version.current ? "Current" : "Older copy";
-  const saved = dayLabel(version.firstSaved);
-  const again = dayLabel(version.lastConfirmed);
+  const saved = dayLabel(version.firstSaved, todayDay());
+  const again = dayLabel(version.lastConfirmed, todayDay());
   return again !== "Unknown" && again !== saved ? `${base}, saved again ${again}` : base;
 }
 

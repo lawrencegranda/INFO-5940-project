@@ -16,10 +16,11 @@ declare namespace chrome {
     function query(filter: { active: boolean; currentWindow: boolean }): Promise<Tab[]>;
   }
   namespace scripting {
-    type InjectionResult<T> = { result?: T };
-    function executeScript(details: { target: { tabId: number }; files: string[] }): Promise<InjectionResult<unknown>[]>;
+    type InjectionTarget = { tabId: number; documentIds?: string[] };
+    type InjectionResult<T> = { result?: T; documentId?: string };
+    function executeScript(details: { target: InjectionTarget; files: string[] }): Promise<InjectionResult<unknown>[]>;
     function executeScript<A extends unknown[], T>(details: {
-      target: { tabId: number };
+      target: InjectionTarget;
       func: (...args: A) => T | Promise<T>;
       args?: A;
     }): Promise<InjectionResult<Awaited<T>>[]>;

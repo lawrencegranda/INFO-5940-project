@@ -11,10 +11,44 @@ export type JobView = {
   kindLabel: string;
   label: string;
   tone: JobTone;
-  // The library's own words: why it failed, or what a successful read left out.
+  // Why it failed, or what a successful read left out, in plain words
+  // (`plainReason`); `details` holds any addresses the library listed.
   reason: string | null;
+  details: string[];
   canRetry: boolean;
 };
+
+// The text reader's notes, said the way a student would: "45 images or files
+// inside this page weren't read" instead of "45 embedded files were not read:
+// https://…". The addresses move to `details`. A note this does not recognise
+// is passed through unchanged, so nothing is ever claimed that the library did
+// not say (screen rule 2).
+export function plainReason(message: string | null): { text: string | null; details: string[] } {
+  if (message === null) return { text: null, details: [] };
+  let text = message;
+  let details: string[] = [];
+  const embedded = /(\d+) embedded (?:file was|files were) not read: ([\s\S]*?)(?:, and (\d+) more)?\.$/.exec(text);
+  if (embedded) {
+    const count = Number(embedded[1]);
+    // Follow-up Step 6: an address is shown without its query, which can hold
+    // a login token in notes saved before tokens were removed at capture.
+    details = embedded[2]
+      .split(", ")
+      .map((item) => item.trim().split(/[?#]/, 1)[0])
+      .filter((item) => item !== "");
+    if (embedded[3]) details.push(`and ${embedded[3]} more`);
+    const plain = count === 1
+      ? "1 image or file inside this page wasn't read."
+      : `${count} images or files inside this page weren't read.`;
+    text = text.slice(0, embedded.index) + plain;
+  }
+  text = text
+    .replace(/(\d+) bytes? (?:was|were) not valid UTF-8 and (?:is|are) shown as \uFFFD\./, (_all, count: string) =>
+      Number(count) === 1 ? "1 character couldn't be read and is shown as \uFFFD." : `${count} characters couldn't be read and are shown as \uFFFD.`)
+    .replace(/ no text layer and (was|were) not read\./, (_all, verb: string) =>
+      ` only a picture of text (likely scanned), so ${verb === "was" ? "it was" : "they were"} not read.`);
+  return { text, details };
+}
 
 const KIND_LABELS: Readonly<Record<string, string>> = {
   "text-read": "Text",
@@ -37,7 +71,9 @@ export function jobView(job: {
   message: string | null;
 }): JobView {
   const kindLabel = jobKindLabel(job.kind);
-  const message = job.message && job.message.trim() !== "" ? job.message : null;
+  const plain = plainReason(job.message && job.message.trim() !== "" ? job.message : null);
+  const message = plain.text;
+  const details = plain.details;
   switch (job.status) {
     case "succeeded":
       return {
@@ -45,16 +81,18 @@ export function jobView(job: {
         label: isTextRead(job.kind) ? "Ready to search" : "Done",
         tone: "done",
         reason: message,
+        details,
         canRetry: false,
       };
     case "pending":
-      return { kindLabel, label: "Waiting", tone: "waiting", reason: null, canRetry: false };
+      return { kindLabel, label: "Waiting", tone: "waiting", reason: null, details: [], canRetry: false };
     case "failed":
       return {
         kindLabel,
         label: "Couldn't read",
         tone: "problem",
         reason: message ?? "The file may be damaged.",
+        details,
         canRetry: true,
       };
     case "unsupported":
@@ -63,6 +101,7 @@ export function jobView(job: {
         label: "No text found",
         tone: "problem",
         reason: message ?? "Images and scanned pages can't be read yet.",
+        details,
         canRetry: true,
       };
     default:
@@ -71,6 +110,7 @@ export function jobView(job: {
         label: `Unknown status: ${job.status || "none"}`,
         tone: "problem",
         reason: message,
+        details,
         canRetry: false,
       };
   }
@@ -112,9 +152,16 @@ const DAY_FORMAT = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
+const DAY_FORMAT_THIS_YEAR = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
 // The library stores days as `YYYY-MM-DD`. Anything missing or unreadable is
-// "Unknown", never a guessed date.
-export function dayLabel(value: string | null | undefined): string {
+// "Unknown", never a guessed date. Given today, a day in the same year leaves
+// the year out ("Dec 8"), as the other dates on the page do.
+export function dayLabel(value: string | null | undefined, today?: string): string {
   const match = value ? DAY.exec(value) : null;
   if (!match) return "Unknown";
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
@@ -126,7 +173,7 @@ export function dayLabel(value: string | null | undefined): string {
   ) {
     return "Unknown";
   }
-  return DAY_FORMAT.format(date);
+  return today && today.slice(0, 4) === match[1] ? DAY_FORMAT_THIS_YEAR.format(date) : DAY_FORMAT.format(date);
 }
 
 export type DateLine = { label: string; value: string };
@@ -134,12 +181,15 @@ export type DateLine = { label: string; value: string };
 // "Saved", and "Saved again" only when the same copy was saved again on a
 // later day. "Saved again" is when the library last received these same
 // bytes, not proof that the course site still says this.
-export function savedDates(document: {
-  firstSaved: string | null;
-  lastConfirmed: string | null;
-}): DateLine[] {
-  const saved = dayLabel(document.firstSaved);
-  const again = dayLabel(document.lastConfirmed);
+export function savedDates(
+  document: {
+    firstSaved: string | null;
+    lastConfirmed: string | null;
+  },
+  today?: string,
+): DateLine[] {
+  const saved = dayLabel(document.firstSaved, today);
+  const again = dayLabel(document.lastConfirmed, today);
   const lines: DateLine[] = [{ label: "Saved", value: saved }];
   if (again !== "Unknown" && again !== saved) {
     lines.push({ label: "Saved again", value: again });
@@ -150,8 +200,36 @@ export function savedDates(document: {
 // ---- File names (issue 14) -------------------------------------------------
 
 // A web address names the file by its last path segment when that looks like
-// a file name ("syllabus.pdf"); otherwise by the address without "https://".
-// A local place is already its file name.
+// a file name ("syllabus.pdf"). A course-site page is named by what it is
+// ("Canvas discussion 1124595", "Canvas page: Week 3 reading"), and any other
+// page by its site and the words of its path ("example.edu · week 3 handout"),
+// until the library keeps page titles. A local place is already its file name.
+const PAGE_KINDS: ReadonlyArray<readonly [string, RegExp, string]> = [
+  ["Canvas", /\/courses\/\d+\/discussion_topics\/(\d+)/, "discussion"],
+  ["Canvas", /\/courses\/\d+\/announcements\/(\d+)/, "announcement"],
+  ["Canvas", /\/courses\/\d+\/announcements\/?$/, "announcements"],
+  ["Canvas", /\/courses\/\d+\/assignments\/(\d+)/, "assignment"],
+  ["Canvas", /\/courses\/\d+\/assignments\/?$/, "assignments"],
+  ["Canvas", /\/courses\/\d+\/quizzes\/(\d+)/, "quiz"],
+  ["Canvas", /\/courses\/\d+\/files\/(\d+)/, "file"],
+  ["Canvas", /\/courses\/\d+\/assignments\/syllabus\/?$/, "syllabus"],
+  ["Canvas", /\/courses\/\d+\/modules\/?$/, "modules"],
+  ["Canvas", /\/courses\/\d+\/?$/, "course home"],
+  ["Ed", /\/courses\/\d+\/discussion\/(\d+)/, "discussion"],
+  ["Ed", /\/courses\/\d+\/lessons\/(\d+)/, "lesson"],
+  ["Gradescope", /\/courses\/\d+\/assignments\/(\d+)/, "assignment"],
+];
+
+function pathWords(segment: string): string {
+  let decoded = segment;
+  try {
+    decoded = decodeURIComponent(segment);
+  } catch {
+    // Keep the raw segment.
+  }
+  return decoded.replace(/[-_+]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
 export function placeName(place: { kind: string; label: string }): string {
   if (place.kind !== "web") return place.label;
   let url: URL;
@@ -160,7 +238,8 @@ export function placeName(place: { kind: string; label: string }): string {
   } catch {
     return place.label;
   }
-  const last = url.pathname.split("/").filter(Boolean).pop() ?? "";
+  const segments = url.pathname.split("/").filter(Boolean);
+  const last = segments[segments.length - 1] ?? "";
   let decoded = last;
   try {
     decoded = decodeURIComponent(last);
@@ -168,7 +247,19 @@ export function placeName(place: { kind: string; label: string }): string {
     // Keep the raw segment.
   }
   if (/\p{L}.*\.[\p{L}\p{N}]{1,8}$/u.test(decoded)) return decoded;
-  return (url.host + url.pathname).replace(/\/+$/, "");
+  const site = siteName(place) ?? url.host;
+  for (const [name, pattern, kind] of PAGE_KINDS) {
+    if (site !== name) continue;
+    const match = pattern.exec(url.pathname);
+    if (match) return `${name} ${kind}${match[1] ? ` ${match[1]}` : ""}`;
+  }
+  const page = /\/pages\/([^/]+)\/?$/.exec(url.pathname);
+  if (page && (site === "Canvas" || site === "Ed")) return `${site} page: ${pathWords(page[1])}`;
+  const host = url.host.replace(/^www\./, "");
+  // The last path words that are not just a number ("handout 3", not "wiki").
+  const words = [...segments].reverse().map(pathWords).find((word) => word !== "" && !/^\d+$/.test(word));
+  const where = site === host ? host : site;
+  return words ? `${where} · ${words}` : where;
 }
 
 // The name a file is listed under: the title the student gave it, else the
@@ -746,4 +837,49 @@ export function askExamples(items: readonly CourseItem[], today: string, max = 4
     if (out.length === max) break;
   }
   return out;
+}
+
+// ---- Imported before (Step 12a) ----------------------------------------------
+
+export type ImportedFile = {
+  documentId: string;
+  name: string;
+  // Null while the file waits in the inbox.
+  courseId: string | null;
+  firstSaved: string | null;
+};
+
+// Files imported from this computer, newest first, from the inbox and every
+// course's file list. A file saved from the web is not an import. The name is
+// the one the file had on the computer unless the student gave it a title.
+export function importedBefore(
+  lists: ReadonlyArray<{
+    courseId: string | null;
+    documents: ReadonlyArray<{
+      id: string;
+      documentTitle: string;
+      firstSaved: string | null;
+      places?: ReadonlyArray<{ kind: string; label: string }>;
+    }>;
+  }>,
+): ImportedFile[] {
+  const seen = new Set<string>();
+  const files: ImportedFile[] = [];
+  for (const list of lists) {
+    for (const document of list.documents) {
+      const local = document.places?.find((place) => place.kind === "local");
+      if (!local || seen.has(document.id)) continue;
+      seen.add(document.id);
+      const title = document.documentTitle.trim();
+      files.push({
+        documentId: document.id,
+        name: title !== "" ? title : local.label.trim() || "Untitled file",
+        courseId: list.courseId,
+        firstSaved: document.firstSaved,
+      });
+    }
+  }
+  return files.sort(
+    (a, b) => (b.firstSaved ?? "").localeCompare(a.firstSaved ?? "") || a.name.localeCompare(b.name),
+  );
 }

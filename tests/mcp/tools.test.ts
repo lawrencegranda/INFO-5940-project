@@ -47,7 +47,7 @@ afterEach(async () => {
 it('has exactly the read-only tools and no write tool', () => {
   const handlers = tools();
   expect(Object.keys(handlers).sort()).toEqual([...TOOL_NAMES].sort());
-  expect(TOOL_NAMES).toHaveLength(8);
+  expect(TOOL_NAMES).toHaveLength(9);
   expect(Object.keys(TOOL_DESCRIPTIONS).sort()).toEqual([...TOOL_NAMES].sort());
   for (const name of TOOL_NAMES) expect(name).not.toMatch(/save|edit|update|move|file_|retry|delete|write|create/);
   expect(READ_ONLY_ANNOTATIONS).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });

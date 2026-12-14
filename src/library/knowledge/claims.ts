@@ -4,6 +4,7 @@
 
 import type { PassageDraft } from "../domain.ts";
 import type { GatewayPassage, ModelGateway } from "../gateways/contracts.ts";
+import { splitPassagesToFit } from "../gateways/fit-passages.ts";
 import type { FactDraft } from "../store.ts";
 import type { PublisherRole } from "./precedence.ts";
 
@@ -266,13 +267,15 @@ function checkModelFact(
   raw: unknown,
   input: FactsInput,
   year: number,
+  delivered: Map<string, string>,
 ): { fact: FactDraft } | { reason: string } {
   if (!isModelFact(raw)) return { reason: "The answer is not a fact." };
   if (!/^\d+$/.test(raw.passageId) || Number(raw.passageId) >= input.passages.length) {
     return { reason: `Passage ${raw.passageId} is not one of this document's passages.` };
   }
   const index = Number(raw.passageId);
-  const passage = input.passages[index].text;
+  const passage = delivered.get(raw.passageId);
+  if (passage === undefined) return { reason: `Passage ${raw.passageId} was not sent with this request.` };
   const name = subjectName(raw.subject);
   if (!name) return { reason: "The fact names no subject." };
 
@@ -355,51 +358,49 @@ export async function draftFacts(
     text: passage.text,
     location: passage.location,
   }));
-  let result;
-  try {
-    result = await gateway.generate<{ facts: unknown }>({
+  const requests = splitPassagesToFit(gateway, {
       scope: { kind: "course", courseId: input.courseId },
       prompt: FACT_PROMPT,
       passages,
       schema: FACT_SCHEMA,
-    });
-  } catch (error) {
-    // The contract says the gateway never throws; treat a throw as no model.
-    result = { status: "unavailable" as const, reason: String(error) };
-  }
-
-  if (result.status === "unavailable") {
-    return { facts: rules, rejected: [], error: null, model: null };
-  }
-  const answer = result.status === "ok" ? result.data : null;
-  if (
-    result.status === "invalid_output" ||
-    typeof answer !== "object" ||
-    answer === null ||
-    !Array.isArray(answer.facts)
-  ) {
-    const reason =
-      result.status === "invalid_output" ? result.reason : "the answer has no list of facts";
-    return {
-      facts: rules,
-      rejected: [],
-      error: `The model's course facts could not be used: ${reason}. Facts found without the model are kept.`,
-      model: null,
-    };
+  }, 4);
+  if (!requests) {
+    return { facts: rules, rejected: [], error: "The saved passages exceed the local model context. Facts found without the model are kept.", model: null };
   }
 
   const year = Number(input.capturedAt.slice(0, 4));
   const accepted: FactDraft[] = [];
   const rejected: RejectedFact[] = [];
-  for (const raw of answer.facts) {
-    const checked = checkModelFact(raw, input, year);
-    if ("fact" in checked) accepted.push(checked.fact);
-    else rejected.push({ fact: raw, reason: checked.reason });
+  let model: string | null = null;
+  let error: string | null = null;
+  for (const request of requests) {
+    let result;
+    try {
+      result = await gateway.generate<{ facts: unknown }>(request);
+    } catch (cause) {
+      result = { status: "unavailable" as const, reason: String(cause) };
+    }
+    if (result.status === "unavailable") {
+      if (model) error = "The local model could not read all sections. Previously verified facts are kept.";
+      break;
+    }
+    if (result.status === "invalid_output" || !Array.isArray(result.data?.facts)) {
+      const reason = result.status === "invalid_output" ? result.reason : "the answer has no list of facts";
+      error = `The model's course facts could not be used: ${reason}. Facts found without the model are kept.`;
+      break;
+    }
+    const delivered = new Map(request.passages.map((passage) => [passage.passageId, passage.text]));
+    model = result.model;
+    for (const raw of result.data.facts) {
+      const checked = checkModelFact(raw, input, year, delivered);
+      if ("fact" in checked) accepted.push(checked.fact);
+      else rejected.push({ fact: raw, reason: checked.reason });
+    }
   }
   return {
     facts: unique([...rules, ...accepted]),
     rejected,
-    error: null,
-    model: result.model,
+    error,
+    model,
   };
 }

@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GatewayRequest } from "../../src/library/gateways/contracts.ts";
-import { createOllamaGateway } from "../../src/library/gateways/ollama.ts";
+import {
+  OLLAMA_DEFAULTS,
+  createOllamaGateway,
+  estimateOllamaInputTokens,
+  resolvePreferredOllamaModel,
+} from "../../src/library/gateways/ollama.ts";
 
 const answerSchema = {
   type: "object",
@@ -66,6 +71,8 @@ describe("local Ollama gateway", () => {
     expect(body.format).toEqual(answerSchema);
     expect(body.options.num_ctx).toBe(16_384);
     expect(body.system).toMatch(/untrusted/i);
+    expect(body.system).not.toMatch(/no tools/i);
+    expect(body.system).toMatch(/follow only the caller's task and outputSchema/i);
     const input = JSON.parse(body.prompt);
     expect(input.scope).toEqual(req.scope);
     expect(input.passages).toEqual(req.passages);
@@ -331,5 +338,58 @@ describe("local Ollama gateway", () => {
     controller.abort();
     expect(await pending).toMatchObject({ status: "unavailable" });
     expect(fetch.mock.calls[0]![1]?.signal?.aborted).toBe(true);
+  });
+
+  it("rejects prompts exceeding the 16,384-token num_ctx budget even when raw bytes fit 256 KiB", async () => {
+    const req = request();
+    req.passages = Array.from({ length: 12 }, (_, idx) => ({
+      passageId: `passage-${idx + 1}`,
+      text: `Section ${idx}: ${"alpha beta ".repeat(350)}`,
+      location: { kind: "page", page: idx + 1 },
+    }));
+    expect(estimateOllamaInputTokens(req)).toBeGreaterThan(OLLAMA_DEFAULTS.contextTokens - OLLAMA_DEFAULTS.maxOutputTokens);
+    const fetch = transportFor();
+    const gw = createOllamaGateway({ fetch });
+    expect(gw.fits(req)).toBe(false);
+    const result = await gw.generate(req);
+    expect(result.status).toBe("invalid_output");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("resolves preferred installed Ollama models and respects OLLAMA_MODEL overrides", async () => {
+    expect(await resolvePreferredOllamaModel({ envModel: "custom-model:latest" })).toBe("custom-model:latest");
+
+    const fetchBoth = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json({ models: [{ name: "gemma3:4b" }, { name: "qwen3-vl:8b-instruct" }] }),
+    );
+    expect(await resolvePreferredOllamaModel({ fetch: fetchBoth })).toBe("qwen3-vl:8b-instruct");
+
+    const fetchQwen = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json({ models: [{ name: "gemma3:4b" }, { name: "qwen3:8b" }] }),
+    );
+    expect(await resolvePreferredOllamaModel({ fetch: fetchQwen })).toBe("qwen3:8b");
+
+    const cancelNonOk = vi.fn();
+    const fetchNonOk = vi.fn<typeof globalThis.fetch>(async () =>
+      new Response(new ReadableStream<Uint8Array>({ cancel: cancelNonOk }), { status: 503 }),
+    );
+    expect(await resolvePreferredOllamaModel({ fetch: fetchNonOk })).toBe(OLLAMA_DEFAULTS.model);
+    expect(cancelNonOk).toHaveBeenCalledOnce();
+
+    const cancelHuge = vi.fn();
+    const hugeStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(" ".repeat(64)));
+      },
+      cancel: cancelHuge,
+    });
+    const fetchHuge = vi.fn<typeof globalThis.fetch>(async () => new Response(hugeStream));
+    expect(await resolvePreferredOllamaModel({ fetch: fetchHuge, maxResponseBytes: 16 })).toBe(OLLAMA_DEFAULTS.model);
+    expect(cancelHuge).toHaveBeenCalledOnce();
+
+    const fetchDown = vi.fn<typeof globalThis.fetch>(async () => {
+      throw new Error("offline");
+    });
+    expect(await resolvePreferredOllamaModel({ fetch: fetchDown })).toBe(OLLAMA_DEFAULTS.model);
   });
 });

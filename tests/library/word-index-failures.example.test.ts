@@ -7,7 +7,8 @@ import {
   openWordIndex, WORD_INDEX_TABLE,
   WORD_INDEX_STATE_TABLE, WORD_INDEX_DIRTY_TABLE, WORD_INDEX_REVISION,
 } from "../../src/library/index/word-index.ts";
-import type { SelectedRead } from "../../src/library/store.ts";
+import { searchCourse } from "../../src/library/query/word-search.ts";
+import { openStore, type SelectedRead } from "../../src/library/store.ts";
 
 const dirs: string[] = [];
 const databases: DatabaseSync[] = [];
@@ -326,4 +327,61 @@ describe("word index recovery and revision", () => {
     });
   });
 
+  it("persists the dirty marker with recordExtraction so a second connection never gets a false empty search", () => {
+    const dir = mkdtempSync(join(tmpdir(), "word-index-two-conn-"));
+    dirs.push(dir);
+    const storeA = openStore(dir);
+    const storeB = openStore(dir);
+    try {
+      const course = { id: "info-5940", title: "INFO 5940" };
+      const saved = storeA.save({
+        place: { kind: "web", address: "https://canvas.example.edu/two-conn" },
+        bytes: Buffer.from("two-conn"),
+        course,
+        failureReason: null,
+        day: "2026-12-15",
+      });
+      if (!saved.stored) throw new Error("expected save");
+      storeA.recordExtraction(
+        saved.versionId,
+        {
+          status: "success",
+          text: "Initial topic alpha.",
+          passages: [{ text: "Initial topic alpha.", location: { kind: "page", page: 1 } }],
+          reason: null,
+        },
+        "2026-12-15",
+      );
+      expect(searchCourse(storeB, { courseId: course.id, query: "alpha" })).toMatchObject({
+        status: "ok",
+        items: [{ ref: { documentId: saved.documentId } }],
+      });
+
+      const faultDb = connection(join(dir, "library.sqlite"));
+      faultDb.exec(`CREATE TRIGGER fail_dirty_clear BEFORE DELETE ON ${WORD_INDEX_DIRTY_TABLE}
+        BEGIN SELECT RAISE(FAIL, 'Synthetic projection failure'); END`);
+      storeA.recordExtraction(
+        saved.versionId,
+        {
+          status: "success",
+          text: "Updated topic beta.",
+          passages: [{ text: "Updated topic beta.", location: { kind: "page", page: 1 } }],
+          reason: null,
+        },
+        "2026-12-16",
+      );
+      // storeB has no in-memory dirty marker for this document, yet sees the durable marker
+      // committed atomically with recordExtraction and refuses to return a false empty match.
+      expect(searchCourse(storeB, { courseId: course.id, query: "beta" })).toEqual({
+        status: "index_unavailable",
+        mode: "keyword",
+        items: [],
+      });
+      expect(storeB.matchWordIndex(course.id, ["beta"]).status).toBe("unavailable");
+      faultDb.exec("DROP TRIGGER IF EXISTS fail_dirty_clear");
+    } finally {
+      storeB.close();
+      storeA.close();
+    }
+  });
 });

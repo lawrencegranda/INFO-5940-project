@@ -1,0 +1,76 @@
+/* Shared Course Copilot design tokens. Library screen rules 14–16. */
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#f6f7f9, #0f1115);
+  --surface: light-dark(#ffffff, #171a20);
+  --text: light-dark(#111827, #e8eaed);
+  --muted: light-dark(#5b6472, #9ba3af);
+  --line: light-dark(#e2e5ea, #272b34);
+  --line-strong: light-dark(#cdd2d9, #3a3f4a);
+  --hover: light-dark(#f0f2f5, #1e222a);
+  --accent: light-dark(#2557d6, #7aa7ff);
+  --accent-hover: light-dark(#1e47b3, #9dbdff);
+  --accent-subtle: light-dark(#ebf1fe, #1a2440);
+  --on-accent: light-dark(#ffffff, #0b1020);
+  --problem: light-dark(#d22c2c, #f87171);
+  --on-problem: light-dark(#ffffff, #1a0b0b);
+
+  /* Mochi's outline (ask-buddy.md): lighter in dark mode so it doesn't vanish. */
+  --mochi-ink: light-dark(#4a3326, #b38763);
+
+  /* The frame (Step 7): the navigation panel and the tinted side panel. */
+  --nav: light-dark(#1c2230, #0a0c10);
+  --nav-line: light-dark(#2c3444, #1d2129);
+  --on-nav: light-dark(#eef0f4, #e8eaed);
+  --on-nav-muted: light-dark(#a8b0be, #9ba3af);
+  --nav-active: light-dark(#2c3548, #1b2030);
+  --panel: light-dark(#eef1f5, #12151b);
+  --panel-line: light-dark(#dde2e9, #232832);
+
+  /* One colour per course, repeating after six. Never on text. */
+  --course-1: light-dark(#2f8f83, #4fb8aa);
+  --course-2: light-dark(#7a5cc7, #a48ae6);
+  --course-3: light-dark(#c27a1a, #e0a24d);
+  --course-4: light-dark(#c24d6e, #e07a96);
+  --course-5: light-dark(#3b74c9, #75a3ec);
+  --course-6: light-dark(#5f8a2e, #93c162);
+
+  --text-sm: 0.875rem; /* 14 */
+  --text-md: 1rem; /* 16 */
+  --text-lg: 1.125rem; /* 18 */
+  --text-xl: 1.5rem; /* 24 */
+  --weight-regular: 400;
+  --weight-strong: 600;
+
+  --radius: 10px;
+  --control-h: 44px;
+  --control-pad: 14px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  font-weight: var(--weight-regular);
+  line-height: 1.5;
+  background: var(--surface);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The theme switch wins over the system setting. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

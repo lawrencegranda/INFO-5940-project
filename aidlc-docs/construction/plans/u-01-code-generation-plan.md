@@ -92,6 +92,10 @@ X and Y are unmeasured, so the running library does not merge or flag a pair. Th
 
 **Closed on 2026-12-13 by pull request 42 (keyword-only duplicates):** X and Y are replaced by a fixed word-overlap threshold with no semantic score: 0.7 or more flags the pair for review, and nothing is merged for now (flag-only per Xiaolong's review on pull request 45; automatic merging can return with a split action). `tests/library/thresholds.later.test.ts` is deleted, and its cases are real database tests in `tests/library/duplicates.test.ts`: a flagged pair keeps both documents, both byte copies and both searchable, and is never merged. Plan: `aidlc-docs/construction/plans/u-01-keyword-only-duplicates-code-generation-plan.md`.
 
+## Follow-up: removal and saved-before (2026-12-13)
+
+Iris added to the library from `u-01-remove-and-capture-followups-code-generation-plan.md` (Steps 1 and 3), for Lawrence to review: `POST /documents/:documentId/remove` (business rule 37), `SaveResult.copy` and `GET /places?address=` (rule 38), and a `copies` count on each document. The save, version and course-reading rules above are unchanged.
+
 ## Checklist for this review
 
 - The file list matches the approved save, version, and course-reading design.
