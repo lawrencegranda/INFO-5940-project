@@ -2,7 +2,7 @@
 
 **Stage:** Construction / Code Generation, Part 1 (follow-up to the Ask harness screen)
 **Unit:** U-01 Local Course Copilot, M-02 Library UI (owner: Iris)
-**Branch:** `iris/ask-buddy`, targeting `lawrence/ask-harness` (PR #47, stacked on PR #32)
+**Branch:** `iris/ask-buddy`, targeting `construction/01-functional-design` (PR #47)
 **Design:** [`ask-buddy.md`](../u-01/functional-design/ask-buddy.md) and [`ask-buddy-mochi-mockup.html`](../u-01/functional-design/ask-buddy-mochi-mockup.html)
 **Status:** Approved by Iris on 2026-12-13 ("Approve, build it"). Steps 1–5 done. Code Generation approved by Iris on 2026-12-13 ("Approve, continue"). Lawrence's integration review on PR 47 pending.
 
@@ -56,3 +56,10 @@ Rules carried over from the design note:
 - Built page with the test library (`tests/ui/ask-library.ts`, fake model): waiting at 1024 px light (88 px, course colour on the stash), the switch to the wheel after 30 s with the card the same height, dark mode, the answer with the hop, no hop after leaving and coming back, 375 px dark (64 px, no sideways scroll), and the model-off nap.
 - Not checked in a browser: reduced motion (the pane can't emulate it; the still frame is the CSS default and the line is covered by a test), and a real local-model answer.
 - Wording changes from the plan: the second waiting line is "It all runs on this laptop, so nothing leaves it."; the fixed sentence "On this laptop this can take a minute." stays above the rotating line (an existing test asserts it); the model-off card keeps its sentence after "Mochi is napping."
+
+## Reconciliation after PR #50
+
+- [x] Keep the hardening result states, reason, and named-file preview. Mochi naps beside the saved passages and the model attribution stays hidden for rule-based answers.
+- [x] Verify the combined branch on Node 22.23.3 and npm 10.9.9. Typecheck, both builds, and 30 focused UI tests passed. The full run passed 832 tests in UTC. The New York run passed 831 tests and reproduced the shared branch's deadline fixture failure when local and UTC dates differ.
+- [x] Smoke-test the built Ask screen in Chrome with synthetic materials and local `qwen3-vl:8b-instruct`. Verified Mochi waiting and holding, a cited PDF submission answer, both due dates with citations under All courses, and the passages-only nap with the gateway unavailable. The longer single-course prompt combining the deadline and submission returned a grounding note, so it remains a recording check.
+- [ ] Announce the merge in the team chat and land PR #47 before the audit-only PRs.

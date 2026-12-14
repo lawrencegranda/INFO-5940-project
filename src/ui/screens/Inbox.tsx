@@ -382,6 +382,7 @@ function Detail(props: {
           copies={document.copies}
           revision={document.revision}
           currentVersionId={document.currentVersionId}
+          onConflict={() => void props.onChanged()}
           onRemoved={(removed) => void props.onRemoved(removed)}
           testIdPrefix="inbox"
         />

@@ -18,7 +18,7 @@ Mochi is a pixel-art hamster. It replaces the clock icon in Ask's waiting card a
 | Waiting, first 30 s | `entry.pending` is set; elapsed < 30 s | Sits beside a small stash of pages. Every 6.5 s it does one small thing: blinks, stuffs a scrap from the stash into its cheeks and munches (the cheeks puff three times), or looks around. | Rotates every 7 s through honest lines, plus one real upcoming date of the course when there is one |
 | Still going, 30 s+ | Same, elapsed ≥ 30 s (the card's timer already computes it) | Runs in the wheel with its cheeks full, with a bead of sweat | "Still going. Local models take their time." and similar |
 | Answer arrives | `result.status === "answer"` | Holds the note over its head and hops once (about 1.2 s), then stays still. The hop plays only the first time that answer is seen. | none (the answer is the content) |
-| Model off | `result.status === "retrieval-only"` | Asleep on its stash, with z's | "Mochi is napping. Here are the passages Ask found." |
+| Passages only | `result.status === "retrieval-only"` | Asleep on its stash, with z's | Keeps Ask’s reason and shows either matching passages or a preview of the named file. |
 | Error, no evidence, search unavailable | other statuses | Not shown. These stay serious. | n/a |
 
 ## Goals

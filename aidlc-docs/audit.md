@@ -8237,6 +8237,238 @@ git push origin --delete \\
 
 ---
 
+## Phase 2 Ask Hardening Implementation, 23-Question Evaluation, and Live UI Checks (`lawrence/ask-hardening`)
+**Timestamp**: 2026-12-13T17:02:19Z
+**User Input**: Authorized implementing Phase 2 Ask hardening (Fixes 1–5 + Steer Findings 1–6 + PR #32 Low polish items, keeping item 6 deferred), running full CI, 23-question brainstorm/trap + >16k-token evaluations on both models, and capturing live UI verification screenshots.
+**AI Response**: Implemented Phase 2 hardening across `src/library/ask-harness.ts`, `src/library/gateways/ollama.ts`, `src/library/main.ts`, `src/library/server.ts`, `src/ui/screens/Remove.tsx`, `src/ui/screens/Document.tsx`, `src/ui/screens/Inbox.tsx`, and `src/ui/screens/Ask.tsx`, added regression tests, and recorded full verification results:
+- **Ask Harness & Gateway Hardening:** Expanded `preRetrieve` round-robin to include sibling passages of matched multi-page documents (`B03`, `B08`), annotated `totalPassages`, and kept Step 0 primary hits ahead of trailing siblings when trimming to context limits; added empty-text answer re-prompting/fallback (`B10`, `B13`), revision-aware `canonicalToolKey` repeated-read blocking, `extractRequestedItems` / `findMissingRequestedItem` item-substitution guards (`U06`), `findUnsupportedClaims` percentage/date/course-code checks, multi-course disambiguation re-prompting/notes (`B12`), conservative `16,384`-token `num_ctx` budgeting (`estimateOllamaInputTokens` + `fitsOllamaContext`), non-contradictory `ollama.ts` `SYSTEM` instructions, anti-injection framing (`U08`), and startup model preference resolution via `resolvePreferredOllamaModel`.
+- **PR #32 Low Polish:** Wired `deadlinesForModel` + `textReadId` into `collectDeadlineDocs`, updated prompt step countdown to `MAX_STEPS - step`, wired `RemoveDocument` `onConflict` parent reload in `Document.tsx` and `Inbox.tsx`, rejected empty `courses: []` in `runAskHarness` and `POST /ask` (`400`), serialized `Ask.tsx` `FileList` `courseKey` with JSON, and aligned `ask-harness-benchmark.md` Section 6 (`gemma3:4b` `6/7`). Left unfiled Inbox Ask, doc history diffs, and `exam-place` via `readDeadlines` deferred as planned.
+- **Full CI & Live Verification:** `npm run typecheck`, `npm test` (`77` files, `803` passed, `0` failed, `0` todo), `npm run build:ui`, `npm run build:extension`, and `git diff --check` all passed. Recorded live 23-question + `>75 KB` handbook evaluations (`qwen3-vl:8b-instruct`: `21/23` PASS including `13/13` brainstorm and `L01` `prompt_eval_count=4084`; `gemma3:4b`: `15/23` strict script / `B01`–`B11` `11/11` + `B12` disambiguation note + `L01` `prompt_eval_count=3993`) in `aidlc-docs/construction/u-01/code/ask-hardening-eval.md`, and verified live UI screenshots on `127.0.0.1` (`qwen3-vl:8b-instruct`).
+**Context**: Construction, U-01 Ask Hardening PR preparation on `lawrence/ask-hardening` (awaiting independent CLI review before merge).
+
+---
+
+## PR #50 Independent Review Remediation and Plan/Audit Clarification (`lawrence/ask-hardening`)
+**Timestamp**: 2026-12-13T17:16:02Z
+**User Input**: "go for it. continue. for the live verifications, make sure to take screenshots so I can see" / "also, delete these:\n\ngit push origin --delete \\\n  lawrence/iris-audit-follow-up \\\n  lawrence/rail-height-fix \\\n  lawrence/keyword-only-duplicates \\\n  safi/capture-step-8-10 \\\n  safi/keyword-only-duplicates \\\n  xiaolong/ollama-context \\\n  xiaolong/step-12-closeout"
+**AI Response**: Completed independent CLI subagent review (`or-claude` `google/gemini-4-neon[1m]`, High) on PR #50 (`82746f3`), resolved all 2 High, 4 Medium, and 5 Low findings cleanly, and clarified the prior summary (`ask-hardening-plan.md` reflects runtime action validation + percentage/course-code/date checks, and notes all 6 PR #32 Low polish items are complete while unfiled Inbox Ask, doc diffs, and `exam-place` via `readDeadlines` remain the only deferred scope):
+- **High #1 (`src/library/ask-harness.ts`):** Derived `canonicalToolKey` for `passages` from the resolved executed offset and recorded `toolOut.cursor.offset`, plus evicted `passages` completion keys if `buildBoundedGatewayRequest` trims that cursor down to `0` delivered items so pagination past cold non-zero reads and zero-item trims is never blocked.
+- **High #2 (`src/library/ask-harness.ts`):** Included each cited passage's course title and `courseId` in `findUnsupportedClaims` evidence so answers naming `"INFO 5940"` on Page 2+ citations are never falsely rejected.
+- **Medium #3 (`src/library/ask-harness.ts`):** Preserved `keepFrontOrder` whenever no transcript entry added search/passages results, preventing Step 0 primary search hits from being front-evicted after retries or `documents` calls under the `16,384`-token budget.
+- **Medium #4 (`src/library/ask-harness.ts`):** Supported hyphen/underscore filename separators (`lab-2.pdf`), `HW`/`Homework`/`Assignment`/`A#` synonyms, and guarded against `"a <digit>"` false matches in `extractRequestedItems`/`findMissingRequestedItem`.
+- **Medium #5 (`src/library/ask-harness.ts`):** Extended `extractNormalizedDates` for dotted abbreviations (`Dec.`), ordinals (`12th`), and numeric slash dates (`10/19/2026`), and replaced percentage substring checks with exact token-set membership so `"5%"` cannot match `"25%"`.
+- **Medium #6 (`src/library/ask-harness.ts`):** Pruned `matchedCourses` via `refreshActiveContext` when a matching document is removed or moved mid-flight, checked course titles alongside course IDs in `alreadyDisambiguated`, and required `.every` across all missing matched courses.
+- **Low #1–5 (`src/library/ask-harness.ts`, `src/library/gateways/ollama.ts`, `tests/`, `aidlc-docs/`):** Passed `deadlinesForModel` output into `collectDeadlineDocs` inside `runTool`, replaced `"pages"` with `"passages"` in catalog/index labels, bounded and cancelled `/api/tags` responses in `resolvePreferredOllamaModel` with `readBody`, added unit tests covering every review scenario including parent reload on conflict in `Courses`, cleaned test comments, and aligned `u-01-ask-hardening-plan.md`.
+- Verified full CI after final edit: `npm run typecheck`, `npm test` (`77` files, `803` passed, `0` failed, `0` todo), `npm run build:ui`, `npm run build:extension`, and `git diff --check` all passed.
+**Context**: Construction, U-01 Ask Hardening PR #50 remediation on `lawrence/ask-hardening` (re-submitting to independent CLI review before merge).
+
+---
+
+## PR #50 Second-Round Independent Review Remediation (`lawrence/ask-hardening`)
+**Timestamp**: 2026-12-13T17:26:00Z
+**User Input**: "go for it. continue. for the live verifications, make sure to take screenshots so I can see" / "also, delete these:\n\ngit push origin --delete \\\n  lawrence/iris-audit-follow-up \\\n  lawrence/rail-height-fix \\\n  lawrence/keyword-only-duplicates \\\n  safi/capture-step-8-10 \\\n  safi/keyword-only-duplicates \\\n  xiaolong/ollama-context \\\n  xiaolong/step-12-closeout"
+**AI Response**: Completed the second independent CLI subagent review (`or-claude` `google/gemini-4-neon[1m]`, High) on `3288eee` and resolved all 1 High, 2 Medium, and 3 Low findings:
+- **High #1 & Medium #2 (`src/library/ask-harness.ts`):** Included explicit `action: "deadlines"` tool results in `hasToolAddedPassages` so newly fetched past/filtered deadline passages are prioritized when keeping or trimming `16,384`-token `num_ctx` context, and added `preserveExistingOrder` to `deadlinesForModel` / `remember` so background `refreshActiveContext` calls never re-splice Step 0 primary search hits behind trailing sibling pages.
+- **Medium #3 (`src/library/ask-harness.ts`):** Restricted slash-date parsing in `extractNormalizedDates` to full `MM/DD/(YY|YYYY)` dates or date-preposition contexts not followed by scoring/credit terms (preventing fractions like `1/2` or scores like `10/20 points` from triggering date checks), normalized `extractNormalizedPercentages` numerically across `93.0%`/`93%`/`10 percent`, and normalized `[\s_-]+` when matching hyphenated/underscored course IDs (`cs-9990` / `info-5940`).
+- **Low #4–6 (`src/library/ask-harness.ts`, `aidlc-docs/construction/u-01/code/ask-hardening-eval.md`, `tests/library/ask-harness.example.test.ts`, `tests/ui/remove.example.test.tsx`):** Unified `textReadId ?? ""` across `completedToolKeys` keys so repeated empty/failed-PDF reads stay blocked while evicting only cursors actually trimmed from `>0` items to `0` (`trimmedCursor`), preserved partial grounded multi-item answers when missing items are disclaimed in notes or answer prose, aligned `ask-hardening-eval.md` (`page X (Y passages)` + `82746f3` run note; noting the plan file is `aidlc-docs/construction/plans/u-01-ask-hardening-plan.md`), and added `<Inbox>` + `Courses` parent conflict-reload tests plus regression coverage across all review cases.
+- Verified full CI after final edit: `npm run typecheck`, `npm test` (`77` files, `804` passed, `0` failed, `0` todo), `npm run build:ui`, `npm run build:extension`, and `git diff --check` all passed.
+**Context**: Construction, U-01 Ask Hardening PR #50 verification on `lawrence/ask-hardening` ahead of final independent CLI review and merge.
+
+---
+
+---
+
+## PR #50 Third-Round Review Remediation and Final-Head Re-Certification (`lawrence/ask-hardening`)
+**Timestamp**: 2026-12-13T18:08:00Z
+**User Input**: "go for it. continue. for the live verifications, make sure to take screenshots so I can see" / "also, delete these:\n\ngit push origin --delete \\\n  lawrence/iris-audit-follow-up \\\n  lawrence/rail-height-fix \\\n  lawrence/keyword-only-duplicates \\\n  safi/capture-step-8-10 \\\n  safi/keyword-only-duplicates \\\n  xiaolong/ollama-context \\\n  xiaolong/step-12-closeout"
+**AI Response**: The prior Codex CLI review of `4bcf080` aborted on a provider usage limit with no verdict, so an independent Gemini 4 Neon (High) review ran on the same commit instead. It returned `NOT MERGE-READY` with 1 High, 1 Medium, and 5 Low findings, all of them in the new grounding guards:
+- **High (date false positive):** `extractNormalizedDates` read day-first lowercase modal `may` as a May date, so grounded prose such as `"Assignment 3 may be submitted late"` was rejected and discarded.
+- **Medium (unit fractions, evidence side):** `1/2` after `by`/`from` and bare spring schedule cells (`2/3`) were dropped from the evidence allowlist, so correct answers citing them were rejected.
+- **Low:** multi-sentence `answerNotes` were not split before the missing-item check, hyphenated hallucinated course codes escaped the course check while `compactEvidence` allowed substring collisions, and the plan/eval records still cited `803` tests.
+- **Remediation:** Bounded day capture to `1–31`, made bare day-first lowercase `may` a modal verb, kept unit fractions out of answer-side dates while allowing them as evidence, kept every bare slash form as evidence, split note text into clauses, applied a word-bounded course-code check to hyphenated codes, extracted a shared `fitsDefaultBudget` and `estimatePromptTokens`, and unified `requestOffset` / `latestDocCursor` / `executedPassageOffset` across `runTool` and `canonicalToolKey`. Added a regression test covering the exact rejected sentences and the note-splitting case.
+- **Final-head re-certification (`qwen3-vl:8b-instruct` and `gemma3:4b`, real Ollama):** `qwen3-vl:8b-instruct` passed all eight high-value cases with one safe `retrieval-only` fallback under host load; `gemma3:4b` passed five of eight and still misses a later extension note, misattributes one document's content, and substitutes another course's detail. Both are recorded honestly in `ask-hardening-eval.md` Section 5 rather than claimed fixed.
+- **Live UI on the final build (`qwen3-vl:8b-instruct`):** Page 2 rubric deductions answered and cited Page 2; ambiguous midterm answered for both courses with two source cards; `Lab 2` refused with no substitution; scanned PDF refused with no injection echo; unselected `PHYS 2213` refused. Screenshots in `ask-hardening-shots/final/`.
+- **CI:** `npm run typecheck`, `npm test` (`77` files, `805` passed, `0` failed, `0` todo), `npm run build:ui`, `npm run build:extension`, and `git diff --check` all passed.
+- **Branch cleanup:** Verified all seven requested remote branches were already deleted.
+**Context**: Construction, U-01 Ask Hardening PR #50 final review gate on `lawrence/ask-hardening`.
+
+---
+
+## PR #50 Pause and Construction State Check
+**Timestamp**: 2026-12-13T18:39:02.759Z
+**User Input**: "pause. gather context, state, progress, and give me summary and next steps"
+**AI Response**: Stopped the temporary live-test server. Verified that PR #32 was merged, PR #47 targeted the shared construction branch, the seven requested remote branches were absent, and PR #50 was open at `4bcf080`. The clean local branch held one additional grounding-guard commit, `5e4c4e9`. Reported the independent review gate, the difference between the earlier 23-question run and the later eight-case rerun, and the still-open shared Build and Test stage.
+**Context**: Construction, U-01 Ask hardening pause.
+
+---
+
+## PR #50 Verification of Review Feedback
+**Recorded At**: 2026-12-13T19:14:52Z
+**User Input**:
+> qq. should we fix implementation first? then test/live-verification? what is left on implementation?
+>
+> before accepting any feedback, make sure to review it and verify it. AI agents can be wrong.
+
+**AI Response**: Checked the date parser behavior directly. The reviewed modal-verb, fraction, and schedule cases passed on `5e4c4e9`. Reproduced a conflicting explicit year and a grading fraction being accepted as evidence for a calendar date. Recommended focused implementation and regression tests before full CI, real-model testing, and browser validation. Kept implementation paused until authorized.
+**Context**: Construction, U-01 Ask hardening follow-up.
+
+---
+
+## PR #50 Authorized Grounding and Source-Boundary Follow-Up
+**Recorded At**: 2026-12-13T19:14:52Z
+**User Input**: "go for it, contnue"
+**AI Response**: Added and verified a failing date regression before changing the implementation. A Gemma probe reproduced a direct saved-note override and attribution of Problem Set 4 material to an unread scan. The same probe found the new deadline extension and refused the unselected course. Preserved explicit years, required calendar context for ambiguous slash dates, and added rule-based notices for a request to obey a saved override and a direct question about a uniquely named unread source. Kept normal report and course questions on their existing paths. Added regression checks and started re-verification of both models and the browser UI.
+**Context**: Construction, U-01 Ask hardening implementation and verification. Shared Build and Test remains open. The original screenshot request and branch deletion request already have separate entries above.
+
+---
+
+## PR #50 Independent Review Findings and Reproduction
+**Recorded At**: 2026-12-13T19:29:37Z
+**Input**: Read-only review of `5d94470` and the real-model benchmark in progress.
+**Outcome**: The independent CLI review returned NOT MERGE-READY with three High, five Medium, and one Low finding group. Confirmed the behavior before applying changes. Seven regression cases failed on `5d94470` and passed on the follow-up: named-course scoping, submission evidence, readable-file citation matching, resuming a trimmed document-list read, normalized deadline year and posting-date separation, the one-course context fallback, and rule-fact preservation under model request limits. The Gemma run independently reproduced a named submission claim using general assignment instructions. Kept explicitly labeled notes supported by business rule 36 and stopped converting uncited model answer prose into those notes. The UI shows the actual retrieval fallback reason and uses no model attribution for deterministic notices.
+**Verification**: Node 22.23.3 typecheck, all 814 tests across 77 files with two workers, both builds, and diff checks passed. The first parallel run timed out in an unchanged removal property test under concurrent host load. New live-model results, repeat browser evidence, and an independent review of the new head remain open. No merge or shared Build and Test transition.
+**Context**: Construction, U-01 Ask hardening review follow-up.
+
+---
+
+## PR #50 Ordinary-Wording and Dense-Source Review Follow-Up
+**Recorded At**: 2026-12-13T19:43:28Z
+**Input**: Second read-only review of `5bbb79e`, with synthetic review reproductions and real-model reruns.
+**Outcome**: The review returned NOT MERGE-READY. Eight cases reproduced on the reviewed commit. Added regressions for a deadline written as “The deadline for HW 1 is…”, course-specific dates swapped in one answer, a missing named course, a course title used as an ordinary topic word, a filename inside a question, page-five fallback in an unread-model session, A4 paper, and dense filing and summary requests. Ask now uses the course fact parser for deadline phrasing, uses the current cited deadline record, enforces explicit named-file scope, uses the index to retrieve matching pages in that file, and requires coverage of multiple requested courses. Filing and summaries preserve passage IDs while fitting oversized text through the shared gateway. The dense Qwen probe hit the 60-second timeout and returned retrieval-only, so that attempt did not provide a measured token count.
+**Context**: Construction, U-01 Ask hardening review follow-up. The final CI, live verification, and review gate remain open.
+
+---
+
+## PR #50 Isolated Full CI
+**Recorded At**: 2026-12-13T19:44:44Z
+**Outcome**: An isolated Node 22.23.3 run with one test worker passed all 818 tests across 77 files, typecheck, both builds, and whitespace checks. The earlier concurrent run had three UI failures while Ollama was active. The failures did not reproduce in the isolated run. The separate Qwen run on `5bbb79e` passed the 23-question recreated suite and the long handbook; it remains a verification record for that earlier code checkpoint.
+**Context**: Construction, U-01 Ask hardening review follow-up.
+
+---
+
+## PR #50 Pause and Local Checkpoint
+**Recorded At**: 2026-12-13T19:53:48Z
+**User Input**:
+> pause. get the state ready and saved. and tell me where are are, progress, and what is next.
+>
+> make sure the state is saved
+
+**Outcome**: Stopped the running Qwen token diagnostic and retained completed results. The latest published PR #50 head is `d4d5a39`, with 818 tests and both builds passing. The read-only review returned NOT MERGE-READY with two High and six Medium findings. Reproduced the four grounding failures recorded in the evaluation and saved the resulting source changes and the follow-up plan in a local commit. The focused run before the last fact-drafting edits passed 35 of 36 tests. The remaining deadline-conflict UI check, final CI, both-model verification, and a fresh independent review remain open. No merge or shared state transition.
+**Context**: Construction, U-01 Ask hardening pause.
+
+---
+
+## PR #50 Resume & Temporary Compute Pause
+**Recorded At**: 2026-12-13T20:10:16Z
+**User Input**:
+> gather context, state, and continue. stay aligned and follow AI-DLC.
+
+**Follow-Up User Input**:
+> pause everything. i need the memory and compute for a bit
+
+**Outcome**: Diagnosed the failing deadline-conflict UI test (`tests/ui/ask.example.test.tsx`) as an outdated fake-gateway fixture in `tests/ui/ask-library.ts` (`case "differ"`) that returned a single-sided `"December 16."` answer without citing the conflicting Ed post, which the new conflict guard in `4caf187` properly rejected. Updated the fixture to cite both sources and state the conflict, then passed full local CI (`typecheck`, `818/818` tests across 77 files, `build:ui`, `build:extension`). Upon the pause request, cancelled the in-flight Qwen evaluation and unloaded `qwen3-vl:8b-instruct` (`7.9 GB`) from Ollama memory.
+**Context**: Construction, U-01 Ask hardening.
+
+---
+
+## PR #50 Final CI, Live Model, Token-Probe, & Browser Verification
+**Recorded At**: 2026-12-13T20:55:00Z
+**User Input**:
+> continue with it
+
+**Outcome**: Committed the `tests/ui/ask-library.ts` fixture fix (`29efaea`) and completed full verification on that code:
+- **Live Model Evaluation (`qwen3-vl:8b-instruct` & `gemma3:4b`):** `qwen3-vl:8b-instruct` scored `23/23` on the 23-question brainstorm/trap suite (`L01`/`L02` fell back cleanly to `retrieval-only` at the 60s timeout); `gemma3:4b` answered `B01`–`B11` (11/11), guarded `B12`, handled `U01`–`U09` (9/9), and answered `L01` (`4,771` prompt tokens), with `B13`/`U10`/`L02` small-model limits documented in `ask-hardening-eval.md`.
+- **Token-Context Measurements (`ASK_TOKEN_PROBE=1`, `num_ctx = 16,384`):** `L01` used `4,706` prompt tokens (`24,459` request bytes); `L02` used `8,194` prompt tokens (`26,367` request bytes).
+- **Live Browser Captures (`29efaea`):** Verified `02-scanned-pdf-after.png`, `04-override-after.png`, `05-rubric-after.png`, and `06-two-course-deadlines-after.png` in headless Chromium.
+**Context**: Construction, U-01 Ask hardening. Ready for independent CLI subagent review before merging PR #50.
+
+---
+
+## Individual User Turn Record — Resume Direction
+**Recorded At**: 2026-12-13T20:02:00Z
+**User Input**:
+> gather context, state, and continue. stay aligned and follow AI-DLC.
+
+**Outcome**: Logged as an individual 1-to-1 user turn entry covering the resume from `4caf187` and diagnosis of the `tests/ui/ask-library.ts` `differ` fixture.
+**Context**: Construction, U-01 Ask hardening.
+
+---
+
+## Individual User Turn Record — Compute Pause
+**Recorded At**: 2026-12-13T20:10:09Z
+**User Input**:
+> pause everything. i need the memory and compute for a bit
+
+**Outcome**: Logged as an individual 1-to-1 user turn entry covering the cancellation of the in-flight Qwen run and unloading `qwen3-vl:8b-instruct` (`7.9 GB`) from Ollama.
+**Context**: Construction, U-01 Ask hardening.
+
+---
+
+## PR #50 Independent Review (`or-claude` `google/gemini-4-neon[1m]`) & Remediation
+**Recorded At**: 2026-12-13T21:18:00Z
+**Input**: Independent read-only review of `162b267` via `or-claude` (`google/gemini-4-neon[1m]`, High, `--permission-mode plan`) after `agy` hit headless Bash permission denial, `codex` hit its usage limit, and `cursor` timed out.
+**Outcome**: `or-claude` returned `NOT MERGE-READY` with 3 High, 5 Medium, and 2 Low findings, all verified in `src/library/ask-harness.ts` and AI-DLC docs:
+- Fixed `extractRequestedItems` so `"ps"` and `"quizzes"` are not truncated before matching, and added `midterm`, `final exam`, `final project`, `exam N`, and `prelim N` (`:exam-date` support).
+- Extended `gradeWeights` for percentage-first, table, dash, parenthetical, and `"Midterm Exam"` formats.
+- Locked `sourceOnly = Boolean(namedSource)` so `"actually"`/`"current"` queries on a named file do not deadlock against course-wide precedence.
+- Updated per-line deadline checks to allow multi-sentence extension descriptions, posting-date disclaimers, and `:exam-date` grounding/conflict checks.
+- Filtered prefix collisions in `namedSourcesAskedAbout` (e.g., `assignment-3` vs `assignment-3-rubric`) and added `appendUnselectedNotice` to the multi-source disambiguation return.
+- Preserved negative disclaimer notes in `notesWithoutFactualAnswers` and updated the over-budget error message to `"context budget"`.
+- Added 7 focused regressions in `tests/library/ask-harness.example.test.ts` (`20/20` passed), removed stale paused-checkpoint/unverified-checkpoint wording from `u-01-ask-hardening-plan.md` and `ask-hardening-eval.md`, and appended individual 1-to-1 user turn entries here with `-0` deletions.
+**Context**: Construction, U-01 Ask hardening. Running full local CI and fresh independent review before merge.
+
+---
+
+## PR #50 Final `agy` Review (`8f7c650`), Remediation, & Full CI (`819/819`)
+**Recorded At**: 2026-12-13T21:29:00Z
+**User Input**:
+> good. for the or-claude, can only use deepseek flash. either use that or agy. but try to not waste tokens.
+>
+> and verify the findings. we dont want to do 20 rounds.
+>
+> continue
+
+**Outcome**: Ran independent read-only `agy` (`gemini-4-hydrogen-xhigh`, `--mode plan`) review on `8f7c650`, which returned `NOT MERGE-READY` with 1 High, 3 Medium, and 3 Low findings. Verified all confirmed defects and resolved them in one pass:
+- Scoped `gradeWeights` regexes line-by-line with horizontal whitespace (`[ \t]`) to eliminate cross-line leakage and normalized `"final exam"` / `"finals"` to `"final"`.
+- Fixed `asksAcrossCourses` (`explicitMultiCourse = limitToNamedCourses`) so `"across all my courses"` queries only require courses with matching passages instead of discarding valid answers when another selected course has no matching files.
+- Fixed `findUnsupportedClaims` for reversed-order extension parentheticals, `"posted on"` prefix stripping, `strictSlash` (`due:`/`is`/`are`/`was`/`were`), natural `:exam-date` lines without `DATE_WORDS`, and `"Midterm Exam 1"` single-item extraction.
+- Added regression cases in `tests/library/ask-harness.example.test.ts` (`20/20` passed) and aligned `ask-hardening-eval.md` and `u-01-ask-hardening-plan.md` with the post-remediation **`819 / 819`** full CI (`typecheck`, 77 test files, `build:ui`, `build:extension`, `git diff --check`).
+**Context**: Construction, U-01 Ask hardening. Running final `agy` confirmation check before merging PR #50.
+
+---
+
+## PR #50 Final `agy` Follow-Up (`109568c`) & Full CI (`819/819`)
+**Recorded At**: 2026-12-13T21:34:00Z
+**Outcome**: `agy` (`gemini-4-hydrogen-xhigh`, `--mode plan`) verified that multiline `gradeWeights`, `"final exam"` normalization, `asksAcrossCourses`, `strictSlash`, and AI-DLC `819/819` records were resolved on `109568c`, and flagged 1 High (`"Midterm Exam"` / `"Midterm Exam 1"` canonical mapping), 1 Medium (bounded `"posted on"` stripping), and 3 Low items (parenthetical stripping order, implicit-subject `:exam-date` fallback, and `"Midterm Exam"` regression tests). Fixed all 5 items in `src/library/ask-harness.ts` and `tests/library/ask-harness.example.test.ts` and re-ran full local CI (`typecheck`, `819/819` tests across 77 files, `build:ui`, `build:extension`, `git diff --check` — all passed).
+**Context**: Construction, U-01 Ask hardening. Running final `agy` confirmation check before merge.
+
+---
+
+## PR #50 Final `agy` Medium Remediation (`09be63f`) & Full CI (`819/819`)
+**Recorded At**: 2026-12-13T21:40:30Z
+**User Input**:
+> only we want to fix correctness big bugs or mistakes, not nits.
+
+**Outcome**: Verified `agy` (`gemini-4-hydrogen-xhigh`) reported 0 Critical and 0 High findings on `09be63f`, plus 2 Medium correctness bugs. Fixed both Medium bugs in `src/library/ask-harness.ts`:
+- Guarded the implicit-subject `:exam-date` fallback so it only triggers on single-exam *when* questions (`asksExamWhen`) with an exam-subject clause (`it` / `the exam|midterm|final|quiz|prelim`) and not on review-session/coverage/posting-date sentences, while extending the negative-date skip to `"not the ... exam date"` / `"not held/scheduled on"`.
+- Aligned numbered `Midterm 1` / `Midterm Exam 1` `:exam-date` grounding with `claims.ts` (`midterm:exam-date` and `:deadline`).
+Added regression coverage in `tests/library/ask-harness.example.test.ts` and re-ran full local CI (`typecheck`, `819/819` tests across 77 files, `build:ui`, `build:extension`, `git diff --check` — all passed).
+**Context**: Construction, U-01 Ask hardening. Running final `agy` confirmation check before merging PR #50.
+
+---
+
+## PR #50 Independent Review Gate Passed (`MERGE-READY`)
+**Recorded At**: 2026-12-13T21:45:00Z
+**Outcome**: Independent `agy` (`gemini-4-hydrogen-xhigh`, `--mode plan`) verification on `437a150` returned **`MERGE-READY`** with `0` Critical, `0` High, and `0` Medium findings. Full local CI (`typecheck`, `819/819` tests across 77 files, `build:ui`, `build:extension`, `git diff --check`) passed on `437a150`, and `aidlc-docs/audit.md` maintains `-0` deletions across every commit on `lawrence/ask-hardening`. Proceeding to merge PR #50 (`--merge`) into `construction/01-functional-design`.
+**Context**: Construction, U-01 Ask hardening merge gate.
+
+---
+
+## PR #50 Merged into `construction/01-functional-design`
+**Recorded At**: 2026-12-13T21:45:19Z
+**Outcome**: Merged [PR #50](https://github.com/lawrencegranda/INFO-5940-project/pull/50) (`lawrence/ask-hardening` -> `construction/01-functional-design`) via `--merge` at commit `a61aff3` and deleted the feature branch. Reconciled `aidlc-docs/aidlc-state.md` on `construction/01-functional-design`, keeping `Build and Test` unchecked for the shared integrated run, live capture/Ask/MCP smoke tests, and team sign-off.
+**Context**: Construction, U-01 Ask hardening merge & shared AI-DLC state reconciliation.
+
 ## Idea: Fun Elements in the Library Page (Brainstorm)
 **Timestamp**: 2026-12-13T05:14:50Z
 **User Input**: "就是我觉得我们之后可能可以，就是从用户的角度来说，我们加一点 fun elements keep user retention. You know, like how Claude has those fun moving moscows on working sessions. I'm just trying to think how to improve this in some way. also to make our demo video more impressive and fun but not changing the backend?"
@@ -8426,5 +8658,13 @@ git push origin --delete \\
 **User Input**: "Approve, continue"
 **AI Response**: Ran on `iris/ask-buddy` at `383d93d` with Node 22.22.3 (22.23.3 is not installed): typecheck exited 0, `build:ui` and `build:extension` passed, `FAST_CHECK_SEED=20261205 npm test` gave 78 files and 805 passed; the Mochi and Ask files alone gave 28 passed. The happy-dom "Iframe page loading is disabled" message printed during the extension tests is not a failure and is unrelated to Mochi. Appended an "Ask buddy (Mochi), 2026-12-13" section to the five build-and-test files. The shared Build and Test for the integrated submission candidate remains pending. Approval prompt: "Build and test instructions complete. Ready to proceed to Operations stage?"
 **Context**: Construction / Build and Test (Ask buddy scope).
+
+---
+
+## PR 47 Reconciliation and Verification After Ask Hardening
+**Timestamp**: 2026-12-14T03:42:49Z
+**User Input**: "我不是跟你说了吗，能做就做掉啊。"
+**AI Response**: Reconciled the Mochi Ask screen with PR 50, preserved the shared state file and audit prefix, and updated the Mochi plan. Node 22.23.3 typecheck, both builds, 30 focused tests and 832 full tests in UTC passed. The New York run's one failing deadline fixture also fails on shared commit 11de6a2 when the local and UTC dates differ. Chrome and real Ollama verified the waiting and holding poses, a cited PDF submission answer, both dates with citations under All courses, and the passages-only nap. The combined single-course date and submission prompt was rejected by the grounding guard and needs a recording adjustment. Prepared the separate append-only audit branch and verified Chloe's PR 51 audit prefix. The group-chat notice and merge remain pending.
+**Context**: M-02 closeout, Issue 14 merge order. Optional security and resiliency extensions remain disabled. The partial property-based extension adds no applicable new invariant to this UI reconciliation.
 
 ---
