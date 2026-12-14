@@ -501,6 +501,27 @@ describe("one course", () => {
     open(stubApi(), { kind: "course", courseId: INFO.id });
     expect((await screen.findByTestId(`week-${chosen}-button`)).getAttribute("aria-pressed")).toBe("true");
   });
+
+  it("scrolls the tab strip horizontally to reveal a clipped Past tab on selection and resize", async () => {
+    open(stubApi(), { kind: "course", courseId: INFO.id });
+    const pastTab = await screen.findByTestId("week-past-button");
+    const strip = pastTab.parentElement as HTMLElement;
+    const scrollTo = vi.fn(({ left }: ScrollToOptions) => {
+      if (typeof left === "number") strip.scrollLeft = left;
+    });
+    Object.defineProperty(strip, "clientWidth", { configurable: true, value: 200 });
+    Object.defineProperty(strip, "scrollWidth", { configurable: true, value: 360 });
+    Object.defineProperty(strip, "scrollTo", { configurable: true, value: scrollTo });
+    Object.defineProperty(pastTab, "offsetLeft", { configurable: true, value: 240 });
+    Object.defineProperty(pastTab, "offsetWidth", { configurable: true, value: 80 });
+
+    fireEvent.click(pastTab);
+    expect(scrollTo).toHaveBeenCalledWith({ left: 120, behavior: "auto" });
+
+    strip.scrollLeft = 0;
+    fireEvent(window, new Event("resize"));
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: 120, behavior: "auto" });
+  });
 });
 
 describe("check page (rule 18)", () => {
