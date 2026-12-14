@@ -852,28 +852,9 @@ export function openStore(dataDir: string): LibraryStore {
         }
 
         if (options?.clearSameDocumentFlags) {
-          let hasRemainingCandidate = false;
-          if (targetCourseId) {
-            const ownText = latestSuccess(database, targetDocumentId);
-            if (ownText) {
-              const remaining = database
-                .prepare("SELECT id FROM documents WHERE course_id = ? AND id != ?")
-                .all(targetCourseId, targetDocumentId) as Array<{ id: string }>;
-              for (const row of remaining) {
-                const otherText = latestSuccess(database, row.id);
-                if (
-                  otherText &&
-                  decideSameDocument({
-                    sameCourse: true,
-                    overlap: literalOverlap(ownText, otherText),
-                  }).kind === "flag"
-                ) {
-                  hasRemainingCandidate = true;
-                  break;
-                }
-              }
-            }
-          }
+          const hasRemainingCandidate =
+            targetCourseId !== null &&
+            findFlaggedMatchIds(database, targetCourseId, targetDocumentId, true).length > 0;
           if (!hasRemainingCandidate) {
             database
               .prepare("DELETE FROM notices WHERE document_id = ? AND kind = 'same-document-flag'")
@@ -905,30 +886,21 @@ export function openStore(dataDir: string): LibraryStore {
       return { ok: true };
     },
     findMergeCandidates(courseId, documentId) {
-      const ownDoc = database
-        .prepare("SELECT id FROM documents WHERE id = ? AND course_id = ?")
-        .get(documentId, courseId) as { id: string } | undefined;
-      if (!ownDoc) return [];
-      const ownText = latestSuccess(database, documentId);
-      if (!ownText) return [];
-      const others = this.comparableTexts(courseId, documentId);
+      const matches = findFlaggedMatchIds(database, courseId, documentId, false);
       const candidates: MergeCandidate[] = [];
-      for (const other of others) {
-        const overlap = literalOverlap(ownText, other.text);
-        const decision = decideSameDocument({ sameCourse: true, overlap });
-        if (decision.kind !== "flag") continue;
-        const doc = this.getDocument(other.documentId);
+      for (const match of matches) {
+        const doc = this.getDocument(match.documentId);
         if (!doc) continue;
         const primaryPlace = doc.places[0];
         const title =
           doc.documentTitle.trim() ||
           primaryPlace?.label.trim() ||
-          other.documentId;
+          match.documentId;
         candidates.push({
-          documentId: other.documentId,
+          documentId: match.documentId,
           title,
           origin: primaryPlace?.label ?? null,
-          overlap,
+          overlap: match.overlap,
           currentVersionId: doc.currentVersionId,
           revision: doc.revision,
           documentTitle: doc.documentTitle,
@@ -942,8 +914,12 @@ export function openStore(dataDir: string): LibraryStore {
     },
     dismissNotice(courseId, documentId, kind) {
       const info = database
-        .prepare("DELETE FROM notices WHERE course_id = ? AND document_id = ? AND kind = ?")
-        .run(courseId, documentId, kind);
+        .prepare(
+          `DELETE FROM notices
+           WHERE document_id = ? AND kind = ?
+             AND EXISTS (SELECT 1 FROM documents WHERE id = ? AND course_id = ?)`,
+        )
+        .run(documentId, kind, documentId, courseId);
       return Number(info.changes) > 0;
     },
     flagPair(courseId, documentId, message) {
@@ -1550,18 +1526,51 @@ function documentPlaces(
   });
 }
 
-// The newest job of each kind for one document. Newest is the last inserted
-// row, the same tie-break as `latestSuccess()`.
+function findFlaggedMatchIds(
+  database: DatabaseSync,
+  courseId: string,
+  documentId: string,
+  stopAfterFirst: boolean,
+): Array<{ documentId: string; overlap: number }> {
+  const ownDoc = database
+    .prepare("SELECT id FROM documents WHERE id = ? AND course_id = ?")
+    .get(documentId, courseId) as { id: string } | undefined;
+  if (!ownDoc) return [];
+  const ownText = latestSuccess(database, documentId);
+  if (!ownText) return [];
+  const others = database
+    .prepare("SELECT id FROM documents WHERE course_id = ? AND id != ?")
+    .all(courseId, documentId) as Array<{ id: string }>;
+  const matches: Array<{ documentId: string; overlap: number }> = [];
+  for (const other of others) {
+    const otherText = latestSuccess(database, other.id);
+    if (!otherText) continue;
+    const overlap = literalOverlap(ownText, otherText);
+    if (decideSameDocument({ sameCourse: true, overlap }).kind === "flag") {
+      matches.push({ documentId: other.id, overlap });
+      if (stopAfterFirst) break;
+    }
+  }
+  return matches;
+}
+
+// The newest job of each kind for the document's current version.
 function latestJobs(database: DatabaseSync, documentId: string): DocumentJob[] {
   return database
     .prepare(
       `SELECT id, kind, status, message, attempts FROM jobs
        WHERE rowid IN (
-         SELECT MAX(rowid) FROM jobs WHERE document_id = ? GROUP BY kind
+         SELECT MAX(rowid) FROM jobs
+         WHERE document_id = ?
+           AND (
+             version_id = (SELECT id FROM versions WHERE document_id = ? AND current = 1 LIMIT 1)
+             OR NOT EXISTS (SELECT 1 FROM versions WHERE document_id = ? AND current = 1)
+           )
+         GROUP BY kind
        )
        ORDER BY rowid`,
     )
-    .all(documentId) as DocumentJob[];
+    .all(documentId, documentId, documentId) as DocumentJob[];
 }
 
 function applyMetadata(

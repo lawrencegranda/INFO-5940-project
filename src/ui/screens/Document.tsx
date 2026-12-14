@@ -736,7 +736,14 @@ export function CourseDocument(props: {
           targetVersionId={document.currentVersionId}
           targetRevision={document.revision}
           documentName={name}
-          onRefreshTarget={reload}
+          onRefreshTarget={async () => {
+            const refreshed = await api.readDocument(courseId, documentId);
+            await reload();
+            if (refreshed.kind === "ok") {
+              return { versionId: refreshed.value.currentVersionId, revision: refreshed.value.revision };
+            }
+            return null;
+          }}
           onClose={() => {
             setMergeOpen(false);
             queueMicrotask(() => {
@@ -870,9 +877,9 @@ function MergeDocumentModal(props: {
   courseId: string;
   documentId: string;
   targetVersionId: string | null;
-  targetRevision?: number;
+  targetRevision: number;
   documentName: string;
-  onRefreshTarget: () => Promise<void>;
+  onRefreshTarget: () => Promise<{ versionId: string | null; revision: number } | null>;
   onClose: () => void;
   onMerged: () => void;
   onDismiss: () => Promise<void>;
@@ -891,6 +898,9 @@ function MergeDocumentModal(props: {
   } = props;
   const titleId = useId();
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const [reviewedTarget, setReviewedTarget] = useState<{ versionId: string | null; revision: number }>(
+    () => ({ versionId: targetVersionId, revision: targetRevision }),
+  );
   const [candidates, setCandidates] = useState<MergeCandidate[] | null>(null);
   const [selectedId, setSelectedId] = useState<string>("");
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -903,10 +913,11 @@ function MergeDocumentModal(props: {
       setLoadError(null);
       const result = await api.readMergeCandidates(courseId, documentId);
       if (result.kind !== "ok") {
+        setCandidates(null);
         setLoadError(
           result.kind === "not-found" ? "Document not found in this course." : problemText(result),
         );
-        return;
+        return false;
       }
       const next = result.value.candidates;
       setCandidates(next);
@@ -915,6 +926,7 @@ function MergeDocumentModal(props: {
           ? preferredId
           : (next[0]?.documentId ?? ""),
       );
+      return true;
     },
     [api, courseId, documentId],
   );
@@ -968,7 +980,7 @@ function MergeDocumentModal(props: {
   }, [merging, onClose]);
 
   async function submitMerge() {
-    if (!selectedId || merging || refreshing) return;
+    if (!selectedId || merging || refreshing || loadError) return;
     const selectedCandidate = candidates?.find((c) => c.documentId === selectedId);
     setMerging(true);
     setSubmitError(null);
@@ -976,20 +988,23 @@ function MergeDocumentModal(props: {
       courseId,
       documentId,
       selectedId,
-      targetVersionId,
+      reviewedTarget.versionId,
       selectedCandidate?.currentVersionId ?? null,
-      targetRevision,
-      selectedCandidate?.revision,
+      reviewedTarget.revision,
+      selectedCandidate?.revision ?? 0,
     );
     if (result.kind === "ok") {
       onMerged();
       return;
     }
     setMerging(false);
-    if (result.kind === "conflict") {
+    if (result.kind === "conflict" || result.kind === "not-found") {
       setSubmitError("One of the files changed while the dialog was open. Review the updated matches.");
       setRefreshing(true);
-      await onRefreshTarget();
+      const refreshedTarget = await onRefreshTarget();
+      if (refreshedTarget) {
+        setReviewedTarget(refreshedTarget);
+      }
       await loadCandidates(selectedId);
       setRefreshing(false);
       return;
@@ -1105,7 +1120,7 @@ function MergeDocumentModal(props: {
               type="button"
               className="button button-primary"
               onClick={() => void submitMerge()}
-              disabled={merging || refreshing || !candidates || candidates.length === 0 || !selectedId}
+              disabled={merging || refreshing || Boolean(loadError) || !candidates || candidates.length === 0 || !selectedId}
               data-testid="merge-modal-confirm-button"
             >
               {merging ? "Combining…" : refreshing ? "Refreshing…" : "Combine files"}

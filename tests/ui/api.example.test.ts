@@ -313,8 +313,27 @@ describe("route client against the running library", () => {
       firstSave.documentId,
       "stale-version",
       firstSave.versionId,
+      1,
+      1,
     );
     expect(stale.kind).toBe("conflict");
+
+    // Cross-origin merge POST is rejected with 403.
+    const crossOriginMerge = await fetch(
+      `http://127.0.0.1:${library.port}/courses/${encodeURIComponent(course.id)}/documents/${secondSave.documentId}/merge`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://evil.example" },
+        body: JSON.stringify({
+          sourceDocumentId: firstSave.documentId,
+          expectedTargetVersionId: secondSave.versionId,
+          expectedSourceVersionId: firstSave.versionId,
+          expectedTargetRevision: 1,
+          expectedSourceRevision: 1,
+        }),
+      },
+    );
+    expect(crossOriginMerge.status).toBe(403);
 
     // Malformed dismiss JSON or array body returns 400 and does not delete the notice.
     const badJson = await fetch(
@@ -352,6 +371,8 @@ describe("route client against the running library", () => {
         firstSave.documentId,
         secondSave.versionId,
         firstSave.versionId,
+        1,
+        1,
       ),
     );
     expect(merged).toEqual({ merged: true, documentId: secondSave.documentId });

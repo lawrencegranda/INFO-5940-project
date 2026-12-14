@@ -649,10 +649,17 @@ async function postMergeDocument(
     });
     return;
   }
-  const expectedTargetRevision =
-    typeof body.expectedTargetRevision === "number" ? body.expectedTargetRevision : undefined;
-  const expectedSourceRevision =
-    typeof body.expectedSourceRevision === "number" ? body.expectedSourceRevision : undefined;
+  if (
+    !Number.isSafeInteger(body.expectedTargetRevision) ||
+    !Number.isSafeInteger(body.expectedSourceRevision)
+  ) {
+    sendJson(response, 400, {
+      error: "Merge needs expectedTargetRevision and expectedSourceRevision.",
+    });
+    return;
+  }
+  const expectedTargetRevision = body.expectedTargetRevision as number;
+  const expectedSourceRevision = body.expectedSourceRevision as number;
   const sourceDocumentId = body.sourceDocumentId;
   if (sourceDocumentId === documentId) {
     sendJson(response, 400, { error: "Cannot merge a document with itself." });

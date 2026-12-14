@@ -425,6 +425,45 @@ describe("course facts after a same-document comparison", () => {
     });
   });
 
+  it("keeps current version's job status after merge and dismisses notices after moving courses", async () => {
+    await withStore(async (store) => {
+      const [left, right] = pair(900, "jobmove");
+      const target = save(store, "https://lms.example/target", `${left}\n`, courseA, "2026-12-01");
+      await createJobRunner(store, textExtractor).schedule(target.jobId);
+
+      // Source has an older succeeded version and a newer failed job inserted AFTER target's job.
+      const source = save(store, "https://lms.example/source", `${right}\n`, courseA, "2026-12-02");
+      await createJobRunner(store, textExtractor).schedule(source.jobId);
+      const newerFailedOnSource = save(store, "https://lms.example/source", `${right}\nfail\n`, courseA, "2026-12-03");
+      await createJobRunner(store, failsToRead).schedule(newerFailedOnSource.jobId);
+      // Re-save target-compatible text on source? No, let's test source's failed job inserted last by keeping source's current version valid:
+      const sourceRestored = save(store, "https://lms.example/source", `${right}\nrestored\n`, courseA, "2026-12-04");
+      await createJobRunner(store, textExtractor).schedule(sourceRestored.jobId);
+
+      // Even if source's job was inserted after target's job, target's view keeps target's current version job.
+      const res = store.mergeInto(target.documentId, source.documentId, "Combined", {
+        keepTargetCurrent: true,
+        clearSameDocumentFlags: true,
+      });
+      expect(res).toEqual({ ok: true });
+      const merged = store.getDocument(target.documentId);
+      expect(merged?.jobs.find((j) => j.kind === "text-read")?.id).toBe(target.jobId);
+
+      // Flag -> move to courseB -> dismiss under courseB.
+      store.flagPair(courseA.id, target.documentId, "Duplicate warning.");
+      store.updateMetadata(target.documentId, {
+        title: "Moved",
+        folder: "",
+        tags: [],
+        authorityNote: "",
+        course: courseB,
+        expectedRevision: merged!.revision,
+      });
+      expect(store.dismissNotice(courseB.id, target.documentId, "same-document-flag")).toBe(true);
+      expect(store.getDocument(target.documentId)?.notices.filter((n) => n.kind === "same-document-flag")).toEqual([]);
+    });
+  });
+
   it("writes only one raw notice row in SQLite when flagPair is called repeatedly", async () => {
     const dir = mkdtempSync(join(tmpdir(), "dup-notice-"));
     const store = openStore(dir);

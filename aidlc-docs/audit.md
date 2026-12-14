@@ -9237,3 +9237,15 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Resolved all 5 second-pass Codex (`gpt-6.2-sol` Medium) findings: preserved compatible source metadata (`doc_title`, `folder`, `tags`, `authority_note`) and validated `expectedTargetRevision`/`expectedSourceRevision` inside `store.mergeInto`, retained `same-document-flag` when a third matching candidate remains in the course, refreshed both target document and candidates on `409` while preserving selection, updated `MergeDocumentModal` to use `.modal`/`.modal-head`/`.modal-foot` stylesheet classes, rejected JSON arrays in `isRecord` (and reused `readJsonObjectBody` in `postCourses`), and verified `npm run typecheck`, `npm test` (`79/79` files, `852/852` tests), and `npm run build:ui`.
 **Context**: Second-pass review remediation on [PR #58](https://github.com/lawrencegranda/INFO-5940-project/pull/58).
+
+---
+
+## Third-Pass Codex Review Fixes (`fix/dedupe-notice-and-merge`)
+**Timestamp**: 2026-12-14T15:44:53Z
+**User Input**:
+> we want to fix + add the merge button. how hard to do is it?
+>
+> use AI-DLC and audit. implement on new worktree/branch, and then push, open PR, review, test manually, and if good, merge
+
+**Outcome**: Resolved all 4 Medium and 2 Low third-pass Codex (`gpt-6.2-sol` Medium) findings: scoped `latestJobs` in `store.ts` to the current version so historical source jobs never override the current copy's job status, authorized `dismissNotice` against the document's current course in SQL, enforced `Number.isSafeInteger` revisions in `server.ts` and pinned `reviewedTarget` in `MergeDocumentModal` (`Document.tsx`) with refresh on both `409` and `404`, extracted shared `findFlaggedMatchIds` in `store.ts`, added regression tests (`duplicates.test.ts`, `api.example.test.ts`), and verified `npm run typecheck`, `npm test` (`79/79` files, `853/853` tests), and `npm run build:ui`.
+**Context**: Final pre-merge review remediation on [PR #58](https://github.com/lawrencegranda/INFO-5940-project/pull/58).
