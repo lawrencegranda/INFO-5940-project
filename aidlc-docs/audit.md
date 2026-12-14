@@ -9639,3 +9639,13 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Closeout documentation on `main`; no application code changed.
 
 ---
+
+## Separate the Why from the How in the README
+**Timestamp**: 2026-12-14T23:02:00Z
+**User Input**:
+> do not conflate the why LLM fits with the how LLM works. make sure to dedup and put things in their right places
+
+**Outcome**: Rewrote Section 1's second paragraph in `README.md` as a pure rationale for using a model: informal wording, the same instruction phrased differently across a table, post, or email, and the semantic work of reading prose, linking a sentence to an assignment, structuring facts, classifying a page, and answering in the student's own words. Removed the implementation details (JSON Schema, passage checks, filing allowlist, citation checks, precedence rules, model-unavailable fallback) from Section 1, since Section 2 already owned them. Removed the duplicated "we're pushing Project 2" example and regex argument from Section 2's opening paragraph, which now states only that the model is used where meaning matters and each step has a deterministic check. Added the one unique detail to its proper home: the model-reported date must appear in the cited passage, in the fact-extraction bullet, and a new Conflict precedence paragraph records that precedence is pure and model-free, that only an explicitly replacing instructor source wins, that capture time plays no part, and that superseded claims stay visible.
+**Context**: Closeout documentation on `main`; no application code changed.
+
+---
