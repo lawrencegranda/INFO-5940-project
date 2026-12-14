@@ -58,7 +58,7 @@ Screen rules 14 to 22 in `frontend-components.md` hold these rules in full. In s
 
 - **Frame and theme (14, 15):** the shared frame; Auto, Light, and Dark, remembered and applied before the page draws; on a phone the switch sits behind a "Theme" button.
 - **Course colours (16):** one of six per course, repeated after six, always next to the course name, never on text, never the only sign.
-- **Coming up (17):** deadlines, exam dates, and exam places from the conflicts route, by day, under This week, Next week, and Later. Each row: the item, "Due" or a bold "Exam" with its place, and where it is written. Empty tabs say so and link the next item. The page invents no date.
+- **Coming up (17):** deadlines, exam dates, and exam places from the conflicts route, by day, under This week, Next week, Later, and Past (newest first). Each row: the item, "Due" or a bold "Exam" with its place, and where it is written. Empty future tabs say so and link the next item; an empty Past tab says nothing is due in the past. The page invents no date.
 - **Dates that differ (18):** listed first, soonest first, three at a time; the check page shows every date with its files and never picks one.
 - **Item names (19):** from the library's subject keys, with hyphens turned into spaces, known compounds kept, and common short forms spelled out.
 - **Collapsing (20):** anything that expands can collapse with the same control.

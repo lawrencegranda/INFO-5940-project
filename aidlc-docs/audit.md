@@ -9183,3 +9183,15 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Created worktree `wt-past-deadlines` on branch `feat/past-deadlines-tab` from `origin/main` (`b9fbe6a`); added `{ id: "past", label: "Past" }` to `WEEK_TABS` in `src/ui/view.ts`; updated `ComingUp`, `WeekTabs`, `EMPTY_WHEN`, and `remembered.tab` in `src/ui/screens/Course.tsx` to render past deadlines in the `Past` tab (newest first) and removed the footer toggle; updated `tests/ui/course.example.test.tsx`; and appended these entries to `aidlc-docs/audit.md` (`-0` deletions).
 **Context**: UI enhancement on feature branch `feat/past-deadlines-tab`.
+
+---
+
+## AI Response & Review Follow-Up Record for PR #57
+**Timestamp**: 2026-12-14T15:15:30Z
+**User Input**:
+> (Audit correction & review follow-up for the 2026-12-14T14:50:26Z and 2026-12-14T14:59:54Z entries above)
+
+**AI Response**:
+- **2026-12-14T14:50:26Z**: Confirmed `weekTab()` in `src/ui/view.ts` and `ComingUp` in `src/ui/screens/Course.tsx` already bucket past dates into `by.past` and `counts.past`, and recommended promoting `Past` into `WEEK_TABS` (newest-first, rightmost tab) with an updated test in `tests/ui/course.example.test.tsx`.
+- **2026-12-14T14:59:54Z**: Implemented `Past` in `feat/past-deadlines-tab` (`wt-past-deadlines`), opened PR #57, tested manually in browser (`#/courses` and `#/courses/cs-6850`), and resolved all Codex review findings across `bee7c24`, `e91e2f0`, and this commit (single-row horizontal tab strip without vertical page scroll, reduced-motion `"auto"` scroll behavior, inset `:focus-visible` outline, split `tests/ui/course.example.test.tsx` tests, and updated `aidlc-docs/construction/u-01/functional-design/frontend-components.md`, `aidlc-docs/construction/u-01/functional-design/course-page-journey.md`, and `aidlc-docs/aidlc-state.md`).
+**Context**: Append-only audit correction (`-0` deletions) on `feat/past-deadlines-tab`.
