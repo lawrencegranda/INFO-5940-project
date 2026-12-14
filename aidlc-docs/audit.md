@@ -9095,3 +9095,17 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Removed the milestone/grading bullets and both `course-materials/` link lines from `README.md` (`-4` lines), appended this entry to `aidlc-docs/audit.md` (`-0` deletions), and pushed `main`.
 **Context**: Final README cleanup on `main`.
+
+---
+
+## Fix Codex Review Findings and Add Issue/AI-DLC Context in `README.md`
+**Timestamp**: 2026-12-14T08:45:42Z
+**User Input**:
+> go ahead and fix those things
+>
+> on the readme, also under the how the team worked, mention/link the Issues we used as communication (since a lot of it was there).
+>
+> also mention our use of AI-DLC
+
+**Outcome**: Updated `README.md` with Ollama startup instructions (`ollama serve`), exact `resolvePreferredOllamaModel` priority (`qwen3-vl:8b-instruct`, `qwen3:8b`, `gemma3:4b`) vs. smoke script default (`gemma3:4b`), AI-DLC `v1.0.1` workflow details, and links to GitHub Issues #9, #14, and #29; updated `src/mcp/README.md` (9 tools in sample session) and `src/extension/README.md` (`scrubbedHtml` behavior in `src/extension/scrub.ts`); and appended this record to `aidlc-docs/audit.md` (`-0` deletions).
+**Context**: Final README and sub-README accuracy pass on `main`.

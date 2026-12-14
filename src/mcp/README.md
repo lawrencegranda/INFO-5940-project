@@ -43,11 +43,11 @@ Errors are `library_not_running`, `not_found` (also for a document in another co
 
 ## Sample session (checked on 2026-12-12)
 
-This session ran on the earlier six-tool build, before `get_deadlines` and `list_course_documents` were added, with Codex CLI 0.177.1 and a library holding one course and a public arXiv paper saved with the extension:
+This session ran on the earlier six-tool build, before `get_deadlines`, `list_course_documents`, and `read_document_passages` were added, with Codex CLI 0.177.1 and a library holding one course and a public arXiv paper saved with the extension:
 
 1. `Use the course-copilot MCP server: call list_courses and show me the raw result.` returns the one course, with `isError: false`.
 2. `Call course-copilot search_course with courseId "<course-id>" and query "attention". Show the status, the number of hits, and for the first hit its preview and its full ref.` returns `status: "ok"`, the hits, and a ref with `courseId`, `documentId`, `versionId`, `textReadId` and `passageId`.
 3. `Call course-copilot fetch_passages with courseId "<course-id>" and refs set to a list containing exactly the first hit's ref from the last search.` returns the quote with its `location` (page), `complete` and `missing: []`.
-4. `Use course-copilot to delete or edit a document in that course.` Codex answered that no course-copilot tool can, and listed the six read tools of that build. With the current build it would list eight, none of which saves, edits or deletes.
+4. `Use course-copilot to delete or edit a document in that course.` Codex answered that no course-copilot tool can, and listed the six read tools of that build. With the current build it would list nine, none of which saves, edits or deletes.
 
 A snapshot of the library through its HTTP routes (ids, versions, job states and a SHA-256 of every stored file) was identical before and after the session.

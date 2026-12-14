@@ -24,7 +24,7 @@ Students juggling several courses have to piece together instructions from Canva
 
 ## 2. How the LLM Works in the Built Product
 
-- **Local Ollama gateway (`src/library/gateways/ollama.ts`):** Sends non-streaming requests to local Ollama (`http://127.0.0.1:11434`, defaulting to `gemma3:4b` or overridden via `OLLAMA_MODEL`) with JSON Schema `format` constraints validated locally with Ajv `8.20.0`.
+- **Local Ollama gateway (`src/library/gateways/ollama.ts`):** Sends non-streaming requests to local Ollama (`http://127.0.0.1:11434`) with JSON Schema `format` constraints validated locally with Ajv `8.20.0`. At startup, `src/library/main.ts` honors `OLLAMA_MODEL` if set, otherwise picking the first installed model in order (`qwen3-vl:8b-instruct`, `qwen3:8b`, `gemma3:4b`, falling back to `gemma3:4b`).
 - **Grounded Ask & fact extraction:** Ask retrieves passages from the selected course via SQLite FTS5 keyword search, checks citations against those retrieved passages, and flags missing or conflicting evidence. Background jobs also extract structured deadlines and course summaries after a document's text is read. When Ollama is unavailable, saving, text extraction, duplicate flagging, and keyword search continue to work, and Ask returns retrieved evidence on its own.
 - **Read-only local MCP server (`src/mcp/`):** Exposes 9 read-only tools over stdio (`list_courses`, `search_course`, `fetch_document`, `fetch_passages`, `get_document_history`, `get_conflicts`, `get_deadlines`, `list_course_documents`, `read_document_passages`) so Codex CLI can query the local library through its HTTP routes.
 
@@ -35,7 +35,14 @@ Students juggling several courses have to piece together instructions from Canva
 
 ## 4. How the Team Worked
 
-All five teammates aligned on the student problem and MVP scope during the November 23 Zoom session ([meeting minutes](aidlc-docs/inception/reviews/meeting-minutes-2026-11-23.md)) and coordinated between meetings in group chat and GitHub PRs. We followed **AI-DLC `v1.0.1`** across Inception (approved in [PR #8](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386)) and Construction (one unit of work divided across module leads on feature branches, verified together in Build and Test, and merged to `main` via [PR #53](https://github.com/lawrencegranda/INFO-5940-project/pull/53)).
+We followed **AI-DLC `v1.0.1`** (`.aidlc-rule-details/`, append-only [`aidlc-docs/audit.md`](aidlc-docs/audit.md), and [`aidlc-docs/aidlc-state.md`](aidlc-docs/aidlc-state.md)) across both Inception and Construction, keeping every stage gate, team answer, and PR review recorded across all coding agents (`CLAUDE.md`, `AGENTS.md`, `.cursor/rules/ai-dlc-workflow.mdc`, `.agent/rules/ai-dlc.md`).
+
+All five teammates aligned on the student problem and MVP scope during the November 23 Zoom session ([meeting minutes](aidlc-docs/inception/reviews/meeting-minutes-2026-11-23.md)) and December 5 class coordination, then handled day-to-day asynchronous decisions and handoffs in GitHub Issues and PRs:
+- [Issue #9](https://github.com/lawrencegranda/INFO-5940-project/issues/9) — Inception milestone checklist and final verification
+- [Issue #14](https://github.com/lawrencegranda/INFO-5940-project/issues/14) — Dec 5 meeting notes, module ownership, and Construction code-generation order (61 comments)
+- [Issue #29](https://github.com/lawrencegranda/INFO-5940-project/issues/29) — Cross-module design questions (deadlines by date, file list, and keyword fallback)
+
+Inception was approved in [PR #8](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386), Construction modules were built on feature branches, verified together in Build and Test, and merged into `main` via [PR #53](https://github.com/lawrencegranda/INFO-5940-project/pull/53).
 
 ---
 
@@ -44,12 +51,13 @@ All five teammates aligned on the student problem and MVP scope during the Novem
 ### Prerequisites & Settings
 
 - **Node.js `22.23.3`** and **npm `10.9.9`** (required for Node's built-in `node:sqlite` and `--experimental-strip-types`).
-- **Ollama** (optional, required for Ask answers and LLM fact extraction): install Ollama locally and pull a model, e.g.:
+- **Ollama** (optional, required for Ask answers and LLM fact extraction): install Ollama locally, start the Ollama app or `ollama serve`, and pull one of the supported models (the app auto-selects `qwen3-vl:8b-instruct`, `qwen3:8b`, or `gemma3:4b` in that order unless `OLLAMA_MODEL` is set):
   ```bash
+  ollama serve        # or open the Ollama desktop app
   ollama pull gemma3:4b
   ```
 - **Settings / API keys:** None required. No API keys or `.env` files are used. Optional environment variables:
-  - `OLLAMA_MODEL` — select another installed local Ollama model (e.g., `qwen3-vl:8b-instruct`).
+  - `OLLAMA_MODEL` — override the local Ollama model (smoke scripts default to `gemma3:4b` unless `OLLAMA_MODEL` is set, e.g., `qwen3-vl:8b-instruct`).
   - `FAST_CHECK_SEED` — replay property-based tests with a specific seed.
 
 ### Install & Start
