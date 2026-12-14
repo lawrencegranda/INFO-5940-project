@@ -8812,3 +8812,99 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Construction closeout, Issue 14 one-at-a-time integration.
 
 ---
+
+## PR 32 — Re-test with the Real Model
+**Timestamp**: 2026-12-13T15:33:09Z
+**User Input**: "Yes, re-test PR 32"
+**AI Response**: "Re-tested PR 32 at 4bf71eb (now based on construction, with PR 44's num_ctx 16384): typecheck clean, 789 tests pass (Node 22.21). With the real gemma3:4b on Ollama 0.40.22, 7 questions through runAskHarness on a synthetic temp store (12-page syllabus, Assignment 2, Lab report 4, an INFO 6010 midterm page): 6 correct answers with one citation each, in 8-14 s. The 7th (INFO 6010 midterm, all courses) returned answer with empty text and one citation, which the Ask card shows with no sentence and no files link. The final-project answer embedded a passage UUID in its text. Could not reproduce Xiaolong's 0-of-7 at this commit; the harness now pre-retrieves before the first model call. Drafted a re-test comment that approves with the two items as follow-ups. Mid-run, the user asked \"anyrhing else i need to do\"; answered with the partial results and the pending PR 47 vote. Not posted."
+**Context**: Issue 29 review, third round.
+
+---
+
+## PR 32 — Approval Not Posted (Already Merged)
+**Timestamp**: 2026-12-13T17:39:18Z
+**User Input**: "Yes, post and approve"
+**AI Response**: "Before posting, PR 32's head had moved from the tested 4bf71eb to 7a914c5, and Lawrence had merged it at 2026-12-13T16:22:55Z, so no approval or comment was posted. Lawrence's follow-up PR 50 (lawrence/ask-hardening) already lists a guard for empty-text answers with citations, the first follow-up in the re-test draft. Xiaolong's comment on PR 49 says Ask at 7a914c5 'can still cite the wrong file'."
+**Context**: Issue 29 review, third round.
+
+---
+
+## Status Check After PR 32 Merged
+**Timestamp**: 2026-12-13T17:39:18Z
+**User Input**: "anything i need to do now"
+**AI Response**: "Checked GitHub: PR 32 merged by Lawrence; Lawrence says PR 48 merges after #32; new PR 49 (Iris's final video script, comments from Lawrence and Xiaolong, no speaker assignments) and PR 50 (Lawrence's Ask hardening, no reviewers). Open for Chloe: the PR 47 Ask buddy vote; optionally skim PR 49, whose D4 scene compares the two deadlines from her extraction work."
+**Context**: Status check.
+
+---
+
+## PR 47 — Ask Buddy Vote
+**Timestamp**: 2026-12-13T17:39:59Z
+**User Input**: "Yes, vote Mochi"
+**AI Response**: "Posted Chloe's vote for Mochi on PR 47 (https://github.com/lawrencegranda/INFO-5940-project/pull/47#issuecomment-7677056388). With Lawrence's earlier Mochi vote, that is the second vote Iris asked for."
+**Context**: Team vote on the Ask waiting animation.
+
+---
+
+## Status Check
+**Timestamp**: 2026-12-13T20:53:36Z
+**User Input**: "anything i need to do now"
+**AI Response**: "Checked GitHub since 16:40Z: PR 47 now builds Mochi; Lawrence says it looks good and Iris says it is ready to merge; Chloe is still a requested reviewer. Iris reviewed PR 50 with five before-merge points, one being that an uncited answer again drops the model's sentence, undoing the PR 32 behavior Chloe confirmed. Nothing required from Chloe; optional approval of PR 47."
+**Context**: Status check.
+
+---
+
+## PR 47 — Review
+**Timestamp**: 2026-12-13T20:57:21Z
+**User Input**: "Yes, review PR 47"
+**AI Response**: "Reviewed PR 47 (iris/ask-buddy at 14a4154, Mochi): typecheck clean; 810 pass, 1 fail (Node 22.21). The failure, tests/ui/remove.example.test.tsx, is flaky and pre-existing: it failed 2 of 5 standalone runs on construction/01-functional-design at 7a8c57d. audit.md only appends (22 CR bytes kept); code is UI only. Found that upcomingLine calls an item 'due' when 'due' appears anywhere in the claim's quote, which is the whole passage (Question 5). A probe gave 'Meanwhile: Lab 3 is due Fri, Dec 4.' for 'Lab 3 is held on December 4, 2026. Homework 2 is due December 5, 2026.' Drafted an approval with that as a non-blocking note and an offer for Chloe to send the fix. Not posted."
+**Context**: Review of a teammate's pull request on request.
+
+---
+
+## PR 47 — Approved
+**Timestamp**: 2026-12-13T20:57:45Z
+**User Input**: "Yes, approve it"
+**AI Response**: "Submitted a formal GitHub approval of PR 47 at 14a4154 (unchanged since the review) with the drafted review text: APPROVED https://github.com/lawrencegranda/INFO-5940-project/pull/47#pullrequestreview-6322157630."
+**Context**: Review of a teammate's pull request on request.
+
+---
+
+## PR 47 — Due-Wording Fix Waits for Iris
+**Timestamp**: 2026-12-13T21:13:31Z
+**User Input**: "Wait for Iris"
+**AI Response**: "Not planning the 'due' wording fix for now. Waiting for Iris's reply on PR 47, since upcomingLine is in her mochi.tsx."
+**Context**: Follow-up decision after the PR 47 review.
+
+---
+
+## Status Check
+**Timestamp**: 2026-12-13T21:13:56Z
+**User Input**: "anything i need to do now"
+**AI Response**: "Checked GitHub since 20:53Z: only new item is Lawrence on PR 47 asking Iris to rebase it onto PR 50 and merge after it; PR 50 is not done yet. Iris has not replied about the 'due' wording note. Nothing required from Chloe."
+**Context**: Status check.
+
+---
+
+## Status Check — Integration Next Steps
+**Timestamp**: 2026-12-13T21:56:06Z
+**User Input**: "anything i need to do now?"
+**AI Response**: "PR 50 merged into construction/01-functional-design (11de6a2). An integration note on issue 14 (comment 7681047934, posted by openbotgit) lists next steps; step 2 asks Iris and Chloe to land the append-only audit entries from PR 48 and from chloe/extraction. chloe/extraction is 8 commits ahead of the shared branch, all audit.md only (+72 -0, entries since the PR 43 merge). Proposed: merge the shared branch into chloe/extraction keeping shared audit.md bytes plus Chloe's new entries, run the append-only check, push, and open a docs-only PR. Step 1 (Iris lands PR 47, may fold in the upcomingLine fix) and step 3 (Safi: build and test, the flaky remove test) are not Chloe's."
+**Context**: Status check.
+
+---
+
+## Audit Entries to the Shared Branch
+**Timestamp**: 2026-12-13T21:57:26Z
+**User Input**: "Yes, merge and open PR"
+**AI Response**: "Merged construction/01-functional-design (after PR 50, 11de6a2) into chloe/extraction. audit.md = the shared file byte for byte (22 carriage-return bytes) plus Chloe's 10 entries written after the PR 43 merge; all 583 merge-base entries were checked to still be on the shared side. The branch now differs from the shared branch only in audit.md, by additions. Opened a docs-only PR into construction/01-functional-design, per step 2 of the integration note on issue 14."
+**Context**: Integration: audit reconciliation.
+
+---
+
+## PR 51 — Review Requested from Iris
+**Timestamp**: 2026-12-13T21:58:28Z
+**User Input**: "Yes, ask Iris"
+**AI Response**: "Requested a review of PR 51 (Chloe's audit entries after PR 43) from @irisli0926 on GitHub."
+**Context**: Integration: audit reconciliation.
+
+---
