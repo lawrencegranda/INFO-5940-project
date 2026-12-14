@@ -159,6 +159,9 @@ export type PassageRef = {
 export type LibraryStore = {
   save(input: SaveInput): SaveResult;
   listCourses(): Course[];
+  createCourses(
+    courses: ReadonlyArray<{ id?: string; title: string }>,
+  ): { created: Course[]; courses: Course[] };
   listInbox(): StoredDocument[];
   listCourseDocuments(courseId: string): StoredDocument[];
   getDocument(documentId: string): StoredDocument | null;
@@ -437,6 +440,49 @@ export function openStore(dataDir: string): LibraryStore {
       return database
         .prepare("SELECT id, title FROM courses ORDER BY title")
         .all() as Course[];
+    },
+    createCourses(inputs) {
+      database.exec("BEGIN IMMEDIATE");
+      try {
+        const existing = database
+          .prepare("SELECT id, title FROM courses")
+          .all() as Course[];
+        const usedIds = new Set(existing.map((course) => course.id));
+        const usedTitles = new Set(
+          existing.map((course) => course.title.trim().toLowerCase()),
+        );
+        const created: Course[] = [];
+        for (const entry of inputs) {
+          const title = entry.title.trim();
+          if (title === "") continue;
+          const titleKey = title.toLowerCase();
+          if (usedTitles.has(titleKey)) continue;
+          const explicitId = entry.id?.trim() ?? "";
+          let id = explicitId !== "" ? explicitId : courseIdFromTitle(title, usedIds);
+          if (usedIds.has(id)) {
+            if (explicitId !== "") continue;
+            id = courseIdFromTitle(title, usedIds);
+          }
+          database
+            .prepare("INSERT OR IGNORE INTO courses (id, title) VALUES (?, ?)")
+            .run(id, title);
+          usedIds.add(id);
+          usedTitles.add(titleKey);
+          created.push({ id, title });
+        }
+        const courses = database
+          .prepare("SELECT id, title FROM courses ORDER BY title")
+          .all() as Course[];
+        database.exec("COMMIT");
+        return { created, courses };
+      } catch (error) {
+        try {
+          database.exec("ROLLBACK");
+        } catch {
+          // Ignore rollback errors if transaction was already closed.
+        }
+        throw error;
+      }
     },
     listInbox() {
       return documentsWhere(database, "documents.course_id IS NULL");
@@ -1159,6 +1205,20 @@ function ensureCourse(database: DatabaseSync, course: Course | null): void {
   database
     .prepare("INSERT OR IGNORE INTO courses (id, title) VALUES (?, ?)")
     .run(course.id, course.title);
+}
+
+function courseIdFromTitle(title: string, usedIds: ReadonlySet<string>): string {
+  const base =
+    title
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60)
+      .replace(/-+$/g, "") || "course";
+  let id = base;
+  for (let n = 2; usedIds.has(id); n += 1) id = `${base}-${n}`;
+  return id;
 }
 
 function placeParts(place: SourcePlace): {

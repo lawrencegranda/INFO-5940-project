@@ -219,6 +219,31 @@ describe("route client against the running library", () => {
     });
   });
 
+  it("creates one or more empty courses and skips case-insensitive duplicates", async () => {
+    const beforeCount = ok(await api.listCourses()).length;
+    const first = ok(
+      await api.createCourses([
+        { title: "INFO 5940: AI-Driven Development" },
+        { title: "CS 4780: Machine Learning" },
+      ]),
+    );
+    expect(first.created).toEqual([
+      { id: "info-5940-ai-driven-development", title: "INFO 5940: AI-Driven Development" },
+      { id: "cs-4780-machine-learning", title: "CS 4780: Machine Learning" },
+    ]);
+    expect(first.courses).toHaveLength(beforeCount + 2);
+
+    const second = ok(
+      await api.createCourses([
+        { title: "info 5940: ai-driven development" },
+        { title: "STS 4110: Ethics" },
+      ]),
+    );
+    expect(second.created).toEqual([{ id: "sts-4110-ethics", title: "STS 4110: Ethics" }]);
+    expect(second.courses).toHaveLength(beforeCount + 3);
+    expect(ok(await api.listCourses())).toHaveLength(beforeCount + 3);
+  });
+
   it("encodes bytes the way the server decodes them", () => {
     const bytes = new Uint8Array(70_000).map((_, i) => (i * 31) % 256);
     expect(Buffer.from(bytesToBase64(bytes), "base64")).toEqual(Buffer.from(bytes));

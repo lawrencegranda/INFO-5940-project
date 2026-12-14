@@ -237,6 +237,16 @@ async function handle(
       sendJson(response, 200, app.gate.listCourses());
       return;
     }
+    if (request.method === "POST" && path === "/courses") {
+      if (!isAllowedBrowserJsonPost(request, boundPort)) {
+        sendJson(response, 403, {
+          error: "Cross-origin course creation requests are not allowed.",
+        });
+        return;
+      }
+      await postCourses(app, request, response);
+      return;
+    }
     const courseDocuments = path.match(/^\/courses\/([^/]+)\/documents$/);
     if (request.method === "GET" && courseDocuments) {
       sendRead(
@@ -529,6 +539,74 @@ function parseCourse(value: unknown): Course | null | undefined {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function isSafeCourseId(id: string): boolean {
+  if (id === "" || id === "." || id === ".." || id.includes("/")) return false;
+  for (let index = 0; index < id.length; index += 1) {
+    const code = id.charCodeAt(index);
+    if (code < 0x20 || code === 0x7f) return false;
+  }
+  return true;
+}
+
+async function postCourses(
+  app: LibraryApp,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const raw = await readBody(request, MAX_ASK_BODY_BYTES);
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    sendJson(response, 400, { error: "Invalid JSON body." });
+    return;
+  }
+  if (!isRecord(body)) {
+    sendJson(response, 400, { error: "Request body must be a JSON object." });
+    return;
+  }
+  const rawList = Array.isArray(body.courses)
+    ? body.courses
+    : typeof body.title === "string"
+      ? [{ id: body.id, title: body.title }]
+      : null;
+  if (!rawList || rawList.length === 0) {
+    sendJson(response, 400, {
+      error: "Include at least one course with a non-empty title.",
+    });
+    return;
+  }
+  const entries: Array<{ id?: string; title: string }> = [];
+  for (const item of rawList) {
+    if (!isRecord(item) || typeof item.title !== "string") {
+      sendJson(response, 400, {
+        error: "Each course must include a string title.",
+      });
+      return;
+    }
+    const title = item.title.trim();
+    if (title === "") {
+      sendJson(response, 400, {
+        error: "Course titles cannot be blank.",
+      });
+      return;
+    }
+    if (item.id !== undefined) {
+      if (typeof item.id !== "string" || !isSafeCourseId(item.id.trim())) {
+        sendJson(response, 400, {
+          error: "Course id must be a non-empty safe identifier.",
+        });
+        return;
+      }
+      entries.push({ id: item.id.trim(), title });
+    } else {
+      entries.push({ title });
+    }
+  }
+  const result = app.store.createCourses(entries);
+  sendJson(response, result.created.length > 0 ? 201 : 200, result);
 }
 
 async function save(

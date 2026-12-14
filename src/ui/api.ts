@@ -250,6 +250,13 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
     listCourses() {
       return call<Course[]>(paths.courses(), undefined, json);
     },
+    createCourses(courses: ReadonlyArray<{ id?: string; title: string }>) {
+      return call<{ created: Course[]; courses: Course[] }>(
+        paths.courses(),
+        post({ courses }),
+        json,
+      );
+    },
     // Step 7. A course the library does not have is `not-found`; a course
     // with no files is an empty list.
     listCourseDocuments(courseId: string) {

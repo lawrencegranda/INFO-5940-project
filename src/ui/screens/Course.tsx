@@ -8,11 +8,14 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
+  type ClipboardEvent,
   type CSSProperties,
   type FormEvent,
+  type KeyboardEvent,
   type ReactNode,
   type Ref,
 } from "react";
@@ -79,7 +82,9 @@ export type CoursesApi = Pick<
   | "readOriginal"
   | "retryJob"
   | "removeDocument"
->;
+> & {
+  createCourses?: LibraryApi["createCourses"];
+};
 
 type Fact = StoredFact;
 type Item = CourseItem<Fact>;
@@ -125,12 +130,19 @@ export function Courses(props: {
   focusHeading: boolean;
   pollMs?: number;
   today?: string;
+  onCoursesChanged?: () => void;
 }) {
   const { route } = props;
   const today = props.today ?? todayDay();
   const pollMs = props.pollMs ?? POLL_MS;
   // A new key per page, so each page starts from its own state.
-  const shared = { api: props.api, focusHeading: props.focusHeading, pollMs, today };
+  const shared = {
+    api: props.api,
+    focusHeading: props.focusHeading,
+    pollMs,
+    today,
+    onCoursesChanged: props.onCoursesChanged,
+  };
   switch (route.kind) {
     case "home":
       return <CoursesHome key="home" {...shared} />;
@@ -163,7 +175,13 @@ export function Courses(props: {
   }
 }
 
-type PageProps = { api: CoursesApi; focusHeading: boolean; pollMs: number; today: string };
+type PageProps = {
+  api: CoursesApi;
+  focusHeading: boolean;
+  pollMs: number;
+  today: string;
+  onCoursesChanged?: () => void;
+};
 
 // ---- Remembered views -------------------------------------------------------------
 // The chosen tab, opened lists, and the files search stay for the page visit,
@@ -696,6 +714,9 @@ function CoursesHome(props: PageProps) {
     };
   }, [reload]);
 
+  const [createOpen, setCreateOpen] = useState(false);
+  const createTrigger = useRef<HTMLButtonElement>(null);
+
   const checking =
     load.state === "ready" ? load.value.read.reduce((sum, course) => sum + course.checking, 0) : 0;
   usePolling(checking > 0, pollMs, () => void reload(), load);
@@ -706,6 +727,18 @@ function CoursesHome(props: PageProps) {
       Courses
     </h1>
   );
+
+  function closeCreateModal() {
+    setCreateOpen(false);
+    requestAnimationFrame(() => createTrigger.current?.focus());
+  }
+
+  function handleCreated() {
+    setCreateOpen(false);
+    props.onCoursesChanged?.();
+    void reload();
+    requestAnimationFrame(() => createTrigger.current?.focus());
+  }
 
   if (load.state === "loading") {
     return (
@@ -738,13 +771,32 @@ function CoursesHome(props: PageProps) {
         <div className="empty" data-testid="courses-empty">
           <p className="empty-title">No courses yet</p>
           <p className="muted">
-            Import files into a course, or add files from the inbox to one. Their deadlines and exam
-            dates show up here.
+            Create empty courses now, or import files into a course from Import or Inbox. Their
+            deadlines and exam dates show up here.
           </p>
-          <a className="button button-primary" href="#/import">
-            Import files
-          </a>
+          <div className="empty-actions">
+            <button
+              ref={createTrigger}
+              type="button"
+              className="button button-primary"
+              data-testid="create-courses-button"
+              onClick={() => setCreateOpen(true)}
+            >
+              Create courses
+            </button>
+            <a className="button button-secondary" href="#/import">
+              Import files
+            </a>
+          </div>
         </div>
+        {createOpen ? (
+          <CreateCoursesModal
+            api={api}
+            existingCourses={courses}
+            onClose={closeCreateModal}
+            onCreated={handleCreated}
+          />
+        ) : null}
       </Page>
     );
   }
@@ -796,7 +848,18 @@ function CoursesHome(props: PageProps) {
   return (
     <Page rail={rail}>
       <div className="head">
-        {title}
+        <div className="head-row">
+          {title}
+          <button
+            ref={createTrigger}
+            type="button"
+            className="button button-secondary"
+            data-testid="create-courses-button"
+            onClick={() => setCreateOpen(true)}
+          >
+            Create courses
+          </button>
+        </div>
         <p className="head-sub">
           <span>Deadlines and exams from every course you saved files for</span>
         </p>
@@ -824,7 +887,312 @@ function CoursesHome(props: PageProps) {
             : "No deadlines or exam dates in your saved files yet. Saving each course's syllabus usually helps."
         }
       />
+      {createOpen ? (
+        <CreateCoursesModal
+          api={api}
+          existingCourses={courses}
+          onClose={closeCreateModal}
+          onCreated={handleCreated}
+        />
+      ) : null}
     </Page>
+  );
+}
+
+type CourseRowDraft = {
+  key: number;
+  title: string;
+};
+
+function CreateCoursesModal(props: {
+  api: CoursesApi;
+  existingCourses: readonly Course[];
+  onClose: () => void;
+  onCreated: () => void;
+}) {
+  const titleId = useId();
+  const subtitleId = useId();
+  const nextKey = useRef(3);
+  const inputRefs = useRef(new Map<number, HTMLInputElement>());
+  const [rows, setRows] = useState<CourseRowDraft[]>([
+    { key: 1, title: "" },
+    { key: 2, title: "" },
+  ]);
+  const [pendingFocusKey, setPendingFocusKey] = useState<number | null>(1);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (pendingFocusKey === null) return;
+    inputRefs.current.get(pendingFocusKey)?.focus();
+    setPendingFocusKey(null);
+  }, [pendingFocusKey, rows]);
+
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape" && !saving) {
+        event.preventDefault();
+        props.onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [props, saving]);
+
+  const existingTitles = new Set(
+    props.existingCourses.map((course) => course.title.trim().toLowerCase()),
+  );
+  const seenInModal = new Set<string>();
+  const rowStates = rows.map((row) => {
+    const trimmed = row.title.trim();
+    const key = trimmed.toLowerCase();
+    if (trimmed === "") return { kind: "empty" as const, trimmed };
+    if (existingTitles.has(key)) return { kind: "existing" as const, trimmed };
+    if (seenInModal.has(key)) return { kind: "duplicate" as const, trimmed };
+    seenInModal.add(key);
+    return { kind: "ready" as const, trimmed };
+  });
+
+  const readyCourses = rowStates
+    .filter((state) => state.kind === "ready")
+    .map((state) => ({ title: state.trimmed }));
+  const skippedCount = rowStates.filter(
+    (state) => state.kind === "existing" || state.kind === "duplicate",
+  ).length;
+
+  function addRow(focusNew = true) {
+    const key = nextKey.current;
+    nextKey.current += 1;
+    setRows((current) => [...current, { key, title: "" }]);
+    if (focusNew) setPendingFocusKey(key);
+  }
+
+  function updateRow(key: number, title: string) {
+    setError(null);
+    setRows((current) =>
+      current.map((row) => (row.key === key ? { ...row, title } : row)),
+    );
+  }
+
+  function removeRow(index: number) {
+    if (rows.length <= 1) return;
+    const nextFocus = rows[index + 1]?.key ?? rows[index - 1]?.key ?? null;
+    setRows((current) => current.filter((_, entryIndex) => entryIndex !== index));
+    if (nextFocus !== null) setPendingFocusKey(nextFocus);
+  }
+
+  function handlePaste(index: number, event: ClipboardEvent<HTMLInputElement>) {
+    const pasted = event.clipboardData.getData("text");
+    if (!/[\r\n]/.test(pasted)) return;
+    const lines = pasted
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line !== "");
+    if (lines.length <= 1) return;
+    event.preventDefault();
+    setError(null);
+    let lastAddedKey: number | null = null;
+    setRows((current) => {
+      const before = current.slice(0, index);
+      const after = current.slice(index + 1);
+      const inserted = lines.map((line, offset) => {
+        if (offset === 0) return { key: current[index].key, title: line };
+        const key = nextKey.current;
+        nextKey.current += 1;
+        lastAddedKey = key;
+        return { key, title: line };
+      });
+      // Drop trailing blank rows that were only initial placeholders.
+      const cleanedAfter = after.filter((entry) => entry.title.trim() !== "");
+      return [...before, ...inserted, ...cleanedAfter];
+    });
+    if (lastAddedKey !== null) setPendingFocusKey(lastAddedKey);
+  }
+
+  function handleRowKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key !== "Enter") return;
+    if (event.metaKey || event.ctrlKey) {
+      if (readyCourses.length > 0 && !saving) {
+        event.preventDefault();
+        void submit();
+      }
+      return;
+    }
+    event.preventDefault();
+    if (index < rows.length - 1) {
+      setPendingFocusKey(rows[index + 1].key);
+      return;
+    }
+    if (rows[index].title.trim() !== "") {
+      addRow(true);
+      return;
+    }
+    if (readyCourses.length > 0 && !saving) {
+      void submit();
+    }
+  }
+
+  async function submit(event?: FormEvent) {
+    event?.preventDefault();
+    if (readyCourses.length === 0 || saving) return;
+    if (!props.api.createCourses) {
+      setError("Creating courses is not supported in this view.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    const result = await props.api.createCourses(readyCourses);
+    if (result.kind === "ok") {
+      props.onCreated();
+      return;
+    }
+    setSaving(false);
+    setError(problemText(result));
+  }
+
+  const countWord = readyCourses.length === 1 ? "course" : "courses";
+
+  return (
+    <div
+      className="modal-backdrop"
+      data-testid="create-courses-backdrop"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !saving) props.onClose();
+      }}
+    >
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={subtitleId}
+        data-testid="create-courses-modal"
+      >
+        <div className="modal-head">
+          <div>
+            <h2 id={titleId} className="modal-title">
+              Create courses
+            </h2>
+            <p id={subtitleId} className="modal-sub">
+              Add one or more empty courses now. You can import or file documents into them anytime.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="modal-close"
+            aria-label="Close"
+            disabled={saving}
+            onClick={props.onClose}
+          >
+            ×
+          </button>
+        </div>
+        <form onSubmit={(event) => void submit(event)}>
+          <div className="modal-rows">
+            {rows.map((row, index) => {
+              const state = rowStates[index];
+              const colourIndex = ((props.existingCourses.length + index) % 6) + 1;
+              const hint =
+                state.kind === "existing"
+                  ? "Already in your courses"
+                  : state.kind === "duplicate"
+                    ? "Duplicate in this list"
+                    : null;
+              return (
+                <div className="modal-row-wrap" key={row.key}>
+                  <div className="modal-row">
+                    <span
+                      className="modal-row-dot"
+                      style={{ background: `var(--course-${colourIndex})` }}
+                      aria-hidden="true"
+                    />
+                    <input
+                      ref={(node) => {
+                        if (node) inputRefs.current.set(row.key, node);
+                        else inputRefs.current.delete(row.key);
+                      }}
+                      type="text"
+                      className={`input modal-input${hint ? " modal-input-warn" : ""}`}
+                      value={row.title}
+                      placeholder={
+                        index === 0
+                          ? "e.g. INFO 5940: AI-Driven Development"
+                          : "e.g. CS 4780: Machine Learning"
+                      }
+                      aria-label={`Course ${index + 1} name`}
+                      disabled={saving}
+                      onChange={(event) => updateRow(row.key, event.target.value)}
+                      onPaste={(event) => handlePaste(index, event)}
+                      onKeyDown={(event) => handleRowKeyDown(index, event)}
+                    />
+                    {rows.length > 1 ? (
+                      <button
+                        type="button"
+                        className="modal-row-remove"
+                        aria-label={`Remove course ${index + 1}`}
+                        disabled={saving}
+                        onClick={() => removeRow(index)}
+                      >
+                        ×
+                      </button>
+                    ) : null}
+                  </div>
+                  {hint ? <p className="modal-row-hint">{hint}</p> : null}
+                </div>
+              );
+            })}
+          </div>
+          <div className="modal-actions-inline">
+            <button
+              type="button"
+              className="link-button"
+              data-testid="add-course-row"
+              disabled={saving}
+              onClick={() => addRow(true)}
+            >
+              + Add another course
+            </button>
+            <span className="modal-tip">Tip: paste multiple lines to add several at once</span>
+          </div>
+          {error ? (
+            <p className="modal-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="modal-foot">
+            <span className="modal-status">
+              {readyCourses.length === 0
+                ? "Enter at least one new course name"
+                : `${readyCourses.length} ${countWord} ready${
+                    skippedCount > 0 ? ` (${skippedCount} duplicate skipped)` : ""
+                  }`}
+            </span>
+            <div className="modal-foot-buttons">
+              <button
+                type="button"
+                className="button button-secondary"
+                disabled={saving}
+                onClick={props.onClose}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="button button-primary"
+                data-testid="submit-create-courses"
+                disabled={readyCourses.length === 0 || saving}
+              >
+                {saving
+                  ? "Creating…"
+                  : readyCourses.length === 0
+                    ? "Create courses"
+                    : `Create ${readyCourses.length} ${countWord}`}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }
 

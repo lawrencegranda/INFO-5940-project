@@ -270,10 +270,67 @@ describe("Courses home (rule 17)", () => {
     );
   });
 
-  it("says no course has files yet, with a way to import", async () => {
+  it("says no course has files yet, with a way to create courses or import", async () => {
     open(stubApi({ listCourses: vi.fn(() => ok([])) }), { kind: "home" });
     expect((await screen.findByTestId("courses-empty")).textContent).toContain("No courses yet");
+    expect(screen.getByRole("button", { name: "Create courses" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Import files" }).getAttribute("href")).toBe("#/import");
+  });
+
+  it("creates multiple empty courses at once from the modal", async () => {
+    const stored: Course[] = [INFO];
+    const createCourses = vi.fn(async (entries: ReadonlyArray<{ id?: string; title: string }>) => {
+      const created = entries.map((entry, idx) => ({
+        id: `new-${idx + 1}`,
+        title: entry.title,
+      }));
+      stored.push(...created);
+      return { kind: "ok" as const, value: { created, courses: [...stored] } };
+    });
+    const api = stubApi({
+      listCourses: vi.fn(() => ok([...stored])),
+      readConflicts: vi.fn((courseId: string) =>
+        courseId === INFO.id ? ok(conflicts(INFO.id, INFO_FACTS)) : ok(conflicts(courseId, [])),
+      ),
+      listCourseDocuments: vi.fn((courseId: string) =>
+        courseId === INFO.id ? ok(INFO_DOCS) : ok([]),
+      ),
+      createCourses,
+    });
+    const onCoursesChanged = vi.fn();
+    render(
+      <Courses api={api} route={{ kind: "home" }} focusHeading={false} onCoursesChanged={onCoursesChanged} />,
+    );
+    fireEvent.click(await screen.findByTestId("create-courses-button"));
+    const modal = await screen.findByTestId("create-courses-modal");
+    expect(modal).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Course 1 name"), {
+      target: { value: "CS 4780: Machine Learning" },
+    });
+    fireEvent.change(screen.getByLabelText("Course 2 name"), {
+      target: { value: INFO.title },
+    });
+    expect(modal.textContent).toContain("Already in your courses");
+
+    fireEvent.click(screen.getByTestId("add-course-row"));
+    fireEvent.change(screen.getByLabelText("Course 3 name"), {
+      target: { value: "STS 4110: Ethics" },
+    });
+
+    fireEvent.click(screen.getByTestId("submit-create-courses"));
+    await waitFor(() => {
+      expect(createCourses).toHaveBeenCalledWith([
+        { title: "CS 4780: Machine Learning" },
+        { title: "STS 4110: Ethics" },
+      ]);
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId("create-courses-modal")).toBeNull();
+    });
+    expect(onCoursesChanged).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("CS 4780: Machine Learning")).toBeTruthy();
+    expect(screen.getByText("STS 4110: Ethics")).toBeTruthy();
   });
 
   it("says which course's dates could not be read, and keeps the others", async () => {
