@@ -9129,3 +9129,13 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Removed the bold lead-in line `**Why an LLM is necessary (and why rules or keyword search alone were not enough):**` in `README.md` while keeping the paragraph below it, appended this entry to `aidlc-docs/audit.md` (`-0` deletions), and pushed `main`.
 **Context**: README formatting polish on `main`.
+
+---
+
+## Resolve Remaining README and Sub-README Precision Items on `main`
+**Timestamp**: 2026-12-14T08:51:32Z
+**User Input**:
+> go ahead and resolve the readme issues
+
+**Outcome**: Updated `README.md` (clarified Inbox selection trigger, `draftSummary` smoke-only scope, Ask harness action list and per-output checks, PR #45 duplicate-scoring vs. FTS5 search distinction, and Node 22+ / tested `22.23.3` note), `src/mcp/README.md` (`get_deadlines` `unparsed`/`notBuilt` and `read_document_passages` `textReadId: null`/offset notes), and `src/extension/README.md` (credential-free library uploads, targeted `scrubbedHtml` scope, and same-origin download redirects); appended this entry to `aidlc-docs/audit.md` (`-0` deletions) and pushed `main`.
+**Context**: Final README accuracy pass on `main`.

@@ -24,13 +24,13 @@ Students juggling several courses have to piece together instructions from Canva
 
 ## 2. How the LLM Works in the Built Product
 
-Course updates are scattered across Canvas pages, PDFs, Gradescope, and Ed posts in inconsistent, informal prose (for example, an announcement saying *"we're pushing Project 2 back to Monday night"* without matching the wording or table format of the syllabus). Traditional keyword search and regex rules can find exact strings, but they cannot reliably classify an unfiled page into the right course, normalize differently phrased dates and policies into comparable claims, or synthesize an answer across multiple sources while pointing out a conflict. Course Copilot uses an LLM specifically for those semantic steps, while keeping deterministic checks (JSON Schema validation, existing-course allowlists, and exact passage-citation verification) around every model call.
+Course updates are scattered across Canvas pages, PDFs, Gradescope, and Ed posts in inconsistent, informal prose (for example, an announcement saying *"we're pushing Project 2 back to Monday night"* without matching the wording or table format of the syllabus). Traditional keyword search and regex rules can find exact strings, but they cannot reliably classify an unfiled page into the right course, normalize differently phrased dates and policies into comparable claims, or synthesize an answer across multiple sources while pointing out a conflict. Course Copilot uses an LLM specifically for those semantic steps, while keeping deterministic checks on model outputs (JSON Schema validation on every call, existing-course allowlists on filing suggestions, and exact passage-citation verification on Ask answers).
 
 **Where the built product uses LLMs:**
-1. **Inbox filing suggestions (`src/library/knowledge/filing.ts`):** When a captured page or file lands in Inbox without a course, the LLM reads its extracted passages and suggests a matching course from the user's existing courses.
+1. **Inbox filing suggestions (`src/library/knowledge/filing.ts`):** When an Inbox item is selected and courses exist, the LLM reads its extracted passages and suggests a matching course from the user's existing courses.
 2. **Structured fact & deadline extraction (`src/library/knowledge/claims.ts`):** After a filed document's text is read, a background job sends its passages to the LLM to extract structured deadlines, exam dates, and course facts from unstructured prose so the conflict detector can compare them across sources.
-3. **Document & course summaries (`src/library/knowledge/summaries.ts`):** Drafts concise summaries grounded in the document's extracted passages.
-4. **Grounded Ask & multi-step Ask harness (`src/library/ask.ts`, `src/library/ask-harness.ts`):** Retrieves passages via SQLite FTS5 keyword search (and in the Ask harness, iteratively chooses search/read/deadline/conflict lookup actions), synthesizes an answer, checks every citation against the retrieved `passageIds`, and flags missing or conflicting evidence. When Ollama is unavailable, saving, text extraction, duplicate flagging, and keyword search continue to work, and Ask returns retrieved evidence on its own.
+3. **Document summary drafting (`src/library/knowledge/summaries.ts`):** Drafts concise summaries grounded in a document version's extracted passages (verified via `npm run smoke:knowledge`; not wired to a separate UI/HTTP summary route).
+4. **Grounded Ask & multi-step Ask harness (`src/library/ask.ts`, `src/library/ask-harness.ts`):** Retrieves passages via SQLite FTS5 keyword search (and in the Ask harness, iteratively chooses search, deadline, document-list, or passage-read actions), synthesizes an answer, checks every citation in the final answer against the retrieved `passageIds`, and flags missing or conflicting evidence. When Ollama is unavailable, saving, text extraction, duplicate flagging, and keyword search continue to work, and Ask returns retrieved evidence on its own.
 5. **External LLM integration via read-only MCP (`src/mcp/`):** Exposes 9 read-only tools over stdio (`list_courses`, `search_course`, `fetch_document`, `fetch_passages`, `get_document_history`, `get_conflicts`, `get_deadlines`, `list_course_documents`, `read_document_passages`) so an external coding/chat agent such as Codex CLI can query the local library through its HTTP routes.
 
 **Local gateway (`src/library/gateways/ollama.ts`):** Sends non-streaming requests to local Ollama (`http://127.0.0.1:11434`) with JSON Schema `format` constraints validated locally with Ajv `8.20.0`. At startup, `src/library/main.ts` honors `OLLAMA_MODEL` if set, otherwise picking the first installed model in order (`qwen3-vl:8b-instruct`, `qwen3:8b`, `gemma3:4b`, falling back to `gemma3:4b`).
@@ -38,7 +38,7 @@ Course updates are scattered across Canvas pages, PDFs, Gradescope, and Ed posts
 ## 3. Final Scope
 
 - **Shipped:** Chrome capture extension (`src/extension/`) and local file import; original file preservation and version history; native HTML, text, and PDF extraction; SQLite FTS5 keyword search; per-course workspace (Import, Inbox, Courses, Deadlines, Conflicts, and Ask with Mochi); flag-only duplicate review; and the 9-tool read-only MCP server (`src/mcp/`).
-- **Deferred (post-MVP):** Vector/semantic scoring (removed in PR #45 in favor of SQLite FTS5 keyword search), scan/image OCR, advanced math/diagram recognition, audio/video processing, remote ChatGPT MCP, and hosted Jev reranking. See [Approved MVP and later work](aidlc-docs/inception/requirements/mvp-scope.md).
+- **Deferred (post-MVP):** Semantic duplicate scoring (removed in PR #45 in favor of word-overlap duplicate flagging; search uses SQLite FTS5 keyword search), scan/image OCR, advanced math/diagram recognition, audio/video processing, remote ChatGPT MCP, and hosted Jev reranking. See [Approved MVP and later work](aidlc-docs/inception/requirements/mvp-scope.md).
 
 ## 4. How the Team Worked
 
@@ -57,7 +57,7 @@ Inception was approved in [PR #8](https://github.com/lawrencegranda/INFO-5940-pr
 
 ### Prerequisites & Settings
 
-- **Node.js `22.23.3`** and **npm `10.9.9`** (required for Node's built-in `node:sqlite` and `--experimental-strip-types`).
+- **Node.js `22+`** (tested on **Node.js `22.23.3`** and **npm `10.9.9`**; uses Node's built-in `node:sqlite` and `--experimental-strip-types`).
 - **Ollama** (optional, required for Ask answers and LLM fact extraction): install Ollama locally, start the Ollama app or `ollama serve`, and pull one of the supported models (the app auto-selects `qwen3-vl:8b-instruct`, `qwen3:8b`, or `gemma3:4b` in that order unless `OLLAMA_MODEL` is set):
   ```bash
   ollama serve        # or open the Ollama desktop app

@@ -14,9 +14,9 @@ The server now has nine read-only tools: the six below from the capture and MCP 
 | `get_conflicts` | Yes | `GET /courses/:courseId/conflicts` | Ready; a library without the route gives `not_available_yet`, never an empty list |
 | `search_course` | Yes | `GET /courses/:courseId/hits` | Ready. Returns Xiaolong's `SearchResult` unchanged: `ok` with no items is no match; `index_unavailable` is not "no match"; an unknown course is `not_found` |
 | `fetch_passages` | Yes | `POST /courses/:courseId/passages` | Ready. Returns `FetchResult` unchanged: another course's ref is in `missing`, a shortened quote keeps `complete: false`. This read-only POST is the only POST the client can send |
-| `get_deadlines` | No (optional `courses` list) | `GET /deadlines` | Added by Lawrence. Deadlines and exam dates for every course or the named ones; an empty list means nothing is due in the window |
+| `get_deadlines` | No (optional `courses` list) | `GET /deadlines` | Added by Lawrence. Deadlines and exam dates for every course or the named ones; an empty `items` list means nothing is due in the window (though `unparsed` or `notBuilt` entries may still be returned) |
 | `list_course_documents` | No (optional `courses` list) | `GET /courses` and each course's documents | Added by Lawrence. Saved files per course; a course with no files is still returned |
-| `read_document_passages` | Yes | `GET /courses/:courseId/documents/:documentId/passages` (optional `offset`, `limit`) | Added on shared branch. Latest successful passages of one saved file; an empty `items` list means the file was not read |
+| `read_document_passages` | Yes | `GET /courses/:courseId/documents/:documentId/passages` (optional `offset`, `limit`) | Added on shared branch. Latest successful passages of one saved file; an empty `items` list can mean the file was not read (`textReadId: null`) or `offset` is past the end |
 
 Errors are `library_not_running`, `not_found` (also for a document in another course), `not_available_yet`, `invalid_input` and `library_error`.
 

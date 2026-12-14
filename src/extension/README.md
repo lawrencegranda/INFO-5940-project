@@ -1,6 +1,6 @@
 # Course Copilot capture extension
 
-Saves the page you are viewing, and the files on it that you pick, to the local Course Copilot library. Nothing is saved until you click Save. The extension never reads or sends cookies or passwords, and it removes login and session parameters from addresses before saving. See "Known limits" for tokens that some sites write into their own pages.
+Saves the page you are viewing, and the files on it that you pick, to the local Course Copilot library. Nothing is saved until you click Save. The extension never reads cookies or sends library requests with credentials, and it removes login and session parameters from saved addresses. See "Known limits" for tokens that some sites write into their own pages.
 
 ## Build and load
 
@@ -35,9 +35,9 @@ Reasons shown for a file that was not saved: "File not found." (404), "Sign in t
 
 ## Known limits
 
-- **Tokens inside some sites' pages.** Canvas and Gradescope write short-lived values into their own page HTML (credential query parameters, inline scripts, and JWTs). Before a page's HTML leaves the browser (`src/extension/scrub.ts`), `scrubbedHtml` strips credential parameters from address attributes, empties inline scripts, and removes JWTs in attributes while keeping the page's text, links, and layout. A saved page is therefore the page with those secrets removed, not its exact bytes.
+- **Tokens inside some sites' pages.** Canvas and Gradescope write short-lived values into their own page HTML (credential query parameters, inline scripts, and JWTs). Before a page's HTML leaves the browser (`src/extension/scrub.ts`), `scrubbedHtml` strips credential parameters from address attributes, empties inline scripts, and removes JWTs in attributes while keeping the page's text, links, and layout. A saved page is therefore the page after this targeted cleanup, not its exact bytes; arbitrary page text is not scanned for secrets.
 - **Gradescope inside Canvas.** When Canvas shows Gradescope (or another tool) in a frame, the extension sees only the Canvas page. Open the tool in its own tab to save it.
-- **Files the site serves from another domain** are blocked embeds and are not saved.
+- **Files the site serves from another domain** are blocked embeds and are not saved (eligible same-origin downloads can still follow a redirect to a file host).
 - **Request size limit.** The library enforces a 16,000,000-byte JSON/base64 request-body limit (~12 MB raw file size); larger uploads return HTTP 413 immediately without retrying.
 
 ## How it is split
