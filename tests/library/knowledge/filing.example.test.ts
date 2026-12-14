@@ -3,6 +3,7 @@ import { createCourseGate } from "../../../src/library/course-gate.ts";
 import type { Course, PassageDraft } from "../../../src/library/domain.ts";
 import { textExtractor } from "../../../src/library/extraction/extractor.ts";
 import { fakeGateway } from "../../../src/library/gateways/fake.ts";
+import { createOllamaGateway } from "../../../src/library/gateways/ollama.ts";
 import { createJobRunner } from "../../../src/library/jobs.ts";
 import {
   FILING_SCHEMA,
@@ -36,6 +37,21 @@ function input(...texts: string[]): FilingInput {
 const syllabus = ["INFO 5940 Syllabus\n\n", "Assignment 2 is due November 20, 2026.\n"];
 
 describe("filing suggestions", () => {
+  it("fits the start of one dense page into the actual gateway preflight", async () => {
+    const text = "INFO 5940 " + "教材".repeat(5_000);
+    const requests: string[] = [];
+    const gateway = createOllamaGateway({ fetch: async (_url, init) => {
+      const { prompt } = JSON.parse(String(init?.body));
+      const [passage] = JSON.parse(prompt).passages;
+      requests.push(passage.text);
+      return Response.json({ done: true, model: "stub", response: JSON.stringify({ courseId: "info-5940", passageIds: ["0"] }) });
+    } });
+    const result = await suggestFiling(input(text), gateway);
+    expect(result).toMatchObject({ status: "suggested", suggestion: { courseId: "info-5940" } });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatch(/^INFO 5940 /);
+    expect(requests[0].length).toBeLessThan(text.length);
+  });
   it("suggests an existing course in the unfiled scope, citing its passages", async () => {
     const gateway = fakeGateway.ok({ courseId: "info-5940", passageIds: ["0"] });
     const result = await suggestFiling(input(...syllabus), gateway);

@@ -5,6 +5,8 @@
 
 import type { PassageDraft } from "../domain.ts";
 import type { GatewayPassage, ModelGateway } from "../gateways/contracts.ts";
+import type { GatewayRequest } from "../gateways/contracts.ts";
+import { splitPassagesToFit } from "../gateways/fit-passages.ts";
 import type { SummaryDraft } from "../store.ts";
 
 export type SummaryInput = {
@@ -105,23 +107,29 @@ export async function draftSummary(
     };
   }
 
-  const paragraphs: string[] = [];
-  const cited = new Set<number>();
-  let model = "";
+  const requests: GatewayRequest[] = [];
   for (const group of groups) {
     const passages: GatewayPassage[] = group.map((index) => ({
       passageId: String(index),
       text: input.passages[index].text,
       location: input.passages[index].location,
     }));
+    const fitted = splitPassagesToFit(gateway, {
+      scope: { kind: "course", courseId: input.courseId },
+      prompt: SUMMARY_PROMPT,
+      passages,
+      schema: SUMMARY_SCHEMA,
+    }, MAX_SECTIONS - requests.length);
+    if (!fitted) return { status: "rejected", error: "This document is too long to summarize with the local model." };
+    requests.push(...fitted);
+  }
+  const paragraphs: string[] = [];
+  const cited = new Set<number>();
+  let model = "";
+  for (const request of requests) {
     let result;
     try {
-      result = await gateway.generate<unknown>({
-        scope: { kind: "course", courseId: input.courseId },
-        prompt: SUMMARY_PROMPT,
-        passages,
-        schema: SUMMARY_SCHEMA,
-      });
+      result = await gateway.generate<unknown>(request);
     } catch (error) {
       // The contract says the gateway never throws; treat a throw as no model.
       result = { status: "unavailable" as const, reason: String(error) };
@@ -129,7 +137,7 @@ export async function draftSummary(
     if (result.status === "unavailable") return { status: "no-model" };
     if (result.status === "invalid_output") return rejected(result.reason);
 
-    const checked = checkSection(result.data, group);
+    const checked = checkSection(result.data, request.passages.map((passage) => Number(passage.passageId)));
     if ("reason" in checked) return rejected(checked.reason);
     paragraphs.push(checked.text);
     for (const index of checked.passages) cited.add(index);

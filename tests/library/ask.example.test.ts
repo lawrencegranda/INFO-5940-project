@@ -91,6 +91,19 @@ describe("Ask", () => {
     }
   });
 
+  it("keeps retrieved evidence when the one-course gateway cannot fit the request", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      addDocument(store, "The draft is due Monday.");
+      const model = fakeGateway.ok({ text: "Unexpected", passageIds: [] });
+      const ask = createAsk(store, { ...model, fits: () => false });
+      const result = await ask.ask(info.id, "q-budget", "draft Monday");
+      expect(result).toMatchObject({ status: "retrieval-only", passages: [{ quote: "The draft is due Monday." }] });
+      expect(model.calls).toHaveLength(0);
+    } finally {
+      cleanup();
+    }
+  });
   it("does not call the model when the index cannot be read", async () => {
     const { store, cleanup } = tempStore();
     try {

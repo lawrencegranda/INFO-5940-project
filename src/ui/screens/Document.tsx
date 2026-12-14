@@ -533,6 +533,7 @@ export function CourseDocument(props: {
             copies={load.value.versions.length}
             revision={document.revision}
             currentVersionId={document.currentVersionId}
+            onConflict={reload}
             onRemoved={(removed, confirmedHash) => {
               // Back to the course's files, which say what was removed, unless
               // the student already navigated elsewhere while waiting.

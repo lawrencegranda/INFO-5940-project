@@ -592,10 +592,11 @@ async function postHarness(
   if (
     courses !== undefined &&
     (!Array.isArray(courses) ||
+      courses.length === 0 ||
       courses.some((id) => typeof id !== "string" || id.trim() === ""))
   ) {
     sendJson(response, 400, {
-      error: "courses must be a list of course ids.",
+      error: "courses must be a non-empty list of course ids.",
     });
     return;
   }

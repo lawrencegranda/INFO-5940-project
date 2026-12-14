@@ -7,8 +7,9 @@
 import type { CourseRead } from "../course-gate.ts";
 import type { Course, PassageDraft } from "../domain.ts";
 import type { GatewayPassage, ModelGateway } from "../gateways/contracts.ts";
+import { fitPassagePrefix, splitPassagesToFit } from "../gateways/fit-passages.ts";
 import type { LibraryStore } from "../store.ts";
-import { sections } from "./summaries.ts";
+import { MAX_SECTIONS, sections } from "./summaries.ts";
 
 export type FilingInput = {
   // The unfiled document. Only its own passages are sent (unfiled scope).
@@ -80,12 +81,16 @@ export async function suggestFiling(
     text: input.passages[index].text,
     location: input.passages[index].location,
   }));
-  const result = await gateway.generate<unknown>({
-    scope: { kind: "unfiled", itemId: input.itemId },
+  const request = {
+    scope: { kind: "unfiled" as const, itemId: input.itemId },
     prompt: filingPrompt(input.courses),
     passages,
     schema: FILING_SCHEMA,
-  });
+  };
+  const first = fitPassagePrefix(gateway, request)
+    ?? splitPassagesToFit(gateway, { ...request, passages: passages.slice(0, 1) }, MAX_SECTIONS)?.[0];
+  if (!first) return rejected("the beginning of the file exceeds the local model context");
+  const result = await gateway.generate<unknown>(first);
   if (result.status === "unavailable") {
     return { status: "no-model" };
   }
@@ -106,7 +111,7 @@ export async function suggestFiling(
   if (!course) {
     return rejected(`"${courseId}" is not one of your courses`);
   }
-  const sent = new Set(passages.map((passage) => passage.passageId));
+  const sent = new Set(first.passages.map((passage) => passage.passageId));
   const cited = data.passageIds.filter((id): id is string => typeof id === "string");
   if (cited.length === 0 || cited.length !== data.passageIds.length) {
     return rejected("it does not name the passages it used");

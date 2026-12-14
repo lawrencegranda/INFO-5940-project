@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PassageDraft } from "../../../src/library/domain.ts";
 import { textExtractor } from "../../../src/library/extraction/extractor.ts";
 import { fakeGateway } from "../../../src/library/gateways/fake.ts";
+import { createOllamaGateway } from "../../../src/library/gateways/ollama.ts";
 import { createCourseGate } from "../../../src/library/course-gate.ts";
 import { createJobRunner } from "../../../src/library/jobs.ts";
 import type { LibraryStore } from "../../../src/library/store.ts";
@@ -43,6 +44,20 @@ describe("sections", () => {
 });
 
 describe("document summaries", () => {
+  it("splits a dense page at the gateway limit and keeps the original evidence ID", async () => {
+    const text = "序" + "教材".repeat(5_000) + "末";
+    const parts: Array<{ passageId: string; text: string }> = [];
+    const gateway = createOllamaGateway({ fetch: async (_url, init) => {
+      const { prompt } = JSON.parse(String(init?.body));
+      parts.push(...JSON.parse(prompt).passages);
+      return Response.json({ done: true, model: "stub", response: JSON.stringify({ summary: "Course material.", passageIds: ["0"] }) });
+    } });
+    const result = await draftSummary(input(text), gateway);
+    expect(result).toMatchObject({ status: "drafted", summary: { passages: [0] } });
+    expect(parts.length).toBeGreaterThan(1);
+    expect(parts.map((part) => part.text).join("")).toBe(text);
+    expect(parts.every((part) => part.passageId === "0")).toBe(true);
+  });
   it("drafts a summary in the course scope that cites the passages it used", async () => {
     const gateway = fakeGateway.ok({
       summary: "The course meets twice a week; Assignment 2 is due November 20.",

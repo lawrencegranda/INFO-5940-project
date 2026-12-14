@@ -896,10 +896,12 @@ function Result(props: {
             </a>
           </div>
         ) : null}
-        <p className="ask-model" data-testid="ask-model-text">
-          <LaptopIcon />
-          <span>Written by {result.model} on this laptop.</span>
-        </p>
+        {result.model !== "none" ? (
+          <p className="ask-model" data-testid="ask-model-text">
+            <LaptopIcon />
+            <span>Written by {result.model} on this laptop.</span>
+          </p>
+        ) : null}
       </>
     );
     sources =
@@ -907,11 +909,13 @@ function Result(props: {
         <CitedSources key={result.questionId} api={api} courses={props.courses} refs={result.citations} />
       ) : null;
   } else if (result?.status === "retrieval-only") {
+    const preview = "preview" in result && result.preview;
     body = (
       <>
-        <StateHead tone="info" title="No written answer: the local model isn't available" />
+        <StateHead tone="info" title="No written answer" />
+        <p className="ask-muted">{result.reason}</p>
         <p className="ask-muted">
-          Here are the passages in {name}'s files that match your question. Read them to find the answer.
+          {preview ? "Here are the opening passages from the file you named." : `Here are the passages in ${name}'s files that match your question. Read them to find the answer.`}
         </p>
       </>
     );
@@ -920,7 +924,7 @@ function Result(props: {
         key={result.questionId}
         api={api}
         courses={props.courses}
-        title="Passages that match"
+        title={preview ? "Preview of the named file" : "Passages that match"}
         passages={result.passages}
         missing={0}
       />
@@ -1082,11 +1086,12 @@ function FileList(props: {
   missing: number;
 }) {
   const { api } = props;
-  const courseKey = [...new Set(props.passages.map((passage) => passage.ref.courseId))].join(",");
+  const courseIds = [...new Set(props.passages.map((passage) => passage.ref.courseId))];
+  const courseKey = JSON.stringify(courseIds);
   const [files, setFiles] = useState<ReadonlyMap<string, StoredDocument> | null>(null);
   useEffect(() => {
     let live = true;
-    const ids = courseKey === "" ? [] : courseKey.split(",");
+    const ids = JSON.parse(courseKey) as string[];
     void Promise.all(
       ids.map(async (courseId) => {
         const result = await api.listCourseDocuments(courseId);
@@ -1101,7 +1106,7 @@ function FileList(props: {
     };
   }, [api, courseKey]);
   const groups = passagesByFile(props.passages);
-  const onlyId = courseKey.includes(",") || courseKey === "" ? null : courseKey;
+  const onlyId = courseIds.length === 1 ? courseIds[0] : null;
   const only = onlyId ? props.courses.find((course) => course.id === onlyId) : null;
   return (
     <section className="ask-sources" aria-label={props.title} data-testid="ask-sources-region">
