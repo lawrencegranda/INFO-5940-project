@@ -83,3 +83,16 @@ A live save from Canvas, Gradescope, or Ed was not run. The Chrome extension is 
 - **Browser check:** built page with the test library's fake model, light and dark, 1024 px and 375 px, every Mochi moment.
 - **Not run:** reduced motion in a browser; a real local-model answer; performance, security and end-to-end beyond the above. The security baseline stays off.
 - **Ready for Operations:** No. Operations has not started.
+
+## Integrated Build and Test, 2026-12-14
+
+**Scope:** Integrated submission candidate on `construction/01-functional-design` (`92d2cd8`, including PR #32, PR #47 Mochi, PR #48/#51 audit catch-ups, PR #50 Ask hardening, and PR #52 flaky-remove-test fix).
+
+- **Tools:** Node.js `v22.23.3`, npm `10.9.9`, TypeScript `tsc --noEmit`, Vitest `4.0.15`, local Ollama (`qwen3-vl:8b-instruct` and `gemma3:4b`), Playwright Chromium.
+- **Typecheck & Builds:** `npm run typecheck`, `npm run build:ui` (`dist/ui`), and `npm run build:extension` (`dist/extension`) all exited `0`.
+- **Unit & Property Tests (`npm test`):** `78` test files passed, `832` tests passed, `0` failed, `0` todo (`10.62s`).
+- **Live Model Gateway (`OLLAMA_MODEL=qwen3-vl:8b-instruct npm run smoke:gateway`):** `course` passed (`16,191 ms`), `unfiled` passed (`1,562 ms`), and `missing_model` returned `unavailable` as expected.
+- **Live Knowledge (`OLLAMA_MODEL=qwen3-vl:8b-instruct npm run smoke:knowledge`):** Syllabus (`4` facts) and announcement (`1` replacement fact) built; `assignment-2:deadline` conflict (`2026-11-20` vs `2026-11-22`) detected; grounded summary drafted (`7,323 ms`); course-gate rejected invalid unfiled suggestion (`4,337 ms`).
+- **Live MCP (`src/mcp/main.ts` over stdio against `http://127.0.0.1:4310`):** All `9` read-only tools (`list_courses`, `search_course`, `list_course_documents`, `fetch_document`, `fetch_passages`, `read_document_passages`, `get_document_history`, `get_conflicts`, `get_deadlines`) succeeded against the running library server.
+- **Live Browser UI (Playwright Chromium against `http://127.0.0.1:4310`):** Verified Inbox (`#/inbox`), Course deadlines & saved files (`#/courses/info-5940`), desktop Ask (`#/ask` with live `qwen3-vl:8b-instruct` grounded answer, Mochi Ask buddy, and cited source), and `375px` mobile Ask layout.
+- **Operations:** Out of scope / not started.

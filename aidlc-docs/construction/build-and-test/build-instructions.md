@@ -57,3 +57,7 @@ Same commands, on `lawrence/deadlines`. `npm run typecheck` exited 0. `npm test`
 ## Ask buddy (Mochi), 2026-12-13
 
 Same commands, on `iris/ask-buddy` at `383d93d` (PR 47, stacked on PR 32). `npm run typecheck` exited 0. `npm run build:ui` wrote `dist/ui`; `npm run build:extension` exited 0. Node 22.22.3, npm 10.9.8: the team's 22.23.3 is not installed on this laptop. Mochi is inline SVG and CSS in the library page: no new dependency, asset, environment variable or route.
+
+## Integrated Construction Candidate, 2026-12-14
+
+On `construction/01-functional-design` (`92d2cd8`) with Node `v22.23.3` / npm `10.9.9`: `npm run typecheck`, `npm test`, `npm run build:ui`, and `npm run build:extension` all exited `0`, producing `dist/ui` and `dist/extension`. `npm start` serves the built UI and library API on `http://127.0.0.1:4310`, and `npm run mcp` serves the 9-tool read-only MCP stdio server against it.

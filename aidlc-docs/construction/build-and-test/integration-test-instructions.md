@@ -28,3 +28,11 @@ Those waits are in the code-generation plan. They belong to the shared Build and
 ## Ask buddy (Mochi), 2026-12-13
 
 The three Mochi cases in `tests/ui/ask.example.test.tsx` start the test library (`tests/ui/ask-library.ts`, fake model) in its own process and drive the page through the frame: the waiting card shows Mochi and one announced status; the held answer shows Mochi holding it with the hop, and no hop after leaving for the inbox and coming back; model off shows Mochi napping with the passages; an error and "nothing matches" show no Mochi. The built page was also opened against the same test library at 1024 px light and dark and at 375 px, including the switch to the wheel after 30 s. Not run: reduced motion in a browser, and an answer from the real local model.
+
+## Integrated Construction Candidate, 2026-12-14
+
+Verified end-to-end on `construction/01-functional-design` (`92d2cd8`) against a live `startLibraryServer` instance on `http://127.0.0.1:4310` with local Ollama (`qwen3-vl:8b-instruct`):
+
+- `OLLAMA_MODEL=qwen3-vl:8b-instruct npm run smoke:gateway` and `npm run smoke:knowledge` passed.
+- `src/mcp/main.ts` over `StdioClientTransport` passed all `9` read-only tools (`list_courses`, `search_course`, `list_course_documents`, `fetch_document`, `fetch_passages`, `read_document_passages`, `get_document_history`, `get_conflicts`, `get_deadlines`).
+- Headless Playwright Chromium rendered `#/inbox`, `#/courses/info-5940`, and `#/ask` (desktop `1280x860` and mobile `375x812`), returning a live `qwen3-vl:8b-instruct` grounded answer (`Assignment 2 is due November 22, 2026.`) with Mochi and the cited `Canvas · announcement` source.

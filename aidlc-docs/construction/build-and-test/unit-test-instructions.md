@@ -43,3 +43,7 @@ The two todo tests are `tests/library/thresholds.later.test.ts`. They wait until
 ## Ask buddy (Mochi), 2026-12-13
 
 `npx vitest run tests/ui/mochi.example.test.tsx tests/ui/ask.example.test.tsx` runs the 10 Mochi cases and the 18 Ask screen cases (15 existing, unchanged, and 3 for Mochi): 28 passed. `FAST_CHECK_SEED=20261205 npm test` on `iris/ask-buddy` at `383d93d`: 78 files, 805 passed, 0 failed, Node 22.22.3. The run prints happy-dom's "Iframe page loading is disabled" message during the extension tests; no test fails, and Mochi adds no iframe. Coverage was not measured.
+
+## Integrated Construction Candidate, 2026-12-14
+
+`npm test` on `construction/01-functional-design` (`92d2cd8`) with Node `v22.23.3` / npm `10.9.9`: `78` test files passed, `832` tests passed, `0` failed, `0` todo (`10.62s`), including PR #50 Ask hardening and PR #52's `tests/ui/remove.example.test.tsx` mount-effect synchronization fix. Coverage was not measured.
