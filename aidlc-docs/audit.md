@@ -9659,3 +9659,15 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Closeout documentation on `main`; no application code changed.
 
 ---
+
+## Split the Existing-Workflow Text into Its Own README Paragraph
+**Timestamp**: 2026-12-14T23:18:00Z
+**User Input**:
+> [existing-workflow paragraph pasted]
+>
+> as a new paragraph
+
+**Outcome**: Split the existing student workflow and Course Copilot framing out of the long problem paragraph in `README.md` Section 1, making it a stand-alone paragraph between the problem landscape and the why-an-LLM-fits rationale. Section 1 is now three paragraphs: the fragmented-instruction problem, the manual workflow the product streamlines, and the semantic gap a model addresses.
+**Context**: Closeout documentation on `main`; no application code changed.
+
+---
