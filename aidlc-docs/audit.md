@@ -8636,3 +8636,27 @@ Added regression coverage in `tests/library/ask-harness.example.test.ts` and re-
 **Context**: Iris's Construction closeout checklist.
 
 ---
+
+## Team Notification Draft and Integration Status
+**Timestamp**: 2026-12-14T03:45:46Z
+**User Input**: "给我编辑一条信息 以及你看看这个里面的都做完了吗from me：
+Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2`). Next steps to finish integration:
+
+1. *Land #47 (`iris/ask-buddy`) first* — @⁨Iris Li⁩: Reconcile `src/ui/screens/Ask.tsx` and append `aidlc-docs/audit.md` onto `construction/01-functional-design`, run full local CI + a quick Mochi/Ask smoke check, and merge #47. (Optionally fold in Chloe's non-blocking `upcomingLine` sentence check as a small follow-up if desired.)
+2. *Land #48 (`iris/audit-catch-up`) & Chloe's audit* — @⁨Iris Li⁩ @⁨~Chloe⁩: Reconcile the append-only `aidlc-docs/audit.md` entries from #48 (and `chloe/extraction` if Chloe is ready to fold those in), verify `-0` deletions, and merge.
+3. *Complete integrated Build and Test on `construction/01-functional-design`* — @⁨~Safi⁩: Run the full suite, check/fix the flaky `tests/ui/remove.example.test.tsx` test Chloe flagged, and run the integrated Chrome capture + Ask + Codex MCP smoke pass on the combined build."
+**AI Response**: Checked GitHub after publishing the branch updates. PR 47 is approved and mergeable at f40a29d. Audit PRs 48 and 51 are append-only, mergeable, and open. Safi's flaky-test fix PR 52 is open, and combined Build and Test remains unchecked on shared Construction at 11de6a2. Drafted the group-chat merge notice for Iris to send. No message was sent and no PR was merged.
+**Context**: Construction closeout under the Issue 14 one-PR-at-a-time agreement.
+
+---
+
+## Approval to Merge Construction PRs
+**Timestamp**: 2026-12-14T03:50:02Z
+**User Input**: "w诶什么卡在这里了 是我们做不了了吗"
+**AI Response**: Explained that PR 47 was approved and mergeable and the remaining handoff was the group-chat notice in the team agreement.
+
+**User Input**: "你做就行了 群通知不用发"
+**AI Response**: Iris authorized proceeding without a group-chat notice. Merged PR 47 through the Iris GitHub account at `ffe3822` after rechecking the approved head `f40a29d`. PR 48 is next, with only append-only audit changes.
+**Context**: Construction closeout, Issue 14 one-at-a-time integration.
+
+---
