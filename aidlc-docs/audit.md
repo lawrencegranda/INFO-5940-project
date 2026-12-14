@@ -9615,3 +9615,15 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Closeout documentation on `main`; no application code changed.
 
 ---
+
+## Add the Re-Paste Friction to the README Problem Section
+**Timestamp**: 2026-12-14T22:41:00Z
+**User Input**:
+> The usual workaround, pasting an entire course into a chat, overloads the assistant, mixes courses together, and buries the one passage that matters
+>
+> we also want to note that need to find all documents and paste them every time a new chat is used, which has a lot of friction
+
+**Outcome**: Expanded that sentence in `README.md` Section 1 so the whole-course paste workaround now states that it must be repeated in every new chat, with the student finding and pasting the same documents again, and that this adds real friction alongside overloading the assistant, mixing courses, and burying the relevant passage.
+**Context**: Closeout documentation on `main`; no application code changed.
+
+---
