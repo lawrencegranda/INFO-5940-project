@@ -7,10 +7,10 @@
 - **Project Type**: Greenfield
 - **Start Date**: 2026-11-19T17:28:00Z
 - **Current Phase**: CONSTRUCTION
-- **Current Stage**: Construction complete — ready for final integration into `main` (Operations out of scope).
+- **Current Stage**: Construction complete and integrated into `main` (Operations out of scope).
 - **Historical Inception Completed At**: 2026-11-20T04:20:19Z
 - **Working Integration Branch**: `main` (candidate integrated through PR #10; local Construction branch is based on `main` at `642bd9e7d73d41c6587d4c6cb17b59f852a1b918`)
-- **Active Stage Branch**: `construction/01-functional-design`. The previous integration [PR #15](https://github.com/lawrencegranda/INFO-5940-project/pull/15) closed without merging; prepare a new final integration PR after the shared candidate is verified.
+- **Active Stage Branch**: None (`construction/01-functional-design` merged into `main` via [PR #53](https://github.com/lawrencegranda/INFO-5940-project/pull/53) at `f3d40d3` and deleted; Draft [PR #49](https://github.com/lawrencegranda/INFO-5940-project/pull/49) `codex/course-copilot-video` is retargeted to `main`). The previous integration [PR #15](https://github.com/lawrencegranda/INFO-5940-project/pull/15) closed without merging.
 - **Module ownership recorded this session**: Lawrence owns M-03 API and Workflow and M-04 Evidence Store. Source: verbal team agreement during the INFO 5940 class period on Thursday, December 3, 2026, written in `aidlc-docs/construction/plans/construction-resumption-questions.md` Question 1 answer B. Other module leads remain the Inception proposals until their own acceptance is recorded.
 - **Historical Inception Stage Review**: [Lawrence’s approval](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386), `lawrencegranda`, 2026-11-23T22:37:29Z, explicitly accepts the revised Inception artifacts, local Ask/read-only local MCP MVP and documented deferrals. No other reviewer is recorded as approving.
 - **Prior Stage Dependency**: Historical approvals remain in the audit. Chloe, Iris, Safi and Lawrence supplied their assigned substantive review inputs; the corrective pass reconciles them, and Lawrence’s separate revised-artifact approval closes Inception through Units Generation.
@@ -77,9 +77,9 @@ The integration used PR #8 to bring in the earlier stage commits, followed by PR
   - [x] **Xiaolong — M-06 Model Gateways, M-08 Index and Query** — Steps 1–11 and 13 merged through #18, #19, #21, #23, #34, and #36; Step 12 records merged in [PR #39](https://github.com/lawrencegranda/INFO-5940-project/pull/39) (`f55694d`); configurable 16,384-token default context merged in [PR #44](https://github.com/lawrencegranda/INFO-5940-project/pull/44) (`f20638d`). Integrated `smoke:gateway` (`qwen3-vl:8b-instruct`) and live Ask UI verification passed on `92d2cd8`.
 - [x] **Build and Test** — Completed on `construction/01-functional-design` (`92d2cd8` / `c321c9d`, Node `v22.23.3`, npm `10.9.9`): `npm run typecheck`, `npm test` (`78` files, `832/832` passed), `npm run build:ui`, `npm run build:extension`, `smoke:gateway`, `smoke:knowledge`, 9-tool stdio MCP check, and live Playwright Chromium UI captures (`#/inbox`, `#/courses/info-5940`, `#/ask` desktop + `375px` mobile).
 
-**The November 24 milestone stop is complete.** Construction is complete through Build and Test (`c321c9d`) and ready for final integration into `main`. Operations is out of scope.
+**The November 24 milestone stop is complete.** Construction is complete through Build and Test (`c321c9d`) and integrated into `main` via [PR #53](https://github.com/lawrencegranda/INFO-5940-project/pull/53) (`f3d40d3`). Operations is out of scope.
 
-**Construction status (2026-12-14, Build and Test complete at `c321c9d`):** All U-01 modules and follow-ups (#30, #32, #36, #39, #41, #43, #44, #45, #47, #48, #50, #51, #52) are merged and verified on `construction/01-functional-design`. Integrated Build and Test results are recorded in `aidlc-docs/construction/build-and-test/`. Final integration PR into `main` is ready. Operations has not started.
+**Construction status (2026-12-14, integrated into `main` at `f3d40d3`):** All U-01 modules and follow-ups (#30, #32, #36, #39, #41, #43, #44, #45, #47, #48, #50, #51, #52) are merged and verified. Integrated Build and Test results are recorded in `aidlc-docs/construction/build-and-test/`, and [PR #53](https://github.com/lawrencegranda/INFO-5940-project/pull/53) merged `construction/01-functional-design` into `main`. Operations has not started.
 
 ### OPERATIONS PHASE
 
@@ -90,9 +90,9 @@ The integration used PR #8 to bring in the earlier stage commits, followed by PR
 - **Plan**: `aidlc-docs/inception/plans/execution-plan.md` (historical baseline preserved; November 23 corrective artifacts separately approved).
 - **Stage slots**: 14 total; 12 selected for lifecycle execution, one skipped, one placeholder. Construction stages repeat as applicable to later approved units.
 - **Completed selected stages**: Workspace Detection, Requirements Analysis, User Stories, Workflow Planning, Application Design, Units Generation, Functional Design, NFR Requirements, NFR Design, Infrastructure Design, Code Generation, Build and Test.
-- **Remaining milestone work**: Merge final integration PR (`construction/01-functional-design` -> `main`); Draft PR #49 (`codex/course-copilot-video`) deferred for retargeting to `main`.
+- **Remaining milestone work**: None (`construction/01-functional-design` merged into `main` via [PR #53](https://github.com/lawrencegranda/INFO-5940-project/pull/53) at `f3d40d3`; Draft [PR #49](https://github.com/lawrencegranda/INFO-5940-project/pull/49) `codex/course-copilot-video` retargeted to `main` for the final demo video).
 - **Skipped**: Reverse Engineering (Greenfield; no existing application).
-- **Pending**: Final PR merge to `main`.
+- **Pending**: None (Operations out of scope; Draft PR #49 deferred for video recording).
 - **Placeholder**: Operations (production deployment excluded; local demo setup remains required).
 - **Risk**: Low; integrated Build and Test (`832/832` unit tests, `typecheck`, `build:ui`, `build:extension`, live `smoke:gateway`, live `smoke:knowledge`, 9-tool stdio MCP, and live Chromium UI captures) passed on `construction/01-functional-design`.
 

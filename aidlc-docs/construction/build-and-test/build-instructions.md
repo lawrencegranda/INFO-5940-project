@@ -30,7 +30,7 @@ npm run typecheck
 npm test
 ```
 
-There is no separate compile step. `npm start` runs `src/library/main.ts` directly.
+There was no separate compile step in the initial Dec 5 slice (`npm start` ran `src/library/main.ts` directly). On the integrated build (`package.json`), `npm start` runs `npm run build:ui` first and then starts `src/library/main.ts`.
 
 ### 4. Verify
 

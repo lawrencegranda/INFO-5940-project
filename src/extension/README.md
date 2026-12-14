@@ -12,7 +12,7 @@ After every rebuild, click the reload button on the extension's card in `chrome:
 
 ## Use
 
-Open the popup on a page. If the page is already in the library, the popup says when you saved it and where. Choose a course, or "Inbox (choose a course later)" to send the save to the library inbox. Tick any files you want saved; all start unticked. Click Save. Each item gets its own row: saved, saved a new copy, already saved with nothing changed, nothing stored, not saved with the reason, or failed after two tries.
+Open the popup on a page. If the page is already in the library, the popup says when you saved it and where. Choose a course, or "Inbox (choose a course later)" to send the save to the library inbox. Tick any files you want saved; all start unticked. Click Save. Each item gets its own row: saved, saved a new copy, already saved with nothing changed, nothing stored, not saved with the reason, or failed after two tries (non-retryable 4xx errors such as HTTP 413 fail immediately without retrying).
 
 Which links are listed as files:
 
@@ -38,6 +38,7 @@ Reasons shown for a file that was not saved: "File not found." (404), "Sign in t
 - **Tokens inside some sites' pages.** Canvas and Gradescope write short-lived values into their own page HTML: CSRF form tokens, session tokens and signed file links. Saving the page saves them too. The extension does not add them, and they stay on your computer, but they are stored. Decision: pages kept as served, per Lawrence on PR #41, Dec 12. They are not blanked out, so treat saved Canvas and Gradescope pages as private. (Iris's follow-up branch has a step that removes them before saving; it is waiting for a decision with Lawrence. If it is kept, a saved page is the page with its secrets removed, not its exact bytes.)
 - **Gradescope inside Canvas.** When Canvas shows Gradescope (or another tool) in a frame, the extension sees only the Canvas page. Open the tool in its own tab to save it.
 - **Files the site serves from another domain** are blocked embeds and are not saved.
+- **Request size limit.** The library enforces a 16,000,000-byte JSON/base64 request-body limit (~12 MB raw file size); larger uploads return HTTP 413 immediately without retrying.
 
 ## How it is split
 

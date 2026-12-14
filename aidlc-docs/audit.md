@@ -9048,3 +9048,24 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Retargeted Draft [PR #49](https://github.com/lawrencegranda/INFO-5940-project/pull/49) (`codex/course-copilot-video`) to `main` and merged `origin/main` into it (`4070584`), leaving `course-materials/final-video-script.md` untouched; commented on and closed [Issue #14](https://github.com/lawrencegranda/INFO-5940-project/issues/14#issuecomment-7692412459) and [Issue #29](https://github.com/lawrencegranda/INFO-5940-project/issues/29#issuecomment-7692412972); appended this record to `aidlc-docs/audit.md` on `main` (`-0` deletions) and pushed `main`.
 **Context**: Post-merge cleanup and handoff to final video recording/submission.
+
+---
+
+## Branch Cleanup and Unbiased Codex Fresh-User Check on `main`
+**Timestamp**: 2026-12-14T08:34:59Z
+**User Input**:
+> 1. can we delete origin/construction/01-functional-design now?
+> 2. go ahead and start with the cleanup and checks. use unbiased codex agent to try stuff maybe. or try yourself too.
+
+**AI Response**: Deleted `origin/construction/01-functional-design` and local `construction/01-functional-design` after verifying ancestry on `origin/main`, removed temporary screenshot/verification scratch directories, and ran an unbiased Codex (`gpt-6.2-sol` Medium) fresh-user check on `main` (`a577d2b`), which flagged stale post-merge handoff text in `aidlc-docs/aidlc-state.md` and minor count/limit notes in `README.md`, `src/mcp/README.md`, `src/extension/README.md`, and `aidlc-docs/construction/build-and-test/build-instructions.md`.
+**Context**: Post-merge cleanup and fresh-user documentation verification on `main`.
+
+---
+
+## Docs-Only Polish Approval on `main`
+**Timestamp**: 2026-12-14T08:40:29Z
+**User Input**:
+> go for it. update
+
+**Outcome**: Updated `aidlc-docs/aidlc-state.md` (Execution Plan Summary and stage status post-PR #53 merge), `README.md` (clarified shipped SQLite FTS5 keyword search), `src/mcp/README.md` (9 tools including `read_document_passages`), `src/extension/README.md` (16,000,000-byte / ~12 MB cap and immediate HTTP 413 failure without retry), and `aidlc-docs/construction/build-and-test/build-instructions.md` (noted `npm start` builds UI first on the integrated build), then appended this record to `aidlc-docs/audit.md` (`-0` deletions).
+**Context**: Final docs-only polish on `main`.

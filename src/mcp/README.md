@@ -4,7 +4,7 @@ A local process that lets Codex CLI list courses and read saved evidence from th
 
 ## Status
 
-The server now has eight read-only tools: the six below from the capture and MCP plan, plus `get_deadlines` and `list_course_documents`, which Lawrence added on the shared branch. `tools.ts` holds the handlers, `library-client.ts` the HTTP client, `server.ts` registers the tools with `@modelcontextprotocol/sdk` (zod input schemas, read-only annotations), and `main.ts` runs it over stdio. Tests use a real library on a free port and a real MCP client. A tool error comes back with `isError: true`, never as an empty answer.
+The server now has nine read-only tools: the six below from the capture and MCP plan, plus `get_deadlines`, `list_course_documents`, and `read_document_passages` added on the shared branch. `tools.ts` holds the handlers, `library-client.ts` the HTTP client, `server.ts` registers the tools with `@modelcontextprotocol/sdk` (zod input schemas, read-only annotations), and `main.ts` runs it over stdio. Tests use a real library on a free port and a real MCP client. A tool error comes back with `isError: true`, never as an empty answer.
 
 | Tool | Needs `courseId` | Library route | Status |
 | ---- | ---------------- | ------------- | ------ |
@@ -16,6 +16,7 @@ The server now has eight read-only tools: the six below from the capture and MCP
 | `fetch_passages` | Yes | `POST /courses/:courseId/passages` | Ready. Returns `FetchResult` unchanged: another course's ref is in `missing`, a shortened quote keeps `complete: false`. This read-only POST is the only POST the client can send |
 | `get_deadlines` | No (optional `courses` list) | `GET /deadlines` | Added by Lawrence. Deadlines and exam dates for every course or the named ones; an empty list means nothing is due in the window |
 | `list_course_documents` | No (optional `courses` list) | `GET /courses` and each course's documents | Added by Lawrence. Saved files per course; a course with no files is still returned |
+| `read_document_passages` | Yes | `GET /courses/:courseId/documents/:documentId/passages` (optional `offset`, `limit`) | Added on shared branch. Latest successful passages of one saved file; an empty `items` list means the file was not read |
 
 Errors are `library_not_running`, `not_found` (also for a document in another course), `not_available_yet`, `invalid_input` and `library_error`.
 
