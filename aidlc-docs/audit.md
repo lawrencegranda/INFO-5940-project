@@ -8928,3 +8928,85 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Merged `origin/construction/01-functional-design` (`3e07b5d`) into `safi/fix-flaky-remove-test` (`e874422`), preserving the shared `aidlc-docs/audit.md` bytes verbatim and appending Safi's PR #52 audit entry at the end (`-0` deletions), then verified full local CI on the merged tree.
 **Context**: Construction, U-01 Build and Test preparation (PR #52 conflict resolution).
+
+---
+
+## Overnight Merges into `construction/01-functional-design` (PRs #47, #48, #51)
+**Recorded At**: 2026-12-14T03:51:39Z
+**Outcome**: Merged [PR #47](https://github.com/lawrencegranda/INFO-5940-project/pull/47) (`iris/ask-buddy`, Mochi Ask buddy) at `2026-12-14T03:49:44Z` (`ffe382208bab69eb4bf8b003f8fbf17c02e06749`), [PR #48](https://github.com/lawrencegranda/INFO-5940-project/pull/48) (`iris/audit-catch-up`) at `2026-12-14T03:50:59Z` (`18e0c6bb73149628f1dfd8ce096d9b79d3b971e0`), and [PR #51](https://github.com/lawrencegranda/INFO-5940-project/pull/51) (`chloe/extraction` audit catch-up) at `2026-12-14T03:51:39Z` (`3e07b5dc2778a750a1d91c1b96a81e5537cb39a6`). All three preserved existing `aidlc-docs/audit.md` lines append-only (`-0` deletions).
+**Context**: Construction, U-01 integration merges.
+
+---
+
+## PR #52 Verification and Merge
+**Recorded At**: 2026-12-14T08:00:27Z
+**User Input**:
+> check/verify yourself, then if ready, merge
+
+**Outcome**: Verified `mergeable_state: "clean"`, the `tests/ui/remove.example.test.tsx` test-only diff, append-only `aidlc-docs/audit.md` (`+20, -0`), and full local CI on `be29e2d` (`typecheck`, `832/832` tests across `78` files, `build:ui`, `build:extension`, `git diff --check`). Merged [PR #52](https://github.com/lawrencegranda/INFO-5940-project/pull/52) into `construction/01-functional-design` via `--merge` at `f341bb29f5a815d260f915825bce1a33b9cc94bd`.
+**Context**: Construction, U-01 Build and Test preparation (PR #52 merge).
+
+---
+
+## Branch Cleanup and Main Readiness Check
+**Recorded At**: 2026-12-14T08:03:41Z
+**User Input**:
+> now, what branches are there that we should cleanup/delete?
+>
+> are we ready to merge to main?
+>
+> anything else that should be taken care of?
+
+**AI Response**: Identified four merged remote branches (`iris/ask-buddy`, `iris/audit-catch-up`, `chloe/extraction`, `safi/fix-flaky-remove-test`), three local `pr/*` refs, and nine stale local branches for cleanup; reported that `construction/01-functional-design` is not ready for `main` yet because integrated `Build and Test`, `aidlc-docs/aidlc-state.md` closeout, and Draft PR #49 remain open.
+**Context**: Construction, branch hygiene and pre-`main` readiness check.
+
+---
+
+## Remote and Local Branch Cleanup Executed
+**Recorded At**: 2026-12-14T08:05:14Z
+**User Input**:
+> delete
+>
+> Remote (origin, merged)	iris/ask-buddy (#47), iris/audit-catch-up (#48), chloe/extraction (#51), safi/fix-flaky-remove-test (#52)	Delete (all merged into construction/01-functional-design)
+> Remote (pr/* refs, merged)	pr/24, pr/27, pr/28	Optional delete (already merged into construction/01-functional-design)
+>
+> and also iris/remove-and-capture-followups
+>
+> and all the local ones not needed
+
+**Outcome**: Deleted `origin/iris/ask-buddy`, `origin/iris/audit-catch-up`, `origin/chloe/extraction`, `origin/safi/fix-flaky-remove-test`, `origin/iris/remove-and-capture-followups`, local `refs/remotes/pr/{24,27,28}`, and nine unneeded local branches; pruned remote-tracking refs.
+**Context**: Construction, repository branch cleanup.
+
+---
+
+## Pre-Main Closeout Plan Confirmation
+**Recorded At**: 2026-12-14T08:08:36Z
+**User Input**:
+> now, the plan is:
+>
+> (1) do a reconciliation of AI-DLC state (check the rules and follow AI-DLC). check the audit, and keep appending to it
+>
+> (2) make a plan for build and test, and do it. we are probably not gonna make any more changes or fixes.
+>
+> (3) save and update AI-DLC state
+>
+> (4) PR to main and merge
+>
+> (5) DEFERRED here: the video has nothing to do, we will retarget the branch to main and get it up to date, but keep the script and video artifacts untouched.
+>
+> Does this make sense? plan ahead and gather context and lmk where we stand
+
+**AI Response**: Confirmed the 5-step plan (verifying PR #49 only adds `course-materials/final-video-script.md` so deferring and retargeting to `main` is conflict-free) and presented the Step 1–4 execution plan covering AI-DLC reconciliation, integrated Build and Test + live smoke checks, state closeout, and final PR to `main`.
+**Context**: Construction, closeout planning.
+
+---
+
+## Start Steps 1–2 (AI-DLC Reconciliation, Integrated Build and Test, UI Screenshots)
+**Recorded At**: 2026-12-14T08:15:45Z
+**User Input**:
+> go for it.
+>
+> do 1-2 and make sure to take screenshots of the UI
+
+**Outcome**: Reconciling `aidlc-docs/audit.md` and `aidlc-docs/aidlc-state.md` (Step 1), then executing integrated `Build and Test` (unit/typecheck/builds, live knowledge/gateway/library/MCP smoke checks, and headless Chromium UI captures) and recording the results in `aidlc-docs/construction/build-and-test/`.
+**Context**: Construction, U-01 AI-DLC reconciliation and integrated Build and Test.
