@@ -9069,3 +9069,13 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Updated `aidlc-docs/aidlc-state.md` (Execution Plan Summary and stage status post-PR #53 merge), `README.md` (clarified shipped SQLite FTS5 keyword search), `src/mcp/README.md` (9 tools including `read_document_passages`), `src/extension/README.md` (16,000,000-byte / ~12 MB cap and immediate HTTP 413 failure without retry), and `aidlc-docs/construction/build-and-test/build-instructions.md` (noted `npm start` builds UI first on the integrated build), then appended this record to `aidlc-docs/audit.md` (`-0` deletions).
 **Context**: Final docs-only polish on `main`.
+
+---
+
+## README Streamline and Assignment Checklist Alignment on `main`
+**Timestamp**: 2026-12-14T08:42:02Z
+**User Input**:
+> go for it. then review again
+
+**Outcome**: Streamlined `README.md` to match `course-materials/final-project.md` (removed internal TypeScript API snippets and Gate 2/FTS5 PR logs, updated status and §1–4 to reflect the built product and final scope, and consolidated setup/run/test instructions), appended this entry to `aidlc-docs/audit.md` (`-0` deletions), and ran an independent Codex review against the final-project checklist and codebase.
+**Context**: Final README polish and verification on `main`.
