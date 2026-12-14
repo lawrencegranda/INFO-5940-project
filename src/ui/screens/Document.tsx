@@ -111,7 +111,11 @@ function JobRow(props: {
               aria-busy={retrying}
               data-testid={`${props.testId}-retry-button`}
             >
-              {retrying ? "Trying again…" : "Try again"}
+              {retrying
+                ? "Trying again…"
+                : props.job.status === "succeeded"
+                  ? "Re-extract"
+                  : "Try again"}
             </button>
           ) : null}
         </div>

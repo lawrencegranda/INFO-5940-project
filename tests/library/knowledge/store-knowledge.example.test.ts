@@ -310,9 +310,9 @@ describe("rebuilding facts and summaries", () => {
         saved.versionId,
         {
           status: "success",
-          text: "Re-extracted page 1.\n",
+          text: "Homework 3 is due December 11.\n",
           reason: null,
-          passages: [{ text: "Re-extracted page 1.\n", location: { kind: "page", page: 1 } }],
+          passages: [{ text: "Homework 3 is due December 11.\n", location: { kind: "page", page: 1 } }],
         },
         today,
       );

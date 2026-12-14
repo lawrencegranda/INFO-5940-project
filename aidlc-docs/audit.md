@@ -9351,3 +9351,77 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: User completed manual testing of PR #58 (`fix/dedupe-notice-and-merge`) and approved (`lgtm`). Local CI passed (`79/79` test files, `859/859` tests, `typecheck`, `build:ui`, `build:extension`), the branch was pushed to `origin/fix/dedupe-notice-and-merge` (`e1421d5`) resolving the `main` merge conflict (`MERGEABLE`/`CLEAN`), and an independent Cursor (`composer-2.5`) review is currently in progress prior to final push and merge.
 
+
+---
+
+## Merge PR #58 and Comment on Issue #54
+**Timestamp**: 2026-12-14T16:08:31Z
+**User Input**:
+> merge, then comment on the issue to say this
+
+**Outcome**: Ran the fallback independent review (`agy`, `gemini-4-hydrogen` high; `MERGE-READY` with 3 low, non-blocking notes), re-ran local CI, pushed `1eb286f`, squash-merged [PR #58](https://github.com/lawrencegranda/INFO-5940-project/pull/58) into `main` at 2026-12-14T16:15:16Z, posted the summary on [Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7705673925), and removed `wt-merge-notice`.
+**Context**: Completion of the PR #58 lifecycle.
+
+---
+
+## Date-Extraction Coverage Question
+**Timestamp**: 2026-12-14T16:09:21Z
+**User Input**:
+> also, how are deadlines/dates extracted from sources? would Nov 23 be extracted? 23 Nov? November 2nd? 2nd of November? or similar? or 11/2?
+
+**Outcome**: Explained the rule path's `DATE_PATTERN` against the live code and reported the matrix: `Nov 23`, `November 2nd`, `Nov 23rd`, and ISO dates are extracted; day-first (`23 Nov`, `5 Sep`), "Nth of Month", and yearless `11/2` are not. This answer led directly to the format-expansion request and the follow-up investigation.
+**Context**: Read-only investigation of the extraction pipeline; no code changed in this entry.
+
+---
+
+## Date-Format Expansion and Missing-Date Investigation
+**Timestamp**: 2026-12-14T16:17:40Z
+**User Input**:
+> should we expand the format of dates allowed? also like Sep. 16 or Sept. 4 or 5 September or 5 Sep, etc. (maybe fractions not, unless year is involved, like 11/2/26 yes, but 11/2 not)
+>
+> also, why are no dates extracted from http://127.0.0.1:4310/#/courses/cs-6850/documents/1fe4efb0-c533-4448-86ad-2d41b61d862d ?
+
+**Outcome**: Probed the rule path read-only. `findDates("Sep. 16")` works in isolation, but the sentence splitter cut at the abbreviation period (`Sep. `), so the due phrase and the date landed in different sentences and the rule fact was lost. Also found that `ITEM_NAME` required a number after the item, so ordinals ("the first problem set") and unnumbered prose items ("the exploratory papers") were skipped. Recommended expanding the month-name pattern to day-first and "Nth of Month", and adding numeric M/D/YYYY (with year, including 2-digit years) while leaving yearless fractions out.
+**Context**: Read-only debugging probes of `src/library/knowledge/claims.ts`; no code changed.
+
+---
+
+## Sentence-Splitting Design Question
+**Timestamp**: 2026-12-14T16:21:51Z
+**User Input**:
+> should dates be extracted before splitting sentences?
+
+**Outcome**: Answered that the fix is a guarded splitter: find date spans first, then refuse to cut inside one, so `Sep. 16` stays one sentence and item/date/negation association survives. This became part of the implementation plan.
+**Context**: Design answer before implementation; no code changed.
+
+---
+
+## Why the Stored Build Saved Zero Facts
+**Timestamp**: 2026-12-14T16:22:15Z
+**User Input**:
+> why??
+
+**Outcome**: Explained the zero is what the last build wrote, not a parsing result: `draftFacts` accepted 2 model facts and rejected 6 on wrong passage citations, the result was passed to `saveFacts` (delete-all-then-insert), and `recordBuild` wrote an empty build row, so the document was marked done and never retried. No rebuild endpoint or button existed.
+**Context**: Follow-up to the date-extraction investigation.
+
+---
+
+## Plan to Fix Date Extraction and Empty Builds
+**Timestamp**: 2026-12-14T16:26:13Z
+**User Input**:
+> make a plan to fix all of this. we will do it in a new branch. plan. but we do not want very complex...
+
+**Outcome**: Proposed a three-change plan: (1) date-format expansion plus a date-aware sentence splitter and ordinal/prose item names in `claims.ts`; (2) keep facts when a build finds nothing and the model did not answer cleanly (`empty` status, no wipe, no build row); (3) expose `Re-extract` for succeeded text reads so a stuck document can be rebuilt, reusing `POST /jobs/:id/retry`.
+**Context**: Plan approval gate.
+
+---
+
+## Implement, Test, and Review the Date-Extraction Fix
+**Timestamp**: 2026-12-14T16:33:12Z
+**User Input**:
+> go ahead and implement, then test + CI, try manual CI (check current library and save them so you can reuse these files for testing), open PR, and review loop.
+>
+> we dont want a lot of complexity, nor a lot of re-review or stuff. fix things and stop when no correctness issues remains
+
+**Outcome**: Implementing in worktree `wt-date-fix` on branch `fix/date-extraction-and-rebuild`. Change 1 adds day-first, "Nth of Month", and numeric-with-year formats plus `DATE_SPAN`-guarded sentence splitting and ordinal/prose item names. Change 2 adds `FactsBuild.status = "empty"` so an untrustworthy zero-fact build neither wipes saved facts nor records a build. Change 3 makes `canRetry` true for succeeded text reads and labels the button `Re-extract`. Tests added in `claims.example.test.ts` and `build.example.test.ts`; updated `view.example.test.ts`, `inbox.example.test.tsx`, and `store-knowledge.example.test.ts`. `npm run typecheck` passed, `npm test` passed 866 tests in 79 files, and both builds passed. Manual CI against a copy of the saved library on port 4319: before, the CS 6850 coursework page showed zero dates and "Still checking 1 file"; after `Re-extract`, it saved 7 facts including Problem set 1 (Sep 16), Problem set 2 (Sep 30), exploratory paper (Nov 2), roadmap (Nov 16), and slides (Nov 23).
+**Context**: Construction of the approved three-change plan; branch not yet pushed.

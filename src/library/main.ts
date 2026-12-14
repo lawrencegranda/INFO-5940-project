@@ -27,7 +27,7 @@ const jobs = createJobRunner(
     const built = await buildFacts(store, gateway, documentId, versionId);
     if (built.status === "refused") {
       console.error(`Course facts were not saved: ${built.reason}`);
-    } else if (built.status === "saved" && built.error) {
+    } else if ((built.status === "saved" || built.status === "empty") && built.error) {
       console.error(built.error);
     }
   },

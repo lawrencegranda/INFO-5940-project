@@ -82,7 +82,9 @@ export function jobView(job: {
         tone: "done",
         reason: message,
         details,
-        canRetry: false,
+        // A read can be run again: course facts come from it, and a page saved
+        // while the local model was busy has none until it is.
+        canRetry: isTextRead(job.kind),
       };
     case "pending":
       return { kindLabel, label: "Waiting", tone: "waiting", reason: null, details: [], canRetry: false };

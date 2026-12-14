@@ -50,13 +50,15 @@ describe("job labels", () => {
       tone: "done",
       reason: null,
       details: [],
-      canRetry: false,
+      canRetry: true,
     });
     expect(
       jobView({ status: "succeeded", message: "Page 2 has no text layer and was not read." })
         .reason,
     ).toBe("Page 2 has only a picture of text (likely scanned), so it was not read.");
     expect(jobView({ kind: "summary", status: "succeeded", message: null }).label).toBe("Done");
+    // Only a text read can be run again; a summary has nothing to redo.
+    expect(jobView({ kind: "summary", status: "succeeded", message: null }).canRetry).toBe(false);
   });
 
   it("says waiting for pending", () => {

@@ -173,3 +173,65 @@ describe("course facts after a successful read", () => {
     }
   });
 });
+
+describe("empty builds keep the facts already saved", () => {
+  // No rule words name a deadline here ("scheduled for" is not a due word), so
+  // only the model can read the date.
+  const scheduled = "The final presentation is scheduled for 2026-12-01.\n";
+
+  it("does not wipe the document's facts when the model is away and the new read names no deadline", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = save(store, scheduled);
+      const first = factsHook(
+        store,
+        fakeGateway.ok({
+          facts: [
+            {
+              subject: "Final presentation",
+              kind: "deadline",
+              value: "2026-12-01",
+              replaces: null,
+              passageId: "0",
+            },
+          ],
+        }),
+      );
+      await runner(store, first.hook).schedule(saved.jobId);
+      expect(store.listFacts(info.id)).toMatchObject([
+        { subject: "final-presentation:deadline", value: "2026-12-01", origin: "model" },
+      ]);
+
+      // A retry runs with the model away. The read finds no deadline, so the
+      // facts already saved stay instead of being replaced by an empty build.
+      const second = factsHook(store);
+      await second.hook(saved.documentId, saved.versionId);
+
+      expect(second.results).toEqual([
+        { status: "empty", rejected: [], error: null, model: null },
+      ]);
+      expect(store.listFacts(info.id)).toMatchObject([
+        { subject: "final-presentation:deadline", value: "2026-12-01", origin: "model" },
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("leaves a first empty build listed for a rebuild instead of marking it done", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = save(store, "Welcome to the course.\n");
+      const { hook, results } = factsHook(store);
+      await runner(store, hook).schedule(saved.jobId);
+
+      expect(results).toEqual([{ status: "empty", rejected: [], error: null, model: null }]);
+      expect(store.listFacts(info.id)).toEqual([]);
+      expect(store.listKnowledgeToRebuild(info.id)).toEqual([
+        { documentId: saved.documentId, versionId: saved.versionId, facts: true, summary: true },
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+});

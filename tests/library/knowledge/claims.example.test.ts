@@ -343,3 +343,51 @@ describe("course facts end to end", () => {
     }
   });
 });
+
+describe("date formats and item names the rule path reads (fix/date-extraction)", () => {
+  const facts = (text: string) =>
+    ruleFacts(input(text)).map(({ subject, value }) => ({ subject, value }));
+
+  it("reads day-first, ordinal-of, and month/day/year dates with a year", () => {
+    expect(findDates("Due 23 Nov.", 2026)).toEqual(["2026-11-23"]);
+    expect(findDates("Due 5 Sep.", 2026)).toEqual(["2026-09-05"]);
+    expect(findDates("Due 5 September 2026.", 2026)).toEqual(["2026-09-05"]);
+    expect(findDates("Due 2nd of November.", 2026)).toEqual(["2026-11-02"]);
+    expect(findDates("Due 11/2/26.", 2026)).toEqual(["2026-11-02"]);
+    expect(findDates("Due 11/2/2026.", 2026)).toEqual(["2026-11-02"]);
+    // A bare fraction is not a date.
+    expect(findDates("Worth 11/2 of the grade.", 2026)).toEqual([]);
+  });
+
+  it("keeps a month abbreviation with a period inside its sentence", () => {
+    expect(facts("Assignment 2 is due Nov. 4.\n")).toEqual([
+      { subject: "assignment-2:deadline", value: "2026-11-04" },
+    ]);
+    expect(facts("Assignment 3 is due Oct. 7. Assignment 4 is due Oct. 14.\n")).toEqual([
+      { subject: "assignment-3:deadline", value: "2026-10-07" },
+      { subject: "assignment-4:deadline", value: "2026-10-14" },
+    ]);
+  });
+
+  it("names an item by its ordinal word and takes the date a due word is nearest", () => {
+    expect(
+      facts("The first problem set will be handed out on Sep. 2 and due on Sep. 16.\n"),
+    ).toEqual([{ subject: "problem-set-1:deadline", value: "2026-09-16" }]);
+    expect(
+      facts("The second problem set will be handed out on Sep. 16 and due on Sep. 30.\n"),
+    ).toEqual([{ subject: "problem-set-2:deadline", value: "2026-09-30" }]);
+  });
+
+  it("reads an unnumbered item in prose", () => {
+    expect(facts("The exploratory papers will be due on November 2.\n")).toEqual([
+      { subject: "paper:deadline", value: "2026-11-02" },
+    ]);
+    expect(facts("The roadmap document will be due November 16.\n")).toEqual([
+      { subject: "roadmap-document:deadline", value: "2026-11-16" },
+    ]);
+  });
+
+  it("still gives no fact when two dates both follow a due word", () => {
+    expect(facts("Homework 3 is due Oct 5 and Homework 4 is due Oct 12.\n")).toEqual([]);
+  });
+});
