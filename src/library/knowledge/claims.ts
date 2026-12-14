@@ -49,7 +49,7 @@ const MONTH_NAME =
 // must be followed by a year, a punctuation mark, a line break, or the end of
 // the text.
 const DAY_MONTH =
-  "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may(?=\\s*(?:,?\\s*20\\d{2}\\b|[.,;:!?)\\n]|at\\b|$))|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?!\\w)";
+  "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may(?=\\s*(?:,?\\s*20\\d{2}\\b|[.,;:!?)\\n]|at\\s+\\d|$))|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?!\\w)";
 
 // ISO; month first ("Sep. 16", "November 2nd, 2026"); day first ("23 Nov",
 // "2nd of November 2026"); and month/day/year with an explicit year
@@ -143,9 +143,11 @@ export function findDates(text: string, year: number): string[] {
   return dates;
 }
 
-// Whether the text contains any date the rules know, in any form.
+// Whether the text contains a date the rules accept as a real calendar day.
 export function hasDate(text: string): boolean {
-  return dateMatches(text).length > 0;
+  return dateMatches(text).some(
+    (match) => isoDate(match.year ?? 2000, match.month, match.day) !== null,
+  );
 }
 
 // A value that is exactly one date, as YYYY-MM-DD; otherwise null.
@@ -183,36 +185,50 @@ const CHANGE_WORDS =
 const NUMBERED_ITEM =
   /\b(final\s+project|course\s+project|final\s+exam|midterm(?:\s+exam)?|(?:project|assignment|homework|hw|problem\s+set|ps|quiz|lab|exam|prelim|reading)(?:\s+(?:report|proposal|response|write-?up|draft|reflection|memo|essay|checkpoint|milestone|presentation|part))?\s*#?\s*\d+)\b/i;
 
+// Words that name which item of that kind is meant. Any other word in front
+// ("the", "open", "short") says nothing about the item and is left out, so an
+// "open presentation" stays the same subject it was before.
+const ITEM_QUALIFIERS =
+  "(exploratory|final|term|research|group|individual|team|midterm|draft)";
+const ITEM_QUALIFIER = new RegExp(`^${ITEM_QUALIFIERS}$`, "i");
+
 // "The first problem set will be handed out on Sep. 2" names the item with a
-// word, not a digit.
+// word, not a digit. Named items accept the same qualifier so "the 2nd group
+// report" and "Group report 2" are one subject.
 const ORDINALS: Record<string, number> = {
   first: 1, second: 2, third: 3, fourth: 4, fifth: 5,
   sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10,
 };
-const ORDINAL_ITEM =
-  /\b(?:the\s+)?(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+(?:st|nd|rd|th))\s+(problem\s+set|assignment|homework|hw|project|paper|exam|quiz|lab|presentation|proposal|write-?up)\b/i;
+const ORDINAL_ITEM = new RegExp(
+  String.raw`\b(?:the\s+)?(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+(?:st|nd|rd|th))\s+` +
+    String.raw`(?:${ITEM_QUALIFIERS}\s+)?` +
+    String.raw`(problem\s+set|assignment|homework|hw|project|paper|exam|quiz|lab|presentation|proposal|write-?up|roadmap(?:\s+document)?|report)\b`,
+  "i",
+);
 
 // Unnumbered items in prose ("the exploratory papers will be due on November
 // 2"). Only nouns that rarely carry a point value, so "Assignment worth 10
 // points" is not read as an item. One word in front of the noun distinguishes
 // "exploratory paper" from "final paper" (rule 26: similar wording never
 // merges two subjects). A number after the noun ("Group report 2") is part of
-// the item, as it is for "Assignment 2".
-const NAMED_ITEM =
-  /\b(?:([A-Za-z][A-Za-z-]*)\s+)?(problem\s+set|paper|write-?up|proposal|presentation|roadmap(?:\s+document)?|report)s?(?:\s*#?\s*(\d+))?\b/i;
-
-// Words that name which item of that kind is meant. Any other word in front
-// ("the", "open", "short") says nothing about the item and is left out, so an
-// "open presentation" stays the same subject it was before.
-const ITEM_QUALIFIER =
-  /^(?:exploratory|final|term|research|group|individual|team|midterm|draft)$/i;
+// the item, as it is for "Assignment 2", unless it starts a date ("report 2
+// Nov", "report 2/15/2026").
+const MONTH_WORD =
+  "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
+const NAMED_ITEM = new RegExp(
+  String.raw`\b(?:([A-Za-z][A-Za-z-]*)\s+)?` +
+    String.raw`(problem\s+set|paper|write-?up|proposal|presentation|roadmap(?:\s+document)?|report)s?` +
+    String.raw`(?:\s*#?\s*(\d+)(?!\s*\/|\s+(?:of\s+)?(?:${MONTH_WORD})\b))?\b`,
+  "i",
+);
 
 function itemName(sentence: string): string | null {
   const ordinal = ORDINAL_ITEM.exec(sentence);
   if (ordinal) {
     const word = ordinal[1].toLowerCase();
     const number = ORDINALS[word] ?? Number(word.replace(/(?:st|nd|rd|th)$/, ""));
-    return subjectName(`${ordinal[2]} ${number}`);
+    const modifier = ordinal[2] ? `${ordinal[2]} ` : "";
+    return subjectName(`${modifier}${ordinal[3]} ${number}`);
   }
   const numbered = NUMBERED_ITEM.exec(sentence);
   if (numbered) return subjectName(numbered[1]);

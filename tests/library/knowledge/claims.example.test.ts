@@ -415,8 +415,28 @@ describe("date formats and item names the rule path reads (fix/date-extraction)"
     ]);
   });
 
+  it("does not take a date's day as the item's number", () => {
+    expect(facts("The report 2 Nov is due.\n")).toEqual([
+      { subject: "report:deadline", value: "2026-11-02" },
+    ]);
+    expect(facts("The report 2/15/2026 is due.\n")).toEqual([
+      { subject: "report:deadline", value: "2026-02-15" },
+    ]);
+  });
+
+  it("names an ordinal item the same way whether the ordinal is a word or digits", () => {
+    expect(facts("The 2nd group report is due Nov 9.\n")).toEqual([
+      { subject: "group-report-2:deadline", value: "2026-11-09" },
+    ]);
+    expect(facts("The 1st exploratory paper is due Nov 2.\n")).toEqual([
+      { subject: "exploratory-paper-1:deadline", value: "2026-11-02" },
+    ]);
+  });
+
   it("does not read ordinary words after a number as a month", () => {
     expect(facts("Assignment 1 may be due Friday.\n")).toEqual([]);
+    expect(facts("Assignment 1 may at times be due on the same day.\n")).toEqual([]);
+    expect(findDates("Assignment 1 may at least be partly graded.", 2026)).toEqual([]);
     expect(findDates("The quiz is worth 10 marks.", 2026)).toEqual([]);
     expect(findDates("The exam is on 2 May.", 2026)).toEqual(["2026-05-02"]);
     expect(findDates("The exam is on 2 May 2027.", 2026)).toEqual(["2027-05-02"]);

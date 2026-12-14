@@ -494,6 +494,10 @@ describe("quote excerpts (rule 18)", () => {
     expect(
       quoteExcerpt("Intro. The exploratory papers will be due on November 2. Office hours.", "exploratory-paper"),
     ).toBe("The exploratory papers will be due on November 2.");
+    // A calendar-invalid match is not a date, so the real dated sentence is kept.
+    expect(
+      quoteExcerpt("Assignment 2 meets on 11/31/26. It is due Nov 4.", "assignment-2"),
+    ).toBe("Assignment 2 meets on 11/31/26. It is due Nov 4.");
   });
 });
 
