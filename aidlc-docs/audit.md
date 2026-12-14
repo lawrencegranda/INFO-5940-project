@@ -8372,3 +8372,35 @@ git push origin --delete \\
 **Context**: Construction, ownership of PR 50 follow-ups.
 
 ---
+
+## Remaining Work After PR 50
+**Timestamp**: 2026-12-14T02:49:05Z
+**User Input**: "what's left to do"
+**AI Response**: Checked live GitHub status and the final checklist. PR 50 is merged. Iris's next tasks are reconciling the approved Mochi PR 47 with the merged Ask changes, running local checks and an Ask smoke test, then reconciling append-only audit PR 48 with Chloe's PR 51. The draft video script is in PR 49 and needs a final-build rehearsal before recording. Safi's PR 52 fixes the flaky removal test. The team still needs integrated Build and Test, sign-off, final integration to main, the README setup check, the final video, and Canvas submission. Each teammate submits the individual peer evaluation.
+**Context**: Construction closeout status after the shared branch reached 11de6a2.
+
+---
+
+## Construction Closeout and GitHub Workflow
+**Timestamp**: 2026-12-14T03:33:10Z
+**User Input**: "can u do it with our rules in the repo like the team contarct "
+**AI Response**: Confirmed the team agreement in Issue #14 and the order in the post-PR-50 integration note. Reconciled PR 47 locally in the Mochi worktree against the shared branch at `11de6a2`, keeping the shared state file verbatim and appending the branch's 192 audit lines without deletions. Typecheck and both builds passed on Node 22.23.3. The full run passed 831 of 832 tests, with one failure in the stale re-extracted deadline case. The local merge is uncommitted.
+**Context**: Construction closeout, M-02 Ask UI and PR 47.
+
+---
+
+## Clarification on Pushing, PRs, and Merges
+**Timestamp**: 2026-12-14T03:33:10Z
+**User Input**: "i mean like how do we push/pr/ stuff like that follow the rules"
+**AI Response**: Explained that Construction changes go through individual branches and existing PRs into `construction/01-functional-design`, with exact-head verification, review, group-chat notice before merging, and one merge at a time. Shared state updates stay with Lawrence or the teammate he delegates. Kept the reconciliation local while answering the workflow question.
+**Context**: Issue #14 team agreement, Issue #29 state policy, and post-PR-50 closeout order.
+
+---
+
+## Iris Closeout Status and Local Work
+**Timestamp**: 2026-12-14T03:41:53Z
+**User Input**: "我就是问你我还有什么没做，你到底在干什么？你做了没有啊？"
+**AI Response**: Reported that the PR 47 reconciliation was local and uncommitted, typecheck and the builds passed, and one deadline test failed. Summarized the remaining audit PR, video, and peer evaluation.
+**Context**: Iris's Construction closeout checklist.
+
+---
