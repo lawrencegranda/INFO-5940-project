@@ -9109,3 +9109,13 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Updated `README.md` with Ollama startup instructions (`ollama serve`), exact `resolvePreferredOllamaModel` priority (`qwen3-vl:8b-instruct`, `qwen3:8b`, `gemma3:4b`) vs. smoke script default (`gemma3:4b`), AI-DLC `v1.0.1` workflow details, and links to GitHub Issues #9, #14, and #29; updated `src/mcp/README.md` (9 tools in sample session) and `src/extension/README.md` (`scrubbedHtml` behavior in `src/extension/scrub.ts`); and appended this record to `aidlc-docs/audit.md` (`-0` deletions).
 **Context**: Final README and sub-README accuracy pass on `main`.
+
+---
+
+## Clarify Where LLMs Are Used and Why They Are Necessary in `README.md`
+**Timestamp**: 2026-12-14T08:46:47Z
+**User Input**:
+> also, on step (2) on the how the llm works, explain, on what steps do we use LLMs? we want to show that there is a lot of value in LLMs. we basically want to convey and an LLM is necessary, and why this could not be done earlier/before
+
+**Outcome**: Expanded Section 2 (`How the LLM Works in the Built Product`) in `README.md` to explain why an LLM is necessary compared to rules/keyword search alone and to list all five built LLM steps (`src/library/knowledge/filing.ts`, `claims.ts`, `summaries.ts`, `ask.ts` / `ask-harness.ts`, and `src/mcp/`), appended this entry to `aidlc-docs/audit.md` (`-0` deletions), and pushed `main`.
+**Context**: Final README polish on `main`.
