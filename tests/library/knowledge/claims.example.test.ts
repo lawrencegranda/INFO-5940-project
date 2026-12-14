@@ -397,6 +397,22 @@ describe("date formats and item names the rule path reads (fix/date-extraction)"
     expect(facts("The first hw is due Nov 2.\n")).toEqual([
       { subject: "homework-1:deadline", value: "2026-11-02" },
     ]);
+    expect(facts("The 2nd lab is due Nov 2.\n")).toEqual([
+      { subject: "lab-2:deadline", value: "2026-11-02" },
+    ]);
+    expect(facts("The 1st problem set is due Sep 9.\n")).toEqual([
+      { subject: "problem-set-1:deadline", value: "2026-09-09" },
+    ]);
+  });
+
+  it("keeps the number after a named item, so two reports stay apart", () => {
+    expect(facts("Paper 1 is due Nov 2.\n")).toEqual([
+      { subject: "paper-1:deadline", value: "2026-11-02" },
+    ]);
+    expect(facts("Group report 1 is due Nov 2. Group report 2 is due Nov 9.\n")).toEqual([
+      { subject: "group-report-1:deadline", value: "2026-11-02" },
+      { subject: "group-report-2:deadline", value: "2026-11-09" },
+    ]);
   });
 
   it("does not read ordinary words after a number as a month", () => {
@@ -404,6 +420,9 @@ describe("date formats and item names the rule path reads (fix/date-extraction)"
     expect(findDates("The quiz is worth 10 marks.", 2026)).toEqual([]);
     expect(findDates("The exam is on 2 May.", 2026)).toEqual(["2026-05-02"]);
     expect(findDates("The exam is on 2 May 2027.", 2026)).toEqual(["2027-05-02"]);
+    // A day-first May date at a line break, or before a time, still reads.
+    expect(findDates("Final exam 2 May\nLocation: TBA.", 2026)).toEqual(["2026-05-02"]);
+    expect(findDates("Final exam 2 May at 10:00.", 2026)).toEqual(["2026-05-02"]);
   });
 
   it("still gives no fact when two dates both follow a due word", () => {

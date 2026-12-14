@@ -46,9 +46,10 @@ const MONTH_NAME =
 // A month in day-first order ("23 Nov"). After a number, a short month name is
 // often the start of an ordinary word ("10 marks") and "may" is usually the
 // verb ("Assignment 1 may be due"), so the month must end the word and "may"
-// must be followed by a year, a punctuation mark, or the end of the text.
+// must be followed by a year, a punctuation mark, a line break, or the end of
+// the text.
 const DAY_MONTH =
-  "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may(?=\\s*(?:,?\\s*20\\d{2}\\b|[.,;:!?)]|$))|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?!\\w)";
+  "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may(?=\\s*(?:,?\\s*20\\d{2}\\b|[.,;:!?)\\n]|at\\b|$))|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?!\\w)";
 
 // ISO; month first ("Sep. 16", "November 2nd, 2026"); day first ("23 Nov",
 // "2nd of November 2026"); and month/day/year with an explicit year
@@ -142,6 +143,11 @@ export function findDates(text: string, year: number): string[] {
   return dates;
 }
 
+// Whether the text contains any date the rules know, in any form.
+export function hasDate(text: string): boolean {
+  return dateMatches(text).length > 0;
+}
+
 // A value that is exactly one date, as YYYY-MM-DD; otherwise null.
 function oneDate(value: string, year: number): string | null {
   const dates = findDates(value, year);
@@ -184,15 +190,16 @@ const ORDINALS: Record<string, number> = {
   sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10,
 };
 const ORDINAL_ITEM =
-  /\b(?:the\s+)?(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\s+(problem\s+set|assignment|homework|hw|project|paper|exam|quiz|lab|presentation|proposal|write-?up)\b/i;
+  /\b(?:the\s+)?(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+(?:st|nd|rd|th))\s+(problem\s+set|assignment|homework|hw|project|paper|exam|quiz|lab|presentation|proposal|write-?up)\b/i;
 
 // Unnumbered items in prose ("the exploratory papers will be due on November
 // 2"). Only nouns that rarely carry a point value, so "Assignment worth 10
 // points" is not read as an item. One word in front of the noun distinguishes
 // "exploratory paper" from "final paper" (rule 26: similar wording never
-// merges two subjects).
+// merges two subjects). A number after the noun ("Group report 2") is part of
+// the item, as it is for "Assignment 2".
 const NAMED_ITEM =
-  /\b(?:([A-Za-z][A-Za-z-]*)\s+)?(problem\s+set|paper|write-?up|proposal|presentation|roadmap(?:\s+document)?|report)s?\b/i;
+  /\b(?:([A-Za-z][A-Za-z-]*)\s+)?(problem\s+set|paper|write-?up|proposal|presentation|roadmap(?:\s+document)?|report)s?(?:\s*#?\s*(\d+))?\b/i;
 
 // Words that name which item of that kind is meant. Any other word in front
 // ("the", "open", "short") says nothing about the item and is left out, so an
@@ -203,14 +210,17 @@ const ITEM_QUALIFIER =
 function itemName(sentence: string): string | null {
   const ordinal = ORDINAL_ITEM.exec(sentence);
   if (ordinal) {
-    return subjectName(`${ordinal[2]} ${ORDINALS[ordinal[1].toLowerCase()]}`);
+    const word = ordinal[1].toLowerCase();
+    const number = ORDINALS[word] ?? Number(word.replace(/(?:st|nd|rd|th)$/, ""));
+    return subjectName(`${ordinal[2]} ${number}`);
   }
   const numbered = NUMBERED_ITEM.exec(sentence);
   if (numbered) return subjectName(numbered[1]);
   const named = NAMED_ITEM.exec(sentence);
   if (!named) return null;
   const modifier = named[1] && ITEM_QUALIFIER.test(named[1]) ? `${named[1]} ` : "";
-  return subjectName(`${modifier}${named[2]}`);
+  const number = named[3] ? ` ${named[3]}` : "";
+  return subjectName(`${modifier}${named[2]}${number}`);
 }
 
 // How far back a due word may sit and still belong to the date after it.

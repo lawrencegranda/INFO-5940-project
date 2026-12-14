@@ -235,6 +235,44 @@ describe("empty builds keep the facts already saved", () => {
     }
   });
 
+  it("saves an empty build when the successful read has no citable passages", async () => {
+    const calls: Array<Parameters<LibraryStore["saveFacts"]>> = [];
+    const store = {
+      getDocument: () => ({ id: "doc-1", courseId: info.id, title: "Notes" }),
+      listVersions: () => [{ id: "version-1", firstSaved: today }],
+      listCitablePassagesWithRead: () => ({ textReadId: "read-1", passages: [] }),
+      saveFacts: (...args: Parameters<LibraryStore["saveFacts"]>) => {
+        calls.push(args);
+        return { saved: true } as const;
+      },
+    } as unknown as LibraryStore;
+
+    const result = await buildFacts(store, fakeGateway.unavailable(), "doc-1", "version-1");
+
+    expect(result).toEqual({ status: "saved", facts: 0, rejected: [], error: null, model: null });
+    expect(calls).toHaveLength(1);
+    expect(calls[0][3]).toBe(today);
+    expect(calls[0][4]).toBe("read-1");
+  });
+
+  it("does not save a build with no successful read", async () => {
+    const calls: Array<Parameters<LibraryStore["saveFacts"]>> = [];
+    const store = {
+      getDocument: () => ({ id: "doc-1", courseId: info.id, title: "Notes" }),
+      listVersions: () => [{ id: "version-1", firstSaved: today }],
+      listCitablePassagesWithRead: () => ({ textReadId: null, passages: [] }),
+      saveFacts: (...args: Parameters<LibraryStore["saveFacts"]>) => {
+        calls.push(args);
+        return { saved: true } as const;
+      },
+    } as unknown as LibraryStore;
+
+    const result = await buildFacts(store, fakeGateway.ok({ facts: [] }), "doc-1", "version-1");
+
+    expect(result).toEqual({ status: "empty", rejected: [], error: null, model: null });
+    expect(calls).toEqual([]);
+  });
+
   it("leaves a first build listed when every model fact is rejected", async () => {
     const { store, cleanup } = tempStore();
     try {

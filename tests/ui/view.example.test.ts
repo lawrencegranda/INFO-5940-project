@@ -486,6 +486,14 @@ describe("quote excerpts (rule 18)", () => {
     expect(quoteExcerpt("Assignment 2 is due Nov. 4. Submit it on the portal.", "assignment-2")).toBe(
       "Assignment 2 is due Nov. 4.",
     );
+    // A day-first date keeps the next sentence too.
+    expect(quoteExcerpt("Assignment 2: Agents. Due 23 Nov. Submit it.", "assignment-2")).toBe(
+      "Assignment 2: Agents. Due 23 Nov.",
+    );
+    // A plural noun in the quote names the singular item the fact uses.
+    expect(
+      quoteExcerpt("Intro. The exploratory papers will be due on November 2. Office hours.", "exploratory-paper"),
+    ).toBe("The exploratory papers will be due on November 2.");
   });
 });
 
