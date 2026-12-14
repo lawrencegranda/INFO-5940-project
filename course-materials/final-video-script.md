@@ -100,29 +100,29 @@ I remember there was something about figures, so I search for “figures.” The
 
 In the course view, Assignment 2 has two dates. Compare files shows me where each date came from. The fifteenth is still in the syllabus. The other date comes from the announcement. I can see what led to the discrepancy before I change anything on my calendar.
 
-### D5 · 2:34–3:15 · Ask for the deadline and what to submit
+### D5 · 2:34–3:15 · Ask what to submit
 
 **Screen.** Open **Ask**, select DATA 2100, enter the single-course prompt below, and submit. Briefly hold on the real waiting card. If the build has Mochi, the character stays in this shot. Keep the real transition when the answer returns.
 
 **Say**
 
-Here’s what I’d actually ask. “When is Assignment 2 due after the extension, and what do I submit?” Course Copilot looks up the saved passages in DATA 2100. Ollama uses those passages to put the answer together.
+Here’s what I’d actually ask. “What should I submit for Assignment 2?” Course Copilot looks up the saved passages in DATA 2100. Ollama uses those passages to put the answer together.
 
-### D6 · 3:15–4:23 · Check the answer against both sources
+### D6 · 3:15–4:23 · Check the answer against the handout
 
-**Screen.** Start on the generated answer. Hold on the date and the submission format, then show the announcement and handout source cards. Click **Open your saved copy** for the announcement and frame the line with both dates. Return to the real answer to show the PDF excerpt. Preserve any uncertainty the model displays.
+**Screen.** Start on the generated answer. Hold on the submission format and the quoted PDF passage. Click **Open your saved copy** for the handout, pause on the full instruction, then return to Ask. Preserve any uncertainty the model displays.
 
 **Say**
 
-The answer points me to the announcement for the date and the handout for what to turn in. I’ll open the saved announcement first. It says the assignment moved from the fifteenth to the eighteenth. That’s the sentence I needed. The handout says to submit one PDF with the write-up and two labeled figures. I can check both pieces without having to remember which tab they came from.
+The answer links to the handout. It says to submit one PDF with the write-up and two labeled figures. I can read the excerpt here or open the saved PDF to see the full instruction. Now I’ll check which deadlines go on my calendar.
 
 ### D7 · 4:23–5:22 · Plan the week across two courses
 
-**Screen.** Back in **Ask**, use the course picker to select DATA 2100 and CS 2200. Show **2 courses selected** and submit the two-course prompt below. Hold on the generated result with separate evidence for both courses. Keep the course labels visible.
+**Screen.** Back in **Ask**, open the course picker and select **All courses (2)**. Use a recording library that contains only DATA 2100 and CS 2200. Show **All courses** and submit the two-course prompt below. Hold on the generated result with separate evidence for both courses. Keep the course labels visible. Open the saved instructor announcement and hold on the line that moves the deadline from the fifteenth to the eighteenth.
 
 **Say**
 
-I’ve also got a lab this week. I’ll add CS 2200 before I ask about both courses. I want to see when Assignment 2 is due in DATA 2100 and when Lab 3 is due in CS 2200. The answer puts the lab on the sixteenth and the assignment on the eighteenth. I can see the lab schedule under one course and the discussion announcement under the other.
+I’ve also got a lab this week. I’ll switch to All courses so Ask can read DATA 2100 and CS 2200 together. I want to see when Assignment 2 is due in DATA 2100 and when Lab 3 is due in CS 2200. The answer puts the lab on the sixteenth and the assignment on the eighteenth. I can see the lab schedule under one course and the discussion announcement under the other. I’ll open the saved announcement to confirm that the instructor moved the deadline from the fifteenth to the eighteenth.
 
 ### D8 · 5:22–6:15 · Open the same evidence from Codex
 
@@ -155,12 +155,14 @@ The base cut is 6:30. Both inserts together bring it to 6:55. Drop the inserts f
 | DATA 2100 handout | Import a text-readable “Assignment 2 handout.pdf” with “For Assignment 2, submit one PDF with your write-up and two labeled figures.” Keep “figures” out of the title so the shot proves the search reached the PDF text. |
 | CS 2200 schedule | File a separate synthetic schedule in CS 2200 with “Lab 3 is due December 16, 2026.” |
 | Recording build | Use the agreed integrated build on a teammate’s laptop. Start Ollama before importing. Begin D2 with the DATA 2100 pages unsaved. Begin D3 through D8 with all four files processed. If recording after the demo dates, move the entire sample week together and update the narration. |
-| Single-course prompt | “When is Assignment 2 due after the extension, and what do I submit?” Confirm that the generated answer gives December 18 and one PDF with the write-up and two labeled figures, with citations to the announcement and handout. Open the actual saved copy from the source card. |
-| Two-course prompt | “When is Assignment 2 due in DATA 2100, and when is Lab 3 due in CS 2200?” Confirm December 18 for DATA 2100 and December 16 for CS 2200, with evidence from each course. If the selected model misses, rehearse a clearer wording and update the script to match the actual take. |
+| Single-course prompt | “What should I submit for Assignment 2?” Confirm one PDF with the write-up and two labeled figures, with a citation to the handout. Open the actual saved PDF from the source card. |
+| Two-course prompt | “When is Assignment 2 due in DATA 2100, and when is Lab 3 due in CS 2200?” Confirm December 18 for DATA 2100 and December 16 for CS 2200, with evidence from each course. Open the announcement’s saved copy to check the revised date. If the selected model misses, rehearse a clearer wording and update the script to match the actual take. |
 | Codex MCP prompt | “Use Course Copilot MCP to search DATA 2100 for the Assignment 2 deadline update and fetch the exact passage from the instructor announcement.” Confirm the tool call and returned excerpt before recording. |
 | Mochi | Visual only in the actual Ask wait. Check that the recording build includes [PR #47](https://github.com/lawrencegranda/INFO-5940-project/pull/47). |
 | Timing and evidence | Time each speaker’s read. Record the beats separately and leave time to read the results. Recheck the exact prompts, visible answers, and citations on the final build, especially if the Ask hardening branch lands or the recording model changes. Keep each edited part between 5 and 7 minutes. |
 
 **Rehearsal on December 13.** On shared Construction at `7a8c57d`, a temporary synthetic library and local `qwen3-vl:8b-instruct` answered both prompts with the expected dates and sources, including the imported PDF. The fallback returned saved passages when the gateway was unavailable. The MCP search and fetch tools returned the exact announcement excerpt. These checks ran through the app’s library and MCP handlers. The browser capture and Codex CLI takes are still for the recording laptop.
+
+**Rehearsal after Ask hardening.** In Chrome on the post-#50 build with Mochi, local `qwen3-vl:8b-instruct` cited the PDF for the focused submission question and cited the instructor announcement and lab schedule for the two deadlines with All courses selected. The earlier single-course prompt combining a date and submission requirements returned a grounding note. The recording script now shows submission in D5–D6 and both dates in D7. Rehearse those takes again on the recording laptop.
 
 References for the team. [Final project checklist](final-project.md) · [Canvas handout and rubric](https://canvas.cornell.edu/courses/91792/assignments/1036183) · [Ask benchmark](https://github.com/lawrencegranda/INFO-5940-project/blob/7a8c57d50b58c8861514d79870ea395bdcdd1d67/aidlc-docs/construction/u-01/code/ask-harness-benchmark.md) · [Ask hardening](https://github.com/lawrencegranda/INFO-5940-project/pull/50) · [Duplicate handling review](https://github.com/lawrencegranda/INFO-5940-project/pull/45)
