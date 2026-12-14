@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import fc from 'fast-check';
 import { parseHTML } from 'linkedom';
 import { findEmbeds } from '../../src/extension/discover.ts';
 
@@ -113,8 +114,47 @@ it('lists a preview link and a download icon for the same file as one row that f
   expect(embeds).toEqual([
     { address: 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1', label: 'Milestone.pdf', kind: 'file' },
     { address: 'https://canvas.example.edu/courses/1/files/43/download?download_frd=1', label: 'Syllabus.pdf', kind: 'file' },
-    { address: 'https://canvas.example.edu/courses/1/files/44?wrap=1', label: 'Reading.pdf', kind: 'file' },
+    { address: 'https://canvas.example.edu/courses/1/files/44/download?download_frd=1', label: 'Reading.pdf', kind: 'file' },
   ]);
+});
+
+it('uses Canvas’s download route for only the visible same-origin course-file link', () => {
+  const embeds = findEmbeds(doc(`
+    <a href="/courses/1/files/42?wrap=1&amp;location=syllabus">Syllabus.pdf</a>
+    <iframe src="/courses/1/files/43?wrap=1" title="Existing embed"></iframe>
+    <embed src="/docs/handout.pdf" type="application/pdf">
+    <object data="/docs/reference.pdf" type="application/pdf"></object>
+    <a href="/files/44?wrap=1">Another file route</a>
+    <a href="https://other.example/courses/1/files/45?wrap=1">Other site</a>
+  `), page);
+  expect(embeds).toEqual([
+    { address: 'https://canvas.example.edu/courses/1/files/42/download?location=syllabus&download_frd=1', label: 'Syllabus.pdf', kind: 'file' },
+    { address: 'https://canvas.example.edu/files/44?wrap=1', label: 'Another file route', kind: 'file' },
+    { address: 'https://other.example/courses/1/files/45?wrap=1', label: 'Other site', kind: 'blocked' },
+    { address: 'https://canvas.example.edu/courses/1/files/43?wrap=1', label: 'Existing embed', kind: 'file' },
+    { address: 'https://canvas.example.edu/docs/handout.pdf', label: 'handout.pdf', kind: 'file' },
+    { address: 'https://canvas.example.edu/docs/reference.pdf', label: 'reference.pdf', kind: 'file' },
+  ]);
+});
+
+it('keeps the origin, course, file and verifier when resolving Canvas preview links', () => {
+  const courseFile = fc.record({
+    courseId: fc.integer({ min: 1, max: 999_999 }),
+    fileId: fc.integer({ min: 1, max: 99_999_999 }),
+    verifier: fc.stringMatching(/^[a-zA-Z0-9]{1,24}$/),
+  });
+  const seed = Number(process.env.FAST_CHECK_SEED ?? 20261214);
+  console.log(`Canvas download property seed ${seed}`);
+  fc.assert(fc.property(courseFile, ({ courseId, fileId, verifier }) => {
+    const path = `/courses/${courseId}/files/${fileId}`;
+    const [embed] = findEmbeds(doc(`<a href="${path}?wrap=1&amp;verifier=${verifier}">Reading.pdf</a>`), page);
+    const download = new URL(embed.address);
+    expect(download.origin).toBe(new URL(page).origin);
+    expect(download.pathname).toBe(`${path}/download`);
+    expect(download.searchParams.get('verifier')).toBe(verifier);
+    expect(download.searchParams.has('wrap')).toBe(false);
+    expect(download.searchParams.get('download_frd')).toBe('1');
+  }), { seed });
 });
 
 it('does not merge files with different ids or on different sites', () => {
@@ -166,11 +206,11 @@ it('a link already known to be a file is not marked PDF-only', () => {
 it('skips hidden links and hidden containers so they cannot supply download URLs', () => {
   const embeds = findEmbeds(doc(`
     <a href="/courses/1/files/42?wrap=1">Visible.pdf</a>
-    <a hidden href="/courses/1/files/42/download">Download Visible.pdf</a>
+    <a hidden href="/courses/1/files/42/download?verifier=hidden">Download Visible.pdf</a>
     <div style="display: none"><a href="/courses/1/files/99/download">Hidden container.pdf</a></div>
     <div aria-hidden="true"><a href="/courses/1/files/100/download">Aria hidden.pdf</a></div>
   `), page);
   expect(embeds).toEqual([
-    { address: 'https://canvas.example.edu/courses/1/files/42?wrap=1', label: 'Visible.pdf', kind: 'file' },
+    { address: 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1', label: 'Visible.pdf', kind: 'file' },
   ]);
 });

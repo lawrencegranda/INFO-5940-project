@@ -1,11 +1,16 @@
+import { readFileSync } from 'node:fs';
+import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createCourseGate } from '../../src/library/course-gate.ts';
 import { createJobRunner, type TextExtractor } from '../../src/library/jobs.ts';
 import { startLibraryServer } from '../../src/library/server.ts';
+import { findEmbeds } from '../../src/extension/discover.ts';
+import { readEmbed as fetchEmbed } from '../../src/extension/embed-fetch.ts';
 import { describeRow, saveSelection, type PageCapture } from '../../src/extension/save-flow.ts';
 import { tempStore } from '../library/helpers.ts';
 
 const course = { id: 'info-0000', title: 'Synthetic Course' };
+const pdfBytes = readFileSync(new URL('../library/extraction/fixtures/syllabus.pdf', import.meta.url));
 const page: PageCapture = {
   address: 'https://canvas.example.edu/courses/1/pages/week-3?session_id=abc#top',
   html: '<html><body>Week 3 — reading list</body></html>',
@@ -37,6 +42,48 @@ beforeEach(async () => {
 afterEach(async () => {
   await library.close();
   cleanup();
+});
+
+function originalAt(address: string) {
+  const place = store.findWebPlace(address);
+  const document = place && store.getDocument(place.documentId);
+  const versionId = document?.currentVersionId;
+  expect(versionId).toBeTruthy();
+  return Buffer.from(store.openBytes(versionId!)!);
+}
+
+it.each([
+  ['syllabus', '/courses/1', '/courses/1/files/42?location=syllabus&amp;wrap=1'],
+  ['assignment', '/courses/1/assignments/2', '/courses/1/files/42?wrap=1'],
+])('saves original PDF bytes from the Canvas %s attachment', async (_name, path, href) => {
+  const address = 'https://canvas.example.edu' + path;
+  const html = `<!doctype html><html><body><a href="${href}">Handout.pdf</a></body></html>`;
+  const document = parseHTML(html).document as unknown as Document;
+  const embeds = findEmbeds(document, address);
+  const reply = vi.fn<typeof fetch>(async input => new URL(String(input)).pathname.endsWith('/download')
+    ? new Response(new Uint8Array(pdfBytes), { headers: { 'content-type': 'application/pdf' } })
+    : new Response('<html>File preview</html>', { headers: { 'content-type': 'text/html' } }));
+  const rows = await saveSelection({ address, html, embeds }, {
+    course, selected: embeds.map(embed => embed.address),
+  }, (file, options) => fetchEmbed(file, new URL(address).origin, reply, options), { send });
+
+  expect(rows.map(row => row.outcome)).toEqual(['Saved', 'Saved']);
+  expect(originalAt(address).toString()).toBe(html);
+  expect(originalAt(embeds[0].address)).toEqual(pdfBytes);
+});
+
+it('preserves the original bytes of a PDF embedded in a page', async () => {
+  const address = 'https://course.example.edu/week-3';
+  const html = '<html><body><embed src="/notes.pdf" type="application/pdf"></body></html>';
+  const document = parseHTML(html).document as unknown as Document;
+  const embeds = findEmbeds(document, address);
+  const reply = vi.fn<typeof fetch>(async () =>
+    new Response(new Uint8Array(pdfBytes), { headers: { 'content-type': 'application/pdf' } }));
+  const pdfAddress = new URL('/notes.pdf', address).href;
+  const rows = await saveSelection({ address, html, embeds }, { course, selected: [pdfAddress] },
+    (file, options) => fetchEmbed(file, new URL(address).origin, reply, options), { send });
+  expect(rows.map(row => [row.address, row.outcome])).toEqual([[address, 'Saved'], [pdfAddress, 'Saved']]);
+  expect(originalAt(pdfAddress)).toEqual(pdfBytes);
 });
 
 it('saves the page and each selected file as separate rows, into the chosen course', async () => {
@@ -129,11 +176,13 @@ it('passes PDF-only to the in-page read and saves nothing when it is not a PDF',
 
 it('fetches raw PDF bytes when the open tab itself is a PDF', async () => {
   const openPdf: PageCapture = { address: 'https://files.example.edu/uploads/homework-1', html: '', embeds: [], isPdf: true };
-  const pdfBytesBase64 = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n').toString('base64');
-  const read = vi.fn(async () => ({ bytesBase64: pdfBytesBase64 }));
+  const reply = vi.fn<typeof fetch>(async () =>
+    new Response(new Uint8Array(pdfBytes), { headers: { 'content-type': 'application/pdf' } }));
+  const read = vi.fn((file, options) => fetchEmbed(file, new URL(openPdf.address).origin, reply, options));
   const rows = await saveSelection(openPdf, { course, selected: [] }, read, { send });
   expect(read).toHaveBeenCalledWith('https://files.example.edu/uploads/homework-1', { pdfOnly: true });
   expect(rows).toEqual([{ label: 'This page', address: 'https://files.example.edu/uploads/homework-1', outcome: 'Saved', detail: null }]);
+  expect(originalAt(openPdf.address)).toEqual(pdfBytes);
 });
 
 it('reports Not saved when an open PDF tab fails to download as a PDF', async () => {

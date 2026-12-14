@@ -1,0 +1,32 @@
+# Canvas attachment download fix
+
+This is a U-01 / M-01 correction to the existing page and selected-attachment behavior (FR-02 through FR-04, US-01 and US-03). The library's existing save API still receives each original and its independent outcome. [Approved capture plan](u-01-remove-and-capture-followups-code-generation-plan.md) · [Issue #54 report](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7714466449)
+
+## Checklist
+
+- [x] Check the workspace and upstream. Use the separate checkout from `main` at `9b83714`. The app and existing AI-DLC records are present. The update since the test revision changes documentation only.
+- [x] Reproduce the URL-selection failure with redacted shapes from the course home and assignment pages. Both select the file preview route with `wrap=1`. With a modeled HTML response the extension reports the same error as in the real-site test.
+- [x] After approval, add regressions for the two observed link shapes in `tests/extension/discover.test.ts` and assert PDF bytes reach the save handoff in `tests/extension/save-flow.test.ts` or an equivalent extension integration test. Verify opened PDF tabs and visible PDF embeds separately against the original bytes. Cover explicit download precedence, visible same-origin Canvas links and rejection of invalid file payloads. Cover the origin and file-identity invariant with the existing seeded fast-check runner if the patch adds a URL transformation.
+- [x] Correct attachment URL selection in `src/extension/discover.ts` and adjust `src/extension/embed-fetch.ts` only if the existing byte validation needs a targeted correction. Prefer a visible matching Canvas download link. When Canvas provides only a same-origin wrapper link of the observed shape, use its documented download route for the same file. Retain the existing browser permission checks, local credential scrubbing and independent page and file results. [Canvas routes](https://github.com/instructure/canvas-lms/blob/master/config/routes.rb#L2334) · [Canvas file response behavior](https://github.com/instructure/canvas-lms/blob/master/app/controllers/files_controller.rb#L3705)
+- [x] Run the extension regressions, full test suite, typecheck and builds. Observed the six expected failures before the fix, then 879 tests passed across 79 files. The unpacked extension was built successfully.
+- [x] Check the unpacked capture flow in Chromium with synthetic HTTP pages and a temporary library. Both Canvas-style links followed a redirect to a separate file origin. The two attachments, one embedded PDF and one standalone PDF all saved their exact original bytes.
+- [x] Record the live download result. Iris reported that PDF downloads worked during her browser checks.
+- [ ] Confirm the exact syllabus and Assignment 2 cases if their individual results are needed for #54. Iris did not name the files in her retest.
+
+## Extension applicability
+
+- Course rubric INFO5940-01 and INFO5940-05 apply to traceability, audit and excluding course data and credentials. INFO5940-07 applies to plan and test evidence. The original Inception milestone, team requirements questions, and LLM design are outside this capture correction.
+- Use the project's approved partial property-based testing mode. A URL rewrite has an origin and file-identity invariant (PBT-03). The generator, seed and framework requirements (PBT-07 through PBT-09) apply when that property is added. PBT-02 does not apply to the one-way normalization.
+- The project has Security Baseline and Resiliency Baseline disabled. The approved capture data boundaries still apply.
+
+## Approval
+
+Approve this scoped source and test change.
+
+A) Approve and implement the plan.
+
+B) Request a change to the plan.
+
+X) Other (describe after the answer marker).
+
+[Answer]: A (Iris replied `go`.)

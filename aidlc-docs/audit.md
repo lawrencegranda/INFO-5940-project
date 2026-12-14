@@ -9671,3 +9671,55 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Closeout documentation on `main`; no application code changed.
 
 ---
+
+## Canvas attachment capture follow-up
+
+**Timestamp**: 2026-12-14T21:44:33Z
+**User Input**: "这个pdf的问题你能fix吗"
+**AI Response**: Checked the existing U-01 capture scope and current main at `9b83714`. Created a separate worktree, verified the failure with redacted link shapes and a simulated HTML response, and checked Canvas's download route. Prepared [the focused code generation plan](construction/plans/canvas-pdf-download-code-generation-plan.md). No application code changed at this gate.
+**Context**: Construction continuation for the already approved FR-02 through FR-04 and US-01/US-03. Existing Inception and U-01 design artifacts apply. Security and Resiliency Baseline extensions skipped per the recorded opt-out. Existing partial property-based testing applies.
+
+---
+
+## Canvas attachment capture plan approval request
+
+**Timestamp**: 2026-12-14T21:44:33Z
+**AI Response**: Asked Iris to approve the [Canvas attachment download fix plan](construction/plans/canvas-pdf-download-code-generation-plan.md) before editing the extension.
+**Context**: Construction / Code Generation, Part 1. Approval pending.
+
+---
+
+## Canvas attachment capture plan approval
+
+**Timestamp**: 2026-12-14T21:46:48Z
+**User Input**: "go"
+**AI Response**: Recorded approval of the Canvas attachment download plan and started the regression checks.
+**Context**: Construction / Code Generation, Part 2.
+
+---
+
+## Canvas PDF regression scope
+
+**Timestamp**: 2026-12-14T21:46:48Z
+**User Input**: "also try to make sure it does not break saving an opened or embedded pdf"
+**AI Response**: Added verification of opened PDF tabs and page-embedded PDFs to the approved plan.
+**Context**: Construction / Code Generation, Part 2.
+
+---
+
+## Canvas attachment download implementation and verification
+
+**Timestamp**: 2026-12-14T21:49:45Z
+**AI Response**: Updated `src/extension/discover.ts` to resolve an unresolved same-origin Canvas course-file wrapper to its matching download route after checking all visible anchors. Added regressions for both issue #54 link shapes and checked exact stored bytes for standalone and embedded PDFs. The six expected assertions failed before the source change. After the fix, `npm run typecheck`, `npm test` (79 files, 879 tests), `npm run build:extension`, and `npm run build:ui` passed. The origin and file-identity property passed with fast-check seed 20261214. In an isolated Chromium profile, a temporary test copy of the extension used permission for the local fixture site and a separate loopback library. Two Canvas-style attachments fetched across a redirect to another local origin, an embedded PDF, and a standalone PDF each stored exact fixture bytes. Cornell Canvas retesting remains open.
+**Context**: Existing U-01 capture correction. The deliverable is the built extension in the dedicated worktree. Course rubric traceability and local-only test data are recorded. Partial PBT applied to the URL edit. Security and Resiliency Baselines skipped under project settings.
+
+---
+
+## Canvas PDF manual check and PR request
+
+**Timestamp**: 2026-12-14T22:01:38Z
+**User Input**: "i tried a couple things an dthe download pdf is working so we should doi a pr?"
+**AI Response**: Recorded Iris's successful live PDF download check and prepared the scoped fix for a draft PR against current main. Iris reported several checks without naming the exact files. The isolated Chromium checks for the two reproduced link shapes, standalone PDF and embedded PDF remain separate evidence.
+**Context**: Post-integration Build and Test follow-up on Issue #54.
+
+---

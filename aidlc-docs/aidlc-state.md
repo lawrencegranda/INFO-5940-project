@@ -121,3 +121,10 @@ Technical inputs contain proposed version ranges, the six-tool course scope, a q
 **Functional Design plan (2026-12-03T22:40:53Z):** The M-03/M-04 contract plan and questions are in `aidlc-docs/construction/plans/u-01-functional-design-plan.md`. Team review is open. Artifacts, application code, commits, and pushes are stopped.
 
 **Historical Ready handoff (2026-11-23T22:56:30Z):** PRs #5, #6 and #7 were changed from Draft to Ready through xiaolonglin1124-bit; #8 was already non-Draft. At that checkpoint, the PR descriptions linked the revised-artifact approval and planned integration sequence, and GitHub metadata reported all four unmerged and mergeable. The 26-file approval/status publication at `2b8a9eef52e8a9e1c23a6fa6c6f7a615bbd42994` matched the checked local files and preserved the audit prefix. Step 2 was complete and Step 3 was pending at that time; the completed integration is recorded above.
+
+## Post-integration Canvas attachment correction
+
+- [x] Confirmed the #54 failure shape on the existing U-01 capture flow and checked current `main` at `9b83714`.
+- [x] **Code Generation Part 1 approval** — Iris approved the [Canvas attachment download plan](construction/plans/canvas-pdf-download-code-generation-plan.md) and requested coverage for opened and embedded PDFs.
+- [x] **Code Generation and local verification** — Added the Canvas preview fallback. Typecheck, both builds, 879 tests and four isolated Chromium capture checks passed.
+- [x] **Live PDF download check** — Iris reported successful browser PDF downloads. Individual retest results for the original two files were not specified.

@@ -26,6 +26,7 @@ const PDF_SEGMENT = /(^|\/)pdf(\/|$)/i;
 // A numbered LMS file: its preview (/files/N) and its download
 // (/files/N/download) are two links to one file.
 const NUMBERED_FILE = /^(.*\/files\/\d+)(\/download)?$/;
+const CANVAS_COURSE_FILE = /^\/courses\/\d+\/files\/\d+$/;
 
 // A frame the student cannot see (such as Canvas's post_message_forwarding)
 // is page plumbing, not something to save. Only what the page shows decides
@@ -121,6 +122,18 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
   for (const link of doc.querySelectorAll('a[href]')) {
     if (isHiddenElement(link)) continue;
     add(link.getAttribute('href'), link.textContent, false, false);
+  }
+  // Canvas sometimes exposes only a wrapped preview as an anchor. Give
+  // explicit download links priority, then resolve the remaining previews.
+  for (const { key, download } of numbered.values()) {
+    if (download) continue;
+    const embed = found.get(key)!;
+    const url = new URL(embed.address);
+    if (!CANVAS_COURSE_FILE.test(url.pathname) || url.searchParams.get('wrap') !== '1') continue;
+    url.pathname += '/download';
+    url.searchParams.delete('wrap');
+    url.searchParams.set('download_frd', '1');
+    found.set(key, { ...embed, address: url.href });
   }
   const pageFile = NUMBERED_FILE.exec(page.pathname);
   const pageFileListed = pageFile !== null && numbered.has(page.origin + pageFile[1]);
