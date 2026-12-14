@@ -8469,6 +8469,446 @@ Added regression coverage in `tests/library/ask-harness.example.test.ts` and re-
 **Outcome**: Merged [PR #50](https://github.com/lawrencegranda/INFO-5940-project/pull/50) (`lawrence/ask-hardening` -> `construction/01-functional-design`) via `--merge` at commit `a61aff3` and deleted the feature branch. Reconciled `aidlc-docs/aidlc-state.md` on `construction/01-functional-design`, keeping `Build and Test` unchecked for the shared integrated run, live capture/Ask/MCP smoke tests, and team sign-off.
 **Context**: Construction, U-01 Ask hardening merge & shared AI-DLC state reconciliation.
 
+## Idea: Fun Elements in the Library Page (Brainstorm)
+**Timestamp**: 2026-12-13T05:14:50Z
+**User Input**: "就是我觉得我们之后可能可以，就是从用户的角度来说，我们加一点 fun elements keep user retention. You know, like how Claude has those fun moving moscows on working sessions. I'm just trying to think how to improve this in some way. also to make our demo video more impressive and fun but not changing the backend?"
+**AI Response**: Started a brainstorm; nothing built. Read the library page (`src/ui`): Ask's waiting card already has three dots and an elapsed timer, and its header rule says the wait shows no made-up steps because the route sends no progress. Noted the December 16 deadline and asked Iris which moment the fun should land on.
+**Context**: Construction, front-end-only idea for retention and the demo video.
+
+---
+
+## Fun Elements: The Ask Wait Is the Moment
+**Timestamp**: 2026-12-13T05:17:31Z
+**User Input**: "The Ask wait"
+**AI Response**: Laid out three front-end-only ways to make Ask's wait fun (a mascot with honest lines and an arrival moment; a "while you wait" card showing the course's real upcoming dates that Ask already loads; playful copy and a reveal animation only). Recommended the mascot, with the arrival moment, and asked Iris to pick.
+**Context**: Construction, brainstorm for the Ask waiting card; nothing built.
+
+---
+
+## Fun Elements: Mockup of Three Course Buddies
+**Timestamp**: 2026-12-13T05:23:57Z
+**User Input**: "Can you let me see how it looks like first? I like the course buddy idea, but how do we design it?"
+**AI Response**: Opened a local mockup (not product code) at `.superpowers/brainstorm/` showing three original buddies inside Ask's waiting card, with the app's light and dark colours: A, Dog-ear (a saved page with a folded corner); B, Inchy (a bookworm in glasses in a stack of files); C, Lumi (a desk lamp sweeping over files). Each has three poses (waiting, answer arrived, couldn't finish), is tinted with the course colour, and rotates honest lines, one of which uses a real course date. Explained the design steps and asked Iris to pick one.
+**Context**: Construction, brainstorm for the Ask waiting card; nothing built in `src/`.
+
+---
+
+## Fun Elements: Round 2 Buddies
+**Timestamp**: 2026-12-13T05:27:54Z
+**User Input**: "我觉得前两个都太丑了，有没有别的呢？嗯，或者说太普通了。"
+**AI Response**: Dropped the "object with a face" style and showed three new directions in the same local mockup (`buddy-directions-v2.html`): D, a pixel-art hamster running a wheel (the joke: a hamster powers the local model), which naps when Ask can't finish; E, Tsuru, an origami crane in flat facets of the course colour that flies in with a folded note; F, a pencil doodling in a notebook margin plus a shimmering study verb ("Cramming…"), the closest to Claude's style, with verbs that are clearly jokes rather than fake steps. Lumi (C) stays an option. Asked Iris which one to take further.
+**Context**: Construction, brainstorm for the Ask waiting card; nothing built in `src/`.
+
+---
+
+## Fun Elements: Iris Picks the Hamster
+**Timestamp**: 2026-12-13T05:34:38Z
+**User Input**: "选 D 仓鼠"
+**AI Response**: Recorded D, the pixel hamster, as the pick. Said there is one sensible way to build it: an inline SVG React component in `src/ui` with the sprite kept as data and the motion in `styles.css` keyframes; a GIF or PNG sprite sheet can't take the course colour or the theme and needs a new served asset, and an animation library adds a dependency. Proposed where the hamster appears: the Ask wait (running, then a "still going" pose after 30 seconds), a short hop when an answer arrives, and a nap when the result is retrieval-only (local model off); errors, no-evidence and search-unavailable stay plain. Asked Iris to confirm or change those moments.
+**Context**: Construction, brainstorm for the Ask waiting card; nothing built in `src/`.
+
+---
+
+## Fun Elements: How the Hamster Knows the Moment, and Is It Ideal
+**Timestamp**: 2026-12-13T05:36:06Z
+**User Input**: "I mean, that's fine, but how do we capture the moments when it is loading or like just any scenarios? And I think we can have other variations, but I guess for now it's enough. Yeah, make it cute, make it not annoying, make it character. I mean, this is very cute, but do you think it's ideal?"
+**AI Response**: Explained that every moment comes from state the page already holds (`useAsk` in `Ask.tsx` and `ask-state.ts`): a pending question and its start time give waiting and the 30-second switch, and the result's status gives answer, retrieval-only (nap) and the plain states; no backend change. For the video, each moment can be shown for real (gemma3:4b takes about a minute; stopping Ollama gives the nap). Gave an honest view: right direction, with three risks (a frantic loop gets annoying; a generic sprite has no character; "hamster-powered" could read as a toy) and three changes: give it a name and a hoarding personality (hamsters stuff their cheeks, like the library saving your course files), calm motion with occasional idle beats, and a hop that plays only once per answer. Asked Iris whether to go with the hoarding angle.
+**Context**: Construction, brainstorm for the Ask waiting card; nothing built in `src/`.
+
+---
+
+## Fun Elements: Mochi, the Hoarder Hamster
+**Timestamp**: 2026-12-13T05:40:23Z
+**User Input**: "Yes, hoarder version"
+**AI Response**: Named the hamster Mochi (AI's call) and showed a refined local mockup (`mochi-v1.html`): a front-facing pixel hamster that sits by a small stash of saved pages and does one small beat every 8 seconds (blink, stuffs a scrap into its cheeks so they puff, looks around); after 30 seconds it runs in the wheel with full cheeks; when the answer arrives it holds the note overhead and hops once; with the local model off it sleeps on its stash. A "Play a real ask" button runs the sequence 5x faster, and a second button plays the model-off case. Lines change every 7 seconds; the pile never grows, so nothing reads as progress. Asked Iris whether Mochi looks and behaves right.
+**Context**: Construction, brainstorm for the Ask waiting card; nothing built in `src/`.
+
+---
+
+## Fun Elements: Mochi v2, One Line Weight
+**Timestamp**: 2026-12-13T05:43:39Z
+**User Input**: "我不知道为什么，就是这个线条粗细让我有点不爽。对这个文件的线条粗细，跟这个仓鼠的线条粗细完全不一样。"
+**AI Response**: Agreed: the stash, scrap, note, wheel and sparkles were thin vector lines while Mochi is chunky pixels. Made `mochi-v2.html`: every pose is drawn on one 30 x 30 pixel grid, so every line is one pixel wide; the wheel is a one-pixel ring whose rungs move in frames; the stash pages use a lighter course colour; motion moves in whole pixels (no smooth scaling); the nap is now a sleeping loaf on a wide stash with a clearer pixel "z". Asked Iris whether the line weight now feels right.
+**Context**: Construction, brainstorm for the Ask waiting card; nothing built in `src/`.
+
+---
+
+## Fun Elements: Wheel Restored, Design Note Written
+**Timestamp**: 2026-12-13T05:46:00Z
+**User Input**: "我感觉就是那个 Wills 可以用原来的，因为这个感觉没有很像 Wills，没有那个 process 的那种感觉。But everything else, I think it's fine. I think we're ready to go."
+**AI Response**: Put the smooth spinning vector wheel back (`mochi-v3.html`), with its lines one grid pixel thick so they match Mochi. Wrote the design note `aidlc-docs/construction/u-01/functional-design/ask-buddy-mochi.md` and kept the approved mockup beside it (`ask-buddy-mochi-mockup.html`). Found that open PRs 32 and 38 rewrite `Ask.tsx` (`Waiting` takes `looking`; results are `HarnessResult` with the same statuses), so the build has to sit on top of PR 38. Asked Iris to approve the note and building on PR 38's branch.
+**Context**: Construction, design for the Ask waiting card; nothing built in `src/`.
+
+---
+
+## Fun Elements: Mochi Spike in the Real Ask Page
+**Timestamp**: 2026-12-13T05:49:13Z
+**User Input**: "能不能把它放到页面上给我 demo 看一眼？"
+**AI Response**: Built a throwaway spike (not for merging) in a scratch worktree off PR 38's branch (`origin/lawrence/ask-course-picker` at `116ae4b`): ported the mockup sprites into `src/ui/mochi.ts`, put Mochi in place of the clock in `Waiting` with rotating lines and the 30-second switch to the wheel, and added the hop (once per answer) and the nap to the answer and retrieval-only results. It runs on port 4320 (the demo checkout already holds 4310 and was left alone), with a copy of that checkout's courses and `OLLAMA_MODEL=qwen3:8b` because gemma3:4b isn't installed. Checked in the browser: one real INFO 5940 question showed Mochi waiting and then holding the note when qwen3:8b answered in under 30 seconds. Noted that in dark mode Mochi's dark outline nearly disappears.
+**Context**: Construction, spike for the Ask buddy; nothing changed in this repository's `src/`.
+
+---
+
+## Fun Elements: Faster Munching, Three Puffs
+**Timestamp**: 2026-12-13T05:51:41Z
+**User Input**: "这是那个仓鼠 Munchkin 的动画，我觉得可以提一下速，吃的有点慢，但是也不能太快。然后我觉得嘴可以鼓多几次吧，现在只鼓一次。其他都可以啊。我们已经把代码都写好了吧？这个。"
+**AI Response**: Changed the waiting loop from 8 s to 6.5 s and made Mochi munch: the cheeks now puff three times per scrap. Added a lighter outline for dark mode (`light-dark(#4a3326, #b38763)`). Updated the spike on port 4320 and checked in the browser that the new timings and outline loaded; updated the mockup (`mochi-v4.html`, copied over `ask-buddy-mochi-mockup.html`) and the design note. Answered that the code isn't written yet: the spike is throwaway (sprites ported with `@ts-nocheck`, injected as HTML, no tests, port changed), and the real build still needs the plan, a proper component, tests and a PR on top of PR 38. Asked Iris to approve the design note so the plan can start.
+**Context**: Construction, spike feedback for the Ask buddy; nothing changed in this repository's `src/`.
+
+---
+
+## Fun Elements: Should the Team Pick?
+**Timestamp**: 2026-12-13T05:53:00Z
+**User Input**: "E · Tsuru, the paper crane  那个我觉得也还可以，然后还有几个版本，我觉得你要不要给 teammates 挑一下？因为现在这个 hamster 是我挑的，也许他们不喜欢呢。你觉得要不要在 PR 三十八里面给大家选一下？可以挑一两个人，可以挑 Chloe 选一下，或者是可以完全不要。"
+**AI Response**: Recommended a quick, time-boxed team pick, but in the group chat rather than PR 38 (PR 38 is the UI polish under review; a vote there would mix two discussions). Suggested two finalists (Mochi and Tsuru) plus "neither", shown side by side on one comparison page with Tsuru polished to the same level so the comparison is fair, a deadline of tomorrow noon, and Mochi as the default if nobody objects. Offered to make the page and draft the message for Iris to send; nothing posted.
+**Context**: Construction, team input on the Ask buddy.
+
+---
+
+## Fun Elements: Comparison Page for the Team
+**Timestamp**: 2026-12-13T05:56:26Z
+**User Input**: "好，做吧"
+**AI Response**: Polished Tsuru to the same level as Mochi (the same four moments: hovers by the stash and pecks a page; flies loops after 30 s; flies in with the answer folded in its beak; sleeps with its head tucked when the model is off) and published a private comparison page, "Pick our Ask buddy" (https://claude.ai/artifact/VvJE9XJ4MB7a9E4KSN21sx): both buddies play a sped-up ask on a loop, with a model-off button, the four moments, a "Neither: keep the clock" option and what is the same for either. It asks for replies in the group chat by Monday, Dec 14, 12:00 PM, with Mochi as the default. Drafted an English group-chat message for Iris to send herself; nothing was shared or posted.
+**Context**: Construction, team input on the Ask buddy.
+
+---
+
+## Fun Elements: Margin Doodles Added to the Vote
+**Timestamp**: 2026-12-13T05:57:50Z
+**User Input**: "我觉得那个纸上画的也很不错。The paper 哦，不是，那是什么？Margin noodles or study verbs。"
+**AI Response**: Added "Margin doodles" as a third option on the comparison page, polished to the same four moments: a pencil doodles loops under a shimmering study verb ("Cramming…", changing every 3.5 s); after 30 s it scribbles faster ("Still cramming…", "Pulling an all-nighter…"); it draws a star when the answer lands; it puts the pencil down when the model is off. Made the shimmering verb readable in dark mode, updated the vote line to "Mochi, Tsuru, Margin doodles or Neither", and republished the private page (version 1797141465-6732). The group-chat draft was updated to match; nothing was shared or posted.
+**Context**: Construction, team input on the Ask buddy.
+
+---
+
+## Fun Elements: Asking Teammates Without the Group Chat
+**Timestamp**: 2026-12-13T05:58:28Z
+**User Input**: "然后我觉得就是 request 有人去看，然后我拿到两个 vote 之后，我就开始做，我自己关了。我还有一个选择就是都不要。然后反正这个就是说我已经 production ready 了，就是如果是我们决定要做的话。我觉得可以 request PR 或者怎么样，怎么样最好呢？因为我不想在群里面发。"
+**AI Response**: Recommended a draft PR rather than the group chat or PR 38: a new branch off PR 38's branch (`lawrence/ask-course-picker`) holding only the design note, the mockup and the audit entries, based on that branch so the diff shows only this; two requested reviewers vote in a PR comment (Mochi, Tsuru, Margin doodles or Neither); Iris closes the vote after two votes; on a pick the same PR grows into the build, on Neither it is closed. Noted that the design is ready but the code is not (the spike is throwaway), that reviewers need the comparison page shared by link (Iris shares it), and that the page's "reply in the group chat" line would change to "comment on the PR". Proposed Chloe and Lawrence as reviewers and asked Iris to confirm before anything is pushed or opened.
+**Context**: Construction, team input on the Ask buddy.
+
+---
+
+## Fun Elements: Draft PR 47 Opened for the Vote
+**Timestamp**: 2026-12-13T06:00:10Z
+**User Input**: "Yes, open it"
+**AI Response**: Made branch `iris/ask-buddy` off `lawrence/ask-course-picker` (PR 38's branch, at `116ae4b`) and moved the design over from the main checkout: the design note (renamed `ask-buddy.md`, now covering all three options and the vote), the Mochi mockup, the options page (`ask-buddy-options.html`) and this brainstorm's audit entries. Pushed and opened draft PR 47 into `lawrence/ask-course-picker` (docs only), requesting reviews from Chloe and Lawrence; the description asks each to comment Mochi, Tsuru, Margin doodles or Neither, says Iris closes the vote after two votes, and makes Mochi the default if nobody objects. Changed the comparison page's vote line from the group chat to PR 47 (republished as version 1797141603-2855; still private until Iris shares it).
+**Context**: Construction, team vote on the Ask buddy.
+
+---
+
+## Fun Elements: Draft PR 47 Opened for the Vote
+**Timestamp**: 2026-12-13T06:00:10Z
+**User Input**: "Yes, open it"
+**AI Response**: Made branch `iris/ask-buddy` off `lawrence/ask-course-picker` (PR 38's branch, at `116ae4b`) and moved the design over from the main checkout: the design note (renamed `ask-buddy.md`, now covering all three options and the vote), the Mochi mockup, the options page (`ask-buddy-options.html`) and this brainstorm's audit entries. Pushed and opened draft PR 47 into `lawrence/ask-course-picker` (docs only), requesting reviews from Chloe and Lawrence; the description asks each to comment Mochi, Tsuru, Margin doodles or Neither, says Iris closes the vote after two votes, and makes Mochi the default if nobody objects. Changed the comparison page's vote line from the group chat to PR 47 (republished as version 1797141603-2855; still private until Iris shares it).
+**Context**: Construction, team vote on the Ask buddy.
+
+---
+
+## Fun Elements: How Reviewers Open the Options Page
+**Timestamp**: 2026-12-13T06:02:03Z
+**User Input**: "所以那他们两个要怎么样看这些 comparison 呢？你是说这个 Picker Ask Buddy 他们没有办法看吗？那他怎么挑啊？"
+**AI Response**: Explained that the claude.ai page is private until Iris shares it. Because the repository is public, the options page in the PR can be shown through htmlpreview.github.io with no sign-in; opened it in the browser and confirmed it renders and animates. Replaced the claude.ai link in PR 47's description with that preview link, with downloading the file as the fallback. Sharing the claude.ai page is no longer needed.
+**Context**: Construction, team vote on the Ask buddy.
+
+---
+
+## Ask Buddy — Mochi Chosen, Branch Rebuilt, Build Plan for Approval
+**Timestamp**: 2026-12-13T15:52:00Z
+**User Input**: "let's just do mochi if we can finish what we can do thatw ay"
+**AI Response**: Closed the vote on Mochi (Lawrence voted Mochi on PR 47; Iris's pick). PR 47's branch still carried 51 commits that Lawrence had since squashed into `lawrence/ask-harness` (PR 38 and PR 46), so rebuilt it as `iris/ask-buddy-v2` on `lawrence/ask-harness` at `5aa6a17` with only the three Ask buddy commits; their audit entries were re-appended without changing earlier entries. Updated `ask-buddy.md` to record the decision and removed the "If the Vote Picks Another Option" section. Wrote `aidlc-docs/construction/plans/u-01-ask-buddy-code-generation-plan.md` (5 steps: Mochi component, styles, wiring into Ask, tests, checks and documentation). Approval prompt: "Approve the Mochi build plan, then I build it on PR 47's branch?" No application code yet; nothing pushed.
+**Context**: Construction / U-01 / Code Generation Part 1, Ask buddy (M-02 Library UI).
+
+---
+
+## Ask Buddy — Build Plan Approved
+**Timestamp**: 2026-12-13T15:55:00Z
+**User Input**: "Approve, build it"
+**AI Response**: Recorded Iris's approval of the complete Ask buddy (Mochi) code generation plan and started Code Generation Part 2 on `iris/ask-buddy-v2`.
+**Context**: Construction / U-01 / Code Generation, Ask buddy plan approved.
+
+---
+
+## Ask Buddy — Code Generation Complete
+**Timestamp**: 2026-12-13T16:40:00Z
+**User Input**: "Approve, build it"
+**AI Response**: Built Steps 1–5 of the approved plan. Created `src/ui/mochi.tsx` and `tests/ui/mochi.example.test.tsx`; modified `src/ui/screens/Ask.tsx`, `src/ui/styles.css`, `src/ui/tokens.css` and `tests/ui/ask.example.test.tsx` (three Mochi cases; the 15 existing Ask tests unchanged). Typecheck clean; `npm test` 78 files, 805 passed on Node 22.22.3. A deliberate break (hop on every showing) made the revisit test fail. Checked the built page with the test library's fake model: waiting, the wheel after 30 s with the card the same height, dark mode, the answer hop, no hop on return, 375 px, and the model-off nap. Reduced motion and a real local-model answer were not checked in a browser. Updated screen rule 29, the code summary, the plan's verification record and `aidlc-state.md`. Next: force-push over `iris/ask-buddy`, refresh PR 47, mark it ready and request Lawrence's review.
+**Context**: Construction / U-01 / Code Generation Part 2, Ask buddy (M-02 Library UI).
+
+---
+
+## Ask Buddy — PR 47 Updated and Ready for Review
+**Timestamp**: 2026-12-13T16:48:00Z
+**User Input**: "Approve, build it"
+**AI Response**: Force-pushed the rebuilt branch over `iris/ask-buddy` (from `cc14d17` to `0a6636d`, with a lease on the old head; base `lawrence/ask-harness` at `5aa6a17`). PR 47 now shows 14 files and is mergeable. Retitled it "Ask buddy: Mochi keeps students company while Ask waits", rewrote the description (moments, changes, checks, what was not checked, the rebuild note), marked it ready and requested Lawrence's review; Chloe is also listed as a reviewer.
+**Context**: Construction / U-01 / Code Generation, Ask buddy handed to review.
+
+---
+
+## Ask Buddy — Code Generation Approved
+**Timestamp**: 2026-12-13T17:05:00Z
+**User Input**: "Approve, continue"
+**AI Response**: Recorded Iris's approval of the Mochi code generation and marked the stage complete for this follow-up. Started Build and Test for the Ask buddy on `iris/ask-buddy`: append its build and test record to the existing build-and-test files without claiming the shared run for the integrated submission candidate.
+**Context**: Construction / U-01 / Code Generation approved; Build and Test (Ask buddy scope).
+
+---
+
+## Ask Buddy — Build and Test Recorded
+**Timestamp**: 2026-12-13T17:15:00Z
+**User Input**: "Approve, continue"
+**AI Response**: Ran on `iris/ask-buddy` at `383d93d` with Node 22.22.3 (22.23.3 is not installed): typecheck exited 0, `build:ui` and `build:extension` passed, `FAST_CHECK_SEED=20261205 npm test` gave 78 files and 805 passed; the Mochi and Ask files alone gave 28 passed. The happy-dom "Iframe page loading is disabled" message printed during the extension tests is not a failure and is unrelated to Mochi. Appended an "Ask buddy (Mochi), 2026-12-13" section to the five build-and-test files. The shared Build and Test for the integrated submission candidate remains pending. Approval prompt: "Build and test instructions complete. Ready to proceed to Operations stage?"
+**Context**: Construction / Build and Test (Ask buddy scope).
+
+---
+
+## PR 47 Reconciliation and Verification After Ask Hardening
+**Timestamp**: 2026-12-14T03:42:49Z
+**User Input**: "我不是跟你说了吗，能做就做掉啊。"
+**AI Response**: Reconciled the Mochi Ask screen with PR 50, preserved the shared state file and audit prefix, and updated the Mochi plan. Node 22.23.3 typecheck, both builds, 30 focused tests and 832 full tests in UTC passed. The New York run's one failing deadline fixture also fails on shared commit 11de6a2 when the local and UTC dates differ. Chrome and real Ollama verified the waiting and holding poses, a cited PDF submission answer, both dates with citations under All courses, and the passages-only nap. The combined single-course date and submission prompt was rejected by the grounding guard and needs a recording adjustment. Prepared the separate append-only audit branch and verified Chloe's PR 51 audit prefix. The group-chat notice and merge remain pending.
+**Context**: M-02 closeout, Issue 14 merge order. Optional security and resiliency extensions remain disabled. The partial property-based extension adds no applicable new invariant to this UI reconciliation.
+
+---
+
+## Todo Check After PRs 38 and 44 to 46
+**Timestamp**: 2026-12-13T15:20:00Z
+**User Input**: "anything todos now"
+**AI Response**: Checked open pull requests and the shared branch. PRs 38, 39, 43, 44, 45 and 46 are merged. Open for Iris: PR 47 (her draft, Ask buddy character vote) conflicts with its base `lawrence/ask-harness`; Lawrence commented that he likes Mochi. Her local `iris/audit-catch-up` has six unpushed audit commits, and four of its entries (PR 39 and 43 replies, PR 31 correction, next steps, the PR 32 and 38 handoffs) are not on `construction/01-functional-design`. PR 32 still lists Iris as a requested reviewer although she stepped back; Xiaolong reported that the new Ask answered none of 7 questions with `gemma3:4b`, which waits on Lawrence. Team-wide: the shared Build and Test run on Node 22.23.3, live capture, Ask and MCP smoke tests, and team approval remain. Untracked `.superpowers/` and `prototype/` folders sit in the main checkout.
+**Context**: Construction, status check for Iris.
+
+---
+
+## Pull Request for the Audit Catch-up Branch
+**Timestamp**: 2026-12-13T15:24:00Z
+**User Input**: "(Create PR command from the app: create a ready pull request for `iris/audit-catch-up`, base branch `main`.) Answer to the base-branch question: construction branch (Recommended)"
+**AI Response**: Found that against `main` the branch would carry all 252 Construction commits (201 files), overlapping PR 15, while against `construction/01-functional-design` it adds only Iris's audit entries. Iris chose the shared branch. Pushed `iris/audit-catch-up` and opened a ready pull request into `construction/01-functional-design` with the entries from 2026-12-12T19:16:54Z onward that are not on the shared branch.
+**Context**: Construction, getting Iris's audit entries onto the shared branch.
+
+---
+
+## Anything Else After PR 48
+**Timestamp**: 2026-12-13T15:31:00Z
+**User Input**: "anything else i should do"
+**AI Response**: PR 48 is open and mergeable with no review yet. PR 32 has three more hardening commits from Lawrence (head `4bf71eb`, 15:14) and still requests review from Iris, but there are no new comments. PR 47 (Ask buddy, draft) is the main open item: it targets `lawrence/ask-harness` and conflicts, and against `construction/01-functional-design` it shows 49 files (+5048 -393), mostly PR 38 UI code, although it is meant to be docs only (`ask-buddy.md` and two mockups). It needs to be rebuilt on the shared branch with only the Ask buddy commits and retargeted. Lawrence voted for Mochi.
+**Context**: Construction, status check for Iris.
+
+---
+
+## Should the Ask Box and the Navigation Stay Sticky
+**Timestamp**: 2026-12-13T16:55:00Z
+**User Input**: "One more question. Do you think on ask page the typing box should stay sticky or not? I guess in that case, the nav bar as well for every page."
+**AI Response**: Checked `src/ui/styles.css` and screen rule 23 on `iris/ask-buddy`. Today the desktop navigation panel is already sticky (`.nav`, full height), the phone top bar scrolls away (`position: static` under 46rem), and the Ask box is not sticky (rule 23). Recommended keeping all three: Ask is one question and one result, so after asking the student reads the answer and sources, and a sticky box with its course picker (about 130 px, more with a phone keyboard) would cover them; "Ask another question" already brings focus back to the box. On a phone the top bar is about 145 px tall, so pinning it would cost about a sixth of the screen on every page. A slim pinned bar of only the four screens is the option if phone navigation feels far away, but it is a design change best left until after the deadline. No change made.
+**Context**: Construction, UI design question (screen rules 14 and 23).
+
+---
+
+## Anything Else After PR 47
+**Timestamp**: 2026-12-13T17:00:00Z
+**User Input**: "ok then anything else to do now?"
+**AI Response**: Checked open pull requests. Lawrence commented "lgtm. we can merge after #32" on PR 48 (15:44). PR 47 is ready and mergeable with no review yet; PR 32 has no new comments. Nothing blocks Iris: PRs 47 and 48 wait on PR 32. Remaining for Iris: decide whether Mochi's Code Generation stage is approved, optionally run Mochi against the real local model (the unchecked item, and useful footage for the demo), and housekeeping (the `INFO-5940-project-mochi` worktree, the untracked `.superpowers/` and `prototype/` folders). Committed this entry locally without pushing, because PR 48 was already approved.
+**Context**: Construction, status check for Iris.
+
+---
+
+## Anything Left After PR 32 Merged
+**Timestamp**: 2026-12-13T19:55:00Z
+**User Input**: "check idt we have anything left now to do?"
+**AI Response**: PR 32 was merged into `construction/01-functional-design` at 2026-12-13T16:22:55Z (`f544824`; the shared branch is now `7a8c57d`). GitHub moved PR 47 onto the shared branch; PRs 47 and 48 now conflict with it only in `audit.md` (and `aidlc-state.md` for 47); their code merges cleanly. Lawrence asked on PR 47 at 19:43 "is this branch done? it lgtm. we can reconcile after merging the Ask harness"; Chloe voted Mochi. New PR 50 (`lawrence/ask-hardening`, opened by openbotgit) also changes `Ask.tsx` and conflicts with Mochi in two places: the model line is hidden when the model is "none", and the retrieval-only card becomes "No written answer" with a reason. That second change means retrieval-only is no longer only "model off", so Mochi's nap wording would need to follow the reason. PR 49 is Iris's draft video script. No local changes in the Mochi folder. Proposed: merge the shared branch into PRs 47 and 48 keeping both audit records, push, and reply to Lawrence that PR 47 is done. Nothing pushed or posted yet.
+**Context**: Construction, status check for Iris after the PR 32 merge.
+
+---
+
+## PRs 47 and 48 Caught Up With the Shared Branch; Reply to Lawrence
+**Timestamp**: 2026-12-13T20:05:00Z
+**User Input**: "Yes, do it"
+**AI Response**: Merged `construction/01-functional-design` (`7a8c57d`, after PR 32) into `iris/ask-buddy` (PR 47): `audit.md` is the shared file byte for byte plus the Ask buddy entries (192 lines appended, none removed), and `aidlc-state.md` takes the shared version with one added sentence on Iris's line about Mochi. Code merged without conflict. On the merged head: typecheck clean, `build:ui` passed, `FAST_CHECK_SEED=20261205 npm test` 78 files and 811 passed (Node 22.22.3). Pushed `14a4154`. Merged the same shared branch into `iris/audit-catch-up` (PR 48) the same way (`audit.md` only, 96 lines appended, none removed) and pushed. Posted on PR 47 for Iris: "Yes, it's done. I've merged the shared branch in now that #32 is in, so it's ready to merge." PR 50 (`lawrence/ask-hardening`) will still conflict with Mochi in `Ask.tsx` in two places; whichever merges second resolves them, and Mochi's nap wording should follow PR 50's retrieval-only reason.
+**Context**: Construction, catching up PRs 47 and 48 after the PR 32 merge.
+
+---
+
+## Anything Else at All
+**Timestamp**: 2026-12-13T20:30:00Z
+**User Input**: "anything else we can do at all?"
+**AI Response**: No new reviews or comments since the PR 47 reply; PRs 47 and 48 are mergeable and wait on Lawrence. The final project is due Wednesday, December 16, 2026 (README). Suggested, in order: review PR 50 (`lawrence/ask-hardening`, 27 files, no reviewer requested), because it changes Iris's screens (`Ask.tsx`, `Document.tsx`, `Inbox.tsx`, `Remove.tsx`) and will conflict with Mochi; run the app with the real local model to check Mochi and record demo footage for the video; finish the draft video script in PR 49; and prepare the shared Build and Test run on Node 22.23.3 (not installed on this laptop). Committed locally, not pushed.
+**Context**: Construction, status check for Iris.
+
+---
+
+## Review of PR 50 (Ask Hardening)
+**Timestamp**: 2026-12-13T20:50:00Z
+**User Input**: "Review PR 50"
+**AI Response**: Reviewed the PR 50 diff (`lawrence/ask-hardening`, 27 files) at medium effort; nothing posted. Eight findings. Important: (1) `finish()` replaces an uncited model sentence and its notes with one generic note, undoing the PR 32 fix Chloe confirmed; (2) the deadline-row check in `findUnsupportedClaims` rejects a correct cited date when the cited file has no fact row but another file's row exists; (3) the model-off Ask card now shows "No written answer" plus the internal reason and no longer says the local model is off (and conflicts with Mochi's nap line in PR 47); (4) the injection guard refuses ordinary questions like "Can you follow the instructions in the assignment document…"; (5) in the default all-courses scope the multi-course coverage check adds a second model call to most questions and often appends an extra note. Nits: the audit entry paraphrases Lawrence's input (CLAUDE.md requires the raw input); "quizzes N" normalizes to "quizze" and never matches; startup now prefers qwen3 8B models over gemma3:4b without saying so. Checked and not reported: the document-scoped search filter runs before the result limit, and the remove-conflict reload keeps the page mounted.
+**Context**: Construction, Iris reviewing PR 50.
+
+---
+
+## PR 50 Review Posted
+**Timestamp**: 2026-12-13T20:28:06Z
+**User Input**: "Yes, post them"
+**AI Response**: Posted Iris's review on PR 50 as a comment (not a change request) at 2026-12-13T20:28:06Z: the five issues to fix before merge (uncited answers lose the model's text and notes; correct cited dates rejected by the deadline-row check; the model-off card shows internal reasons and no longer says the model is off; the injection guard refuses normal "follow the instructions" questions; extra model rounds for most all-course questions), the three small ones (audit input paraphrased, "quizzes" normalization, the qwen3 8B default), what was checked and fine, and a proposal to merge #47 first and fold point 3 into the reconcile.
+**Context**: Construction, Iris's review of PR 50.
+
+---
+
+## Who Fixes PR 50
+**Timestamp**: 2026-12-13T20:35:00Z
+**User Input**: "fixing pr50 should not be mine right"
+**AI Response**: Confirmed: PR 50 is Lawrence's (author and owner of M-03 API and Workflow, which includes the Ask harness), so the fixes are his. Iris's only part is the shared edge on her M-02 Ask screen: agreeing on the model-off card wording (point 3) and resolving the two `Ask.tsx` overlaps with PR 47 if PR 47 merges second. Committed locally, not pushed.
+**Context**: Construction, ownership of PR 50 follow-ups.
+
+---
+
+## Remaining Work After PR 50
+**Timestamp**: 2026-12-14T02:49:05Z
+**User Input**: "what's left to do"
+**AI Response**: Checked live GitHub status and the final checklist. PR 50 is merged. Iris's next tasks are reconciling the approved Mochi PR 47 with the merged Ask changes, running local checks and an Ask smoke test, then reconciling append-only audit PR 48 with Chloe's PR 51. The draft video script is in PR 49 and needs a final-build rehearsal before recording. Safi's PR 52 fixes the flaky removal test. The team still needs integrated Build and Test, sign-off, final integration to main, the README setup check, the final video, and Canvas submission. Each teammate submits the individual peer evaluation.
+**Context**: Construction closeout status after the shared branch reached 11de6a2.
+
+---
+
+## Construction Closeout and GitHub Workflow
+**Timestamp**: 2026-12-14T03:33:10Z
+**User Input**: "can u do it with our rules in the repo like the team contarct "
+**AI Response**: Confirmed the team agreement in Issue #14 and the order in the post-PR-50 integration note. Reconciled PR 47 locally in the Mochi worktree against the shared branch at `11de6a2`, keeping the shared state file verbatim and appending the branch's 192 audit lines without deletions. Typecheck and both builds passed on Node 22.23.3. The full run passed 831 of 832 tests, with one failure in the stale re-extracted deadline case. The local merge is uncommitted.
+**Context**: Construction closeout, M-02 Ask UI and PR 47.
+
+---
+
+## Clarification on Pushing, PRs, and Merges
+**Timestamp**: 2026-12-14T03:33:10Z
+**User Input**: "i mean like how do we push/pr/ stuff like that follow the rules"
+**AI Response**: Explained that Construction changes go through individual branches and existing PRs into `construction/01-functional-design`, with exact-head verification, review, group-chat notice before merging, and one merge at a time. Shared state updates stay with Lawrence or the teammate he delegates. Kept the reconciliation local while answering the workflow question.
+**Context**: Issue #14 team agreement, Issue #29 state policy, and post-PR-50 closeout order.
+
+---
+
+## Iris Closeout Status and Local Work
+**Timestamp**: 2026-12-14T03:41:53Z
+**User Input**: "我就是问你我还有什么没做，你到底在干什么？你做了没有啊？"
+**AI Response**: Reported that the PR 47 reconciliation was local and uncommitted, typecheck and the builds passed, and one deadline test failed. Summarized the remaining audit PR, video, and peer evaluation.
+**Context**: Iris's Construction closeout checklist.
+
+---
+
+## Team Notification Draft and Integration Status
+**Timestamp**: 2026-12-14T03:45:46Z
+**User Input**: "给我编辑一条信息 以及你看看这个里面的都做完了吗from me：
+Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2`). Next steps to finish integration:
+
+1. *Land #47 (`iris/ask-buddy`) first* — @⁨Iris Li⁩: Reconcile `src/ui/screens/Ask.tsx` and append `aidlc-docs/audit.md` onto `construction/01-functional-design`, run full local CI + a quick Mochi/Ask smoke check, and merge #47. (Optionally fold in Chloe's non-blocking `upcomingLine` sentence check as a small follow-up if desired.)
+2. *Land #48 (`iris/audit-catch-up`) & Chloe's audit* — @⁨Iris Li⁩ @⁨~Chloe⁩: Reconcile the append-only `aidlc-docs/audit.md` entries from #48 (and `chloe/extraction` if Chloe is ready to fold those in), verify `-0` deletions, and merge.
+3. *Complete integrated Build and Test on `construction/01-functional-design`* — @⁨~Safi⁩: Run the full suite, check/fix the flaky `tests/ui/remove.example.test.tsx` test Chloe flagged, and run the integrated Chrome capture + Ask + Codex MCP smoke pass on the combined build."
+**AI Response**: Checked GitHub after publishing the branch updates. PR 47 is approved and mergeable at f40a29d. Audit PRs 48 and 51 are append-only, mergeable, and open. Safi's flaky-test fix PR 52 is open, and combined Build and Test remains unchecked on shared Construction at 11de6a2. Drafted the group-chat merge notice for Iris to send. No message was sent and no PR was merged.
+**Context**: Construction closeout under the Issue 14 one-PR-at-a-time agreement.
+
+---
+
+## Approval to Merge Construction PRs
+**Timestamp**: 2026-12-14T03:50:02Z
+**User Input**: "w诶什么卡在这里了 是我们做不了了吗"
+**AI Response**: Explained that PR 47 was approved and mergeable and the remaining handoff was the group-chat notice in the team agreement.
+
+**User Input**: "你做就行了 群通知不用发"
+**AI Response**: Iris authorized proceeding without a group-chat notice. Merged PR 47 through the Iris GitHub account at `ffe3822` after rechecking the approved head `f40a29d`. PR 48 is next, with only append-only audit changes.
+**Context**: Construction closeout, Issue 14 one-at-a-time integration.
+
+---
+
+## PR 32 — Re-test with the Real Model
+**Timestamp**: 2026-12-13T15:33:09Z
+**User Input**: "Yes, re-test PR 32"
+**AI Response**: "Re-tested PR 32 at 4bf71eb (now based on construction, with PR 44's num_ctx 16384): typecheck clean, 789 tests pass (Node 22.21). With the real gemma3:4b on Ollama 0.40.22, 7 questions through runAskHarness on a synthetic temp store (12-page syllabus, Assignment 2, Lab report 4, an INFO 6010 midterm page): 6 correct answers with one citation each, in 8-14 s. The 7th (INFO 6010 midterm, all courses) returned answer with empty text and one citation, which the Ask card shows with no sentence and no files link. The final-project answer embedded a passage UUID in its text. Could not reproduce Xiaolong's 0-of-7 at this commit; the harness now pre-retrieves before the first model call. Drafted a re-test comment that approves with the two items as follow-ups. Mid-run, the user asked \"anyrhing else i need to do\"; answered with the partial results and the pending PR 47 vote. Not posted."
+**Context**: Issue 29 review, third round.
+
+---
+
+## PR 32 — Approval Not Posted (Already Merged)
+**Timestamp**: 2026-12-13T17:39:18Z
+**User Input**: "Yes, post and approve"
+**AI Response**: "Before posting, PR 32's head had moved from the tested 4bf71eb to 7a914c5, and Lawrence had merged it at 2026-12-13T16:22:55Z, so no approval or comment was posted. Lawrence's follow-up PR 50 (lawrence/ask-hardening) already lists a guard for empty-text answers with citations, the first follow-up in the re-test draft. Xiaolong's comment on PR 49 says Ask at 7a914c5 'can still cite the wrong file'."
+**Context**: Issue 29 review, third round.
+
+---
+
+## Status Check After PR 32 Merged
+**Timestamp**: 2026-12-13T17:39:18Z
+**User Input**: "anything i need to do now"
+**AI Response**: "Checked GitHub: PR 32 merged by Lawrence; Lawrence says PR 48 merges after #32; new PR 49 (Iris's final video script, comments from Lawrence and Xiaolong, no speaker assignments) and PR 50 (Lawrence's Ask hardening, no reviewers). Open for Chloe: the PR 47 Ask buddy vote; optionally skim PR 49, whose D4 scene compares the two deadlines from her extraction work."
+**Context**: Status check.
+
+---
+
+## PR 47 — Ask Buddy Vote
+**Timestamp**: 2026-12-13T17:39:59Z
+**User Input**: "Yes, vote Mochi"
+**AI Response**: "Posted Chloe's vote for Mochi on PR 47 (https://github.com/lawrencegranda/INFO-5940-project/pull/47#issuecomment-7677056388). With Lawrence's earlier Mochi vote, that is the second vote Iris asked for."
+**Context**: Team vote on the Ask waiting animation.
+
+---
+
+## Status Check
+**Timestamp**: 2026-12-13T20:53:36Z
+**User Input**: "anything i need to do now"
+**AI Response**: "Checked GitHub since 16:40Z: PR 47 now builds Mochi; Lawrence says it looks good and Iris says it is ready to merge; Chloe is still a requested reviewer. Iris reviewed PR 50 with five before-merge points, one being that an uncited answer again drops the model's sentence, undoing the PR 32 behavior Chloe confirmed. Nothing required from Chloe; optional approval of PR 47."
+**Context**: Status check.
+
+---
+
+## PR 47 — Review
+**Timestamp**: 2026-12-13T20:57:21Z
+**User Input**: "Yes, review PR 47"
+**AI Response**: "Reviewed PR 47 (iris/ask-buddy at 14a4154, Mochi): typecheck clean; 810 pass, 1 fail (Node 22.21). The failure, tests/ui/remove.example.test.tsx, is flaky and pre-existing: it failed 2 of 5 standalone runs on construction/01-functional-design at 7a8c57d. audit.md only appends (22 CR bytes kept); code is UI only. Found that upcomingLine calls an item 'due' when 'due' appears anywhere in the claim's quote, which is the whole passage (Question 5). A probe gave 'Meanwhile: Lab 3 is due Fri, Dec 4.' for 'Lab 3 is held on December 4, 2026. Homework 2 is due December 5, 2026.' Drafted an approval with that as a non-blocking note and an offer for Chloe to send the fix. Not posted."
+**Context**: Review of a teammate's pull request on request.
+
+---
+
+## PR 47 — Approved
+**Timestamp**: 2026-12-13T20:57:45Z
+**User Input**: "Yes, approve it"
+**AI Response**: "Submitted a formal GitHub approval of PR 47 at 14a4154 (unchanged since the review) with the drafted review text: APPROVED https://github.com/lawrencegranda/INFO-5940-project/pull/47#pullrequestreview-6322157630."
+**Context**: Review of a teammate's pull request on request.
+
+---
+
+## PR 47 — Due-Wording Fix Waits for Iris
+**Timestamp**: 2026-12-13T21:13:31Z
+**User Input**: "Wait for Iris"
+**AI Response**: "Not planning the 'due' wording fix for now. Waiting for Iris's reply on PR 47, since upcomingLine is in her mochi.tsx."
+**Context**: Follow-up decision after the PR 47 review.
+
+---
+
+## Status Check
+**Timestamp**: 2026-12-13T21:13:56Z
+**User Input**: "anything i need to do now"
+**AI Response**: "Checked GitHub since 20:53Z: only new item is Lawrence on PR 47 asking Iris to rebase it onto PR 50 and merge after it; PR 50 is not done yet. Iris has not replied about the 'due' wording note. Nothing required from Chloe."
+**Context**: Status check.
+
+---
+
+## Status Check — Integration Next Steps
+**Timestamp**: 2026-12-13T21:56:06Z
+**User Input**: "anything i need to do now?"
+**AI Response**: "PR 50 merged into construction/01-functional-design (11de6a2). An integration note on issue 14 (comment 7681047934, posted by openbotgit) lists next steps; step 2 asks Iris and Chloe to land the append-only audit entries from PR 48 and from chloe/extraction. chloe/extraction is 8 commits ahead of the shared branch, all audit.md only (+72 -0, entries since the PR 43 merge). Proposed: merge the shared branch into chloe/extraction keeping shared audit.md bytes plus Chloe's new entries, run the append-only check, push, and open a docs-only PR. Step 1 (Iris lands PR 47, may fold in the upcomingLine fix) and step 3 (Safi: build and test, the flaky remove test) are not Chloe's."
+**Context**: Status check.
+
+---
+
+## Audit Entries to the Shared Branch
+**Timestamp**: 2026-12-13T21:57:26Z
+**User Input**: "Yes, merge and open PR"
+**AI Response**: "Merged construction/01-functional-design (after PR 50, 11de6a2) into chloe/extraction. audit.md = the shared file byte for byte (22 carriage-return bytes) plus Chloe's 10 entries written after the PR 43 merge; all 583 merge-base entries were checked to still be on the shared side. The branch now differs from the shared branch only in audit.md, by additions. Opened a docs-only PR into construction/01-functional-design, per step 2 of the integration note on issue 14."
+**Context**: Integration: audit reconciliation.
+
+---
+
+## PR 51 — Review Requested from Iris
+**Timestamp**: 2026-12-13T21:58:28Z
+**User Input**: "Yes, ask Iris"
+**AI Response**: "Requested a review of PR 51 (Chloe's audit entries after PR 43) from @irisli0926 on GitHub."
+**Context**: Integration: audit reconciliation.
+
+---
+
 ---
 
 ## Flaky Remove Test Fixed in the Test (`safi/fix-flaky-remove-test`)

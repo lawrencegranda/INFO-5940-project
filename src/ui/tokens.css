@@ -16,6 +16,9 @@
   --problem: light-dark(#d22c2c, #f87171);
   --on-problem: light-dark(#ffffff, #1a0b0b);
 
+  /* Mochi's outline (ask-buddy.md): lighter in dark mode so it doesn't vanish. */
+  --mochi-ink: light-dark(#4a3326, #b38763);
+
   /* The frame (Step 7): the navigation panel and the tinted side panel. */
   --nav: light-dark(#1c2230, #0a0c10);
   --nav-line: light-dark(#2c3444, #1d2129);

@@ -1,0 +1,377 @@
+<style>
+  .cc-root {
+    color-scheme: light;
+    --mochi-ink: light-dark(#4a3326, #b38763);
+    --bg: light-dark(#f6f7f9, #0f1115);
+    --surface: light-dark(#ffffff, #171a20);
+    --text: light-dark(#111827, #e8eaed);
+    --muted: light-dark(#5b6472, #9ba3af);
+    --line: light-dark(#e2e5ea, #272b34);
+    --line-strong: light-dark(#cdd2d9, #3a3f4a);
+    --accent: light-dark(#2557d6, #7aa7ff);
+    --c: light-dark(#2f8f83, #4fb8aa);
+    --c-light: color-mix(in srgb, var(--c) 30%, var(--surface));
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .cc-root[data-scheme="dark"] { color-scheme: dark; }
+  .stage { background: var(--bg); color: var(--text); border-radius: 12px; padding: 20px; display: grid; gap: 16px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bar .label { margin-right: 4px; }
+  .bar button { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary); cursor: pointer; }
+  .bar button[aria-pressed="true"] { border-color: var(--accent); }
+  .bar .sep { width: 1px; height: 24px; background: var(--border); margin: 0 6px; }
+
+  .cc-card { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); max-width: 640px; }
+  .cc-head { padding: 12px 18px; border-bottom: 1px solid var(--line); }
+  .cc-label { font-size: 13px; color: var(--muted); margin: 0; }
+  .cc-q { font-size: 15px; font-weight: 600; margin: 0; }
+  .cc-body { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 16px; align-items: center; padding: 16px 18px 18px; }
+  .cc-title { font-size: 15px; font-weight: 600; margin: 0; line-height: 1.4; }
+  .cc-line { font-size: 14px; color: var(--muted); margin: 4px 0 0; min-height: 1.5em; transition: opacity .4s ease; }
+  .cc-line.out { opacity: 0; }
+  .cc-elapsed { font-size: 13px; color: var(--muted); margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+  .cc-answer { font-size: 15px; line-height: 1.6; margin: 0; }
+  .cc-src { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  .cc-src b { color: var(--accent); font-weight: 600; }
+  .dots { display: inline-flex; gap: 4px; margin-left: 6px; vertical-align: middle; }
+  .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); animation: dot 1.2s infinite ease-in-out; }
+  .dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes dot { 0%, 80%, 100% { opacity: .3 } 40% { opacity: 1 } }
+  .buddy svg { width: 88px; height: 88px; display: block; overflow: visible; }
+
+  .moments { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .moment { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 10px 12px; text-align: center; display: grid; gap: 4px; align-content: start; }
+  .moment svg { width: 88px; height: 88px; display: block; margin: 0 auto; overflow: visible; }
+  .moment b { font-size: 13px; }
+  .moment span { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  .cc-root svg .px { shape-rendering: crispEdges; }
+  .cc-root svg .shadow { fill: var(--text); opacity: .08; }
+  .cc-root svg .spark { fill: var(--c); }
+  .cc-root svg .drop { fill: var(--accent); opacity: .75; }
+  .cc-root svg .zz { fill: var(--muted); font: 700 10px ui-monospace, monospace; }
+  .cc-root svg .rim { fill: none; stroke: var(--line-strong); stroke-width: 3; }
+  .cc-root svg .rung { stroke: var(--line-strong); stroke-width: 2; stroke-linecap: round; }
+  .cc-root svg .spoke { stroke: var(--line-strong); stroke-width: 1.5; }
+  .cc-root svg .stand { stroke: var(--line-strong); stroke-width: 2.5; stroke-linecap: round; fill: none; }
+  .cc-root svg .hub { fill: var(--c); }
+
+  /* Frame switching: every frame sits in the same place; keyframes show one at a time. */
+  .cc-root svg .fr { opacity: 0; }
+  .cc-root svg .fr.static { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .cc-root svg .fr.static { opacity: 0; }
+    .w-norm { animation: wNorm 6.5s step-end infinite; }
+    .w-blink { animation: wBlink 6.5s step-end infinite; }
+    .w-puff { animation: wPuff 6.5s step-end infinite; }
+    .w-puffblink { animation: wPuffBlink 6.5s step-end infinite; }
+    .w-look { animation: wLook 6.5s step-end infinite; }
+    .w-scrap { animation: wScrap 6.5s step-end infinite; }
+    .wheel-spin { animation: spin 1s linear infinite; transform-box: view-box; transform-origin: 15px 13px; }
+    .r1 { animation: r1 .36s step-end infinite; } .r2 { animation: r2 .36s step-end infinite; } .r3 { animation: r3 .36s step-end infinite; }
+    .run-a { animation: frameA .24s step-end infinite; }
+    .run-b { animation: frameB .24s step-end infinite; }
+    .trot { animation: trot .24s step-end infinite; }
+    .hop-once { animation: hop 1.2s step-end 1 both; }
+    .hop-loop { animation: hop 3s step-end infinite; }
+    .spark { animation: twinkle 1.2s step-end infinite; }
+    .spark.s2 { animation-delay: .4s; } .spark.s3 { animation-delay: .8s; }
+    .spark.once { animation: twinkle 1.2s step-end 2 both; }
+    .drop { animation: drop 1.6s step-end infinite; }
+    .zz { animation: zz 3s step-end infinite; } .zz.z2 { animation-delay: 1.5s; }
+  }
+  /* 6.5 s waiting loop: sit, blink, grab a scrap, munch (cheeks puff three times), look around. */
+  @keyframes wNorm { 0% { opacity: 1 } 12% { opacity: 0 } 14% { opacity: 1 } 28% { opacity: 0 } 36% { opacity: 1 } 40% { opacity: 0 } 48% { opacity: 1 } 52% { opacity: 0 } 66% { opacity: 1 } 80% { opacity: 0 } 88% { opacity: 1 } 92% { opacity: 0 } 94% { opacity: 1 } 100% { opacity: 1 } }
+  @keyframes wBlink { 0% { opacity: 0 } 12% { opacity: 1 } 14% { opacity: 0 } 92% { opacity: 1 } 94% { opacity: 0 } 100% { opacity: 0 } }
+  @keyframes wPuff { 0% { opacity: 0 } 28% { opacity: 1 } 36% { opacity: 0 } 40% { opacity: 1 } 48% { opacity: 0 } 52% { opacity: 1 } 60% { opacity: 0 } 62% { opacity: 1 } 66% { opacity: 0 } 100% { opacity: 0 } }
+  @keyframes wPuffBlink { 0% { opacity: 0 } 60% { opacity: 1 } 62% { opacity: 0 } 100% { opacity: 0 } }
+  @keyframes wLook { 0% { opacity: 0 } 80% { opacity: 1 } 88% { opacity: 0 } 100% { opacity: 0 } }
+  /* The scrap hops from the stash to Mochi's mouth in whole pixels. */
+  @keyframes wScrap { 0% { opacity: 0; transform: translate(0, 0) } 21% { opacity: 1; transform: translate(0, 0) } 23% { transform: translate(-3px, -2px) } 25% { transform: translate(-6px, -3px) } 26% { transform: translate(-9px, -2px) } 27% { transform: translate(-11px, 1px) } 28% { opacity: 0 } 100% { opacity: 0 } }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  @keyframes r1 { 0% { opacity: 1 } 33% { opacity: 0 } 100% { opacity: 0 } }
+  @keyframes r2 { 0% { opacity: 0 } 33% { opacity: 1 } 66% { opacity: 0 } 100% { opacity: 0 } }
+  @keyframes r3 { 0% { opacity: 0 } 66% { opacity: 1 } 100% { opacity: 1 } }
+  @keyframes frameA { 0% { opacity: 1 } 50% { opacity: 0 } 100% { opacity: 0 } }
+  @keyframes frameB { 0% { opacity: 0 } 50% { opacity: 1 } 100% { opacity: 1 } }
+  @keyframes trot { 0% { transform: translateY(0) } 50% { transform: translateY(-1px) } 100% { transform: translateY(-1px) } }
+  @keyframes hop { 0% { transform: translateY(0) } 8% { transform: translateY(-1px) } 14% { transform: translateY(-3px) } 22% { transform: translateY(-4px) } 30% { transform: translateY(-3px) } 36% { transform: translateY(-1px) } 42% { transform: translateY(0) } 100% { transform: translateY(0) } }
+  @keyframes twinkle { 0% { opacity: 1 } 50% { opacity: 0 } 100% { opacity: 0 } }
+  @keyframes drop { 0% { opacity: 0; transform: translateY(0) } 30% { opacity: 1; transform: translateY(0) } 55% { transform: translateY(1px) } 80% { opacity: 0 } 100% { opacity: 0 } }
+  @keyframes zz { 0% { opacity: 0; transform: translate(0, 0) } 20% { opacity: 1 } 50% { transform: translate(1px, -1px) } 80% { opacity: 0 } 100% { opacity: 0 } }
+
+  .notes { margin-top: 18px; display: grid; gap: 6px; }
+  .notes p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+</style>
+
+<h2>Mochi v4: faster munching, three puffs, lighter outline in dark mode</h2>
+<p class="subtitle">The stash, note, wheel, sparkles and z's are now drawn in Mochi's own pixels, so every line is the same one-pixel width. Press <b>Play a real ask</b> to watch one question from start to answer, sped up 5×: 30 real seconds pass in 6. The four moments are below.</p>
+
+<div class="cc-root" id="ccRoot">
+  <div class="stage">
+    <div class="bar">
+      <button type="button" id="play">▶ Play a real ask</button>
+      <button type="button" id="off">Play with the model off</button>
+      <span class="sep"></span>
+      <span class="label">App theme</span>
+      <button type="button" aria-pressed="true" data-s="light">Light</button>
+      <button type="button" aria-pressed="false" data-s="dark">Dark</button>
+    </div>
+    <div id="card"></div>
+    <div class="moments" id="moments"></div>
+  </div>
+
+  <div class="notes">
+    <p><b>Why it isn't annoying:</b> Mochi mostly sits. Every 8 seconds it does one small beat (a blink, stuffing a scrap into its cheeks, a look around), and it only runs once a wait passes 30 seconds. Its line changes every 7 seconds. No sound, and it stays in the Ask card.</p>
+    <p><b>Honest:</b> the bold title still says what is really happening. Mochi never counts or names steps, and the pile beside it never grows, so nothing looks like a progress bar.</p>
+    <p><b>Less motion:</b> people whose system asks for less motion see Mochi sitting still. Screen readers skip it.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  const root = document.getElementById("ccRoot");
+  root.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => {
+    root.dataset.scheme = b.dataset.s;
+    root.querySelectorAll("[data-s]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  }));
+
+  // ---- Pixel sprites: everything sits on one 30 x 30 grid, so every line is one pixel ----
+  const PAL = {
+    o: "var(--mochi-ink)", f: "#e9a55b", w: "#fff4e2", p: "#f29aa3", e: "#1b1210", h: "#ffffff",
+    n: "#ffffff", c: "var(--c)", k: "var(--c-light)", g: "var(--muted)", l: "var(--line-strong)", a: "var(--accent)",
+    s: "color-mix(in srgb, var(--text) 9%, transparent)",
+  };
+  function layer(rows, ox, oy) {
+    let out = "";
+    rows.forEach((row, r) => [...row].forEach((ch, col) => {
+      if (ch !== "." && PAL[ch]) out += `<rect x="${ox + col}" y="${oy + r}" width="1.02" height="1.02" fill="${PAL[ch]}"/>`;
+    }));
+    return out;
+  }
+  const cells = (list, ch) => list.map(([x, y]) => `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PAL[ch]}"/>`).join("");
+  const svg = (inner) => `<svg viewBox="0 0 30 30" aria-hidden="true" shape-rendering="crispEdges">${inner}</svg>`;
+
+  // Front, sitting. 18 wide x 15 tall.
+  const HEAD = [
+    "....oo......oo....",
+    "...opfo....ofpo...",
+    "...offooooooffo...",
+    "..offffffffffffo..",
+  ];
+  const EYES_OPEN = ["..offheffffheffo..", "..offeeffffeeffo.."];
+  const EYES_SHUT = ["..offffffffffffo..", "..offooffffooffo.."];
+  const EYES_LOOK = ["..ofheffffhefffo..", "..ofeeffffeefffo.."];
+  const HAPPY_EYES = ["..offoffffffoffo..", "..ofofoffffofofo.."];
+  const FACE = ["..owwwffppffwwwo..", "..owwwwwoowwwwwo..", "..owwwwwwwwwwwwo.."];
+  const FACE_PUFF = [".owwwwffppffwwwwo.", "owwwwwwwoowwwwwwwo", "owwwwwwwwwwwwwwwwo", ".owwwwwwwwwwwwwwo."];
+  const BODY = [
+    "..offwwwwwwwwffo..",
+    ".offwwwwwwwwwwffo.",
+    ".offwwpwwwwpwwffo.",
+    ".offwwwwwwwwwwffo.",
+    "..offwwwwwwwwffo..",
+    "...oopoooooopoo...",
+  ];
+  const BODY_UP = BODY.map((r, i) => (i === 2 ? ".offwwwwwwwwwwffo." : r));
+  const front = (eyes, puff) => [...HEAD, ...eyes, ...(puff ? FACE_PUFF : FACE), ...(puff ? BODY.slice(1) : BODY)];
+
+  // Side view for the wheel, cheeks full. 15 wide.
+  const SIDE = [
+    "......oo.oo....",
+    ".....opoopo....",
+    "...oooffffffo..",
+    "..offffffffefo.",
+    ".offffffffffpo.",
+    ".offfffffwwwwwo",
+    ".offfffwwwwwwwo",
+    "..offfwwwwwwo..",
+    "...oooooooo....",
+  ];
+  const FEET_A = "...o.o..o.o....";
+  const FEET_B = "....o.o..o.o...";
+
+  // Props, same pixel weight as Mochi.
+  const STASH = [
+    ".ooooooo.",
+    ".onkknno.",
+    "oooooooo.",
+    "onkkkkno.",
+    ".oooooooo",
+    ".onkkkkno",
+    ".oooooooo",
+  ];
+  const SCRAP = ["ooo", "oco", "ooo"];
+  const NOTE = [
+    "oooooooooo",
+    "onnnnnnnno",
+    "onccccccno",
+    "onnnnnnnno",
+    "onccccnnno",
+    "onnnnnnnno",
+    "oooooooooo",
+  ];
+  const PAW = ["oo", "op"];
+  const SPARK = [".c.", "ccc", ".c."];
+  const ZED = ["ggg", ".g.", "ggg"].map((r, i) => (i === 1 ? ".g." : r));
+  const Z = ["ggggg", "...g.", "..g..", ".g...", "ggggg"];
+  const WIDE_STASH = [
+    "..oooooooooooooo..",
+    "..onkknnnkkknnno..",
+    ".oooooooooooooooo.",
+    ".onkkkknnnnkkknno.",
+    "oooooooooooooooooo",
+    "onkkknnnnkkkkknnno",
+    "oooooooooooooooooo",
+  ];
+  const LOAF_BODY = [".offwwwwwwwwwwffo.", "offfwwwwwwwwwwfffo", ".oooooooooooooooo."];
+  const shadow = (x, y, w) => cells(Array.from({ length: w }, (_, i) => [x + i, y]), "s");
+  const sparks = (pts, once) => pts.map(([x, y], i) => `<g class="spark s${i + 1}${once ? " once" : ""}">${layer(SPARK, x, y)}</g>`).join("");
+
+  function sitting() {
+    const X = 1, Y = 12;
+    return svg(`${shadow(3, 27, 14)}${shadow(20, 27, 9)}
+      ${layer(STASH, 20, 20)}
+      <g class="fr static">${layer(front(EYES_OPEN, false), X, Y)}</g>
+      <g class="fr w-norm">${layer(front(EYES_OPEN, false), X, Y)}</g>
+      <g class="fr w-blink">${layer(front(EYES_SHUT, false), X, Y)}</g>
+      <g class="fr w-look">${layer(front(EYES_LOOK, false), X, Y)}</g>
+      <g class="fr w-puff">${layer(front(EYES_OPEN, true), X, Y - 1)}</g>
+      <g class="fr w-puffblink">${layer(front(EYES_SHUT, true), X, Y - 1)}</g>
+      <g class="fr w-scrap">${layer(SCRAP, 22, 16)}</g>`);
+  }
+
+  // A one-pixel ring, the same weight as Mochi's outline.
+  function circlePts(cx, cy, r) {
+    const pts = new Map();
+    let x = r, y = 0, err = 1 - r;
+    while (x >= y) {
+      [[x, y], [y, x], [-y, x], [-x, y], [-x, -y], [-y, -x], [y, -x], [x, -y]].forEach(([dx, dy]) => pts.set(`${cx + dx},${cy + dy}`, [cx + dx, cy + dy]));
+      y++;
+      if (err < 0) err += 2 * y + 1; else { x--; err += 2 * (y - x) + 1; }
+    }
+    return [...pts.values()];
+  }
+  function linePts(x0, y0, x1, y1) {
+    const pts = []; const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    for (;;) { pts.push([x0, y0]); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } }
+    return pts;
+  }
+  const CX = 15, CY = 13;
+  const RIM = circlePts(CX, CY, 13);
+  const INNER = circlePts(CX, CY, 11);
+  function rungs(frame) {
+    return INNER.filter(([x, y]) => {
+      const deg = ((Math.atan2(y - CY, x - CX) * 180) / Math.PI + 360 + frame * 10) % 30;
+      return deg < 5 || deg > 25;
+    });
+  }
+  // The wheel stays a smooth vector so it really spins; its lines are one grid pixel thick, like Mochi's outline.
+  function running() {
+    let rungs = "";
+    for (let i = 0; i < 18; i++) {
+      const t = (i / 18) * Math.PI * 2;
+      rungs += `<line x1="${(15 + Math.cos(t) * 11).toFixed(2)}" y1="${(13 + Math.sin(t) * 11).toFixed(2)}" x2="${(15 + Math.cos(t) * 13).toFixed(2)}" y2="${(13 + Math.sin(t) * 13).toFixed(2)}"/>`;
+    }
+    const spokes = [0, 60, 120].map((d) => `<line x1="15" y1="2" x2="15" y2="24" transform="rotate(${d} 15 13)"/>`).join("");
+    return `<svg viewBox="0 0 30 30" aria-hidden="true">
+      <g fill="none" stroke="var(--line-strong)" stroke-width="1" stroke-linecap="square">
+        <path d="M15 13 L9 28.5 M15 13 L21 28.5 M6 28.5 H24"/>
+        <g class="wheel-spin"><circle cx="15" cy="13" r="13"/><circle cx="15" cy="13" r="11" stroke-width=".6"/>${rungs}<g stroke-width=".6">${spokes}</g></g>
+      </g>
+      <rect x="14" y="12" width="2" height="2" fill="var(--c)"/>
+      <g shape-rendering="crispEdges">
+        <g class="trot">
+          <g class="fr static">${layer([...SIDE, FEET_A], 7, 14)}</g>
+          <g class="fr run-a">${layer([...SIDE, FEET_A], 7, 14)}</g>
+          <g class="fr run-b">${layer([...SIDE, FEET_B], 7, 14)}</g>
+        </g>
+        <g class="drop">${cells([[23, 12], [22, 13], [23, 13]], "a")}</g>
+      </g>
+    </svg>`;
+  }
+  function holding(once) {
+    return svg(`${shadow(8, 29, 14)}
+      <g class="${once ? "hop-once" : "hop-loop"}">
+        ${layer([...HEAD, ...HAPPY_EYES, ...FACE, ...BODY_UP], 6, 14)}
+        ${layer(NOTE, 10, 5)}${layer(PAW, 8, 11)}${layer(PAW.map((r) => [...r].reverse().join("")), 20, 11)}
+      </g>
+      ${sparks([[2, 4], [25, 2], [26, 15]], once)}`);
+  }
+  function napping() {
+    return svg(`${shadow(4, 28, 22)}
+      ${layer(WIDE_STASH, 6, 21)}
+      ${layer([...HEAD, ...EYES_SHUT, ...FACE, ...LOAF_BODY], 6, 9)}
+      <g class="zz">${layer(Z, 24, 8)}</g><g class="zz z2">${layer(Z, 25, 1)}</g>`);
+  }
+
+  // ---- The four moments, live ----------------------------------------------------
+  document.getElementById("moments").innerHTML = [
+    [sitting(), "Waiting", "Sits by its stash, blinks, stuffs a scrap in its cheeks, looks around. One small beat every 6.5 s."],
+    [running(), "Still going (30 s+)", "Cheeks full, it hops in the wheel and sprints, so a long wait doesn't look stuck."],
+    [holding(false), "Answer's here", "Pops the note out of its cheeks and holds it up. One hop, only the first time you see that answer."],
+    [napping(), "Model off", "Asleep on its stash. Ask still shows the passages it found."],
+  ].map(([svg, t, d]) => `<div class="moment">${svg}<b>${t}</b><span>${d}</span></div>`).join("");
+
+  // ---- The card, played like a real ask ------------------------------------------
+  const card = document.getElementById("card");
+  const head = `<div class="cc-head"><p class="cc-label">You asked INFO 5940</p><p class="cc-q">When is the final project video due?</p></div>`;
+  const WAIT_LINES = [
+    "Mochi is rummaging through INFO 5940's files.",
+    "Running on this laptop, so nothing leaves it.",
+    "You can switch pages; Mochi will hold on to your answer.",
+    "Meanwhile: the final project video is due Dec 16 (course-overview.pdf).",
+  ];
+  const LONG_LINES = [
+    "Still going. Local models take their time.",
+    "Cheeks full. Almost there, probably.",
+    "You can switch pages; Mochi will hold on to your answer.",
+  ];
+  let timers = [];
+  const clear = () => { timers.forEach((t) => clearInterval(t)); timers.forEach((t) => clearTimeout(t)); timers = []; };
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+  function waitingCard(svg, lines, sec) {
+    card.innerHTML = `<div class="cc-card">${head}<div class="cc-body"><div class="buddy">${svg}</div><div>
+      <p class="cc-title">Looking through INFO 5940's files and writing an answer<span class="dots"><i></i><i></i><i></i></span></p>
+      <p class="cc-line">${lines[0]}</p><p class="cc-elapsed">Waiting <span class="t">${fmt(sec)}</span></p></div></div></div>`;
+    const line = card.querySelector(".cc-line");
+    let n = 0;
+    timers.push(setInterval(() => {
+      line.classList.add("out");
+      setTimeout(() => { n = (n + 1) % lines.length; line.textContent = lines[n]; line.classList.remove("out"); }, 400);
+    }, 7000 / SPEED));
+  }
+  const SPEED = 5;
+
+  function play(modelOff) {
+    clear();
+    let sec = 0;
+    waitingCard(sitting(), WAIT_LINES, 0);
+    timers.push(setInterval(() => {
+      sec++;
+      const t = card.querySelector(".t");
+      if (t) t.textContent = fmt(sec);
+      if (sec === 30) waitingCard(running(), LONG_LINES, 30);
+      if (sec === (modelOff ? 12 : 48)) {
+        clear();
+        if (modelOff) {
+          card.innerHTML = `<div class="cc-card">${head}<div class="cc-body"><div class="buddy">${napping()}</div><div>
+            <p class="cc-title">No written answer: the local model isn't available</p>
+            <p class="cc-line">Mochi is napping. Here are the passages Ask found in INFO 5940's files.</p>
+            <p class="cc-src">From <b>course-overview.pdf</b>, <b>final-project.md</b></p></div></div></div>`;
+        } else {
+          card.innerHTML = `<div class="cc-card">${head}<div class="cc-body"><div class="buddy">${holding(true)}</div><div>
+            <p class="cc-answer">The final project video is due Wednesday, December 16, 2026. It has a 5–7 minute presentation followed by a 5–7 minute demo.</p>
+            <p class="cc-src">Sources: <b>final-project.md</b>, <b>course-overview.pdf</b></p></div></div></div>`;
+        }
+      }
+    }, 1000 / SPEED));
+  }
+  document.getElementById("play").addEventListener("click", () => play(false));
+  document.getElementById("off").addEventListener("click", () => play(true));
+  // Start resting on the waiting card.
+  waitingCard(sitting(), WAIT_LINES, 12);
+})();
+</script>
