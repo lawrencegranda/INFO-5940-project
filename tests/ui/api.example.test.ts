@@ -316,12 +316,18 @@ describe("route client against the running library", () => {
     );
     expect(stale.kind).toBe("conflict");
 
-    // Malformed dismiss JSON returns 400 and does not delete the notice.
+    // Malformed dismiss JSON or array body returns 400 and does not delete the notice.
     const badJson = await fetch(
       `http://127.0.0.1:${library.port}/courses/${encodeURIComponent(course.id)}/documents/${secondSave.documentId}/notices/dismiss`,
       { method: "POST", headers: { "content-type": "application/json" }, body: "{" },
     );
     expect(badJson.status).toBe(400);
+
+    const arrayJson = await fetch(
+      `http://127.0.0.1:${library.port}/courses/${encodeURIComponent(course.id)}/documents/${secondSave.documentId}/notices/dismiss`,
+      { method: "POST", headers: { "content-type": "application/json" }, body: "[]" },
+    );
+    expect(arrayJson.status).toBe(400);
 
     // Cross-origin POST is rejected with 403.
     const crossOrigin = await fetch(

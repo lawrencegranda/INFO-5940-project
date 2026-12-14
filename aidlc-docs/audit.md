@@ -9225,3 +9225,15 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Rebased onto `origin/main` (`ef17f04`, preserving all prior `aidlc-docs/audit.md` lines with `0` deletions) and resolved all 8 findings from the independent Codex (`gpt-6.2-sol` Medium) review: switched `api.readMergeCandidates` to `json` so `{ candidates }` unwraps properly, added `BEGIN IMMEDIATE` version/candidate validation with `409` stale responses in `store.mergeInto` and `server.ts`, reassigned `jobs` instead of deleting them on merge (plus owner lookup in `jobs.ts`), fixed `findMergeCandidates` title fallback (`documentTitle` / `primaryPlace.label` instead of course title), validated `POST .../notices/dismiss` JSON and restricted it to `same-document-flag` via shared `readJsonObjectBody`, added `reloadSeq` stale-poll guard and `MergeDocumentModal` initial/trap/post-action focus management in `Document.tsx`, and added SQLite raw-row, HTTP route, and UI focus/race regression tests.
 **Context**: Pre-merge review remediation on [PR #58](https://github.com/lawrencegranda/INFO-5940-project/pull/58).
+
+---
+
+## Second-Pass Codex Review Fixes (`fix/dedupe-notice-and-merge`)
+**Timestamp**: 2026-12-14T15:41:21Z
+**User Input**:
+> we want to fix + add the merge button. how hard to do is it?
+>
+> use AI-DLC and audit. implement on new worktree/branch, and then push, open PR, review, test manually, and if good, merge
+
+**Outcome**: Resolved all 5 second-pass Codex (`gpt-6.2-sol` Medium) findings: preserved compatible source metadata (`doc_title`, `folder`, `tags`, `authority_note`) and validated `expectedTargetRevision`/`expectedSourceRevision` inside `store.mergeInto`, retained `same-document-flag` when a third matching candidate remains in the course, refreshed both target document and candidates on `409` while preserving selection, updated `MergeDocumentModal` to use `.modal`/`.modal-head`/`.modal-foot` stylesheet classes, rejected JSON arrays in `isRecord` (and reused `readJsonObjectBody` in `postCourses`), and verified `npm run typecheck`, `npm test` (`79/79` files, `852/852` tests), and `npm run build:ui`.
+**Context**: Second-pass review remediation on [PR #58](https://github.com/lawrencegranda/INFO-5940-project/pull/58).

@@ -378,6 +378,53 @@ describe("course facts after a same-document comparison", () => {
     });
   });
 
+  it("preserves compatible metadata on merge and keeps same-document-flag when a third candidate remains", async () => {
+    await withStore(async (store) => {
+      const [left, right] = pair(900, "threeway");
+      const doc1 = save(store, "https://lms.example/1", `${left}\n`, courseA, "2026-12-01");
+      const doc2 = save(store, "https://lms.example/2", `${right}\n`, courseA, "2026-12-02");
+      const doc3 = save(store, "https://lms.example/3", `${right} extra\n`, courseA, "2026-12-03");
+      const runner = createJobRunner(store, textExtractor);
+      await runner.schedule(doc1.jobId);
+      await runner.schedule(doc2.jobId);
+      await runner.schedule(doc3.jobId);
+
+      store.updateMetadata(doc1.documentId, {
+        title: "Edited Source Title",
+        folder: "Lectures",
+        tags: ["week-1"],
+        authorityNote: "Instructor posted",
+        course: courseA,
+        expectedRevision: 1,
+      });
+
+      // Merging doc1 into doc3 preserves doc1's metadata on untitled doc3, and keeps doc3's flag because doc2 still matches.
+      const res = store.mergeInto(
+        doc3.documentId,
+        doc1.documentId,
+        "Combined",
+        {
+          keepTargetCurrent: true,
+          clearSameDocumentFlags: true,
+          validate: {
+            courseId: courseA.id,
+            expectedTargetVersionId: doc3.versionId,
+            expectedSourceVersionId: doc1.versionId,
+            expectedTargetRevision: 1,
+            expectedSourceRevision: 2,
+          },
+        },
+      );
+      expect(res).toEqual({ ok: true });
+      const survivor = store.getDocument(doc3.documentId);
+      expect(survivor?.documentTitle).toBe("Edited Source Title");
+      expect(survivor?.folder).toBe("Lectures");
+      expect(survivor?.tags).toEqual(["week-1"]);
+      expect(survivor?.authorityNote).toBe("Instructor posted");
+      expect(survivor?.notices.some((n) => n.kind === "same-document-flag")).toBe(true);
+    });
+  });
+
   it("writes only one raw notice row in SQLite when flagPair is called repeatedly", async () => {
     const dir = mkdtempSync(join(tmpdir(), "dup-notice-"));
     const store = openStore(dir);

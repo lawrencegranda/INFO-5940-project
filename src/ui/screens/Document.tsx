@@ -734,7 +734,9 @@ export function CourseDocument(props: {
           courseId={courseId}
           documentId={documentId}
           targetVersionId={document.currentVersionId}
+          targetRevision={document.revision}
           documentName={name}
+          onRefreshTarget={reload}
           onClose={() => {
             setMergeOpen(false);
             queueMicrotask(() => {
@@ -868,33 +870,54 @@ function MergeDocumentModal(props: {
   courseId: string;
   documentId: string;
   targetVersionId: string | null;
+  targetRevision?: number;
   documentName: string;
+  onRefreshTarget: () => Promise<void>;
   onClose: () => void;
   onMerged: () => void;
   onDismiss: () => Promise<void>;
 }) {
-  const { api, courseId, documentId, targetVersionId, documentName, onClose, onMerged, onDismiss } =
-    props;
+  const {
+    api,
+    courseId,
+    documentId,
+    targetVersionId,
+    targetRevision,
+    documentName,
+    onRefreshTarget,
+    onClose,
+    onMerged,
+    onDismiss,
+  } = props;
   const titleId = useId();
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [candidates, setCandidates] = useState<MergeCandidate[] | null>(null);
   const [selectedId, setSelectedId] = useState<string>("");
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [merging, setMerging] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const loadCandidates = useCallback(async () => {
-    setLoadError(null);
-    const result = await api.readMergeCandidates(courseId, documentId);
-    if (result.kind !== "ok") {
-      setLoadError(
-        result.kind === "not-found" ? "Document not found in this course." : problemText(result),
+  const loadCandidates = useCallback(
+    async (preferredId?: string) => {
+      setLoadError(null);
+      const result = await api.readMergeCandidates(courseId, documentId);
+      if (result.kind !== "ok") {
+        setLoadError(
+          result.kind === "not-found" ? "Document not found in this course." : problemText(result),
+        );
+        return;
+      }
+      const next = result.value.candidates;
+      setCandidates(next);
+      setSelectedId(
+        preferredId && next.some((c) => c.documentId === preferredId)
+          ? preferredId
+          : (next[0]?.documentId ?? ""),
       );
-      return;
-    }
-    setCandidates(result.value.candidates);
-    setSelectedId(result.value.candidates[0]?.documentId ?? "");
-  }, [api, courseId, documentId]);
+    },
+    [api, courseId, documentId],
+  );
 
   useEffect(() => {
     void loadCandidates();
@@ -945,7 +968,7 @@ function MergeDocumentModal(props: {
   }, [merging, onClose]);
 
   async function submitMerge() {
-    if (!selectedId || merging) return;
+    if (!selectedId || merging || refreshing) return;
     const selectedCandidate = candidates?.find((c) => c.documentId === selectedId);
     setMerging(true);
     setSubmitError(null);
@@ -955,6 +978,8 @@ function MergeDocumentModal(props: {
       selectedId,
       targetVersionId,
       selectedCandidate?.currentVersionId ?? null,
+      targetRevision,
+      selectedCandidate?.revision,
     );
     if (result.kind === "ok") {
       onMerged();
@@ -963,7 +988,10 @@ function MergeDocumentModal(props: {
     setMerging(false);
     if (result.kind === "conflict") {
       setSubmitError("One of the files changed while the dialog was open. Review the updated matches.");
-      await loadCandidates();
+      setRefreshing(true);
+      await onRefreshTarget();
+      await loadCandidates(selectedId);
+      setRefreshing(false);
       return;
     }
     setSubmitError(problemText(result));
@@ -979,17 +1007,23 @@ function MergeDocumentModal(props: {
     >
       <div
         ref={cardRef}
-        className="modal-card"
+        className="modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         data-testid="merge-document-modal"
       >
-        <div className="modal-header">
-          <h2 id={titleId} className="modal-title">
-            Combine matching files
-          </h2>
+        <div className="modal-head">
+          <div>
+            <h2 id={titleId} className="modal-title">
+              Combine matching files
+            </h2>
+            <p className="modal-sub">
+              Moves the selected file’s saved link and versions into{" "}
+              <strong>{documentName}</strong> and removes the separate entry.
+            </p>
+          </div>
           <button
             type="button"
             className="modal-close"
@@ -1000,58 +1034,55 @@ function MergeDocumentModal(props: {
             ×
           </button>
         </div>
-        <div className="modal-body">
-          {loadError ? (
-            <p className="field-error" role="alert">
-              {loadError}
-            </p>
-          ) : candidates === null ? (
-            <p className="hint">Finding matching files…</p>
-          ) : candidates.length === 0 ? (
-            <p className="hint">
-              No matching file is left in this course. You can dismiss this warning.
-            </p>
-          ) : (
-            <>
-              <p className="hint">
-                Combining moves the selected file’s saved link and versions into{" "}
-                <strong>{documentName}</strong> and removes the separate entry from this course.
-              </p>
-              <div className="modal-rows" role="radiogroup" aria-label="Matching files">
-                {candidates.map((candidate) => (
-                  <label
-                    key={candidate.documentId}
-                    className="modal-row"
-                    style={{ alignItems: "flex-start", gap: "10px", cursor: "pointer" }}
-                  >
-                    <input
-                      type="radio"
-                      name="merge-candidate"
-                      value={candidate.documentId}
-                      checked={selectedId === candidate.documentId}
-                      onChange={() => setSelectedId(candidate.documentId)}
-                      disabled={merging}
-                      style={{ marginTop: "4px" }}
-                    />
-                    <span style={{ display: "grid", gap: "2px" }}>
-                      <strong>{candidate.title}</strong>
-                      <span className="hint">
-                        {Math.round(candidate.overlap * 100)}% word overlap
-                        {candidate.origin ? ` · ${candidate.origin}` : ""}
-                      </span>
+        {loadError ? (
+          <p className="field-error" role="alert">
+            {loadError}
+          </p>
+        ) : candidates === null ? (
+          <p className="hint">Finding matching files…</p>
+        ) : candidates.length === 0 ? (
+          <p className="hint">
+            No matching file is left in this course. You can dismiss this warning.
+          </p>
+        ) : (
+          <div className="modal-rows" role="radiogroup" aria-label="Matching files">
+            {candidates.map((candidate) => (
+              <label
+                key={candidate.documentId}
+                className="modal-row"
+                style={{ alignItems: "flex-start", gap: "10px", cursor: "pointer" }}
+              >
+                <input
+                  type="radio"
+                  name="merge-candidate"
+                  value={candidate.documentId}
+                  checked={selectedId === candidate.documentId}
+                  onChange={() => setSelectedId(candidate.documentId)}
+                  disabled={merging || refreshing}
+                  style={{ marginTop: "4px" }}
+                />
+                <span style={{ display: "grid", gap: "2px" }}>
+                  <strong>{candidate.title}</strong>
+                  <span className="hint">
+                    {Math.round(candidate.overlap * 100)}% word overlap
+                    {candidate.origin ? ` · ${candidate.origin}` : ""}
+                  </span>
+                  {(candidate.documentTitle || candidate.folder || candidate.tags.length > 0 || candidate.authorityNote) ? (
+                    <span className="hint">
+                      Empty details here will be filled from this file; tags will be combined.
                     </span>
-                  </label>
-                ))}
-              </div>
-            </>
-          )}
-          {submitError ? (
-            <p className="field-error" role="alert">
-              {submitError}
-            </p>
-          ) : null}
-        </div>
-        <div className="modal-footer">
+                  ) : null}
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
+        {submitError ? (
+          <p className="field-error" role="alert">
+            {submitError}
+          </p>
+        ) : null}
+        <div className="modal-foot">
           <button
             type="button"
             className="button button-secondary"
@@ -1074,10 +1105,10 @@ function MergeDocumentModal(props: {
               type="button"
               className="button button-primary"
               onClick={() => void submitMerge()}
-              disabled={merging || !candidates || candidates.length === 0 || !selectedId}
+              disabled={merging || refreshing || !candidates || candidates.length === 0 || !selectedId}
               data-testid="merge-modal-confirm-button"
             >
-              {merging ? "Combining…" : "Combine files"}
+              {merging ? "Combining…" : refreshing ? "Refreshing…" : "Combine files"}
             </button>
           )}
         </div>

@@ -289,6 +289,8 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
       sourceDocumentId: string,
       expectedTargetVersionId: string | null = null,
       expectedSourceVersionId: string | null = null,
+      expectedTargetRevision?: number,
+      expectedSourceRevision?: number,
     ) {
       return call<{ merged: true; documentId: string }>(
         paths.mergeDocument(courseId, documentId),
@@ -296,6 +298,8 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
           sourceDocumentId,
           expectedTargetVersionId,
           expectedSourceVersionId,
+          ...(expectedTargetRevision !== undefined ? { expectedTargetRevision } : {}),
+          ...(expectedSourceRevision !== undefined ? { expectedSourceRevision } : {}),
         }),
         json,
       );

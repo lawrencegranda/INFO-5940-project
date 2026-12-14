@@ -592,7 +592,7 @@ function parseCourse(value: unknown): Course | null | undefined {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 async function readJsonObjectBody(
@@ -649,6 +649,10 @@ async function postMergeDocument(
     });
     return;
   }
+  const expectedTargetRevision =
+    typeof body.expectedTargetRevision === "number" ? body.expectedTargetRevision : undefined;
+  const expectedSourceRevision =
+    typeof body.expectedSourceRevision === "number" ? body.expectedSourceRevision : undefined;
   const sourceDocumentId = body.sourceDocumentId;
   if (sourceDocumentId === documentId) {
     sendJson(response, 400, { error: "Cannot merge a document with itself." });
@@ -666,6 +670,8 @@ async function postMergeDocument(
           courseId,
           expectedTargetVersionId: body.expectedTargetVersionId,
           expectedSourceVersionId: body.expectedSourceVersionId,
+          expectedTargetRevision,
+          expectedSourceRevision,
         },
       },
     );
@@ -714,27 +720,8 @@ async function postCourses(
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
-  let raw: string;
-  try {
-    raw = await readBody(request, MAX_ASK_BODY_BYTES);
-  } catch (error) {
-    if (error instanceof RequestTooLargeError) {
-      sendJson(response, 413, { error: "The course list is too large." });
-      return;
-    }
-    throw error;
-  }
-  let body: unknown;
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    sendJson(response, 400, { error: "Invalid JSON body." });
-    return;
-  }
-  if (!isRecord(body)) {
-    sendJson(response, 400, { error: "Request body must be a JSON object." });
-    return;
-  }
+  const body = await readJsonObjectBody(request, response);
+  if (!body) return;
   const rawList = Array.isArray(body.courses)
     ? body.courses
     : typeof body.title === "string"

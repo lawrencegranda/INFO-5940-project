@@ -33,6 +33,11 @@ export type MergeCandidate = {
   origin: string | null;
   overlap: number;
   currentVersionId: string | null;
+  revision: number;
+  documentTitle: string;
+  folder: string;
+  tags: string[];
+  authorityNote: string;
 };
 
 export type MergeResult =
@@ -235,6 +240,8 @@ export type LibraryStore = {
         courseId: string;
         expectedTargetVersionId: string | null;
         expectedSourceVersionId: string | null;
+        expectedTargetRevision?: number;
+        expectedSourceRevision?: number;
       };
     },
   ): MergeResult;
@@ -693,11 +700,33 @@ export function openStore(dataDir: string): LibraryStore {
       let targetCourseId: string | null = null;
       try {
         const target = database
-          .prepare("SELECT course_id, revision FROM documents WHERE id = ?")
-          .get(targetDocumentId) as { course_id: string | null; revision: number } | undefined;
+          .prepare(
+            "SELECT course_id, revision, doc_title, folder, tags, authority_note FROM documents WHERE id = ?",
+          )
+          .get(targetDocumentId) as
+          | {
+              course_id: string | null;
+              revision: number;
+              doc_title: string;
+              folder: string;
+              tags: string;
+              authority_note: string;
+            }
+          | undefined;
         const source = database
-          .prepare("SELECT course_id FROM documents WHERE id = ?")
-          .get(sourceDocumentId) as { course_id: string | null } | undefined;
+          .prepare(
+            "SELECT course_id, revision, doc_title, folder, tags, authority_note FROM documents WHERE id = ?",
+          )
+          .get(sourceDocumentId) as
+          | {
+              course_id: string | null;
+              revision: number;
+              doc_title: string;
+              folder: string;
+              tags: string;
+              authority_note: string;
+            }
+          | undefined;
         const targetCurrent = database
           .prepare(
             "SELECT id FROM versions WHERE document_id = ? AND current = 1 LIMIT 1",
@@ -710,8 +739,13 @@ export function openStore(dataDir: string): LibraryStore {
           .get(sourceDocumentId) as { id: string } | undefined;
 
         if (options?.validate) {
-          const { courseId, expectedTargetVersionId, expectedSourceVersionId } =
-            options.validate;
+          const {
+            courseId,
+            expectedTargetVersionId,
+            expectedSourceVersionId,
+            expectedTargetRevision,
+            expectedSourceRevision,
+          } = options.validate;
           if (
             !target ||
             !source ||
@@ -723,7 +757,11 @@ export function openStore(dataDir: string): LibraryStore {
           }
           if (
             (targetCurrent?.id ?? null) !== expectedTargetVersionId ||
-            (newer?.id ?? null) !== expectedSourceVersionId
+            (newer?.id ?? null) !== expectedSourceVersionId ||
+            (expectedTargetRevision !== undefined &&
+              target.revision !== expectedTargetRevision) ||
+            (expectedSourceRevision !== undefined &&
+              source.revision !== expectedSourceRevision)
           ) {
             database.exec("ROLLBACK");
             return { ok: false, reason: "stale", revision: target.revision };
@@ -785,14 +823,63 @@ export function openStore(dataDir: string): LibraryStore {
         database
           .prepare("DELETE FROM documents WHERE id = ?")
           .run(sourceDocumentId);
-        if (options?.clearSameDocumentFlags) {
+
+        if (target && source) {
+          const mergedTitle =
+            target.doc_title.trim() !== "" ? target.doc_title : source.doc_title;
+          const mergedFolder =
+            target.folder.trim() !== "" ? target.folder : source.folder;
+          const mergedNote =
+            target.authority_note.trim() !== "" ? target.authority_note : source.authority_note;
+          const targetTags = parseTags(target.tags);
+          const sourceTags = parseTags(source.tags);
+          const mergedTags = Array.from(new Set([...targetTags, ...sourceTags]));
           database
-            .prepare("DELETE FROM notices WHERE document_id = ? AND kind = 'same-document-flag'")
+            .prepare(
+              "UPDATE documents SET doc_title = ?, folder = ?, tags = ?, authority_note = ?, revision = revision + 1 WHERE id = ?",
+            )
+            .run(
+              mergedTitle,
+              mergedFolder,
+              JSON.stringify(mergedTags),
+              mergedNote,
+              targetDocumentId,
+            );
+        } else {
+          database
+            .prepare("UPDATE documents SET revision = revision + 1 WHERE id = ?")
             .run(targetDocumentId);
         }
-        database
-          .prepare("UPDATE documents SET revision = revision + 1 WHERE id = ?")
-          .run(targetDocumentId);
+
+        if (options?.clearSameDocumentFlags) {
+          let hasRemainingCandidate = false;
+          if (targetCourseId) {
+            const ownText = latestSuccess(database, targetDocumentId);
+            if (ownText) {
+              const remaining = database
+                .prepare("SELECT id FROM documents WHERE course_id = ? AND id != ?")
+                .all(targetCourseId, targetDocumentId) as Array<{ id: string }>;
+              for (const row of remaining) {
+                const otherText = latestSuccess(database, row.id);
+                if (
+                  otherText &&
+                  decideSameDocument({
+                    sameCourse: true,
+                    overlap: literalOverlap(ownText, otherText),
+                  }).kind === "flag"
+                ) {
+                  hasRemainingCandidate = true;
+                  break;
+                }
+              }
+            }
+          }
+          if (!hasRemainingCandidate) {
+            database
+              .prepare("DELETE FROM notices WHERE document_id = ? AND kind = 'same-document-flag'")
+              .run(targetDocumentId);
+          }
+        }
         if (targetCourseId) {
           database
             .prepare(
@@ -843,6 +930,11 @@ export function openStore(dataDir: string): LibraryStore {
           origin: primaryPlace?.label ?? null,
           overlap,
           currentVersionId: doc.currentVersionId,
+          revision: doc.revision,
+          documentTitle: doc.documentTitle,
+          folder: doc.folder,
+          tags: doc.tags,
+          authorityNote: doc.authorityNote,
         });
       }
       candidates.sort((a, b) => b.overlap - a.overlap || a.title.localeCompare(b.title));
