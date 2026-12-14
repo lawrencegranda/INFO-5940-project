@@ -9139,3 +9139,15 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Updated `README.md` (clarified Inbox selection trigger, `draftSummary` smoke-only scope, Ask harness action list and per-output checks, PR #45 duplicate-scoring vs. FTS5 search distinction, and Node 22+ / tested `22.23.3` note), `src/mcp/README.md` (`get_deadlines` `unparsed`/`notBuilt` and `read_document_passages` `textReadId: null`/offset notes), and `src/extension/README.md` (credential-free library uploads, targeted `scrubbedHtml` scope, and same-origin download redirects); appended this entry to `aidlc-docs/audit.md` (`-0` deletions) and pushed `main`.
 **Context**: Final README accuracy pass on `main`.
+
+---
+
+## Opened Final Submission & Verification Issue #54
+**Timestamp**: 2026-12-14T08:52:11Z
+**User Input**:
+> we want to start an issue for submission and checks, instructing everyone to get on main and try themselves, check on real canvas, gradescope, and EdDiscussion posts.
+>
+> also to tell them to ask their agents to (unbiased and with no context) to go ahead and use AI-DLC and repo state to grade the repo on the rubric. and flag any issues or mistakes.
+
+**Outcome**: Opened [Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54) instructing all teammates to pull `main`, test on real Canvas, Gradescope, and Ed Discussion posts, run an unbiased zero-context agent audit against `course-materials/final-project.md` and AI-DLC `v1.0.1`, and post findings before finalizing PR #49 and submitting; appended this record to `aidlc-docs/audit.md` (`-0` deletions) and pushed `main`.
+**Context**: Final submission verification and team handoff on `main`.
