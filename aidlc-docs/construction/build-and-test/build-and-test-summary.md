@@ -1,5 +1,20 @@
 # Build and Test Summary
 
+## Latest Verification Snapshot (`main`, PRs #55–#59)
+
+- **Codebase & tests:** **46,860** lines of TypeScript, TSX, CSS, HTML, and build scripts (`src/` `24,721` across `78` files, `tests/` `21,829` across `92` files, `scripts/` `310` across `5` files), plus `19,287` lines of AI-DLC artifacts in `aidlc-docs/` and `76,518` total tracked text lines excluding `package-lock.json` at `036a758`. Verified at **`79` test files, `874/874` tests passing** (`0` failed, `0` todo) via `npm test`, plus `npm run typecheck`, `npm run build:ui`, and `npm run build:extension` (Node `v22.23.3`, npm `10.9.9`).
+- **Live model & MCP checks:** `npm run smoke:gateway` and `npm run smoke:knowledge` passed against local Ollama (`qwen3-vl:8b-instruct`), and all `9` read-only stdio MCP tools passed against `http://127.0.0.1:4310`.
+- **Automated vs. manual split:** `874` automated tests (unit, HTTP integration, React UI, and `fast-check` property-based) cover the code paths; manual checks cover what tests cannot, namely real browsers, a live model on real coursework, and the Chrome extension on live sites.
+- **Full-team manual testing on real coursework:** every teammate installed and ran the product and tried it on their own current classes across **Canvas** (pages, announcements, PDFs), **Ed Discussion** (posts and attachments), **Gradescope** (courses and opened PDF tabs), and general course websites, checking Inbox filing, Courses, Deadlines, Conflicts, and Ask with Ollama on and off, plus the read-only MCP server ([Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54)).
+- **Browser, model & site evidence:** Playwright verified desktop and `375px` mobile Ask/Inbox/Courses flows, and an isolated port-4319 `gemma3:4b` rebuild recovered `7` dated facts via `Re-extract` on CS 6850 coursework where the older stored build found `0` (`PR #59`). Before-and-after passage counts for captured Canvas, Ed Discussion, Gradescope, and `cs.cornell.edu` pages are in [`real-site-capture-trial.md`](real-site-capture-trial.md).
+- **Operations:** Out of scope / not started.
+
+---
+
+## Historical & Milestone Runs
+
+### Initial U-01 Library Slice, 2026-12-05
+
 **Run:** 2026-12-05, local time 16:54, on this laptop.
 **Scope:** The U-01 library slice in the working tree. The other modules are not built. This is not a full-product Build and Test.
 **Operations:** Not started.
@@ -109,4 +124,5 @@ A live save from Canvas, Gradescope, or Ed was not run. The Chrome extension is 
   - PR #58 HTTP & UI verification of deduplicated warnings, metadata-conflict resolution, and `409` concurrency guards.
   - PR #59 isolated port-4319 manual rebuild of the saved CS 6850 coursework page with live Ollama (`gemma3:4b`), recovering `7` dated facts via `Re-extract` where the previous stored build had `0`.
   - [Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7705862733) manual check (`lawrencegranda`) confirming UI, save, and read-only MCP via the Antigravity (`agy`) harness.
+  - Full-team manual verification across real coursework on **Canvas**, **Ed Discussion**, **Gradescope**, and general course websites.
 - **Operations:** Out of scope / not started.

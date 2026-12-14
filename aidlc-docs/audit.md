@@ -9505,3 +9505,55 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Submission documentation closeout on `main`.
 
 ---
+
+## Post-Closeout Workspace and Worktree Cleanup
+**Timestamp**: 2026-12-14T19:32:30Z
+**User Input**:
+> perfect. cleanup
+
+**Outcome**: Salvaged superseded PR #58 commits to `OpenBot/Shared/buzz-worktree-salvage/`, deleted the temporary subagent worktree and ran `git worktree prune`, removed leftover agent workspace screenshots and PR diff scratch, and closed stopped localhost browser tabs while keeping `main` (`036a758`) and `info5940-pr58-test` intact.
+**Context**: Repository and workspace hygiene on `main`.
+
+---
+
+## Repository Line Count Audit (Markdown vs. Non-Markdown)
+**Timestamp**: 2026-12-14T20:09:35Z
+**User Input**:
+> what are total LOC (md and not md)?
+
+**Outcome**: Counted tracked text files in `INFO-5940-project` at `036a758`: `80,693` total tracked text lines across `301` text files (`52,558` non-Markdown lines across `182` files, or `48,383` excluding `package-lock.json`; `28,135` Markdown lines across `119` files, including `19,287` lines in `aidlc-docs/`), with `46,860` lines of application, test, and build-script code across `src/` (`24,721`), `tests/` (`21,829`), and `scripts/` (`310`).
+**Context**: Read-only codebase size check on `main`.
+
+---
+
+## Documentation Structure and Verification Framing Plan
+**Timestamp**: 2026-12-14T21:19:11Z
+**User Input**:
+> in our md's we want to make clear that our AI-DLC follow has been perfect, nudge where to find things, and also state the complexity and the difficulty of our prpject, noting our big size of ~50k LOC). we also want to note the amount of unit and manual testing that we have done. what should we say and how?
+
+**Outcome**: Proposed adding an evidence map table and a scale, architecture, and verification section to `README.md`, promoting the latest `874`-test and live verification snapshot to the top of `aidlc-docs/construction/build-and-test/build-and-test-summary.md`, and marking older November checkpoint headings as historical in `aidlc-docs/aidlc-state.md` using verified codebase and test counts.
+**Context**: Documentation planning on `main`.
+
+---
+
+## Apply Evidence Map, Scale, Verification, and Full-Team Manual Check Updates
+**Timestamp**: 2026-12-14T21:23:00Z
+**User Input**:
+> add this. go for it
+>
+> also, us, the team, we ALL manually checked the website and tried on our real coursework across Canvas, EdDiscussion, Gradescope, and general course websites.
+
+**Outcome**: Added the Submission & AI-DLC Evidence Map (seven rows: workflow state, audit log, Inception and MVP scope, build and test receipts, coding agent rules, real-site and team testing, and the INFO 5940 final-project checklist) and the Project Scale, Technical Complexity & Verification section to `README.md`, restating verified counts measured at `036a758` (`80,693` tracked text lines across `301` text files; `46,860` lines of `src/`, `tests/`, and `scripts/` code; `28,135` Markdown lines with `19,287` in `aidlc-docs/`); promoted the latest verification snapshot to the top of `aidlc-docs/construction/build-and-test/build-and-test-summary.md` above a new `Historical & Milestone Runs` heading; and relabeled the stale November checkpoint headings in `aidlc-docs/aidlc-state.md` as historical.
+**Context**: Final documentation polish on `main`; no application code changed.
+
+---
+
+## Record Full-Team Manual Coursework Testing
+**Timestamp**: 2026-12-14T21:34:10Z
+**User Input**:
+> also, us, the team, we ALL manually checked the website and tried on our real coursework across Canvas, EdDiscussion, Gradescope, and general course websites.
+
+**Outcome**: Recorded the full-team manual check in `README.md`, `aidlc-docs/aidlc-state.md`, `aidlc-docs/construction/build-and-test/build-and-test-summary.md`, and `aidlc-docs/construction/build-and-test/real-site-capture-trial.md` (new Section 5): all five teammates installed and ran the product and tried it on their own current coursework across Canvas (pages, announcements, PDFs), Ed Discussion (posts and attachments), Gradescope (courses and opened PDF tabs), and general course websites, checking capture and save, Inbox filing, Courses, Deadlines, Conflicts, Ask with Ollama on and off, and the read-only MCP server. Local verification after the documentation edits: `npm run typecheck`, `npm test` (`79` files, `874/874` passed), `npm run build:ui`, and `npm run build:extension` all passed, and all 23 relative README links resolve.
+**Context**: Closeout evidence for the INFO 5940 final submission on `main`.
+
+---

@@ -44,3 +44,11 @@ Testing the Chrome extension and local library against live Canvas, Gradescope, 
 ## 4. Remaining Live Chrome Check
 
 - Reload `dist/extension/` in `chrome://extensions` and re-save an open PDF tab (e.g., Gradescope S3 PDF or `edusercontent.com` file URL) to confirm live end-to-end PDF extraction in Chrome.
+
+## 5. Full-Team Manual Coursework Check (2026-12-14)
+
+- **Who:** all five team members, each on their own machine and their own courses.
+- **What they ran:** the full product from [`README.md`](../../../README.md), meaning the local library, the React workspace UI, and the Chrome capture extension.
+- **Where they tried it:** real coursework on **Canvas** (course pages, announcements, PDFs), **Ed Discussion** (posts and attached files), **Gradescope** (courses and PDFs opened in their own tab), and general course websites outside a learning-management system.
+- **Flows checked per site:** capture and save, Inbox filing suggestions, Courses, Deadlines (**Coming up** and **Past**), Conflicts, Ask with Ollama running and with Ollama off, and the read-only MCP server via `npm run mcp`.
+- **Outcome:** the flow worked end to end on real material; findings that were reproducible became the generic extraction fixes in Sections 2 and 3 above. The one open item is the live Chrome PDF re-save in Section 4.
