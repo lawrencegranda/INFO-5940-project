@@ -340,19 +340,18 @@ describe("one course", () => {
     expect((await screen.findByTestId("course-empty")).textContent).toContain("No files in this course yet");
   });
 
-  it("opens and closes past dates with the same button (rule 20)", async () => {
+  it("shows past dates in the Past tab and switches back to This week", async () => {
     open(stubApi(), { kind: "course", courseId: INFO.id });
-    const button = await screen.findByTestId("coming-up-past-button");
-    expect(button.textContent).toBe("Show 1 past date");
-    expect(button.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(button);
-    expect(button.textContent).toBe("Hide past dates");
-    expect(button.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getAllByTestId("agenda-row-link").map((row) => row.textContent)).toContain(
+    const pastTab = await screen.findByTestId("week-past-button");
+    expect(pastTab.textContent).toBe("Past 1");
+    expect(pastTab.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(pastTab);
+    expect(pastTab.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getAllByTestId("agenda-row-link").map((row) => row.textContent)).toEqual([
       "Assignment 2DueIn Canvas",
-    );
-    fireEvent.click(button);
-    expect(button.textContent).toBe("Show 1 past date");
+    ]);
+    fireEvent.click(screen.getByTestId("week-this-button"));
+    expect(pastTab.getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByText("Assignment 2")).toBeNull();
   });
 

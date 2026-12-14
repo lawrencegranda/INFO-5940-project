@@ -9161,3 +9161,25 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Upgraded `vitest` devDependency to `^5.1.2` (updating `package.json` and `package-lock.json`), verified `npm audit` (`0 vulnerabilities`), `npm run typecheck` (`0`), and `npm test` (`78/78` files, `832/832` passed), appended this record to `aidlc-docs/audit.md` (`-0` deletions), and pushed `main`.
 **Context**: Dependency audit fix on `main`.
+
+---
+
+## Evaluate Adding a Past Deadlines Tab to Coming Up
+**Timestamp**: 2026-12-14T14:50:26Z
+**User Input**:
+> can we have a past deadlines? would it work? easy or hard?
+
+**Outcome**: Inspected `src/ui/view.ts`, `src/ui/screens/Course.tsx`, and `tests/ui/course.example.test.tsx`; confirmed `weekTab()` and `ComingUp` already bucket past dates into `by.past` and `counts.past`, and reported that promoting Past to a tab in `WEEK_TABS` is straightforward with two design choices (newest-first sort order and rightmost tab placement).
+**Context**: Courses UI planning on `main` (`b9fbe6a`).
+
+---
+
+## Implement Past Deadlines Tab in Coming Up
+**Timestamp**: 2026-12-14T14:59:54Z
+**User Input**:
+> sounds perfect.
+>
+> use AI-DLC and audit. implement on new worktree, and then push, open PR, review, test manually, and if good, merge
+
+**Outcome**: Created worktree `wt-past-deadlines` on branch `feat/past-deadlines-tab` from `origin/main` (`b9fbe6a`); added `{ id: "past", label: "Past" }` to `WEEK_TABS` in `src/ui/view.ts`; updated `ComingUp`, `WeekTabs`, `EMPTY_WHEN`, and `remembered.tab` in `src/ui/screens/Course.tsx` to render past deadlines in the `Past` tab (newest first) and removed the footer toggle; updated `tests/ui/course.example.test.tsx`; and appended these entries to `aidlc-docs/audit.md` (`-0` deletions).
+**Context**: UI enhancement on feature branch `feat/past-deadlines-tab`.
