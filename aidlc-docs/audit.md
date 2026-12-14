@@ -9439,3 +9439,10 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Review loop on PR #59; merge awaits the second review and Lawrence's instruction.
 ---
 
+
+## Second Review Findings Fixed; One Known Limitation Kept
+**Timestamp**: 2026-12-14T17:08:48Z
+**User Input**: None (continuation of the 2026-12-14T16:33:12Z instruction).
+**Outcome**: The second focused independent review of `4a1b5cf` returned CHANGES-NEEDED with six findings. Commit `508d379` fixes findings 1-5: day-first May dates now read at a line break or before a time; `NAMED_ITEM` keeps a number after the noun (`Group report 1`/`2`) and `ORDINAL_ITEM` reads digit ordinals (`2nd lab`, `1st problem set`); `quoteExcerpt` uses the shared `hasDate` rules so day-first dates keep the dated sentence; `namesItem` matches a plural noun to its singular subject key; and `buildFacts` treats a version without a successful text read as untrusted, so no save can wipe facts without a read, with stub-store tests for the zero-passage and no-read cases. Finding 6, a two-digit year after a month name (`23 Nov 26`), is left as a known limitation: adding it would misread day-and-number text such as `May 2 10` as a year, and the slash form `11/2/26` already works as requested. Verification: `npm run typecheck` passed, `npm test` passed 872 tests in 79 files, and both builds passed. Manual CI re-ran the CS 6850 coursework rebuild on port 4319 with the new code and saved the same 7 facts; screenshot `08-after-review2.png` recorded.
+**Context**: Review loop on PR #59; merge awaits Lawrence's instruction.
+---
