@@ -15,6 +15,7 @@ const SKIPPED = new Set([
   "META",
   "LINK",
   "SVG",
+  "NAV",
   "FORM",
   "INPUT",
   "SELECT",
@@ -54,9 +55,15 @@ type DomNode = {
 };
 
 function isHidden(element: DomNode): boolean {
-  return Boolean(
-    element.hasAttribute?.("hidden") || element.getAttribute?.("aria-hidden") === "true",
-  );
+  if (
+    element.hasAttribute?.("hidden") ||
+    element.getAttribute?.("aria-hidden") === "true" ||
+    element.getAttribute?.("role")?.toLowerCase() === "navigation"
+  ) {
+    return true;
+  }
+  const style = (element.getAttribute?.("style") ?? "").toLowerCase().replace(/\s+/g, "");
+  return /(^|;)display:none/.test(style) || /(^|;)visibility:hidden/.test(style);
 }
 
 function collect(node: DomNode, out: string[], embeds: string[]): void {
@@ -76,7 +83,7 @@ function collect(node: DomNode, out: string[], embeds: string[]): void {
   const block = BLOCKS.has(name);
   if (block) out.push("\n");
   for (const child of Array.from(node.childNodes)) collect(child, out, embeds);
-  if (name === "TD" || name === "TH") out.push(" ");
+  if (name === "TD" || name === "TH" || name === "TIME") out.push(" ");
   if (block) out.push("\n");
 }
 
@@ -92,17 +99,33 @@ function wrapFragment(html: string): string {
   return /<html[\s>]/i.test(html) ? html : `<!doctype html><html><body>${html}</body></html>`;
 }
 
-// HTML reader. Keeps visible text in reading order, split into range passages.
+function extractFrom(node: DomNode): { text: string; references: string[] } {
+  const pieces: string[] = [];
+  const references: string[] = [];
+  collect(node, pieces, references);
+  return { text: tidy(pieces.join("")), references };
+}
+
+// HTML reader. Keeps visible text in reading order, preferring <main> or
+// [role="main"] when present so app navigation and sidebars are excluded.
 export async function readHtml(bytes: Uint8Array): Promise<ReaderResult> {
   const { text: source } = decodeUtf8(bytes);
   const { document } = parseHTML(wrapFragment(source));
   const root = document.documentElement as unknown as DomNode | null;
 
-  const pieces: string[] = [];
-  const references: string[] = [];
-  if (root) collect(root, pieces, references);
+  let extracted: { text: string; references: string[] } | null = null;
+  for (const candidate of Array.from(document.querySelectorAll('main, [role="main"]'))) {
+    const attempt = extractFrom(candidate as unknown as DomNode);
+    if (attempt.text !== "") {
+      extracted = attempt;
+      break;
+    }
+  }
+  if (!extracted) {
+    extracted = root ? extractFrom(root) : { text: "", references: [] };
+  }
 
-  const text = tidy(pieces.join(""));
+  const { text, references } = extracted;
   const omissions: Omission[] = [...new Set(references)].map((reference) => ({
     kind: "embedded-file",
     reference,

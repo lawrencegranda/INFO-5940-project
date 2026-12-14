@@ -126,3 +126,19 @@ it('passes PDF-only to the in-page read and saves nothing when it is not a PDF',
     ['View PDF', 'Not saved', "couldn't download the file"],
   ]);
 });
+
+it('fetches raw PDF bytes when the open tab itself is a PDF', async () => {
+  const openPdf: PageCapture = { address: 'https://files.example.edu/uploads/homework-1', html: '', embeds: [], isPdf: true };
+  const pdfBytesBase64 = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n').toString('base64');
+  const read = vi.fn(async () => ({ bytesBase64: pdfBytesBase64 }));
+  const rows = await saveSelection(openPdf, { course, selected: [] }, read, { send });
+  expect(read).toHaveBeenCalledWith('https://files.example.edu/uploads/homework-1', { pdfOnly: true });
+  expect(rows).toEqual([{ label: 'This page', address: 'https://files.example.edu/uploads/homework-1', outcome: 'Saved', detail: null }]);
+});
+
+it('reports Not saved when an open PDF tab fails to download as a PDF', async () => {
+  const openPdf: PageCapture = { address: 'https://files.example.edu/uploads/homework-2', html: '', embeds: [], isPdf: true };
+  const read = vi.fn(async () => ({ failureReason: 'login wall' as const }));
+  const rows = await saveSelection(openPdf, { course, selected: [] }, read, { send });
+  expect(rows).toEqual([{ label: 'This page', address: 'https://files.example.edu/uploads/homework-2', outcome: 'Not saved', detail: 'login wall' }]);
+});

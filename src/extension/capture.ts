@@ -21,6 +21,9 @@ globalThis.courseCopilotCapture = {
   pageToken: PAGE_TOKEN,
   collect() {
     const address = location.href;
+    if (document.contentType === 'application/pdf') {
+      return { address, isPdf: true as const, html: '', embeds: [], pageToken: PAGE_TOKEN };
+    }
     // Follow-up Step 6: the copy that is sent has no login tokens.
     return { address, html: scrubbedHtml(document), embeds: findEmbeds(document, address), pageToken: PAGE_TOKEN };
   },

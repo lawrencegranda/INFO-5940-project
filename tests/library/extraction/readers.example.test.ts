@@ -136,4 +136,28 @@ describe("HTML reader", () => {
     await readHtml(encode("<p>Hi</p><script>globalThis.pwned = true</script>"));
     expect((globalThis as { pwned?: boolean }).pwned).toBe(before);
   });
+
+  it("prefers main or role=main and skips navigation, hidden styles, and separates adjacent time tags", async () => {
+    const html = `<!doctype html><html><body>
+      <nav>Dashboard Courses Calendar</nav>
+      <aside>30 unrelated threads</aside>
+      <main>
+        <div role="navigation">Breadcrumbs</div>
+        <div style="display: none">Enable JavaScript</div>
+        <div style="visibility: hidden">Hidden modal</div>
+        <h1>Project Write-Up</h1>
+        <table><tr><td><time>Nov 23 at 6:00PM</time><time>Dec 15 at 2:30PM</time></td></tr></table>
+      </main>
+    </body></html>`;
+    const result = await readHtml(encode(html));
+    expect(result.status).toBe("success");
+    expect(result.passages[0].text).toBe("Project Write-Up\nNov 23 at 6:00PM Dec 15 at 2:30PM");
+  });
+
+  it("falls back to the full body when main is empty", async () => {
+    const html = `<!doctype html><html><body><main></main><p>Standalone syllabus notice</p></body></html>`;
+    const result = await readHtml(encode(html));
+    expect(result.status).toBe("success");
+    expect(result.passages[0].text).toBe("Standalone syllabus notice");
+  });
 });

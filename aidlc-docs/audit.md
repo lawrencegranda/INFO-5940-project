@@ -9181,3 +9181,13 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Ran unbiased Codex (`gpt-6.2-sol` Medium) review (`NOT MERGE-READY`), fixed all flagged items (Unicode code-point slug truncation in `store.ts` and `view.ts`, `info.changes > 0` insert reporting, title-only `POST /courses` with `413`/`500` error mapping, modal `Tab`/`Shift+Tab` focus containment and post-creation focus restoration, stale-poll sequence guard `reloadSeq`, direct `onCoursesChanged(courses)` sidebar sync, `\r\n|\r|\n` selection-preserving paste, `isComposing` Enter guard, and regression tests in `tests/ui/api.example.test.ts` and `tests/ui/course.example.test.tsx`), appended this entry to `aidlc-docs/audit.md` (`-0` deletions), and opened a PR targeting `main` with `irisli0926` requested as reviewer.
 **Context**: Independent review resolution and PR handoff on `feat/create-courses-modal`.
+
+---
+
+## Real-Site Capture Trial & Extraction Fixes (`fix/pdf-and-main-content-extraction`)
+**Timestamp**: 2026-12-14T14:30:00Z
+**User Input**:
+> do it. new branch. also verify these. make sure to put this in the ai-dlc. maybe a new artifact for it, so we logged what we tried with current state, and what did work or what did not, etc. make sure to follow AI-DLC and audit
+
+**Outcome**: Created `fix/pdf-and-main-content-extraction` off `main` (`b9fbe6a`), implemented generic direct-PDF tab capture (`src/extension/capture.ts`, `src/extension/save-flow.ts`) and `<main>`/`[role="main"]` HTML extraction with `<nav>`/hidden-style pruning and `<time>` spacing (`src/library/extraction/html.ts`), added 4 unit tests (`tests/extension/save-flow.test.ts`, `tests/library/extraction/readers.example.test.ts`), verified `npm run typecheck`, `npm test` (`78/78` files, `836/836` tests), `npm run build:ui`, `npm run build:extension`, and re-extraction against saved Canvas/Gradescope/EdStem HTML originals, and recorded the trial in `aidlc-docs/construction/build-and-test/real-site-capture-trial.md` plus this append-only entry in `aidlc-docs/audit.md` (`-0` deletions).
+**Context**: Real-site capture hardening on `fix/pdf-and-main-content-extraction`.
