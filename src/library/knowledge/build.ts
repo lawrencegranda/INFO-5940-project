@@ -61,8 +61,10 @@ export async function buildFacts(
     gateway,
   );
   // A model that answered cleanly and found no deadline means the page has
-  // none; anything else means the answer is unreadable, not that the page is empty.
-  const trustworthy = result.error === null && result.model !== null;
+  // none; anything else means the answer is unreadable, not that the page is
+  // empty. A build whose only model facts were rejected found nothing usable.
+  const rejectedAll = result.facts.length === 0 && result.rejected.length > 0;
+  const trustworthy = result.error === null && result.model !== null && !rejectedAll;
   if (result.facts.length === 0 && !trustworthy) {
     return { status: "empty", rejected: result.rejected, error: result.error, model: result.model };
   }

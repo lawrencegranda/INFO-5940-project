@@ -234,4 +234,39 @@ describe("empty builds keep the facts already saved", () => {
       cleanup();
     }
   });
+
+  it("leaves a first build listed when every model fact is rejected", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = save(store, scheduled);
+      const { hook, results } = factsHook(
+        store,
+        fakeGateway.ok({
+          facts: [
+            {
+              subject: "Final presentation",
+              kind: "deadline",
+              value: "2026-12-01",
+              replaces: null,
+              passageId: "99",
+            },
+          ],
+        }),
+      );
+      await runner(store, hook).schedule(saved.jobId);
+
+      expect(results).toEqual([
+        {
+          status: "empty",
+          rejected: [expect.objectContaining({})],
+          error: null,
+          model: expect.any(String),
+        },
+      ]);
+      expect(store.listFacts(info.id)).toEqual([]);
+      expect(store.listKnowledgeToRebuild(info.id)[0]?.facts).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
 });
