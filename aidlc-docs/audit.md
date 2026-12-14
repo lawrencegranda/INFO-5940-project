@@ -9649,3 +9649,13 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Closeout documentation on `main`; no application code changed.
 
 ---
+
+## Add the Existing Student Workflow to the README Problem
+**Timestamp**: 2026-12-14T23:12:00Z
+**User Input**:
+> also, we want to say that we know students already do this, in an unefficient way. students save the files manually, have to organize manually (if at all; most probably download each files multiple times and has many copies...), and then probably pastes all of them to a new ChatGPT chat, and the might ask what they need to do for their assignment. that if they have a PDF or file to save. most of the time, they probably take screenshots of pages (such as ed discussion posts or emails), which makes it more expensive for agents. this fully streamlines a process students already use.
+
+**Outcome**: Replaced the short paste-workaround sentence in `README.md` Section 1 with the existing student routine: repeated downloads and duplicate copies, inconsistent or absent folder organization, screenshots of Ed Discussion posts and emails instead of saved pages, and pasting the pile or the screenshots into a new chat to ask about an assignment, repeated in every new chat, with screenshots costing an assistant more to read than text and being easier to get wrong. The paragraph now frames Course Copilot as streamlining that existing routine into one private local workspace per course. Wording avoids a frequency claim such as "most students", consistent with the persona note that the project has no user-research data.
+**Context**: Closeout documentation on `main`; no application code changed.
+
+---
