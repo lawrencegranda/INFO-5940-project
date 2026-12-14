@@ -9079,3 +9079,19 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Streamlined `README.md` to match `course-materials/final-project.md` (removed internal TypeScript API snippets and Gate 2/FTS5 PR logs, updated status and §1–4 to reflect the built product and final scope, and consolidated setup/run/test instructions), appended this entry to `aidlc-docs/audit.md` (`-0` deletions), and ran an independent Codex review against the final-project checklist and codebase.
 **Context**: Final README polish and verification on `main`.
+
+---
+
+## Remove Milestone Dates and Course-Materials Links from `README.md`
+**Timestamp**: 2026-12-14T08:43:18Z
+**User Input**:
+> remove the
+>
+> Mid-semester Milestone (Inception Phase): Due Tuesday, November 24, 2026, 11:59 PM EST (150 pts · 15% of grade)
+> Final Project (Construction + Demo): Due Wednesday, December 16, 2026 (35% of grade)
+> Course Materials & Checklists: course-materials/mid-semester-milestone.md · course-materials/final-project.md
+>
+> and Course assignment & rubric: course-materials/mid-semester-milestone.md · course-materials/final-project.md from the readme
+
+**Outcome**: Removed the milestone/grading bullets and both `course-materials/` link lines from `README.md` (`-4` lines), appended this entry to `aidlc-docs/audit.md` (`-0` deletions), and pushed `main`.
+**Context**: Final README cleanup on `main`.

@@ -3,9 +3,6 @@
 Cornell University · **INFO 5940: Special Topics in Information Science (AI Chatbots, RAG, AI Agents)** · Fall 2026
 
 - **Methodology**: **AI-DLC `v1.0.1`** ([`awslabs/aidlc-workflows@v1.0.1`](https://github.com/awslabs/aidlc-workflows/releases/tag/v1.0.1))
-- **Mid-semester Milestone (Inception Phase)**: Due **Tuesday, November 24, 2026, 11:59 PM EST** (150 pts · 15% of grade)
-- **Final Project (Construction + Demo)**: Due **Wednesday, December 16, 2026** (35% of grade)
-- **Course Materials & Checklists**: [`course-materials/mid-semester-milestone.md`](course-materials/mid-semester-milestone.md) · [`course-materials/final-project.md`](course-materials/final-project.md)
 
 ## Team Members & Tooling
 
@@ -93,5 +90,4 @@ npm run smoke:knowledge
   - **Cursor**: `.cursor/rules/ai-dlc-workflow.mdc` (check **Settings → Rules, Commands**)
   - **Antigravity**: `.agent/rules/ai-dlc.md` (and `GEMINI.md` for `agy` CLI)
 - **Shared rule details & rubric enforcement**: `.aidlc-rule-details/` (includes always-enforced [`extensions/course/info5940-rubric.md`](.aidlc-rule-details/extensions/course/info5940-rubric.md))
-- **Course assignment & rubric**: [`course-materials/mid-semester-milestone.md`](course-materials/mid-semester-milestone.md) · [`course-materials/final-project.md`](course-materials/final-project.md)
 - **AI-DLC artifacts and record**: [Inception artifacts](aidlc-docs/inception/), [Build and Test summary](aidlc-docs/construction/build-and-test/build-and-test-summary.md), [audit log](aidlc-docs/audit.md), and [workflow state](aidlc-docs/aidlc-state.md).
