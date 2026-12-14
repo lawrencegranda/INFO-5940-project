@@ -425,14 +425,14 @@ function WeekTabs(props: {
 }) {
   const box = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLSpanElement>(null);
-  const placed = useRef(false);
+  const prevActive = useRef<WeekTab | null>(null);
 
-  const place = useCallback((animate: boolean, reveal = false) => {
+  const place = useCallback((animate: boolean) => {
     const strip = box.current;
     const chosen = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
     const underline = line.current;
     if (!strip || !chosen || !underline) return;
-    if (reveal && strip.scrollWidth > strip.clientWidth) {
+    if (strip.scrollWidth > strip.clientWidth) {
       const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
       const behavior = animate && !reducedMotion ? "smooth" : "auto";
       const left = chosen.offsetLeft;
@@ -453,16 +453,20 @@ function WeekTabs(props: {
   }, []);
 
   useLayoutEffect(() => {
-    place(placed.current, true);
-    placed.current = true;
-  }, [props.active, place]);
-
-  useLayoutEffect(() => {
-    if (placed.current) place(false, true);
-  }, [props.counts.this, props.counts.next, props.counts.later, props.counts.past, place]);
+    const animate = prevActive.current !== null && prevActive.current !== props.active;
+    prevActive.current = props.active;
+    place(animate);
+  }, [
+    props.active,
+    props.counts.this,
+    props.counts.next,
+    props.counts.later,
+    props.counts.past,
+    place,
+  ]);
 
   useEffect(() => {
-    const onResize = () => place(false, true);
+    const onResize = () => place(false);
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [place]);

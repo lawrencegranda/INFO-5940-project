@@ -1468,12 +1468,8 @@ h3 {
   flex-wrap: nowrap;
   max-width: 100%;
   overflow-x: auto;
-  scrollbar-width: none;
+  scrollbar-gutter: stable;
   margin-bottom: -1px;
-}
-
-.tabs::-webkit-scrollbar {
-  display: none;
 }
 
 .tabs .filter[aria-pressed="true"] {
