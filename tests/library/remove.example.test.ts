@@ -588,7 +588,7 @@ describe("remove a document (follow-up Step 1)", () => {
           revision: beforeEdit.revision + 1,
           currentVersionId: docGCopy2.versionId,
         });
-        // Switch current version back to Version A while copies stays 2 and revision stays 2.
+        // Switch current version back to Version A without adding a copy. The revision still advances.
         const switchBack = store.save({
           place: { kind: "web", address: "https://example.edu/same-count" },
           bytes: Buffer.from(`bytes of https://example.edu/same-count`),
@@ -597,23 +597,24 @@ describe("remove a document (follow-up Step 1)", () => {
           day: "2026-12-15",
         });
         if (!switchBack.stored) throw new Error("expected switchBack");
+        expect(store.getDocument(docG.documentId)?.revision).toBe(beforeEdit.revision + 2);
         expect(
           store.removeDocumentChecked(docG.documentId, {
             expectedCopies: 2,
-            expectedRevision: beforeEdit.revision + 1,
+            expectedRevision: beforeEdit.revision + 2,
             expectedCurrentVersionId: docGCopy2.versionId,
           }),
         ).toEqual({
           removed: false,
           reason: "conflict",
           copies: 2,
-          revision: beforeEdit.revision + 1,
+          revision: beforeEdit.revision + 2,
           currentVersionId: docG.versionId,
         });
         expect(
           store.removeDocumentChecked(docG.documentId, {
             expectedCopies: 2,
-            expectedRevision: beforeEdit.revision + 1,
+            expectedRevision: beforeEdit.revision + 2,
             expectedCurrentVersionId: docG.versionId,
           }),
         ).toEqual({ removed: true });
