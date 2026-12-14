@@ -57,20 +57,34 @@ type DomNode = {
 };
 
 function isHidden(element: DomNode): boolean {
+  const role = element.getAttribute?.("role")?.toLowerCase();
   if (
     element.hasAttribute?.("hidden") ||
+    element.nodeName.toUpperCase() === "DIALOG" ||
+    element.getAttribute?.("aria-modal") === "true" ||
     element.getAttribute?.("aria-hidden") === "true" ||
-    element.getAttribute?.("role")?.toLowerCase() === "navigation"
+    role === "dialog" ||
+    role === "navigation"
   ) {
     return true;
   }
   const style = (element.getAttribute?.("style") ?? "").toLowerCase().replace(/\s+/g, "");
-  let hiddenByStyle = false;
+  let displayNone = false;
+  let visibilityHidden = false;
   for (const decl of style.split(";")) {
-    if (decl.startsWith("display:")) hiddenByStyle = decl.slice(8) === "none";
-    else if (decl.startsWith("visibility:")) hiddenByStyle = decl.slice(11) === "hidden";
+    if (decl.startsWith("display:")) displayNone = decl.slice(8) === "none";
+    else if (decl.startsWith("visibility:")) visibilityHidden = decl.slice(11) === "hidden";
   }
-  return hiddenByStyle;
+  return displayNone || visibilityHidden;
+}
+
+function isInsideTableHeader(element: DomNode): boolean {
+  for (let cur = element.parentElement; cur; cur = cur.parentElement) {
+    const tag = cur.nodeName.toUpperCase();
+    if (tag === "TH") return true;
+    if (tag === "TR" || tag === "TABLE" || tag === "BODY") return false;
+  }
+  return false;
 }
 
 function hasSkippedAncestor(element: DomNode): boolean {
@@ -99,7 +113,8 @@ function collect(node: DomNode, out: string[], embeds: string[]): void {
   if (node.nodeType !== ELEMENT_NODE) return;
 
   const name = node.nodeName.toUpperCase();
-  if (SKIPPED.has(name) || isHidden(node)) return;
+  const inTableHeaderButton = name === "BUTTON" && isInsideTableHeader(node);
+  if ((!inTableHeaderButton && SKIPPED.has(name)) || isHidden(node)) return;
 
   const attribute = EMBEDS[name];
   const reference = attribute ? node.getAttribute?.(attribute) : null;

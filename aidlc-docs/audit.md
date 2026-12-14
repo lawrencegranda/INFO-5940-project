@@ -9198,3 +9198,18 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Timestamp**: 2026-12-14T14:34:15Z
 **Outcome**: Addressed all four findings from the unbiased Codex review (`ad7b8de`): added ancestor hidden/`nav` checks for `<main>`/`[role="main"]` selection, preserved page-wide `omissions` when extracting `<main>`, evaluated inline `display`/`visibility` declarations in order and kept punctuation-safe `<time>` spacing (`src/library/extraction/html.ts`), and added `text/pdf` + `application/x-pdf` support to `pdfOnly` (`src/extension/embed-fetch.ts`) with regression tests. Re-verified `npm run typecheck`, `npm test` (`78/78` files, `837/837` tests), `npm run build:ui`, `npm run build:extension`, and re-extraction against saved HTML originals; updated `aidlc-docs/construction/build-and-test/real-site-capture-trial.md` and appended this entry to `aidlc-docs/audit.md` (`-0` deletions).
 **Context**: Review resolution on `fix/pdf-and-main-content-extraction`.
+
+---
+
+## Pre-Save HTML Cleanup, Viewer Guardrails & Extraction Hardening (`fix/pdf-and-main-content-extraction`)
+**Timestamp**: 2026-12-14T15:02:26Z
+**User Input**:
+> PR 55 tried to doing this, but it failed. take over it, and gather context, and then continue work on it
+> an ed stem announcement, should also work (check the saved ones, it works but there is a lot of boiletplate/html around it)
+> same thing for a canvas announcement/discussion
+> a gradescope course homepage, for a specific course, should save correctly the due dates, grades, assignments, etc. there is a lot of HTML stuff around it
+> a canvas page should save cleanly. such as the homepage, grades, assignemns or other tabs/pages of canvas
+> check the current library to understand these; i already tried saving all, but not works fully well; most have a lot of html boilerplate, or random stuff, or some Javascript warning. also, not hardcoding cornell, and not breaking other stuff or conflicts.
+
+**Outcome**: Added generic pre-save HTML cleanup (`src/extension/clean-html.ts`, wired into `src/extension/capture.ts`) to strip `<noscript>`, `<nav>`, `<dialog>`/`[aria-modal="true"]`, live `getComputedStyle`-hidden and inline-hidden elements, browser-extension overlays outside `<head>`/`<body>`, and icon-only controls/SVGs while keeping `<main>`/`[role="main"]` (falling back to `<body>` when `<main>` lacks readable content), preserving outside embeds for omission tracking, and running `scrubTree`. Added defensive viewer CSS in `src/ui/screens/Document.tsx`, updated `src/library/extraction/html.ts` to skip `<dialog>`/`[aria-modal="true"]`/`[role="dialog"]`, evaluate `display` and `visibility` independently, and preserve `<th>`-wrapped `<button>` labels (such as unsubmitted Gradescope assignments). Addressed all actionable findings from the independent Codex `gpt-6.2-sol` Medium review, verified `npm run typecheck`, `npm test` (`79/79` files, `842/842` tests), `npm run build:ui`, `npm run build:extension`, and re-verified against all 7 saved HTML originals in `data/originals/`.
+**Context**: PR #55 takeover on `fix/pdf-and-main-content-extraction`.

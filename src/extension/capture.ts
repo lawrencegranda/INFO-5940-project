@@ -1,10 +1,10 @@
 // Content script. Injected into the active tab only after the student opens
 // the popup or clicks Save (activeTab). It reads the page and the files the
 // student picked; it never contacts the library and never reads cookies.
+import { cleanCapturedHtml } from './clean-html.ts';
 import { findEmbeds } from './discover.ts';
 import { readEmbed, type ReadOptions } from './embed-fetch.ts';
 import type { PageCapture } from './save-flow.ts';
-import { scrubbedHtml } from './scrub.ts';
 
 const PAGE_TOKEN = globalThis.courseCopilotCapture?.pageToken ?? crypto.randomUUID();
 
@@ -24,8 +24,8 @@ globalThis.courseCopilotCapture = {
     if (document.contentType === 'application/pdf') {
       return { address, isPdf: true as const, html: '', embeds: [], pageToken: PAGE_TOKEN };
     }
-    // Follow-up Step 6: the copy that is sent has no login tokens.
-    return { address, html: scrubbedHtml(document), embeds: findEmbeds(document, address), pageToken: PAGE_TOKEN };
+    // Follow-up Step 6: clean boilerplate/hidden chrome and scrub login tokens.
+    return { address, html: cleanCapturedHtml(document), embeds: findEmbeds(document, address), pageToken: PAGE_TOKEN };
   },
   fetchEmbed(address: string, options?: ReadOptions, expectedToken?: string) {
     if (expectedToken && expectedToken !== PAGE_TOKEN) {

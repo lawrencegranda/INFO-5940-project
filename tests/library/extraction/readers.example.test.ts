@@ -177,4 +177,19 @@ describe("HTML reader", () => {
       { kind: "embedded-file", reference: "https://files.example.edu/handout.pdf" },
     ]);
   });
+
+  it("skips dialog modals, handles mixed display/visibility styles, and preserves wrapped table header button labels", async () => {
+    const html = `<!doctype html><html><body><main>
+      <table>
+        <tr><th><span><button type="button">Project Write-Up</button></span></th><td>No Submission</td></tr>
+      </table>
+      <p style="display:none;visibility:visible">Hidden mixed</p>
+      <p style="visibility:hidden;display:block">Also hidden</p>
+      <dialog open><h1>Submit Assignment</h1></dialog>
+      <div aria-modal="true">Unenroll from Course?</div>
+    </main></body></html>`;
+    const result = await readHtml(encode(html));
+    expect(result.status).toBe("success");
+    expect(result.passages[0].text).toBe("Project Write-Up\nNo Submission");
+  });
 });
