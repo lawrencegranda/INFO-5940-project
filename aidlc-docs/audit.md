@@ -9341,3 +9341,13 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 > i also want to test myself. give me instructions
 
 **Outcome**: Shared commands for a separate checkout and an empty library, with steps to verify repeated saves, explicit merge choices, preserved history, and dismissal. The independent review found a version switch could make an old confirmation usable again, older warnings with different wording could still display together, and a delayed historical read could restore a dismissed warning. The fixes advance the document revision when its current version, source links, or course changes, deduplicate similarity warnings by kind, and compare only completed reads of the current version. The focused run passed 86 tests across three files, including original-byte preservation and successful dismissal over HTTP.
+
+---
+
+## Manual Verification Sign-Off for PR #58
+**Timestamp**: 2026-12-14T16:03:34Z
+**User Input**:
+> i tested, and lgtm. log in audit
+
+**Outcome**: User completed manual testing of PR #58 (`fix/dedupe-notice-and-merge`) and approved (`lgtm`). Local CI passed (`79/79` test files, `859/859` tests, `typecheck`, `build:ui`, `build:extension`), the branch was pushed to `origin/fix/dedupe-notice-and-merge` (`e1421d5`) resolving the `main` merge conflict (`MERGEABLE`/`CLEAN`), and an independent Cursor (`composer-2.5`) review is currently in progress prior to final push and merge.
+
