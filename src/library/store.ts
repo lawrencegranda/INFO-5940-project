@@ -25,7 +25,24 @@ import {
   type WordIndexRefresh,
 } from "./index/word-index.ts";
 import type { Claim, PublisherRole } from "./knowledge/precedence.ts";
-import { classifySave } from "./rules.ts";
+import { classifySave, decideSameDocument, literalOverlap } from "./rules.ts";
+
+export type MergeCandidate = {
+  documentId: string;
+  title: string;
+  origin: string | null;
+  overlap: number;
+  currentVersionId: string | null;
+  revision: number;
+  documentTitle: string;
+  folder: string;
+  tags: string[];
+  authorityNote: string;
+};
+
+export type MergeResult =
+  | { ok: true }
+  | { ok: false; reason: "not-found" | "stale"; revision?: number };
 
 export type StoredDocument = {
   id: string;
@@ -216,7 +233,25 @@ export type LibraryStore = {
     targetDocumentId: string,
     sourceDocumentId: string,
     message: string,
-  ): void;
+    options?: {
+      keepTargetCurrent?: boolean;
+      clearSameDocumentFlags?: boolean;
+      validate?: {
+        courseId: string;
+        expectedTargetVersionId: string | null;
+        expectedSourceVersionId: string | null;
+        expectedTargetRevision?: number;
+        expectedSourceRevision?: number;
+      };
+      metadataChoices?: {
+        title?: "target" | "source";
+        folder?: "target" | "source";
+        authorityNote?: "target" | "source";
+      };
+    },
+  ): MergeResult;
+  findMergeCandidates(courseId: string, documentId: string): MergeCandidate[];
+  dismissNotice(courseId: string, documentId: string, kind: string): boolean;
   flagPair(courseId: string, documentId: string, message: string): void;
   getJob(jobId: string): LibraryJob | null;
   updateJob(
@@ -657,50 +692,214 @@ export function openStore(dataDir: string): LibraryStore {
       return rows.map(rowToPassage);
     },
     comparableTexts(courseId, exceptDocumentId) {
-      const rows = database
-        .prepare("SELECT id FROM documents WHERE course_id = ? AND id != ?")
-        .all(courseId, exceptDocumentId) as Array<{ id: string }>;
-      return rows.flatMap((row) => {
-        const text = latestSuccess(database, row.id);
-        return text === null ? [] : [{ documentId: row.id, text }];
-      });
+      return courseDocumentTexts(database, courseId, exceptDocumentId);
     },
-    mergeInto(targetDocumentId, sourceDocumentId, message) {
-      const target = database
-        .prepare("SELECT course_id FROM documents WHERE id = ?")
-        .get(targetDocumentId) as { course_id: string | null } | undefined;
-      const newer = database
-        .prepare(
-          "SELECT id FROM versions WHERE document_id = ? AND current = 1",
-        )
-        .get(sourceDocumentId) as { id: string } | undefined;
-      database.exec("BEGIN");
+    mergeInto(targetDocumentId, sourceDocumentId, message, options) {
+      if (targetDocumentId === sourceDocumentId) {
+        return { ok: false, reason: "not-found" };
+      }
+      database.exec("BEGIN IMMEDIATE");
+      let targetCourseId: string | null = null;
       try {
+        const target = database
+          .prepare(
+            "SELECT course_id, revision, doc_title, folder, tags, authority_note FROM documents WHERE id = ?",
+          )
+          .get(targetDocumentId) as
+          | {
+              course_id: string | null;
+              revision: number;
+              doc_title: string;
+              folder: string;
+              tags: string;
+              authority_note: string;
+            }
+          | undefined;
+        const source = database
+          .prepare(
+            "SELECT course_id, revision, doc_title, folder, tags, authority_note FROM documents WHERE id = ?",
+          )
+          .get(sourceDocumentId) as
+          | {
+              course_id: string | null;
+              revision: number;
+              doc_title: string;
+              folder: string;
+              tags: string;
+              authority_note: string;
+            }
+          | undefined;
+        if (!target || !source) {
+          database.exec("ROLLBACK");
+          return { ok: false, reason: "not-found" };
+        }
+        const targetCurrent = database
+          .prepare(
+            "SELECT id FROM versions WHERE document_id = ? AND current = 1 LIMIT 1",
+          )
+          .get(targetDocumentId) as { id: string } | undefined;
+        const newer = database
+          .prepare(
+            "SELECT id FROM versions WHERE document_id = ? AND current = 1 LIMIT 1",
+          )
+          .get(sourceDocumentId) as { id: string } | undefined;
+
+        if (options?.validate) {
+          const {
+            courseId,
+            expectedTargetVersionId,
+            expectedSourceVersionId,
+            expectedTargetRevision,
+            expectedSourceRevision,
+          } = options.validate;
+          if (
+            target.course_id !== courseId ||
+            source.course_id !== courseId
+          ) {
+            database.exec("ROLLBACK");
+            return { ok: false, reason: "not-found" };
+          }
+          if (
+            (targetCurrent?.id ?? null) !== expectedTargetVersionId ||
+            (newer?.id ?? null) !== expectedSourceVersionId ||
+            (expectedTargetRevision !== undefined &&
+              target.revision !== expectedTargetRevision) ||
+            (expectedSourceRevision !== undefined &&
+              source.revision !== expectedSourceRevision)
+          ) {
+            database.exec("ROLLBACK");
+            return { ok: false, reason: "stale", revision: target.revision };
+          }
+          const targetText = latestSuccess(database, targetDocumentId);
+          const sourceText = latestSuccess(database, sourceDocumentId);
+          if (
+            !targetText ||
+            !sourceText ||
+            decideSameDocument({
+              sameCourse: true,
+              overlap: literalOverlap(targetText, sourceText),
+            }).kind !== "flag"
+          ) {
+            database.exec("ROLLBACK");
+            return { ok: false, reason: "stale", revision: target.revision };
+          }
+        }
+        targetCourseId = target.course_id;
+
         database
           .prepare("UPDATE places SET document_id = ? WHERE document_id = ?")
           .run(targetDocumentId, sourceDocumentId);
+        if (options?.keepTargetCurrent) {
+          database
+            .prepare("UPDATE versions SET current = 0 WHERE document_id = ?")
+            .run(sourceDocumentId);
+          database
+            .prepare("UPDATE versions SET document_id = ? WHERE document_id = ?")
+            .run(targetDocumentId, sourceDocumentId);
+        } else {
+          database
+            .prepare("UPDATE versions SET document_id = ? WHERE document_id = ?")
+            .run(targetDocumentId, sourceDocumentId);
+          database
+            .prepare("UPDATE versions SET current = 0 WHERE document_id = ?")
+            .run(targetDocumentId);
+          if (newer) {
+            database
+              .prepare("UPDATE versions SET current = 1 WHERE id = ?")
+              .run(newer.id);
+          }
+        }
         database
-          .prepare("UPDATE versions SET document_id = ? WHERE document_id = ?")
+          .prepare("UPDATE jobs SET document_id = ? WHERE document_id = ?")
           .run(targetDocumentId, sourceDocumentId);
         database
-          .prepare("UPDATE versions SET current = 0 WHERE document_id = ?")
-          .run(targetDocumentId);
-        if (newer) {
-          database
-            .prepare("UPDATE versions SET current = 1 WHERE id = ?")
-            .run(newer.id);
-        }
+          .prepare("DELETE FROM course_facts WHERE document_id = ?")
+          .run(sourceDocumentId);
+        database
+          .prepare("DELETE FROM document_summaries WHERE document_id = ?")
+          .run(sourceDocumentId);
+        database
+          .prepare("DELETE FROM knowledge_builds WHERE document_id = ?")
+          .run(sourceDocumentId);
+        database
+          .prepare("DELETE FROM notices WHERE document_id = ?")
+          .run(sourceDocumentId);
         database
           .prepare("DELETE FROM documents WHERE id = ?")
           .run(sourceDocumentId);
-        if (target?.course_id) {
+
+        const titleConflict =
+          target.doc_title.trim() !== "" &&
+          source.doc_title.trim() !== "" &&
+          target.doc_title !== source.doc_title;
+        const folderConflict =
+          target.folder.trim() !== "" &&
+          source.folder.trim() !== "" &&
+          target.folder !== source.folder;
+        const noteConflict =
+          target.authority_note.trim() !== "" &&
+          source.authority_note.trim() !== "" &&
+          target.authority_note !== source.authority_note;
+        if (
+          options?.validate &&
+          ((titleConflict && !options.metadataChoices?.title) ||
+            (folderConflict && !options.metadataChoices?.folder) ||
+            (noteConflict && !options.metadataChoices?.authorityNote))
+        ) {
+          database.exec("ROLLBACK");
+          return { ok: false, reason: "stale", revision: target.revision };
+        }
+        const mergedTitle =
+          titleConflict && options?.metadataChoices?.title === "source"
+            ? source.doc_title
+            : target.doc_title.trim() !== ""
+              ? target.doc_title
+              : source.doc_title;
+        const mergedFolder =
+          folderConflict && options?.metadataChoices?.folder === "source"
+            ? source.folder
+            : target.folder.trim() !== ""
+              ? target.folder
+              : source.folder;
+        const mergedNote =
+          noteConflict && options?.metadataChoices?.authorityNote === "source"
+            ? source.authority_note
+            : target.authority_note.trim() !== ""
+              ? target.authority_note
+              : source.authority_note;
+        const targetTags = parseTags(target.tags);
+        const sourceTags = parseTags(source.tags);
+        const mergedTags = normalizeTags([...targetTags, ...sourceTags]);
+        database
+          .prepare(
+            "UPDATE documents SET doc_title = ?, folder = ?, tags = ?, authority_note = ?, revision = revision + 1 WHERE id = ?",
+          )
+          .run(
+            mergedTitle,
+            mergedFolder,
+            JSON.stringify(mergedTags),
+            mergedNote,
+            targetDocumentId,
+          );
+
+        if (options?.clearSameDocumentFlags) {
+          const hasRemainingCandidate =
+            targetCourseId !== null &&
+            findFlaggedMatchIds(database, targetCourseId, targetDocumentId, true).length > 0;
+          if (!hasRemainingCandidate) {
+            database
+              .prepare("DELETE FROM notices WHERE document_id = ? AND kind = 'same-document-flag'")
+              .run(targetDocumentId);
+          }
+        }
+        if (targetCourseId) {
           database
             .prepare(
               "INSERT INTO notices (id, course_id, document_id, kind, message) VALUES (?, ?, ?, ?, ?)",
             )
             .run(
               randomUUID(),
-              target.course_id,
+              targetCourseId,
               targetDocumentId,
               "same-document",
               message,
@@ -715,15 +914,66 @@ export function openStore(dataDir: string): LibraryStore {
       // The source entry goes away; the target now indexes the newer copy.
       wordIndex.writer.remove(sourceDocumentId);
       refreshIndex(targetDocumentId);
+      return { ok: true };
+    },
+    findMergeCandidates(courseId, documentId) {
+      const matches = findFlaggedMatchIds(database, courseId, documentId, false);
+      const candidates: MergeCandidate[] = [];
+      for (const match of matches) {
+        const doc = this.getDocument(match.documentId);
+        if (!doc) continue;
+        const primaryPlace = doc.places[0];
+        const title =
+          doc.documentTitle.trim() ||
+          primaryPlace?.label.trim() ||
+          match.documentId;
+        candidates.push({
+          documentId: match.documentId,
+          title,
+          origin: primaryPlace?.label ?? null,
+          overlap: match.overlap,
+          currentVersionId: doc.currentVersionId,
+          revision: doc.revision,
+          documentTitle: doc.documentTitle,
+          folder: doc.folder,
+          tags: doc.tags,
+          authorityNote: doc.authorityNote,
+        });
+      }
+      candidates.sort((a, b) => b.overlap - a.overlap || a.title.localeCompare(b.title));
+      return candidates;
+    },
+    dismissNotice(courseId, documentId, kind) {
+      const info = database
+        .prepare(
+          `DELETE FROM notices
+           WHERE document_id = ? AND kind = ?
+             AND EXISTS (SELECT 1 FROM documents WHERE id = ? AND course_id = ?)`,
+        )
+        .run(documentId, kind, documentId, courseId);
+      return Number(info.changes) > 0;
     },
     flagPair(courseId, documentId, message) {
       database
         .prepare(
           `INSERT INTO notices (id, course_id, document_id, kind, message)
            SELECT ?, ?, ?, ?, ?
-           WHERE EXISTS (SELECT 1 FROM documents WHERE id = ? AND course_id = ?)`,
+           WHERE EXISTS (SELECT 1 FROM documents WHERE id = ? AND course_id = ?)
+             AND NOT EXISTS (
+               SELECT 1 FROM notices
+               WHERE document_id = ? AND kind = 'same-document-flag'
+             )`,
         )
-        .run(randomUUID(), courseId, documentId, "same-document-flag", message, documentId, courseId);
+        .run(
+          randomUUID(),
+          courseId,
+          documentId,
+          "same-document-flag",
+          message,
+          documentId,
+          courseId,
+          documentId,
+        );
     },
     getJob(jobId) {
       const row = database
@@ -843,6 +1093,9 @@ function saveBytes(
       database
         .prepare("DELETE FROM pending_original_deletes WHERE byte_hash = ?")
         .run(hash);
+      if (madeCurrent || attachedNewPlace || filed) {
+        advanceDocumentRevision(database, decision.documentId);
+      }
       if (madeCurrent) {
         markWordIndexDirty(database, decision.documentId);
       }
@@ -874,6 +1127,7 @@ function saveBytes(
     if (decision.kind === "new-version") {
       fileIfUnfiled(database, documentId, input.course);
       attachPlace(database, documentId, input.place, day);
+      advanceDocumentRevision(database, documentId);
     } else {
       ensureCourse(database, input.course);
       database
@@ -1143,6 +1397,12 @@ function loadRows(database: DatabaseSync): MemoryRow[] {
   });
 }
 
+function advanceDocumentRevision(database: DatabaseSync, documentId: string): void {
+  database
+    .prepare("UPDATE documents SET revision = revision + 1 WHERE id = ?")
+    .run(documentId);
+}
+
 function attachPlace(
   database: DatabaseSync,
   documentId: string,
@@ -1157,7 +1417,9 @@ function attachPlace(
     database
       .prepare("UPDATE places SET document_id = ?, last_confirmed = ? WHERE id = ?")
       .run(documentId, day, existing.id);
-    return existing.document_id !== documentId;
+    if (existing.document_id === documentId) return false;
+    advanceDocumentRevision(database, existing.document_id);
+    return true;
   }
   database
     .prepare(
@@ -1273,7 +1535,10 @@ function documentsWhere(
     copies: row.copies,
     notices: database
       .prepare(
-        "SELECT kind, message FROM notices WHERE document_id = ? ORDER BY id",
+        `SELECT kind, message FROM notices WHERE rowid IN (
+           SELECT MIN(rowid) FROM notices WHERE document_id = ?
+           GROUP BY kind, CASE WHEN kind = 'same-document-flag' THEN NULL ELSE message END
+         ) ORDER BY rowid`,
       )
       .all(row.id) as Array<{ kind: string; message: string }>,
     places: documentPlaces(database, row.id),
@@ -1306,18 +1571,61 @@ function documentPlaces(
   });
 }
 
-// The newest job of each kind for one document. Newest is the last inserted
-// row, the same tie-break as `latestSuccess()`.
+function courseDocumentTexts(
+  database: DatabaseSync,
+  courseId: string,
+  exceptDocumentId: string,
+): Array<{ documentId: string; text: string }> {
+  const rows = database
+    .prepare("SELECT id FROM documents WHERE course_id = ? AND id != ?")
+    .all(courseId, exceptDocumentId) as Array<{ id: string }>;
+  return rows.flatMap((row) => {
+    const text = latestSuccess(database, row.id);
+    return text === null ? [] : [{ documentId: row.id, text }];
+  });
+}
+
+function findFlaggedMatchIds(
+  database: DatabaseSync,
+  courseId: string,
+  documentId: string,
+  stopAfterFirst: boolean,
+): Array<{ documentId: string; overlap: number }> {
+  const ownDoc = database
+    .prepare("SELECT id FROM documents WHERE id = ? AND course_id = ?")
+    .get(documentId, courseId) as { id: string } | undefined;
+  if (!ownDoc) return [];
+  const ownText = latestSuccess(database, documentId);
+  if (!ownText) return [];
+  const others = courseDocumentTexts(database, courseId, documentId);
+  const matches: Array<{ documentId: string; overlap: number }> = [];
+  for (const other of others) {
+    const overlap = literalOverlap(ownText, other.text);
+    if (decideSameDocument({ sameCourse: true, overlap }).kind === "flag") {
+      matches.push({ documentId: other.documentId, overlap });
+      if (stopAfterFirst) break;
+    }
+  }
+  return matches;
+}
+
+// The newest job of each kind for the document's current version.
 function latestJobs(database: DatabaseSync, documentId: string): DocumentJob[] {
   return database
     .prepare(
       `SELECT id, kind, status, message, attempts FROM jobs
        WHERE rowid IN (
-         SELECT MAX(rowid) FROM jobs WHERE document_id = ? GROUP BY kind
+         SELECT MAX(rowid) FROM jobs
+         WHERE document_id = ?
+           AND (
+             version_id = (SELECT id FROM versions WHERE document_id = ? AND current = 1 LIMIT 1)
+             OR NOT EXISTS (SELECT 1 FROM versions WHERE document_id = ? AND current = 1)
+           )
+         GROUP BY kind
        )
        ORDER BY rowid`,
     )
-    .all(documentId) as DocumentJob[];
+    .all(documentId, documentId, documentId) as DocumentJob[];
 }
 
 function applyMetadata(

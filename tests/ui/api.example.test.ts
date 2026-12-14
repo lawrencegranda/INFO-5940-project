@@ -277,6 +277,141 @@ describe("route client against the running library", () => {
     expect(dupBody.created).toEqual([]);
   });
 
+  it("lists merge candidates, merges with stale-version check, and validates dismiss requests over HTTP", async () => {
+    const shared = Array.from({ length: 40 }, (_, i) => `word${i}`).join(" ");
+    const firstSave = ok(
+      await api.save({
+        place: { kind: "web", address: "https://canvas.cornell.edu/courses/90028" },
+        course,
+        bytes: text(shared),
+      }),
+    );
+    if (!firstSave.stored) throw new Error(firstSave.reason);
+    await waitFor(() => store.getJob(firstSave.jobId ?? "")?.status === "succeeded");
+
+    const secondSave = ok(
+      await api.save({
+        place: { kind: "web", address: "https://canvas.cornell.edu/courses/90028/assignments" },
+        course,
+        bytes: text(`${shared} extra`),
+      }),
+    );
+    if (!secondSave.stored) throw new Error(secondSave.reason);
+    await waitFor(() => store.getJob(secondSave.jobId ?? "")?.status === "succeeded");
+
+    const candidatesRes = ok(await api.readMergeCandidates(course.id, secondSave.documentId));
+    expect(candidatesRes.candidates).toHaveLength(1);
+    expect(candidatesRes.candidates[0]).toMatchObject({
+      documentId: firstSave.documentId,
+      currentVersionId: firstSave.versionId,
+    });
+
+    // Stale version returns 409 conflict through the route client.
+    const stale = await api.mergeDocument(
+      course.id,
+      secondSave.documentId,
+      firstSave.documentId,
+      "stale-version",
+      firstSave.versionId,
+      1,
+      1,
+    );
+    expect(stale.kind).toBe("conflict");
+
+    // Cross-origin merge POST is rejected with 403.
+    const crossOriginMerge = await fetch(
+      `http://127.0.0.1:${library.port}/courses/${encodeURIComponent(course.id)}/documents/${secondSave.documentId}/merge`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://evil.example" },
+        body: JSON.stringify({
+          sourceDocumentId: firstSave.documentId,
+          expectedTargetVersionId: secondSave.versionId,
+          expectedSourceVersionId: firstSave.versionId,
+          expectedTargetRevision: 1,
+          expectedSourceRevision: 1,
+        }),
+      },
+    );
+    expect(crossOriginMerge.status).toBe(403);
+
+    // Malformed dismiss JSON or array body returns 400 and does not delete the notice.
+    const badJson = await fetch(
+      `http://127.0.0.1:${library.port}/courses/${encodeURIComponent(course.id)}/documents/${secondSave.documentId}/notices/dismiss`,
+      { method: "POST", headers: { "content-type": "application/json" }, body: "{" },
+    );
+    expect(badJson.status).toBe(400);
+
+    const arrayJson = await fetch(
+      `http://127.0.0.1:${library.port}/courses/${encodeURIComponent(course.id)}/documents/${secondSave.documentId}/notices/dismiss`,
+      { method: "POST", headers: { "content-type": "application/json" }, body: "[]" },
+    );
+    expect(arrayJson.status).toBe(400);
+
+    // Cross-origin POST is rejected with 403.
+    const crossOrigin = await fetch(
+      `http://127.0.0.1:${library.port}/courses/${encodeURIComponent(course.id)}/documents/${secondSave.documentId}/notices/dismiss`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://evil.example" },
+        body: JSON.stringify({ kind: "same-document-flag" }),
+      },
+    );
+    expect(crossOrigin.status).toBe(403);
+
+    // Wrong-course document returns 404.
+    const wrongCourse = await api.dismissNotice("wrong-course", secondSave.documentId);
+    expect(wrongCourse).toEqual({ kind: "not-found" });
+
+    // Returning to the reviewed bytes does not make an older confirmation valid.
+    const targetPlace = { kind: "web" as const, address: "https://canvas.cornell.edu/courses/90028/assignments" };
+    const newBytes = text(`${shared} unreviewed change`);
+    const changed = ok(await api.save({ place: targetPlace, course, bytes: newBytes }));
+    if (!changed.stored) throw new Error(changed.reason);
+    await waitFor(() => store.getJob(changed.jobId ?? "")?.status === "succeeded");
+    const restored = ok(await api.save({ place: targetPlace, course, bytes: text(`${shared} extra`) }));
+    expect(restored).toMatchObject({ stored: true, versionId: secondSave.versionId });
+    const stillStale = await api.mergeDocument(
+      course.id,
+      secondSave.documentId,
+      firstSave.documentId,
+      secondSave.versionId,
+      firstSave.versionId,
+      1,
+      1,
+    );
+    expect(stillStale.kind).toBe("conflict");
+    expect(ok(await api.readDocument(course.id, firstSave.documentId)).id).toBe(firstSave.documentId);
+
+    const refreshed = ok(await api.readDocument(course.id, secondSave.documentId));
+    expect(refreshed.notices).toEqual([expect.objectContaining({ kind: "same-document-flag" })]);
+    expect(ok(await api.dismissNotice(course.id, secondSave.documentId))).toEqual({ dismissed: true });
+    expect(ok(await api.readDocument(course.id, secondSave.documentId)).notices).toEqual([]);
+
+    // A freshly reviewed merge succeeds and removes the source document.
+    const merged = ok(
+      await api.mergeDocument(
+        course.id,
+        secondSave.documentId,
+        firstSave.documentId,
+        secondSave.versionId,
+        firstSave.versionId,
+        refreshed.revision,
+        candidatesRes.candidates[0].revision,
+      ),
+    );
+    expect(merged).toEqual({ merged: true, documentId: secondSave.documentId });
+    expect(ok(await api.readDocument(course.id, secondSave.documentId)).places).toHaveLength(2);
+    expect(await api.readDocument(course.id, firstSave.documentId)).toEqual({ kind: "not-found" });
+    for (const [versionId, bytes] of [
+      [firstSave.versionId, text(shared)],
+      [secondSave.versionId, text(`${shared} extra`)],
+      [changed.versionId, newBytes],
+    ] as const) {
+      expect(ok(await api.readOriginal(course.id, secondSave.documentId, versionId))).toEqual(bytes);
+    }
+  });
+
   it("encodes bytes the way the server decodes them", () => {
     const bytes = new Uint8Array(70_000).map((_, i) => (i * 31) % 256);
     expect(Buffer.from(bytesToBase64(bytes), "base64")).toEqual(Buffer.from(bytes));

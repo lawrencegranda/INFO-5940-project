@@ -25,10 +25,12 @@ import type {
   DocumentJob,
   DocumentPlace,
   LibraryJob,
+  MergeCandidate,
   StoredDocument,
   StoredFact,
   StoredVersion,
 } from "../library/store.ts";
+export type { MergeCandidate };
 
 export type {
   AskResult,
@@ -103,6 +105,12 @@ export const paths = {
     `/courses/${seg(courseId)}/documents/${seg(documentId)}`,
   history: (courseId: string, documentId: string) =>
     `${paths.document(courseId, documentId)}/history`,
+  mergeCandidates: (courseId: string, documentId: string) =>
+    `${paths.document(courseId, documentId)}/merge-candidates`,
+  mergeDocument: (courseId: string, documentId: string) =>
+    `${paths.document(courseId, documentId)}/merge`,
+  dismissNotice: (courseId: string, documentId: string) =>
+    `${paths.document(courseId, documentId)}/notices/dismiss`,
   original: (courseId: string, documentId: string, versionId: string) =>
     `${paths.document(courseId, documentId)}/original?version=${encodeURIComponent(versionId)}`,
   conflicts: (courseId: string) => `/courses/${seg(courseId)}/conflicts`,
@@ -267,6 +275,47 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
     },
     readHistory(courseId: string, documentId: string) {
       return call<StoredVersion[]>(paths.history(courseId, documentId), undefined, found);
+    },
+    readMergeCandidates(courseId: string, documentId: string) {
+      return call<{ candidates: MergeCandidate[] }>(
+        paths.mergeCandidates(courseId, documentId),
+        undefined,
+        json,
+      );
+    },
+    mergeDocument(
+      courseId: string,
+      documentId: string,
+      sourceDocumentId: string,
+      expectedTargetVersionId: string | null = null,
+      expectedSourceVersionId: string | null = null,
+      expectedTargetRevision = 0,
+      expectedSourceRevision = 0,
+      metadataChoices?: {
+        title?: "target" | "source";
+        folder?: "target" | "source";
+        authorityNote?: "target" | "source";
+      },
+    ) {
+      return call<{ merged: true; documentId: string }>(
+        paths.mergeDocument(courseId, documentId),
+        post({
+          sourceDocumentId,
+          expectedTargetVersionId,
+          expectedSourceVersionId,
+          expectedTargetRevision,
+          expectedSourceRevision,
+          ...(metadataChoices ? { metadataChoices } : {}),
+        }),
+        json,
+      );
+    },
+    dismissNotice(courseId: string, documentId: string, kind = "same-document-flag") {
+      return call<{ dismissed: boolean }>(
+        paths.dismissNotice(courseId, documentId),
+        post({ kind }),
+        json,
+      );
     },
     readOriginal(courseId: string, documentId: string, versionId: string) {
       return call<Uint8Array>(

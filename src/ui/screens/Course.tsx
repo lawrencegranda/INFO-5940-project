@@ -82,6 +82,9 @@ export type CoursesApi = Pick<
   | "readOriginal"
   | "retryJob"
   | "removeDocument"
+  | "readMergeCandidates"
+  | "mergeDocument"
+  | "dismissNotice"
 > & {
   createCourses?: LibraryApi["createCourses"];
 };

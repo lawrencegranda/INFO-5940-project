@@ -9254,3 +9254,100 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Timestamp**: 2026-12-14T15:33:00Z
 **Outcome**: Confirmed `6d3f948` and `25943a6` integrated upstream `origin/main` entries (#56, #55) with `-0` deletions across every commit parent, leaving the combined `origin/main..HEAD` diff on `aidlc-docs/audit.md` strictly EOF-appended after upstream entries.
 **Context**: Audit precision clarification on `feat/past-deadlines-tab`.
+
+---
+
+## Codex Review Fixes & Rebase onto `main` (`fix/dedupe-notice-and-merge`)
+**Timestamp**: 2026-12-14T15:36:03Z
+**User Input**:
+> we want to fix + add the merge button. how hard to do is it?
+>
+> use AI-DLC and audit. implement on new worktree/branch, and then push, open PR, review, test manually, and if good, merge
+
+**Outcome**: Rebased onto `origin/main` (`ef17f04`, preserving all prior `aidlc-docs/audit.md` lines with `0` deletions) and resolved all 8 findings from the independent Codex (`gpt-6.2-sol` Medium) review: switched `api.readMergeCandidates` to `json` so `{ candidates }` unwraps properly, added `BEGIN IMMEDIATE` version/candidate validation with `409` stale responses in `store.mergeInto` and `server.ts`, reassigned `jobs` instead of deleting them on merge (plus owner lookup in `jobs.ts`), fixed `findMergeCandidates` title fallback (`documentTitle` / `primaryPlace.label` instead of course title), validated `POST .../notices/dismiss` JSON and restricted it to `same-document-flag` via shared `readJsonObjectBody`, added `reloadSeq` stale-poll guard and `MergeDocumentModal` initial/trap/post-action focus management in `Document.tsx`, and added SQLite raw-row, HTTP route, and UI focus/race regression tests.
+**Context**: Pre-merge review remediation on [PR #58](https://github.com/lawrencegranda/INFO-5940-project/pull/58).
+
+---
+
+## Second-Pass Codex Review Fixes (`fix/dedupe-notice-and-merge`)
+**Timestamp**: 2026-12-14T15:41:21Z
+**User Input**:
+> we want to fix + add the merge button. how hard to do is it?
+>
+> use AI-DLC and audit. implement on new worktree/branch, and then push, open PR, review, test manually, and if good, merge
+
+**Outcome**: Resolved all 5 second-pass Codex (`gpt-6.2-sol` Medium) findings: preserved compatible source metadata (`doc_title`, `folder`, `tags`, `authority_note`) and validated `expectedTargetRevision`/`expectedSourceRevision` inside `store.mergeInto`, retained `same-document-flag` when a third matching candidate remains in the course, refreshed both target document and candidates on `409` while preserving selection, updated `MergeDocumentModal` to use `.modal`/`.modal-head`/`.modal-foot` stylesheet classes, rejected JSON arrays in `isRecord` (and reused `readJsonObjectBody` in `postCourses`), and verified `npm run typecheck`, `npm test` (`79/79` files, `852/852` tests), and `npm run build:ui`.
+**Context**: Second-pass review remediation on [PR #58](https://github.com/lawrencegranda/INFO-5940-project/pull/58).
+
+---
+
+## Third-Pass Codex Review Fixes (`fix/dedupe-notice-and-merge`)
+**Timestamp**: 2026-12-14T15:44:53Z
+**User Input**:
+> we want to fix + add the merge button. how hard to do is it?
+>
+> use AI-DLC and audit. implement on new worktree/branch, and then push, open PR, review, test manually, and if good, merge
+
+**Outcome**: Resolved all 4 Medium and 2 Low third-pass Codex (`gpt-6.2-sol` Medium) findings: scoped `latestJobs` in `store.ts` to the current version so historical source jobs never override the current copy's job status, authorized `dismissNotice` against the document's current course in SQL, enforced `Number.isSafeInteger` revisions in `server.ts` and pinned `reviewedTarget` in `MergeDocumentModal` (`Document.tsx`) with refresh on both `409` and `404`, extracted shared `findFlaggedMatchIds` in `store.ts`, added regression tests (`duplicates.test.ts`, `api.example.test.ts`), and verified `npm run typecheck`, `npm test` (`79/79` files, `853/853` tests), and `npm run build:ui`.
+**Context**: Final pre-merge review remediation on [PR #58](https://github.com/lawrencegranda/INFO-5940-project/pull/58).
+
+---
+
+## Pause PR #58
+**Timestamp**: 2026-12-14T15:49:00.035Z
+**User Input**:
+> pause
+
+**Outcome**: Paused with the fourth-pass review fixes in the worktree and no jobs running.
+
+---
+
+## PR #58 Completion Order
+**Timestamp**: 2026-12-14T15:49:59.729Z
+**User Input**:
+> 1. commit and push
+> 2. resolve merge conflicts
+> 3. run CI + review
+> 4. push and merge
+
+**Outcome**: Resumed work on the existing PR and its isolated worktree.
+
+---
+
+## Resume PR #58
+**Timestamp**: 2026-12-14T15:50:23.674Z
+**User Input**:
+> commit and push
+> resolve merge conflicts
+> run CI + review
+> push and merge
+
+**Outcome**: Prepared the fourth-pass changes for the first push. Conflicting metadata requires an explicit choice, stale selections are refreshed, self-merges are rejected, and both matching paths use the shared course text lookup. On the existing feature base, Node 22.23.3 passed type checking, 855 tests in 79 files, both builds, and whitespace checks. The shell's default Node 20.11.0 could not start Vitest.
+
+---
+
+## Parallel Verification for PR #58
+**Timestamp**: 2026-12-14T15:53:31.408Z
+**User Input**:
+> feel free to parallelize
+
+**Outcome**: Ran independent review, Chromium verification, and local Ollama smoke checks as separate jobs. The merge from `main` (which includes PR #57 at `0b3f84c`) had one conflict in this audit. The resolution preserved both sets of entries and removed no lines from either parent. On the combined branch, type checking, 858 tests in 79 files, both builds, the secret scan, and the gateway and knowledge smoke commands passed. The knowledge smoke run exercised the course-scope rejection path. In Chromium on a synthetic library, resaving displayed one warning, cancelling restored focus, conflicting details required explicit choices, combining preserved three saved versions and both links, and dismissal kept both documents after reload.
+
+---
+
+## Personal Test Instructions for PR #58
+**Timestamp**: 2026-12-14T15:55:06.757Z
+**User Input**:
+> i also want to test myself. give me instructions
+
+**Outcome**: Shared commands for a separate checkout and an empty library, with steps to verify repeated saves, explicit merge choices, preserved history, and dismissal. The independent review found a version switch could make an old confirmation usable again, older warnings with different wording could still display together, and a delayed historical read could restore a dismissed warning. The fixes advance the document revision when its current version, source links, or course changes, deduplicate similarity warnings by kind, and compare only completed reads of the current version. The focused run passed 86 tests across three files, including original-byte preservation and successful dismissal over HTTP.
+
+---
+
+## Manual Verification Sign-Off for PR #58
+**Timestamp**: 2026-12-14T16:03:34Z
+**User Input**:
+> i tested, and lgtm. log in audit
+
+**Outcome**: User completed manual testing of PR #58 (`fix/dedupe-notice-and-merge`) and approved (`lgtm`). Local CI passed (`79/79` test files, `859/859` tests, `typecheck`, `build:ui`, `build:extension`), the branch was pushed to `origin/fix/dedupe-notice-and-merge` (`e1421d5`) resolving the `main` merge conflict (`MERGEABLE`/`CLEAN`), and an independent Cursor (`composer-2.5`) review is currently in progress prior to final push and merge.
+

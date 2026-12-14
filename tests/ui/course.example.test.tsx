@@ -163,6 +163,9 @@ function stubApi(overrides: Partial<CoursesApi> = {}): CoursesApi {
     readHistory: vi.fn(() => ok([version("v1", "2026-09-01", true)])),
     readOriginal: vi.fn(() => ok(bytes("Office hours move to Thursday."))),
     retryJob: vi.fn(() => ok({} as LibraryJob)),
+    readMergeCandidates: vi.fn(() => ok({ candidates: [] })),
+    mergeDocument: vi.fn(() => ok({ merged: true as const, documentId: "doc-1" })),
+    dismissNotice: vi.fn(() => ok({ dismissed: true })),
     ...overrides,
   };
 }
@@ -183,8 +186,8 @@ function textHits(...hits: Array<[string, string]>): SearchResult {
   };
 }
 
-function open(api: CoursesApi, route: CourseRoute) {
-  return render(<Courses api={api} route={route} focusHeading={false} pollMs={0} today={TODAY} />);
+function open(api: CoursesApi, route: CourseRoute, pollMs = 0) {
+  return render(<Courses api={api} route={route} focusHeading={false} pollMs={pollMs} today={TODAY} />);
 }
 
 const openDocument = (api: CoursesApi, courseId = INFO.id, documentId = "doc-1", item: string | null = null) =>
@@ -755,17 +758,290 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
     expect(hint?.textContent).toBe("Not available yet");
   });
 
-  it("shows a not-combined notice without Split", async () => {
+  it("shows a not-combined notice once without Split, with Merge and Dismiss actions", async () => {
     const message =
-      "These files share many words, and there is no usable similarity score. They were not combined.";
-    openDocument(
-      stubApi({
-        readDocument: vi.fn(() => ok(doc({ notices: [{ kind: "same-document-flag", message }] }))),
+      "These files share many words, so they may be the same document. They were not combined.";
+    const readMergeCandidates = vi.fn(() =>
+      ok({
+        candidates: [
+          {
+            documentId: "doc-2",
+            title: "Assignments",
+            origin: "https://canvas.cornell.edu/courses/1/assignments",
+            overlap: 0.85,
+            currentVersionId: "v2",
+            revision: 1,
+            documentTitle: "",
+            folder: "",
+            tags: [],
+            authorityNote: "",
+          },
+        ],
       }),
     );
-    const notice = await screen.findByTestId("document-notice-same-document-flag");
+    const mergeDocument = vi.fn(() => ok({ merged: true as const, documentId: "doc-1" }));
+    const dismissNotice = vi.fn(() => ok({ dismissed: true }));
+    const readDocument = vi
+      .fn()
+      .mockImplementationOnce(() =>
+        ok(
+          doc({
+            notices: [
+              { kind: "same-document-flag", message },
+              { kind: "same-document-flag", message: "Earlier warning wording." },
+            ],
+          }),
+        ),
+      )
+      .mockImplementation(() => ok(doc({ notices: [] })));
+
+    openDocument(
+      stubApi({
+        readDocument,
+        readMergeCandidates,
+        mergeDocument,
+        dismissNotice,
+      }),
+    );
+    const notices = await screen.findAllByTestId("document-notice-same-document-flag");
+    expect(notices).toHaveLength(1);
+    const notice = notices[0];
     expect(notice.textContent).toContain(message);
-    expect(within(notice).queryByRole("button")).toBeNull();
+    expect(within(notice).queryByRole("button", { name: "Split" })).toBeNull();
+
+    fireEvent.click(within(notice).getByTestId("document-merge-button"));
+    const modal = await screen.findByTestId("merge-document-modal");
+    expect(modal.contains(document.activeElement)).toBe(true);
+    expect(modal.textContent).toContain("Assignments");
+    expect(modal.textContent).toContain("85% word overlap");
+
+    fireEvent.click(within(modal).getByTestId("merge-modal-confirm-button"));
+    await waitFor(() =>
+      expect(mergeDocument).toHaveBeenCalledWith(INFO.id, "doc-1", "doc-2", "v1", "v2", 1, 1, {}),
+    );
+    await waitFor(() => expect(screen.queryByTestId("document-notice-same-document-flag")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("document-heading")));
+  });
+
+  it("refreshes target and candidates on 409 conflict, preserves selection, and succeeds on retry", async () => {
+    const message = "These files share many words, so they may be the same document. They were not combined.";
+    const readDocument = vi
+      .fn()
+      .mockImplementationOnce(() =>
+        ok(doc({ currentVersionId: "v1", revision: 1, notices: [{ kind: "same-document-flag", message }] })),
+      )
+      .mockImplementationOnce(() =>
+        ok(doc({ currentVersionId: "v1-new", revision: 2, notices: [{ kind: "same-document-flag", message }] })),
+      )
+      .mockImplementation(() => ok(doc({ currentVersionId: "v1-new", revision: 3, notices: [] })));
+    const readMergeCandidates = vi
+      .fn()
+      .mockImplementationOnce(() =>
+        ok({
+          candidates: [
+            {
+              documentId: "doc-2",
+              title: "Other",
+              origin: null,
+              overlap: 0.9,
+              currentVersionId: "v2",
+              revision: 1,
+              documentTitle: "",
+              folder: "",
+              tags: [],
+              authorityNote: "",
+            },
+            {
+              documentId: "doc-3",
+              title: "Chosen",
+              origin: null,
+              overlap: 0.8,
+              currentVersionId: "v3",
+              revision: 1,
+              documentTitle: "",
+              folder: "",
+              tags: [],
+              authorityNote: "",
+            },
+          ],
+        }),
+      )
+      .mockImplementation(() =>
+        ok({
+          candidates: [
+            {
+              documentId: "doc-2",
+              title: "Other",
+              origin: null,
+              overlap: 0.9,
+              currentVersionId: "v2",
+              revision: 1,
+              documentTitle: "",
+              folder: "",
+              tags: [],
+              authorityNote: "",
+            },
+            {
+              documentId: "doc-3",
+              title: "Chosen",
+              origin: null,
+              overlap: 0.8,
+              currentVersionId: "v3",
+              revision: 1,
+              documentTitle: "",
+              folder: "",
+              tags: [],
+              authorityNote: "",
+            },
+          ],
+        }),
+      );
+    const mergeDocument = vi
+      .fn()
+      .mockImplementationOnce(() => Promise.resolve({ kind: "conflict" as const, revision: 2 }))
+      .mockImplementationOnce(() => ok({ merged: true as const, documentId: "doc-1" }));
+
+    openDocument(stubApi({ readDocument, readMergeCandidates, mergeDocument }));
+    const notice = await screen.findByTestId("document-notice-same-document-flag");
+    fireEvent.click(within(notice).getByTestId("document-merge-button"));
+    const modal = await screen.findByTestId("merge-document-modal");
+    const radios = within(modal).getAllByRole("radio") as HTMLInputElement[];
+    fireEvent.click(radios[1]);
+    expect(radios[1].checked).toBe(true);
+
+    fireEvent.click(within(modal).getByTestId("merge-modal-confirm-button"));
+    await waitFor(() => expect(modal.textContent).toContain("One of the files changed"));
+    await waitFor(() => expect((within(modal).getAllByRole("radio")[1] as HTMLInputElement).checked).toBe(true));
+
+    fireEvent.click(within(modal).getByTestId("merge-modal-confirm-button"));
+    await waitFor(() =>
+      expect(mergeDocument).toHaveBeenLastCalledWith(INFO.id, "doc-1", "doc-3", "v1-new", "v3", 2, 1, {}),
+    );
+  });
+
+  it("clears selection if the chosen candidate disappears on 409 and prompts for conflicting metadata", async () => {
+    const message = "These files share many words, so they may be the same document. They were not combined.";
+    const readDocument = vi
+      .fn()
+      .mockImplementation(() =>
+        ok(
+          doc({
+            currentVersionId: "v1",
+            revision: 1,
+            documentTitle: "Target Title",
+            notices: [{ kind: "same-document-flag", message }],
+          }),
+        ),
+      );
+    const readMergeCandidates = vi
+      .fn()
+      .mockImplementationOnce(() =>
+        ok({
+          candidates: [
+            {
+              documentId: "doc-2",
+              title: "Source Title",
+              origin: null,
+              overlap: 0.9,
+              currentVersionId: "v2",
+              revision: 1,
+              documentTitle: "Source Title",
+              folder: "",
+              tags: [],
+              authorityNote: "",
+            },
+          ],
+        }),
+      )
+      .mockImplementation(() =>
+        ok({
+          candidates: [
+            {
+              documentId: "doc-3",
+              title: "Remaining File",
+              origin: null,
+              overlap: 0.8,
+              currentVersionId: "v3",
+              revision: 1,
+              documentTitle: "",
+              folder: "",
+              tags: [],
+              authorityNote: "",
+            },
+          ],
+        }),
+      );
+    const mergeDocument = vi
+      .fn()
+      .mockImplementationOnce(() => Promise.resolve({ kind: "conflict" as const, revision: 1 }));
+
+    openDocument(stubApi({ readDocument, readMergeCandidates, mergeDocument }));
+    const notice = await screen.findByTestId("document-notice-same-document-flag");
+    fireEvent.click(within(notice).getByTestId("document-merge-button"));
+    const modal = await screen.findByTestId("merge-document-modal");
+    const confirm = within(modal).getByTestId("merge-modal-confirm-button") as HTMLButtonElement;
+    // Disabled until conflicting title is resolved.
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(within(modal).getByLabelText("Use “Source Title”"));
+    expect(confirm.disabled).toBe(false);
+
+    fireEvent.click(confirm);
+    await waitFor(() => expect(modal.textContent).toContain("One of the files changed"));
+    // Vanished doc-2 clears selection so doc-3 is not auto-selected.
+    await waitFor(() => {
+      const radios = within(modal).getAllByRole("radio") as HTMLInputElement[];
+      expect(radios).toHaveLength(1);
+      expect(radios[0].checked).toBe(false);
+    });
+    expect(confirm.disabled).toBe(true);
+  });
+
+  it("ignores stale reload responses after dismissing a notice", async () => {
+    const message = "These files share many words, so they may be the same document. They were not combined.";
+    let resolveStalePoll!: (value: ApiResult<StoredDocument>) => void;
+    const stalePoll = new Promise<ApiResult<StoredDocument>>((resolve) => {
+      resolveStalePoll = resolve;
+    });
+    const readDocument = vi
+      .fn()
+      .mockImplementationOnce(() =>
+        ok(
+          doc({
+            notices: [{ kind: "same-document-flag", message }],
+            jobs: [job({ status: "pending" })],
+          }),
+        ),
+      )
+      .mockImplementationOnce(() => stalePoll)
+      .mockImplementation(() => ok(doc({ notices: [], jobs: [job({ status: "succeeded" })] })));
+    const dismissNotice = vi.fn(() => ok({ dismissed: true }));
+
+    open(stubApi({ readDocument, dismissNotice }), { kind: "document", courseId: INFO.id, documentId: "doc-1", item: null }, 10);
+    const notice = await screen.findByTestId("document-notice-same-document-flag");
+    await waitFor(() => expect(readDocument).toHaveBeenCalledTimes(2));
+
+    fireEvent.click(within(notice).getByTestId("document-dismiss-notice-button"));
+    await waitFor(() => expect(screen.queryByTestId("document-notice-same-document-flag")).toBeNull());
+
+    resolveStalePoll(ok(doc({ notices: [{ kind: "same-document-flag", message }] })));
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(screen.queryByTestId("document-notice-same-document-flag")).toBeNull();
+  });
+
+  it("dismisses a not-combined notice from the banner", async () => {
+    const message =
+      "These files share many words, so they may be the same document. They were not combined.";
+    const dismissNotice = vi.fn(() => ok({ dismissed: true }));
+    const readDocument = vi
+      .fn()
+      .mockImplementationOnce(() => ok(doc({ notices: [{ kind: "same-document-flag", message }] })))
+      .mockImplementation(() => ok(doc({ notices: [] })));
+
+    openDocument(stubApi({ readDocument, dismissNotice }));
+    const notice = await screen.findByTestId("document-notice-same-document-flag");
+    fireEvent.click(within(notice).getByTestId("document-dismiss-notice-button"));
+    await waitFor(() => expect(dismissNotice).toHaveBeenCalledWith(INFO.id, "doc-1"));
+    await waitFor(() => expect(screen.queryByTestId("document-notice-same-document-flag")).toBeNull());
   });
 
   it("lists saved copies newest first, marks the one on screen, and opens an older one", async () => {

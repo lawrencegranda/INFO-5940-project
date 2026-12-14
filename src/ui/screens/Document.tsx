@@ -10,6 +10,7 @@ import type {
   DocumentJob,
   LibraryApi,
   LibraryJob,
+  MergeCandidate,
   StoredDocument,
   StoredVersion,
 } from "../api.ts";
@@ -317,6 +318,9 @@ export type DocumentApi = Pick<
   | "retryJob"
   | "editMetadata"
   | "removeDocument"
+  | "readMergeCandidates"
+  | "mergeDocument"
+  | "dismissNotice"
 >;
 
 type DocumentPage = {
@@ -354,16 +358,22 @@ export function CourseDocument(props: {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [allVersions, setAllVersions] = useState(false);
   const [original, setOriginal] = useState<Original>({ state: "loading" });
+  const [mergeOpen, setMergeOpen] = useState(false);
+  const [dismissing, setDismissing] = useState(false);
+  const [noticeError, setNoticeError] = useState<string | null>(null);
+  const mergeTriggerRef = useRef<HTMLButtonElement | null>(null);
   const alive = useRef(true);
+  const reloadSeq = useRef(0);
 
   const reload = useCallback(async () => {
+    const seq = ++reloadSeq.current;
     const [courses, document, history, conflicts] = await Promise.all([
       api.listCourses(),
       api.readDocument(courseId, documentId),
       api.readHistory(courseId, documentId),
       api.readConflicts(courseId),
     ]);
-    if (!alive.current) return;
+    if (!alive.current || seq !== reloadSeq.current) return;
     // Screen rule 5: a read that is not found shows "Not in this course".
     if (document.kind === "not-found" || history.kind === "not-found") {
       setLoad({ state: "not-found" });
@@ -403,6 +413,21 @@ export function CourseDocument(props: {
       },
     });
   }, [api, courseId, documentId]);
+
+  const handleDismissNotice = useCallback(async () => {
+    if (dismissing) return;
+    setDismissing(true);
+    setNoticeError(null);
+    const result = await api.dismissNotice(courseId, documentId);
+    if (!alive.current) return;
+    setDismissing(false);
+    if (result.kind === "ok") {
+      await reload();
+      queueMicrotask(() => heading.current?.focus());
+      return;
+    }
+    setNoticeError(problemText(result));
+  }, [api, courseId, dismissing, documentId, reload]);
 
   useEffect(() => {
     alive.current = true;
@@ -677,9 +702,82 @@ export function CourseDocument(props: {
         ) : null}
       </div>
 
-      {document.notices.map((notice, index) => (
-        <NoticeBox key={`${notice.kind}-${index}`} kind={notice.kind} message={notice.message} />
+      {uniqueNotices(document.notices).map((notice, index) => (
+        <NoticeBox
+          key={`${notice.kind}-${index}`}
+          kind={notice.kind}
+          message={notice.message}
+          onMerge={
+            notice.kind === "same-document-flag"
+              ? () => {
+                  setNoticeError(null);
+                  setMergeOpen(true);
+                }
+              : undefined
+          }
+          onDismiss={
+            notice.kind === "same-document-flag"
+              ? () => {
+                  void handleDismissNotice();
+                }
+              : undefined
+          }
+          dismissing={dismissing}
+          noticeError={notice.kind === "same-document-flag" ? noticeError : null}
+          mergeTriggerRef={notice.kind === "same-document-flag" ? mergeTriggerRef : undefined}
+        />
       ))}
+
+      {mergeOpen ? (
+        <MergeDocumentModal
+          api={api}
+          courseId={courseId}
+          documentId={documentId}
+          targetVersionId={document.currentVersionId}
+          targetRevision={document.revision}
+          targetMetadata={{
+            documentTitle: document.documentTitle,
+            folder: document.folder,
+            authorityNote: document.authorityNote,
+          }}
+          documentName={name}
+          onRefreshTarget={async () => {
+            const refreshed = await api.readDocument(courseId, documentId);
+            await reload();
+            if (refreshed.kind === "ok") {
+              return {
+                versionId: refreshed.value.currentVersionId,
+                revision: refreshed.value.revision,
+                metadata: {
+                  documentTitle: refreshed.value.documentTitle,
+                  folder: refreshed.value.folder,
+                  authorityNote: refreshed.value.authorityNote,
+                },
+              };
+            }
+            return null;
+          }}
+          onClose={() => {
+            setMergeOpen(false);
+            queueMicrotask(() => {
+              if (mergeTriggerRef.current?.isConnected) {
+                mergeTriggerRef.current.focus();
+              } else {
+                heading.current?.focus();
+              }
+            });
+          }}
+          onMerged={async () => {
+            setMergeOpen(false);
+            await reload();
+            queueMicrotask(() => heading.current?.focus());
+          }}
+          onDismiss={async () => {
+            setMergeOpen(false);
+            await handleDismissNotice();
+          }}
+        />
+      ) : null}
 
       <section aria-labelledby="document-original-title">
         <h2 className="visually-hidden" id="document-original-title">
@@ -703,7 +801,30 @@ function problemText(result: ApiResult<unknown>): string {
 }
 
 // Screen rule 9: a same-document notice offers Split, which is not built yet.
-function NoticeBox(props: { kind: string; message: string }) {
+function uniqueNotices(
+  notices: ReadonlyArray<{ kind: string; message: string }>,
+): Array<{ kind: string; message: string }> {
+  const seen = new Set<string>();
+  const unique: Array<{ kind: string; message: string }> = [];
+  for (const notice of notices) {
+    const key =
+      notice.kind === "same-document-flag" ? notice.kind : `${notice.kind}\0${notice.message}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(notice);
+  }
+  return unique;
+}
+
+function NoticeBox(props: {
+  kind: string;
+  message: string;
+  onMerge?: () => void;
+  onDismiss?: () => void;
+  dismissing?: boolean;
+  noticeError?: string | null;
+  mergeTriggerRef?: { current: HTMLButtonElement | null };
+}) {
   const hint = useId();
   return (
     <div className="notice reader-notice" data-testid={`document-notice-${props.kind}`}>
@@ -728,6 +849,426 @@ function NoticeBox(props: { kind: string; message: string }) {
             </span>
           </div>
         ) : null}
+        {props.kind === "same-document-flag" ? (
+          <div className="notice-actions">
+            {props.onMerge ? (
+              <button
+                ref={props.mergeTriggerRef}
+                type="button"
+                className="button button-secondary"
+                onClick={props.onMerge}
+                disabled={props.dismissing}
+                data-testid="document-merge-button"
+              >
+                Merge…
+              </button>
+            ) : null}
+            {props.onDismiss ? (
+              <button
+                type="button"
+                className="link-button"
+                onClick={props.onDismiss}
+                disabled={props.dismissing}
+                data-testid="document-dismiss-notice-button"
+              >
+                {props.dismissing ? "Dismissing…" : "Dismiss"}
+              </button>
+            ) : null}
+            {props.noticeError ? (
+              <span className="hint" role="alert">
+                {props.noticeError}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function MergeDocumentModal(props: {
+  api: DocumentApi;
+  courseId: string;
+  documentId: string;
+  targetVersionId: string | null;
+  targetRevision: number;
+  targetMetadata: { documentTitle: string; folder: string; authorityNote: string };
+  documentName: string;
+  onRefreshTarget: () => Promise<{
+    versionId: string | null;
+    revision: number;
+    metadata: { documentTitle: string; folder: string; authorityNote: string };
+  } | null>;
+  onClose: () => void;
+  onMerged: () => void;
+  onDismiss: () => Promise<void>;
+}) {
+  const {
+    api,
+    courseId,
+    documentId,
+    targetVersionId,
+    targetRevision,
+    targetMetadata,
+    documentName,
+    onRefreshTarget,
+    onClose,
+    onMerged,
+    onDismiss,
+  } = props;
+  const titleId = useId();
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [reviewedTarget, setReviewedTarget] = useState<{
+    versionId: string | null;
+    revision: number;
+    metadata: { documentTitle: string; folder: string; authorityNote: string };
+  }>(() => ({
+    versionId: targetVersionId,
+    revision: targetRevision,
+    metadata: targetMetadata,
+  }));
+  const [candidates, setCandidates] = useState<MergeCandidate[] | null>(null);
+  const [selectedId, setSelectedId] = useState<string>("");
+  const [metadataChoices, setMetadataChoices] = useState<{
+    title?: "target" | "source";
+    folder?: "target" | "source";
+    authorityNote?: "target" | "source";
+  }>({});
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [merging, setMerging] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const loadCandidates = useCallback(
+    async (preferredId?: string, clearIfMissing = false) => {
+      setLoadError(null);
+      const result = await api.readMergeCandidates(courseId, documentId);
+      if (result.kind !== "ok") {
+        setCandidates(null);
+        setLoadError(
+          result.kind === "not-found" ? "Document not found in this course." : problemText(result),
+        );
+        return false;
+      }
+      const next = result.value.candidates;
+      setCandidates(next);
+      if (preferredId && next.some((c) => c.documentId === preferredId)) {
+        setSelectedId(preferredId);
+      } else if (clearIfMissing) {
+        setSelectedId("");
+      } else {
+        setSelectedId(next[0]?.documentId ?? "");
+      }
+      return true;
+    },
+    [api, courseId, documentId],
+  );
+
+  useEffect(() => {
+    void loadCandidates();
+  }, [loadCandidates]);
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    const first = card.querySelector<HTMLElement>(
+      'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    (first ?? card).focus();
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !merging) {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key === "Tab" && cardRef.current) {
+        const focusables = cardRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusables.length === 0) {
+          event.preventDefault();
+          cardRef.current.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (!cardRef.current.contains(active) || active === cardRef.current) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        } else if (event.shiftKey && active === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && active === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [merging, onClose]);
+
+  const selectedCandidate = candidates?.find((c) => c.documentId === selectedId);
+  const titleConflict =
+    Boolean(selectedCandidate) &&
+    reviewedTarget.metadata.documentTitle.trim() !== "" &&
+    selectedCandidate!.documentTitle.trim() !== "" &&
+    reviewedTarget.metadata.documentTitle !== selectedCandidate!.documentTitle;
+  const folderConflict =
+    Boolean(selectedCandidate) &&
+    reviewedTarget.metadata.folder.trim() !== "" &&
+    selectedCandidate!.folder.trim() !== "" &&
+    reviewedTarget.metadata.folder !== selectedCandidate!.folder;
+  const noteConflict =
+    Boolean(selectedCandidate) &&
+    reviewedTarget.metadata.authorityNote.trim() !== "" &&
+    selectedCandidate!.authorityNote.trim() !== "" &&
+    reviewedTarget.metadata.authorityNote !== selectedCandidate!.authorityNote;
+  const unresolvedMetadataConflict =
+    (titleConflict && !metadataChoices.title) ||
+    (folderConflict && !metadataChoices.folder) ||
+    (noteConflict && !metadataChoices.authorityNote);
+
+  async function submitMerge() {
+    if (!selectedId || merging || refreshing || loadError || unresolvedMetadataConflict) return;
+    setMerging(true);
+    setSubmitError(null);
+    const result = await api.mergeDocument(
+      courseId,
+      documentId,
+      selectedId,
+      reviewedTarget.versionId,
+      selectedCandidate?.currentVersionId ?? null,
+      reviewedTarget.revision,
+      selectedCandidate?.revision ?? 0,
+      metadataChoices,
+    );
+    if (result.kind === "ok") {
+      onMerged();
+      return;
+    }
+    setMerging(false);
+    if (result.kind === "conflict" || result.kind === "not-found") {
+      setSubmitError("One of the files changed while the dialog was open. Review the updated matches.");
+      setRefreshing(true);
+      const refreshedTarget = await onRefreshTarget();
+      if (refreshedTarget) {
+        setReviewedTarget(refreshedTarget);
+      }
+      await loadCandidates(selectedId, true);
+      setMetadataChoices({});
+      setRefreshing(false);
+      return;
+    }
+    setSubmitError(problemText(result));
+  }
+
+  return (
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !merging) onClose();
+      }}
+    >
+      <div
+        ref={cardRef}
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        data-testid="merge-document-modal"
+      >
+        <div className="modal-head">
+          <div>
+            <h2 id={titleId} className="modal-title">
+              Combine matching files
+            </h2>
+            <p className="modal-sub">
+              Moves the selected file’s saved link and versions into{" "}
+              <strong>{documentName}</strong> and removes the separate entry.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="modal-close"
+            onClick={onClose}
+            disabled={merging}
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        {loadError ? (
+          <p className="field-error" role="alert">
+            {loadError}
+          </p>
+        ) : candidates === null ? (
+          <p className="hint">Finding matching files…</p>
+        ) : candidates.length === 0 ? (
+          <p className="hint">
+            No matching file is left in this course. You can dismiss this warning.
+          </p>
+        ) : (
+          <div className="modal-rows" role="radiogroup" aria-label="Matching files">
+            {candidates.map((candidate) => (
+              <label
+                key={candidate.documentId}
+                className="modal-row"
+                style={{ alignItems: "flex-start", gap: "10px", cursor: "pointer" }}
+              >
+                <input
+                  type="radio"
+                  name="merge-candidate"
+                  value={candidate.documentId}
+                  checked={selectedId === candidate.documentId}
+                  onChange={() => {
+                    setSelectedId(candidate.documentId);
+                    setMetadataChoices({});
+                  }}
+                  disabled={merging || refreshing}
+                  style={{ marginTop: "4px" }}
+                />
+                <span style={{ display: "grid", gap: "2px" }}>
+                  <strong>{candidate.title}</strong>
+                  <span className="hint">
+                    {Math.round(candidate.overlap * 100)}% word overlap
+                    {candidate.origin ? ` · ${candidate.origin}` : ""}
+                  </span>
+                  {(candidate.documentTitle || candidate.folder || candidate.tags.length > 0 || candidate.authorityNote) ? (
+                    <span className="hint">
+                      Empty details here will be filled from this file; tags will be combined.
+                    </span>
+                  ) : null}
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
+        {selectedCandidate && (titleConflict || folderConflict || noteConflict) ? (
+          <div className="modal-rows" data-testid="merge-metadata-conflicts" style={{ marginTop: "12px" }}>
+            <p className="hint">
+              <strong>Choose which details to keep:</strong>
+            </p>
+            {titleConflict ? (
+              <div style={{ display: "grid", gap: "4px" }}>
+                <span className="hint">Title</span>
+                <label style={{ display: "flex", gap: "8px", cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="merge-title"
+                    checked={metadataChoices.title === "target"}
+                    onChange={() => setMetadataChoices((prev) => ({ ...prev, title: "target" }))}
+                  />
+                  <span>Keep “{reviewedTarget.metadata.documentTitle}”</span>
+                </label>
+                <label style={{ display: "flex", gap: "8px", cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="merge-title"
+                    checked={metadataChoices.title === "source"}
+                    onChange={() => setMetadataChoices((prev) => ({ ...prev, title: "source" }))}
+                  />
+                  <span>Use “{selectedCandidate.documentTitle}”</span>
+                </label>
+              </div>
+            ) : null}
+            {folderConflict ? (
+              <div style={{ display: "grid", gap: "4px" }}>
+                <span className="hint">Folder</span>
+                <label style={{ display: "flex", gap: "8px", cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="merge-folder"
+                    checked={metadataChoices.folder === "target"}
+                    onChange={() => setMetadataChoices((prev) => ({ ...prev, folder: "target" }))}
+                  />
+                  <span>Keep “{reviewedTarget.metadata.folder}”</span>
+                </label>
+                <label style={{ display: "flex", gap: "8px", cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="merge-folder"
+                    checked={metadataChoices.folder === "source"}
+                    onChange={() => setMetadataChoices((prev) => ({ ...prev, folder: "source" }))}
+                  />
+                  <span>Use “{selectedCandidate.folder}”</span>
+                </label>
+              </div>
+            ) : null}
+            {noteConflict ? (
+              <div style={{ display: "grid", gap: "4px" }}>
+                <span className="hint">Note</span>
+                <label style={{ display: "flex", gap: "8px", cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="merge-note"
+                    checked={metadataChoices.authorityNote === "target"}
+                    onChange={() => setMetadataChoices((prev) => ({ ...prev, authorityNote: "target" }))}
+                  />
+                  <span>Keep “{reviewedTarget.metadata.authorityNote}”</span>
+                </label>
+                <label style={{ display: "flex", gap: "8px", cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="merge-note"
+                    checked={metadataChoices.authorityNote === "source"}
+                    onChange={() => setMetadataChoices((prev) => ({ ...prev, authorityNote: "source" }))}
+                  />
+                  <span>Use “{selectedCandidate.authorityNote}”</span>
+                </label>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        {submitError ? (
+          <p className="field-error" role="alert">
+            {submitError}
+          </p>
+        ) : null}
+        <div className="modal-foot">
+          <button
+            type="button"
+            className="button button-secondary"
+            onClick={onClose}
+            disabled={merging}
+          >
+            Cancel
+          </button>
+          {candidates && candidates.length === 0 ? (
+            <button
+              type="button"
+              className="button button-primary"
+              onClick={() => void onDismiss()}
+              data-testid="merge-modal-dismiss-button"
+            >
+              Dismiss warning
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="button button-primary"
+              onClick={() => void submitMerge()}
+              disabled={
+                merging ||
+                refreshing ||
+                Boolean(loadError) ||
+                !candidates ||
+                candidates.length === 0 ||
+                !selectedId ||
+                unresolvedMetadataConflict
+              }
+              data-testid="merge-modal-confirm-button"
+            >
+              {merging ? "Combining…" : refreshing ? "Refreshing…" : "Combine files"}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
