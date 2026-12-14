@@ -9557,3 +9557,13 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Closeout evidence for the INFO 5940 final submission on `main`.
 
 ---
+
+## Round Documented Line Counts
+**Timestamp**: 2026-12-14T21:47:00Z
+**User Input**:
+> I corrected the earlier LOC figures. The number I quoted before drifted, so the docs now say "measured at 036a758" with exact counts, and I fixed the stale line-count entry in -> remove this, can use approx or > numbers
+
+**Outcome**: Replaced the exact "measured at `036a758`" line counts in `README.md` and `aidlc-docs/construction/build-and-test/build-and-test-summary.md` with rounded, lower-bound wording: over `46,000` lines of application, test, and build-script code (about `24,700` in `src/`, `21,800` in `tests/`, `310` in `scripts/`), about `19,000` lines of AI-DLC artifacts, over `28,000` Markdown lines, more than `76,000` tracked text lines across `300+` files excluding `package-lock.json`, and over `80,000` including it. Test counts (`874/874` across `79` files) stay exact because they are reproducible from one command.
+**Context**: Closeout documentation wording on `main`; no application code changed.
+
+---
