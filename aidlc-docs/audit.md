@@ -9601,3 +9601,17 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Closeout documentation wording on `main`; no application code changed.
 
 ---
+
+## Expand the README Problem and LLM-Fit Section
+**Timestamp**: 2026-12-14T22:34:00Z
+**User Input**:
+> 1. Problem & Why an LLM Fits [existing paragraph pasted]
+>
+> can we expand the problem more? check the problem statement and description from the inception docs. then what do you recommend we say? maybe two things, first paragrapha about problem in detail, then second about why LLM fits.
+>
+> go for it
+
+**Outcome**: Replaced the single-paragraph Section 1 of `README.md` with two paragraphs. The first details the concrete problem recorded in `aidlc-docs/inception/reviews/meeting-minutes-2026-11-23.md` and the persona pain points: instructions scattered across Canvas, Gradescope, Ed Discussion, PDFs, and instructor or TA email; no visible page-change history; missed reworded updates causing late or wrong work; exam-week deadline collisions; keyword search missing later phrasing; calendars recording dates but not reasons; and whole-course chat pasting burying the relevant passage. The second explains why an LLM fits the informal, differently worded prose, bounded by JSON Schema validation, existing-course filing allowlists, retrieved-passage citation checks, and source-authority and version rules. Both paragraphs use only claims traceable to the Inception artifacts, with illustrative dates labeled as examples rather than user research.
+**Context**: Closeout documentation on `main`; no application code changed.
+
+---
