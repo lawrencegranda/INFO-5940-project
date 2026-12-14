@@ -433,14 +433,12 @@ function WeekTabs(props: {
     const underline = line.current;
     if (!strip || !chosen || !underline) return;
     if (strip.scrollWidth > strip.clientWidth) {
-      const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-      const behavior = animate && !reducedMotion ? "smooth" : "auto";
       const left = chosen.offsetLeft;
       const right = left + chosen.offsetWidth;
       if (left < strip.scrollLeft) {
-        strip.scrollTo({ left, behavior });
+        strip.scrollTo({ left, behavior: "auto" });
       } else if (right > strip.scrollLeft + strip.clientWidth) {
-        strip.scrollTo({ left: right - strip.clientWidth, behavior });
+        strip.scrollTo({ left: right - strip.clientWidth, behavior: "auto" });
       }
     }
     if (!animate) underline.style.transition = "none";

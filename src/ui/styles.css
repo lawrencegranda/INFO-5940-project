@@ -2112,6 +2112,7 @@ h3 {
   }
   .tabs.filters {
     border-bottom: 0;
+    scrollbar-width: auto;
   }
 }
 
