@@ -136,4 +136,60 @@ describe("HTML reader", () => {
     await readHtml(encode("<p>Hi</p><script>globalThis.pwned = true</script>"));
     expect((globalThis as { pwned?: boolean }).pwned).toBe(before);
   });
+
+  it("prefers main or role=main and skips navigation, hidden styles, and separates adjacent time tags", async () => {
+    const html = `<!doctype html><html><body>
+      <nav>Dashboard Courses Calendar</nav>
+      <aside>30 unrelated threads</aside>
+      <main>
+        <div role="navigation">Breadcrumbs</div>
+        <div style="display: none">Enable JavaScript</div>
+        <div style="visibility: hidden">Hidden modal</div>
+        <h1>Project Write-Up</h1>
+        <table><tr><td><time>Nov 23 at 6:00PM</time><time>Dec 15 at 2:30PM</time></td></tr></table>
+      </main>
+    </body></html>`;
+    const result = await readHtml(encode(html));
+    expect(result.status).toBe("success");
+    expect(result.passages[0].text).toBe("Project Write-Up\nNov 23 at 6:00PM Dec 15 at 2:30PM");
+  });
+
+  it("falls back to the full body when main is empty", async () => {
+    const html = `<!doctype html><html><body><main></main><p>Standalone syllabus notice</p></body></html>`;
+    const result = await readHtml(encode(html));
+    expect(result.status).toBe("success");
+    expect(result.passages[0].text).toBe("Standalone syllabus notice");
+  });
+
+  it("ignores main inside hidden or nav ancestors, keeps page-wide omissions, and preserves punctuation after time tags", async () => {
+    const html = `<!doctype html><html><body>
+      <div hidden><main>Archived panel</main></div>
+      <nav><main>Nav panel</main></nav>
+      <aside><iframe src="https://files.example.edu/handout.pdf"></iframe></aside>
+      <main>
+        <p style="display:none;display:block">Due <time>Friday</time>.</p>
+      </main>
+    </body></html>`;
+    const result = await readHtml(encode(html));
+    expect(result.status).toBe("success");
+    expect(result.passages[0].text).toBe("Due Friday.");
+    expect(result.omissions).toEqual([
+      { kind: "embedded-file", reference: "https://files.example.edu/handout.pdf" },
+    ]);
+  });
+
+  it("skips dialog modals, handles mixed display/visibility styles, and preserves wrapped table header button labels", async () => {
+    const html = `<!doctype html><html><body><main>
+      <table>
+        <tr><th><span><button type="button">Project Write-Up</button></span></th><td>No Submission</td></tr>
+      </table>
+      <p style="display:none;visibility:visible">Hidden mixed</p>
+      <p style="visibility:hidden;display:block">Also hidden</p>
+      <dialog open><h1>Submit Assignment</h1></dialog>
+      <div aria-modal="true">Unenroll from Course?</div>
+    </main></body></html>`;
+    const result = await readHtml(encode(html));
+    expect(result.status).toBe("success");
+    expect(result.passages[0].text).toBe("Project Write-Up\nNo Submission");
+  });
 });

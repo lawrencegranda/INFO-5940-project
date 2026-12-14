@@ -458,7 +458,7 @@ function WeekTabs(props: {
   }, [props.active, place]);
 
   useLayoutEffect(() => {
-    if (placed.current) place(false, false);
+    if (placed.current) place(false, true);
   }, [props.counts.this, props.counts.next, props.counts.later, props.counts.past, place]);
 
   useEffect(() => {
@@ -508,11 +508,12 @@ function ComingUp(props: {
     remembered.tab.set(viewKey, tab);
   }, [viewKey, tab]);
 
-  const head = (
+  const head = (tabs?: ReactNode) => (
     <div className="section-head">
       <h2 className="section-title" id={`${viewKey}-coming-title`}>
         Coming up
       </h2>
+      {tabs}
     </div>
   );
 
@@ -520,7 +521,7 @@ function ComingUp(props: {
   if (sorted.length === 0) {
     return (
       <section aria-labelledby={`${viewKey}-coming-title`}>
-        {head}
+        {head()}
         <p className="quiet" role="status" data-testid="coming-up-empty">
           {props.empty}
         </p>
@@ -563,12 +564,7 @@ function ComingUp(props: {
 
   return (
     <section aria-labelledby={`${viewKey}-coming-title`}>
-      <div className="section-head">
-        <h2 className="section-title" id={`${viewKey}-coming-title`}>
-          Coming up
-        </h2>
-        <WeekTabs active={tab} counts={counts} onChoose={setTab} />
-      </div>
+      {head(<WeekTabs active={tab} counts={counts} onChoose={setTab} />)}
       {list}
       <p className="foot">
         Only dates written in files you saved. A change posted somewhere you didn't save won't show
