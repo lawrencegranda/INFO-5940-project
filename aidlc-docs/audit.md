@@ -9627,3 +9627,15 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Closeout documentation on `main`; no application code changed.
 
 ---
+
+## Correct the README LLM-Fit Paragraph Against the Code
+**Timestamp**: 2026-12-14T22:52:00Z
+**User Input**:
+> ", so string matching and regex find the old date and miss the new one." -> dont we miss it too? we dont use model for this, no?
+>
+> fact check this paragraph: [paragraph pasted]
+
+**Outcome**: Fact-checked the LLM-fit paragraph against the code and corrected two claims in `README.md`. First, `src/library/knowledge/claims.ts` runs `findDates` on the rule path, and `checkModelFact` requires a model-returned deadline date to appear in the cited passage, so the model does not outperform regex at date recognition; the paragraph now says the model's value is reading the prose around a date and that an explicit written date is still required for a stored deadline. Second, `src/library/knowledge/precedence.ts` states that capture time plays no part in precedence, so the paragraph no longer says publication dates decide which instruction applies; it now says only an instructor source that explicitly names an earlier value replaces it, and superseded or disagreeing claims stay visible in version history. Verified the remaining claims: Ajv JSON Schema validation on every call (`validate.ts`), filing suggestions limited to existing courses (`filing.ts`), Ask citation checks against retrieved passageIds (`ask.ts`), and the rule-plus-model split with rule facts kept when the model is unavailable.
+**Context**: Closeout documentation on `main`; no application code changed.
+
+---
