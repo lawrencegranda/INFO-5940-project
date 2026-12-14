@@ -50,6 +50,8 @@ type DomNode = {
   nodeName: string;
   textContent: string | null;
   childNodes: ArrayLike<DomNode>;
+  parentElement?: DomNode | null;
+  nextSibling?: DomNode | null;
   getAttribute?: (name: string) => string | null;
   hasAttribute?: (name: string) => boolean;
 };
@@ -63,7 +65,30 @@ function isHidden(element: DomNode): boolean {
     return true;
   }
   const style = (element.getAttribute?.("style") ?? "").toLowerCase().replace(/\s+/g, "");
-  return /(^|;)display:none/.test(style) || /(^|;)visibility:hidden/.test(style);
+  let hiddenByStyle = false;
+  for (const decl of style.split(";")) {
+    if (decl.startsWith("display:")) hiddenByStyle = decl.slice(8) === "none";
+    else if (decl.startsWith("visibility:")) hiddenByStyle = decl.slice(11) === "hidden";
+  }
+  return hiddenByStyle;
+}
+
+function hasSkippedAncestor(element: DomNode): boolean {
+  for (let cur = element.parentElement; cur; cur = cur.parentElement) {
+    if (SKIPPED.has(cur.nodeName.toUpperCase()) || isHidden(cur)) return true;
+  }
+  return false;
+}
+
+function needsSpaceAfterTime(node: DomNode): boolean {
+  const next = node.nextSibling;
+  if (!next) return false;
+  if (next.nodeType === ELEMENT_NODE) return true;
+  if (next.nodeType === TEXT_NODE) {
+    const first = (next.textContent ?? "")[0];
+    return Boolean(first && !/[\s.,;:!?)\]]/.test(first));
+  }
+  return false;
 }
 
 function collect(node: DomNode, out: string[], embeds: string[]): void {
@@ -83,7 +108,9 @@ function collect(node: DomNode, out: string[], embeds: string[]): void {
   const block = BLOCKS.has(name);
   if (block) out.push("\n");
   for (const child of Array.from(node.childNodes)) collect(child, out, embeds);
-  if (name === "TD" || name === "TH" || name === "TIME") out.push(" ");
+  if (name === "TD" || name === "TH" || (name === "TIME" && needsSpaceAfterTime(node))) {
+    out.push(" ");
+  }
   if (block) out.push("\n");
 }
 
@@ -106,26 +133,27 @@ function extractFrom(node: DomNode): { text: string; references: string[] } {
   return { text: tidy(pieces.join("")), references };
 }
 
-// HTML reader. Keeps visible text in reading order, preferring <main> or
-// [role="main"] when present so app navigation and sidebars are excluded.
+// HTML reader. Keeps visible text in reading order, preferring visible <main>
+// or [role="main"] when present so app navigation and sidebars are excluded,
+// while preserving page-wide embedded-file omissions.
 export async function readHtml(bytes: Uint8Array): Promise<ReaderResult> {
   const { text: source } = decodeUtf8(bytes);
   const { document } = parseHTML(wrapFragment(source));
   const root = document.documentElement as unknown as DomNode | null;
+  const full = root ? extractFrom(root) : { text: "", references: [] };
 
-  let extracted: { text: string; references: string[] } | null = null;
+  let text = "";
   for (const candidate of Array.from(document.querySelectorAll('main, [role="main"]'))) {
-    const attempt = extractFrom(candidate as unknown as DomNode);
+    const node = candidate as unknown as DomNode;
+    if (isHidden(node) || hasSkippedAncestor(node)) continue;
+    const attempt = extractFrom(node);
     if (attempt.text !== "") {
-      extracted = attempt;
+      text = attempt.text;
       break;
     }
   }
-  if (!extracted) {
-    extracted = root ? extractFrom(root) : { text: "", references: [] };
-  }
-
-  const { text, references } = extracted;
+  if (text === "") text = full.text;
+  const references = full.references;
   const omissions: Omission[] = [...new Set(references)].map((reference) => ({
     kind: "embedded-file",
     reference,

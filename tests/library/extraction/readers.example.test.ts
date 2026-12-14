@@ -160,4 +160,21 @@ describe("HTML reader", () => {
     expect(result.status).toBe("success");
     expect(result.passages[0].text).toBe("Standalone syllabus notice");
   });
+
+  it("ignores main inside hidden or nav ancestors, keeps page-wide omissions, and preserves punctuation after time tags", async () => {
+    const html = `<!doctype html><html><body>
+      <div hidden><main>Archived panel</main></div>
+      <nav><main>Nav panel</main></nav>
+      <aside><iframe src="https://files.example.edu/handout.pdf"></iframe></aside>
+      <main>
+        <p style="display:none;display:block">Due <time>Friday</time>.</p>
+      </main>
+    </body></html>`;
+    const result = await readHtml(encode(html));
+    expect(result.status).toBe("success");
+    expect(result.passages[0].text).toBe("Due Friday.");
+    expect(result.omissions).toEqual([
+      { kind: "embedded-file", reference: "https://files.example.edu/handout.pdf" },
+    ]);
+  });
 });

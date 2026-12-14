@@ -9191,3 +9191,10 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 
 **Outcome**: Created `fix/pdf-and-main-content-extraction` off `main` (`b9fbe6a`), implemented generic direct-PDF tab capture (`src/extension/capture.ts`, `src/extension/save-flow.ts`) and `<main>`/`[role="main"]` HTML extraction with `<nav>`/hidden-style pruning and `<time>` spacing (`src/library/extraction/html.ts`), added 4 unit tests (`tests/extension/save-flow.test.ts`, `tests/library/extraction/readers.example.test.ts`), verified `npm run typecheck`, `npm test` (`78/78` files, `836/836` tests), `npm run build:ui`, `npm run build:extension`, and re-extraction against saved Canvas/Gradescope/EdStem HTML originals, and recorded the trial in `aidlc-docs/construction/build-and-test/real-site-capture-trial.md` plus this append-only entry in `aidlc-docs/audit.md` (`-0` deletions).
 **Context**: Real-site capture hardening on `fix/pdf-and-main-content-extraction`.
+
+---
+
+## Address Codex Review Findings on `fix/pdf-and-main-content-extraction`
+**Timestamp**: 2026-12-14T14:34:15Z
+**Outcome**: Addressed all four findings from the unbiased Codex review (`ad7b8de`): added ancestor hidden/`nav` checks for `<main>`/`[role="main"]` selection, preserved page-wide `omissions` when extracting `<main>`, evaluated inline `display`/`visibility` declarations in order and kept punctuation-safe `<time>` spacing (`src/library/extraction/html.ts`), and added `text/pdf` + `application/x-pdf` support to `pdfOnly` (`src/extension/embed-fetch.ts`) with regression tests. Re-verified `npm run typecheck`, `npm test` (`78/78` files, `837/837` tests), `npm run build:ui`, `npm run build:extension`, and re-extraction against saved HTML originals; updated `aidlc-docs/construction/build-and-test/real-site-capture-trial.md` and appended this entry to `aidlc-docs/audit.md` (`-0` deletions).
+**Context**: Review resolution on `fix/pdf-and-main-content-extraction`.

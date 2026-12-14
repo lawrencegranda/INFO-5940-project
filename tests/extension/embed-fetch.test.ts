@@ -237,4 +237,11 @@ it('detects HTML disguised under non-HTML MIME types and accepts legacy OLE2 Off
   const mdLoginPage = '<!doctype html><html><body><p>Preview sign in</p></body></html>';
   const fakeMdSend = vi.fn().mockResolvedValue(ok(mdLoginPage, { type: 'text/plain', url: mdUrl }));
   expect(await readEmbed(mdUrl, origin, fakeMdSend)).toEqual({ failureReason: "couldn't download the file" });
+
+  // pdfOnly accepts text/pdf and application/x-pdf when %PDF magic bytes match.
+  const realPdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a]);
+  const textPdfSend = vi.fn().mockResolvedValue(ok(realPdfBytes, { type: 'text/pdf', url: pdfUrl }));
+  expect(await readEmbed(pdfUrl, origin, textPdfSend, { pdfOnly: true })).toEqual({
+    bytesBase64: Buffer.from(realPdfBytes).toString('base64'),
+  });
 });

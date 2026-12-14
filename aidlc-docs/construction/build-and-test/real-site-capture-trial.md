@@ -17,29 +17,29 @@ Testing the Chrome extension and local library against live Canvas, Gradescope, 
 
 ## 2. Generic Fixes Implemented (No Domain/University Hardcoding)
 
-1. **Direct PDF tab capture (`src/extension/capture.ts`, `src/extension/save-flow.ts`):**
-   - When `document.contentType === 'application/pdf'`, `capture.ts` flags `isPdf: true` and `saveSelection` fetches `page.address` via `readEmbed(..., { pdfOnly: true })` so raw PDF bytes are uploaded instead of Chrome's empty viewer HTML.
+1. **Direct PDF tab capture (`src/extension/capture.ts`, `src/extension/save-flow.ts`, `src/extension/embed-fetch.ts`):**
+   - When `document.contentType === 'application/pdf'`, `capture.ts` flags `isPdf: true` and `saveSelection` fetches `page.address` via `readEmbed(..., { pdfOnly: true })` so raw PDF bytes are uploaded instead of Chrome's empty viewer HTML. `embed-fetch.ts` accepts `application/pdf`, `text/pdf`, and `application/x-pdf` with `%PDF` magic bytes.
 2. **Main-content & boilerplate pruning (`src/library/extraction/html.ts`):**
-   - Prefer `<main>` or `[role="main"]` when present and non-empty, falling back to `documentElement` when absent or empty.
-   - Skip `<nav>`, `[role="navigation"]`, and inline `style="display:none"` / `visibility:hidden` elements.
-   - Add a space separator after `<time>` elements so adjacent release/due timestamps in tables remain separated.
+   - Prefer visible `<main>` or `[role="main"]` (with no hidden or skipped `<nav>` ancestor) when present and non-empty, falling back to `documentElement` when absent or empty, while preserving page-wide embedded-file `omissions`.
+   - Skip `<nav>`, `[role="navigation"]`, and inline `style` `display:none` / `visibility:hidden` (evaluated in declaration order so `display:none;display:block` stays visible).
+   - Add a space separator after `<time>` only when followed by an element or non-punctuation text so adjacent release/due timestamps in tables remain separated without breaking punctuation like `Due Friday.`.
 
 ## 3. Verification Results
 
-- **Typecheck & full unit/property suite:** `npm run typecheck` exited `0`; `npm test` passed **78/78** files, **836/836** tests (`11.30s`), including 4 new regression tests in `tests/extension/save-flow.test.ts` and `tests/library/extraction/readers.example.test.ts`.
+- **Typecheck & full unit/property suite:** `npm run typecheck` exited `0`; `npm test` passed **78/78** files, **837/837** tests (`11.88s`), including 5 new regression tests in `tests/extension/save-flow.test.ts`, `tests/extension/embed-fetch.test.ts`, and `tests/library/extraction/readers.example.test.ts`.
 - **Builds:** `npm run build:ui` and `npm run build:extension` both exited `0`.
 - **Re-extraction check on saved HTML originals (`data/originals/`):**
 
-| Saved URL | Before (`chars` / `passages`) | After (`chars` / `passages`) | Notes |
+| Saved URL | Before (`chars` / `passages`) | After (`chars` / `passages` / `omissions`) | Notes |
 |---|---|---|---|
-| `https://canvas.cornell.edu/courses/88360/discussion_topics/1108466` | `1,017` / `2` | `501` / `1` | Nav/footer stripped; `0` omissions |
-| `https://canvas.cornell.edu/courses/90028` | `12,722` / `23` | `12,184` / `22` | Global/course nav stripped |
-| `https://canvas.cornell.edu/courses/90028/assignments` | `8,157` / `15` | `7,624` / `14` | Global/course nav stripped; `0` omissions |
-| `https://edstem.org/us/courses/104665/discussion/8225702` | `4,146` / `8` | `1,046` / `2` | 30-thread sidebar removed; `0` omissions |
-| `https://edstem.org/us/courses/104665/discussion/8565314` | `3,644` / `7` | `544` / `1` | 30-thread sidebar removed; `0` omissions |
-| `https://www.gradescope.com/courses/1379311` | `2,650` / `5` | `1,306` / `3` | Instructor/account chrome removed; `<time>` separated |
-| `https://www.cs.cornell.edu/courses/cs6850/2026fa/` | `5,826` / `12` | `5,826` / `12` | Unchanged (fallback to full body) |
-| `https://www.cs.cornell.edu/courses/cs6850/2026fa/coursework.html` | `11,624` / `26` | `11,624` / `26` | Unchanged (fallback to full body) |
+| `https://canvas.cornell.edu/courses/88360/discussion_topics/1108466` | `1,017` / `2` | `501` / `1` / `1` | Nav/footer stripped; page-wide omissions preserved |
+| `https://canvas.cornell.edu/courses/90028` | `12,722` / `23` | `12,184` / `22` / `3` | Global/course nav stripped |
+| `https://canvas.cornell.edu/courses/90028/assignments` | `8,157` / `15` | `7,624` / `14` / `1` | Global/course nav stripped |
+| `https://edstem.org/us/courses/104665/discussion/8225702` | `4,146` / `8` | `1,046` / `2` / `0` | 30-thread sidebar removed |
+| `https://edstem.org/us/courses/104665/discussion/8565314` | `3,644` / `7` | `544` / `1` / `0` | 30-thread sidebar removed |
+| `https://www.gradescope.com/courses/1379311` | `2,650` / `5` | `1,306` / `3` / `2` | Instructor/account chrome removed; `<time>` separated |
+| `https://www.cs.cornell.edu/courses/cs6850/2026fa/` | `5,826` / `12` | `5,826` / `12` / `0` | Unchanged (fallback to full body) |
+| `https://www.cs.cornell.edu/courses/cs6850/2026fa/coursework.html` | `11,624` / `26` | `11,624` / `26` / `0` | Unchanged (fallback to full body) |
 
 ## 4. Remaining Live Chrome Check
 
