@@ -8668,3 +8668,147 @@ Added regression coverage in `tests/library/ask-harness.example.test.ts` and re-
 **Context**: M-02 closeout, Issue 14 merge order. Optional security and resiliency extensions remain disabled. The partial property-based extension adds no applicable new invariant to this UI reconciliation.
 
 ---
+
+## Todo Check After PRs 38 and 44 to 46
+**Timestamp**: 2026-12-13T15:20:00Z
+**User Input**: "anything todos now"
+**AI Response**: Checked open pull requests and the shared branch. PRs 38, 39, 43, 44, 45 and 46 are merged. Open for Iris: PR 47 (her draft, Ask buddy character vote) conflicts with its base `lawrence/ask-harness`; Lawrence commented that he likes Mochi. Her local `iris/audit-catch-up` has six unpushed audit commits, and four of its entries (PR 39 and 43 replies, PR 31 correction, next steps, the PR 32 and 38 handoffs) are not on `construction/01-functional-design`. PR 32 still lists Iris as a requested reviewer although she stepped back; Xiaolong reported that the new Ask answered none of 7 questions with `gemma3:4b`, which waits on Lawrence. Team-wide: the shared Build and Test run on Node 22.23.3, live capture, Ask and MCP smoke tests, and team approval remain. Untracked `.superpowers/` and `prototype/` folders sit in the main checkout.
+**Context**: Construction, status check for Iris.
+
+---
+
+## Pull Request for the Audit Catch-up Branch
+**Timestamp**: 2026-12-13T15:24:00Z
+**User Input**: "(Create PR command from the app: create a ready pull request for `iris/audit-catch-up`, base branch `main`.) Answer to the base-branch question: construction branch (Recommended)"
+**AI Response**: Found that against `main` the branch would carry all 252 Construction commits (201 files), overlapping PR 15, while against `construction/01-functional-design` it adds only Iris's audit entries. Iris chose the shared branch. Pushed `iris/audit-catch-up` and opened a ready pull request into `construction/01-functional-design` with the entries from 2026-12-12T19:16:54Z onward that are not on the shared branch.
+**Context**: Construction, getting Iris's audit entries onto the shared branch.
+
+---
+
+## Anything Else After PR 48
+**Timestamp**: 2026-12-13T15:31:00Z
+**User Input**: "anything else i should do"
+**AI Response**: PR 48 is open and mergeable with no review yet. PR 32 has three more hardening commits from Lawrence (head `4bf71eb`, 15:14) and still requests review from Iris, but there are no new comments. PR 47 (Ask buddy, draft) is the main open item: it targets `lawrence/ask-harness` and conflicts, and against `construction/01-functional-design` it shows 49 files (+5048 -393), mostly PR 38 UI code, although it is meant to be docs only (`ask-buddy.md` and two mockups). It needs to be rebuilt on the shared branch with only the Ask buddy commits and retargeted. Lawrence voted for Mochi.
+**Context**: Construction, status check for Iris.
+
+---
+
+## Should the Ask Box and the Navigation Stay Sticky
+**Timestamp**: 2026-12-13T16:55:00Z
+**User Input**: "One more question. Do you think on ask page the typing box should stay sticky or not? I guess in that case, the nav bar as well for every page."
+**AI Response**: Checked `src/ui/styles.css` and screen rule 23 on `iris/ask-buddy`. Today the desktop navigation panel is already sticky (`.nav`, full height), the phone top bar scrolls away (`position: static` under 46rem), and the Ask box is not sticky (rule 23). Recommended keeping all three: Ask is one question and one result, so after asking the student reads the answer and sources, and a sticky box with its course picker (about 130 px, more with a phone keyboard) would cover them; "Ask another question" already brings focus back to the box. On a phone the top bar is about 145 px tall, so pinning it would cost about a sixth of the screen on every page. A slim pinned bar of only the four screens is the option if phone navigation feels far away, but it is a design change best left until after the deadline. No change made.
+**Context**: Construction, UI design question (screen rules 14 and 23).
+
+---
+
+## Anything Else After PR 47
+**Timestamp**: 2026-12-13T17:00:00Z
+**User Input**: "ok then anything else to do now?"
+**AI Response**: Checked open pull requests. Lawrence commented "lgtm. we can merge after #32" on PR 48 (15:44). PR 47 is ready and mergeable with no review yet; PR 32 has no new comments. Nothing blocks Iris: PRs 47 and 48 wait on PR 32. Remaining for Iris: decide whether Mochi's Code Generation stage is approved, optionally run Mochi against the real local model (the unchecked item, and useful footage for the demo), and housekeeping (the `INFO-5940-project-mochi` worktree, the untracked `.superpowers/` and `prototype/` folders). Committed this entry locally without pushing, because PR 48 was already approved.
+**Context**: Construction, status check for Iris.
+
+---
+
+## Anything Left After PR 32 Merged
+**Timestamp**: 2026-12-13T19:55:00Z
+**User Input**: "check idt we have anything left now to do?"
+**AI Response**: PR 32 was merged into `construction/01-functional-design` at 2026-12-13T16:22:55Z (`f544824`; the shared branch is now `7a8c57d`). GitHub moved PR 47 onto the shared branch; PRs 47 and 48 now conflict with it only in `audit.md` (and `aidlc-state.md` for 47); their code merges cleanly. Lawrence asked on PR 47 at 19:43 "is this branch done? it lgtm. we can reconcile after merging the Ask harness"; Chloe voted Mochi. New PR 50 (`lawrence/ask-hardening`, opened by openbotgit) also changes `Ask.tsx` and conflicts with Mochi in two places: the model line is hidden when the model is "none", and the retrieval-only card becomes "No written answer" with a reason. That second change means retrieval-only is no longer only "model off", so Mochi's nap wording would need to follow the reason. PR 49 is Iris's draft video script. No local changes in the Mochi folder. Proposed: merge the shared branch into PRs 47 and 48 keeping both audit records, push, and reply to Lawrence that PR 47 is done. Nothing pushed or posted yet.
+**Context**: Construction, status check for Iris after the PR 32 merge.
+
+---
+
+## PRs 47 and 48 Caught Up With the Shared Branch; Reply to Lawrence
+**Timestamp**: 2026-12-13T20:05:00Z
+**User Input**: "Yes, do it"
+**AI Response**: Merged `construction/01-functional-design` (`7a8c57d`, after PR 32) into `iris/ask-buddy` (PR 47): `audit.md` is the shared file byte for byte plus the Ask buddy entries (192 lines appended, none removed), and `aidlc-state.md` takes the shared version with one added sentence on Iris's line about Mochi. Code merged without conflict. On the merged head: typecheck clean, `build:ui` passed, `FAST_CHECK_SEED=20261205 npm test` 78 files and 811 passed (Node 22.22.3). Pushed `14a4154`. Merged the same shared branch into `iris/audit-catch-up` (PR 48) the same way (`audit.md` only, 96 lines appended, none removed) and pushed. Posted on PR 47 for Iris: "Yes, it's done. I've merged the shared branch in now that #32 is in, so it's ready to merge." PR 50 (`lawrence/ask-hardening`) will still conflict with Mochi in `Ask.tsx` in two places; whichever merges second resolves them, and Mochi's nap wording should follow PR 50's retrieval-only reason.
+**Context**: Construction, catching up PRs 47 and 48 after the PR 32 merge.
+
+---
+
+## Anything Else at All
+**Timestamp**: 2026-12-13T20:30:00Z
+**User Input**: "anything else we can do at all?"
+**AI Response**: No new reviews or comments since the PR 47 reply; PRs 47 and 48 are mergeable and wait on Lawrence. The final project is due Wednesday, December 16, 2026 (README). Suggested, in order: review PR 50 (`lawrence/ask-hardening`, 27 files, no reviewer requested), because it changes Iris's screens (`Ask.tsx`, `Document.tsx`, `Inbox.tsx`, `Remove.tsx`) and will conflict with Mochi; run the app with the real local model to check Mochi and record demo footage for the video; finish the draft video script in PR 49; and prepare the shared Build and Test run on Node 22.23.3 (not installed on this laptop). Committed locally, not pushed.
+**Context**: Construction, status check for Iris.
+
+---
+
+## Review of PR 50 (Ask Hardening)
+**Timestamp**: 2026-12-13T20:50:00Z
+**User Input**: "Review PR 50"
+**AI Response**: Reviewed the PR 50 diff (`lawrence/ask-hardening`, 27 files) at medium effort; nothing posted. Eight findings. Important: (1) `finish()` replaces an uncited model sentence and its notes with one generic note, undoing the PR 32 fix Chloe confirmed; (2) the deadline-row check in `findUnsupportedClaims` rejects a correct cited date when the cited file has no fact row but another file's row exists; (3) the model-off Ask card now shows "No written answer" plus the internal reason and no longer says the local model is off (and conflicts with Mochi's nap line in PR 47); (4) the injection guard refuses ordinary questions like "Can you follow the instructions in the assignment document…"; (5) in the default all-courses scope the multi-course coverage check adds a second model call to most questions and often appends an extra note. Nits: the audit entry paraphrases Lawrence's input (CLAUDE.md requires the raw input); "quizzes N" normalizes to "quizze" and never matches; startup now prefers qwen3 8B models over gemma3:4b without saying so. Checked and not reported: the document-scoped search filter runs before the result limit, and the remove-conflict reload keeps the page mounted.
+**Context**: Construction, Iris reviewing PR 50.
+
+---
+
+## PR 50 Review Posted
+**Timestamp**: 2026-12-13T20:28:06Z
+**User Input**: "Yes, post them"
+**AI Response**: Posted Iris's review on PR 50 as a comment (not a change request) at 2026-12-13T20:28:06Z: the five issues to fix before merge (uncited answers lose the model's text and notes; correct cited dates rejected by the deadline-row check; the model-off card shows internal reasons and no longer says the model is off; the injection guard refuses normal "follow the instructions" questions; extra model rounds for most all-course questions), the three small ones (audit input paraphrased, "quizzes" normalization, the qwen3 8B default), what was checked and fine, and a proposal to merge #47 first and fold point 3 into the reconcile.
+**Context**: Construction, Iris's review of PR 50.
+
+---
+
+## Who Fixes PR 50
+**Timestamp**: 2026-12-13T20:35:00Z
+**User Input**: "fixing pr50 should not be mine right"
+**AI Response**: Confirmed: PR 50 is Lawrence's (author and owner of M-03 API and Workflow, which includes the Ask harness), so the fixes are his. Iris's only part is the shared edge on her M-02 Ask screen: agreeing on the model-off card wording (point 3) and resolving the two `Ask.tsx` overlaps with PR 47 if PR 47 merges second. Committed locally, not pushed.
+**Context**: Construction, ownership of PR 50 follow-ups.
+
+---
+
+## Remaining Work After PR 50
+**Timestamp**: 2026-12-14T02:49:05Z
+**User Input**: "what's left to do"
+**AI Response**: Checked live GitHub status and the final checklist. PR 50 is merged. Iris's next tasks are reconciling the approved Mochi PR 47 with the merged Ask changes, running local checks and an Ask smoke test, then reconciling append-only audit PR 48 with Chloe's PR 51. The draft video script is in PR 49 and needs a final-build rehearsal before recording. Safi's PR 52 fixes the flaky removal test. The team still needs integrated Build and Test, sign-off, final integration to main, the README setup check, the final video, and Canvas submission. Each teammate submits the individual peer evaluation.
+**Context**: Construction closeout status after the shared branch reached 11de6a2.
+
+---
+
+## Construction Closeout and GitHub Workflow
+**Timestamp**: 2026-12-14T03:33:10Z
+**User Input**: "can u do it with our rules in the repo like the team contarct "
+**AI Response**: Confirmed the team agreement in Issue #14 and the order in the post-PR-50 integration note. Reconciled PR 47 locally in the Mochi worktree against the shared branch at `11de6a2`, keeping the shared state file verbatim and appending the branch's 192 audit lines without deletions. Typecheck and both builds passed on Node 22.23.3. The full run passed 831 of 832 tests, with one failure in the stale re-extracted deadline case. The local merge is uncommitted.
+**Context**: Construction closeout, M-02 Ask UI and PR 47.
+
+---
+
+## Clarification on Pushing, PRs, and Merges
+**Timestamp**: 2026-12-14T03:33:10Z
+**User Input**: "i mean like how do we push/pr/ stuff like that follow the rules"
+**AI Response**: Explained that Construction changes go through individual branches and existing PRs into `construction/01-functional-design`, with exact-head verification, review, group-chat notice before merging, and one merge at a time. Shared state updates stay with Lawrence or the teammate he delegates. Kept the reconciliation local while answering the workflow question.
+**Context**: Issue #14 team agreement, Issue #29 state policy, and post-PR-50 closeout order.
+
+---
+
+## Iris Closeout Status and Local Work
+**Timestamp**: 2026-12-14T03:41:53Z
+**User Input**: "我就是问你我还有什么没做，你到底在干什么？你做了没有啊？"
+**AI Response**: Reported that the PR 47 reconciliation was local and uncommitted, typecheck and the builds passed, and one deadline test failed. Summarized the remaining audit PR, video, and peer evaluation.
+**Context**: Iris's Construction closeout checklist.
+
+---
+
+## Team Notification Draft and Integration Status
+**Timestamp**: 2026-12-14T03:45:46Z
+**User Input**: "给我编辑一条信息 以及你看看这个里面的都做完了吗from me：
+Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2`). Next steps to finish integration:
+
+1. *Land #47 (`iris/ask-buddy`) first* — @⁨Iris Li⁩: Reconcile `src/ui/screens/Ask.tsx` and append `aidlc-docs/audit.md` onto `construction/01-functional-design`, run full local CI + a quick Mochi/Ask smoke check, and merge #47. (Optionally fold in Chloe's non-blocking `upcomingLine` sentence check as a small follow-up if desired.)
+2. *Land #48 (`iris/audit-catch-up`) & Chloe's audit* — @⁨Iris Li⁩ @⁨~Chloe⁩: Reconcile the append-only `aidlc-docs/audit.md` entries from #48 (and `chloe/extraction` if Chloe is ready to fold those in), verify `-0` deletions, and merge.
+3. *Complete integrated Build and Test on `construction/01-functional-design`* — @⁨~Safi⁩: Run the full suite, check/fix the flaky `tests/ui/remove.example.test.tsx` test Chloe flagged, and run the integrated Chrome capture + Ask + Codex MCP smoke pass on the combined build."
+**AI Response**: Checked GitHub after publishing the branch updates. PR 47 is approved and mergeable at f40a29d. Audit PRs 48 and 51 are append-only, mergeable, and open. Safi's flaky-test fix PR 52 is open, and combined Build and Test remains unchecked on shared Construction at 11de6a2. Drafted the group-chat merge notice for Iris to send. No message was sent and no PR was merged.
+**Context**: Construction closeout under the Issue 14 one-PR-at-a-time agreement.
+
+---
+
+## Approval to Merge Construction PRs
+**Timestamp**: 2026-12-14T03:50:02Z
+**User Input**: "w诶什么卡在这里了 是我们做不了了吗"
+**AI Response**: Explained that PR 47 was approved and mergeable and the remaining handoff was the group-chat notice in the team agreement.
+
+**User Input**: "你做就行了 群通知不用发"
+**AI Response**: Iris authorized proceeding without a group-chat notice. Merged PR 47 through the Iris GitHub account at `ffe3822` after rechecking the approved head `f40a29d`. PR 48 is next, with only append-only audit changes.
+**Context**: Construction closeout, Issue 14 one-at-a-time integration.
+
+---
