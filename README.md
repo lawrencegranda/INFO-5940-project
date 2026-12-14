@@ -72,7 +72,7 @@ All five teammates aligned on the student problem and MVP scope during the Novem
 - [Issue #14](https://github.com/lawrencegranda/INFO-5940-project/issues/14) — Dec 5 meeting notes, module ownership, and Construction code-generation order (61 comments)
 - [Issue #29](https://github.com/lawrencegranda/INFO-5940-project/issues/29) — Cross-module design questions (deadlines by date, file list, and keyword fallback)
 
-Inception was approved in [PR #8](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386), Construction modules were built on feature branches, verified together in Build and Test, and merged into `main` via [PR #53](https://github.com/lawrencegranda/INFO-5940-project/pull/53), followed by real-site capture, UI, and date-extraction fixes in [PR #55](https://github.com/lawrencegranda/INFO-5940-project/pull/55)–[PR #59](https://github.com/lawrencegranda/INFO-5940-project/pull/59).
+Inception was approved in [PR #8](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386), Construction modules were built on feature branches, verified together in Build and Test, and merged into `main` via [PR #53](https://github.com/lawrencegranda/INFO-5940-project/pull/53).
 
 ---
 

@@ -9591,3 +9591,13 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Closeout documentation wording on `main`; no application code changed.
 
 ---
+
+## Remove the PR #55-#59 Clause from README
+**Timestamp**: 2026-12-14T22:22:00Z
+**User Input**:
+> also remove " followed by real-site capture, UI, and date-extraction fixes in PR #55–PR #59."
+
+**Outcome**: Removed the trailing clause from the team-work paragraph in `README.md`, so the sentence now ends at the Construction-to-`main` merge in PR #53. No other file contained that phrase. The PR #55-#59 records themselves are unchanged in `aidlc-docs/audit.md` and `build-and-test-summary.md`.
+**Context**: Closeout documentation wording on `main`; no application code changed.
+
+---
