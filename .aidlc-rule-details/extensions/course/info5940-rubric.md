@@ -1,7 +1,7 @@
-# INFO 5940 Mid-Semester Milestone Rules
+# INFO 5940 Course Rules
 
 ## Overview
-These course rules are MANDATORY cross-cutting constraints for Cornell INFO 5940 (Fall 2026) based on `course-materials/mid-semester-milestone.md`. They are hard constraints enforced at every applicable AI-DLC stage.
+These course rules are MANDATORY cross-cutting constraints for Cornell INFO 5940 (Fall 2026). The mid-semester milestone handout is `course-materials/mid-semester-milestone.md`. The final-project checklist is `course-materials/final-project.md`. Canvas remains the source of truth for the final assignment text and rubric: https://canvas.cornell.edu/courses/91792/assignments/1036183. They are hard constraints enforced at every applicable AI-DLC stage.
 
 **Enforcement**: At each applicable stage, verify compliance before presenting the stage completion message. Mark rules not applicable to the current stage as **N/A** in the compliance summary.
 
@@ -40,3 +40,12 @@ Verification items below are plain bullet points (distinct from `- [ ]` / `- [x]
 - If an open Inception PR already exists from another teammate, **STOP** — do not start a parallel `aidlc-docs/` branch or edit `aidlc-docs/`. Direct the user to review/comment on the active PR or wait until it merges to `main`.
 - **When driving a gate**: Work on one branch (`inception/<nn>-<stage>`) with an open **Draft PR**. Before finalizing answers or requesting gate approval, check PR comments (`gh pr view --comments`) so all teammate feedback is incorporated and logged in `aidlc-docs/audit.md`.
 - **Never hand-merge `aidlc-docs/audit.md` or `aidlc-docs/aidlc-state.md`**: All updates must come through the active single-writer workflow.
+
+## Rule INFO5940-07: Final Project Checklist
+- The team checklist is `course-materials/final-project.md`. It summarizes the final project in the team's own words. The [Canvas handout and rubric](https://canvas.cornell.edu/courses/91792/assignments/1036183) remain the source of truth.
+- The Construction driver adds or confirms that checklist at Construction kickoff.
+- Before presenting the code-generation plan, check the checklist items for the plan: the file list covers the approved design, application code is at the repository root, and the product model is available before generation of code that calls it.
+- Before presenting Build and Test completion, check that `build-and-test-summary.md` reports the real results and that Operations has not started.
+- Before treating the repository as ready to submit, check the whole checklist: working app and AI-DLC record, README setup test, presentation and demo, and the individual peer evaluation.
+- A missing applicable checklist item is a blocking finding. List it with rule ID `INFO5940-07` and present only "Request Changes" until it is resolved or explicitly deferred by the team with a reason logged in `aidlc-docs/audit.md`.
+- Items that belong to a later review are **N/A** at the current gate. The README trial, video, and peer evaluation are N/A during the code-generation plan. The video and peer evaluation are N/A during Build and Test unless the team is reviewing submission.

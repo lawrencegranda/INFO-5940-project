@@ -16,3 +16,6 @@ venv/
 node_modules/
 dist/
 build/
+
+# Local Course Copilot library. Deleting this folder resets saved courses.
+data/

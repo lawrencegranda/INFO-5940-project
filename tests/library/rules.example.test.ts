@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+import type { MemoryRow } from "../../src/library/domain.ts";
+import {
+  applySave,
+  decideSameDocument,
+  latestSearchableText,
+  literalOverlap,
+  recordAttempt,
+  REVIEW_AT,
+  visibleInCourse,
+} from "../../src/library/rules.ts";
+
+const day = "2026-12-05";
+
+function row(overrides: Partial<MemoryRow> = {}): MemoryRow {
+  return {
+    hash: "hash-a",
+    placeKey: "web:https://canvas.example.edu/files/1",
+    documentId: "doc-1",
+    versionId: "ver-1",
+    firstSaved: "2026-12-01",
+    lastConfirmed: "2026-12-01",
+    current: true,
+    ...overrides,
+  };
+}
+
+describe("save and version rules", () => {
+  it("keeps one version when the same bytes arrive again", () => {
+    const saved = applySave([row()], {
+      hash: "hash-a",
+      placeKey: "web:https://canvas.example.edu/files/1",
+      day,
+      versionId: "ver-2",
+      documentId: "doc-2",
+    });
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.firstSaved).toBe("2026-12-01");
+    expect(saved[0]?.lastConfirmed).toBe(day);
+  });
+
+  it("keeps the older bytes when the same address changes", () => {
+    const saved = applySave([row()], {
+      hash: "hash-b",
+      placeKey: "web:https://canvas.example.edu/files/1",
+      day,
+      versionId: "ver-2",
+      documentId: "doc-ignored",
+    });
+    expect(saved.map((item) => item.hash).sort()).toEqual(["hash-a", "hash-b"]);
+    expect(saved.find((item) => item.hash === "hash-b")?.current).toBe(true);
+    expect(saved.find((item) => item.hash === "hash-a")?.current).toBe(false);
+  });
+
+  it("does not use the display name as the remembered local file", () => {
+    const saved = applySave([row({ placeKey: "local:import-1" })], {
+      hash: "hash-b",
+      placeKey: "local:import-2",
+      day,
+      versionId: "ver-2",
+      documentId: "doc-2",
+    });
+    expect(saved).toHaveLength(2);
+    expect(saved[1]?.documentId).toBe("doc-2");
+  });
+});
+
+describe("text reads and courses", () => {
+  it("keeps the latest successful read", () => {
+    expect(
+      latestSearchableText([
+        { status: "failed", text: "page one only" },
+        { status: "success", text: "the full syllabus" },
+        { status: "partial", text: "a conflicting fragment" },
+      ]),
+    ).toBe("the full syllabus");
+  });
+
+  it("hides an unfiled file and another course", () => {
+    expect(visibleInCourse(null, "course-a")).toBe(false);
+    expect(visibleInCourse("course-b", "course-a")).toBe(false);
+    expect(visibleInCourse("course-a", "course-a")).toBe(true);
+  });
+});
+
+describe("same-document comparison", () => {
+  const decide = (overlap: number, sameCourse = true) =>
+    decideSameDocument({ sameCourse, overlap }).kind;
+
+  it("flags from 0.7 up, never merges, and keeps lower overlap separate", () => {
+    expect(REVIEW_AT).toBe(0.7);
+    expect(decide(1)).toBe("flag");
+    expect(decide(0.9)).toBe("flag");
+    expect(decide(0.8999)).toBe("flag");
+    expect(decide(0.7)).toBe("flag");
+    expect(decide(0.6999)).toBe("separate");
+    expect(decide(0)).toBe("separate");
+  });
+
+  it("never merges or flags across courses", () => {
+    expect(decide(1, false)).toBe("separate");
+    expect(decide(0.8, false)).toBe("separate");
+  });
+
+  it("scores empty text as 0", () => {
+    expect(literalOverlap("", "alpha beta")).toBe(0);
+    expect(literalOverlap("alpha beta", "")).toBe(0);
+    expect(literalOverlap("", "")).toBe(0);
+  });
+});
+
+describe("library job attempts", () => {
+  it("tries twice and then stops", () => {
+    expect(recordAttempt(0, false)).toEqual({ attempts: 1, status: "pending" });
+    expect(recordAttempt(1, false)).toEqual({ attempts: 2, status: "failed" });
+    expect(recordAttempt(1, true)).toEqual({
+      attempts: 2,
+      status: "succeeded",
+    });
+  });
+});
