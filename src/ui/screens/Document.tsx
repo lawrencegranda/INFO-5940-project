@@ -785,7 +785,8 @@ function DownloadLink(props: { bytes: Uint8Array; name: string }) {
 // Blocks every outside request from a saved web page, so opening it sends
 // nothing to the course site. Scripts are already off through `sandbox`.
 const HTML_POLICY =
-  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; font-src data:">';
+  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; font-src data:">' +
+  '<style>noscript,dialog:not([open]),[hidden]{display:none!important}svg:not([width]):not([height]){max-width:1.5em;max-height:1.5em}</style>';
 
 function OriginalViewer(props: { original: Original; name: string; quote: string | null }) {
   const { original } = props;

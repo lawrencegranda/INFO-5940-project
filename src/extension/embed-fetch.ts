@@ -205,7 +205,8 @@ export async function readEmbed(address: string, pageOrigin: string, send: typeo
   const fileLink = (FILE_EXTENSION.test(url.pathname) || FILE_ROUTE.test(url.pathname)) && !askedForPage;
   if (fileLink && classified.kind === 'html') return { failureReason: "couldn't download the file" };
   // A link that only looked like a PDF counts as a file only if it is one.
-  if (options.pdfOnly && (!type.startsWith('application/pdf') || !hasPdfMagic(bytes))) {
+  const isPdfMime = baseType === 'application/pdf' || baseType === 'text/pdf' || baseType === 'application/x-pdf';
+  if (options.pdfOnly && (!isPdfMime || !hasPdfMagic(bytes))) {
     return { failureReason: "couldn't download the file" };
   }
   if (classified.kind !== 'html') return { bytesBase64: toBase64(bytes) };

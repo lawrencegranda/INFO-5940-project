@@ -4,7 +4,7 @@ import { toBase64, type EmbedRead, type FailureReason, type ReadOptions } from '
 import { transfer, type TransferOutcome } from './transfer.ts';
 
 // What the content script hands the worker at the moment of the click.
-export type PageCapture = { address: string; html: string; embeds: Embed[] };
+export type PageCapture = { address: string; html: string; embeds: Embed[]; isPdf?: boolean };
 
 export type SaveRequest = { course: Course | null; selected: string[] };
 
@@ -40,11 +40,29 @@ export async function saveSelection(
   options: Options = {},
 ): Promise<SaveRow[]> {
   const rows: SaveRow[] = [];
-  const html = toBase64(new TextEncoder().encode(page.html));
-  try {
-    rows.push({ label: 'This page', address: page.address, outcome: await sendSave(page.address, request.course, { bytesBase64: html }, options), detail: null });
-  } catch (error) {
-    rows.push({ label: 'This page', address: page.address, outcome: 'Failed', detail: failed(error) });
+  if (page.isPdf) {
+    try {
+      const read = await readEmbed(page.address, { pdfOnly: true });
+      if ('failureReason' in read) {
+        try {
+          await sendSave(page.address, request.course, read, options);
+        } catch {
+          // The row already shows why there are no bytes.
+        }
+        rows.push({ label: 'This page', address: page.address, outcome: 'Not saved', detail: read.failureReason });
+      } else {
+        rows.push({ label: 'This page', address: page.address, outcome: await sendSave(page.address, request.course, read, options), detail: null });
+      }
+    } catch (error) {
+      rows.push({ label: 'This page', address: page.address, outcome: 'Failed', detail: failed(error) });
+    }
+  } else {
+    const html = toBase64(new TextEncoder().encode(page.html));
+    try {
+      rows.push({ label: 'This page', address: page.address, outcome: await sendSave(page.address, request.course, { bytesBase64: html }, options), detail: null });
+    } catch (error) {
+      rows.push({ label: 'This page', address: page.address, outcome: 'Failed', detail: failed(error) });
+    }
   }
   const selected = new Set(request.selected);
   for (const embed of page.embeds) {
