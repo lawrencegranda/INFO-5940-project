@@ -467,14 +467,15 @@ export function todayDay(now: Date = new Date()): string {
 
 export type WeekTab = "this" | "next" | "later" | "past";
 
-export const WEEK_TABS: ReadonlyArray<{ id: Exclude<WeekTab, "past">; label: string }> = [
+export const WEEK_TABS: ReadonlyArray<{ id: WeekTab; label: string }> = [
   { id: "this", label: "This week" },
   { id: "next", label: "Next week" },
   { id: "later", label: "Later" },
+  { id: "past", label: "Past" },
 ];
 
 // Screen rule 17. This week runs from today to Sunday, next week from Monday
-// to Sunday, and Later is everything after.
+// to Sunday, Later is everything after, and Past is everything before today.
 export function weekTab(value: string, today: string): WeekTab {
   const away = daysFrom(today, value);
   if (away < 0) return "past";
