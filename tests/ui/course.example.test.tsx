@@ -340,19 +340,34 @@ describe("one course", () => {
     expect((await screen.findByTestId("course-empty")).textContent).toContain("No files in this course yet");
   });
 
-  it("shows past dates in the Past tab and switches back to This week", async () => {
-    open(stubApi(), { kind: "course", courseId: INFO.id });
+  it("shows past dates newest first in the Past tab, shows an empty state when none exist, and switches back to This week", async () => {
+    const withTwoPast = [
+      ...INFO_FACTS,
+      fact("assignment-1:deadline", "2026-11-15", "doc-1", "Assignment 1 due Nov 15"),
+    ];
+    open(stubApi({ readConflicts: vi.fn(() => ok(conflicts(INFO.id, withTwoPast))) }), {
+      kind: "course",
+      courseId: INFO.id,
+    });
     const pastTab = await screen.findByTestId("week-past-button");
-    expect(pastTab.textContent).toBe("Past 1");
+    expect(pastTab.textContent).toBe("Past 2");
     expect(pastTab.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(pastTab);
     expect(pastTab.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getAllByTestId("agenda-row-link").map((row) => row.textContent)).toEqual([
       "Assignment 2DueIn Canvas",
+      "Assignment 1DueIn Canvas",
     ]);
     fireEvent.click(screen.getByTestId("week-this-button"));
     expect(pastTab.getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByText("Assignment 2")).toBeNull();
+    cleanup();
+
+    open(stubApi({ listCourses: vi.fn(() => ok([HIST])) }), { kind: "home" });
+    fireEvent.click(await screen.findByTestId("week-past-button"));
+    expect((await screen.findByTestId("coming-up-empty-tab")).textContent).toBe(
+      "Nothing due in the past in any course",
+    );
   });
 
   it("shows three differing items, then all of them, then three again (rules 18, 20)", async () => {
@@ -376,12 +391,12 @@ describe("one course", () => {
     expect(button.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("keeps the chosen week when the student comes back", async () => {
+  it.each(["next", "past"] as const)("keeps the chosen %s week when the student comes back", async (chosen) => {
     const first = open(stubApi(), { kind: "course", courseId: INFO.id });
-    fireEvent.click(await screen.findByTestId("week-next-button"));
+    fireEvent.click(await screen.findByTestId(`week-${chosen}-button`));
     first.unmount();
     open(stubApi(), { kind: "course", courseId: INFO.id });
-    expect((await screen.findByTestId("week-next-button")).getAttribute("aria-pressed")).toBe("true");
+    expect((await screen.findByTestId(`week-${chosen}-button`)).getAttribute("aria-pressed")).toBe("true");
   });
 });
 

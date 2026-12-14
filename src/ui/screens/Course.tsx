@@ -413,6 +413,7 @@ function WeekTabs(props: {
     const chosen = box.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
     const underline = line.current;
     if (!chosen || !underline) return;
+    chosen.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     if (!animate) underline.style.transition = "none";
     underline.style.setProperty("--x", `${chosen.offsetLeft}px`);
     underline.style.setProperty("--w", `${chosen.offsetWidth}px`);
@@ -425,7 +426,14 @@ function WeekTabs(props: {
   useLayoutEffect(() => {
     place(placed.current);
     placed.current = true;
-  }, [props.active, place]);
+  }, [
+    props.active,
+    props.counts.this,
+    props.counts.next,
+    props.counts.later,
+    props.counts.past,
+    place,
+  ]);
 
   useEffect(() => {
     const onResize = () => place(false);
