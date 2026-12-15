@@ -66,6 +66,15 @@ const docx = (body: string) => stored([
 ]);
 
 describe("Word and PowerPoint reading", () => {
+  it("treats a self-closing text run as empty", async () => {
+    const bytes = docx(
+      '<w:p><w:r><w:t xml:space="preserve"/><w:t>Visible</w:t></w:r></w:p>',
+    );
+    const text = (await readDocx(bytes)).passages.map((passage) => passage.text).join("");
+    expect(text).toBe("Visible");
+    expect(text).not.toContain("w:t");
+  });
+
   it("reads Word paragraphs, tabs, breaks, and entities in order", async () => {
     const bytes = docx(
       '<w:p><w:r><w:t>Assignment 2 is due Friday.</w:t></w:r></w:p>' +
@@ -301,6 +310,19 @@ describe("Excel reading", () => {
     const result = await readXlsx(bytes);
     expect(result.status).toBe("success");
     expect(result.passages.map((passage) => passage.text).join("")).toContain("Kept");
+  });
+
+  it("keeps an unaddressed cell after column Z", async () => {
+    const bytes = oneSheet(
+      '<row r="1"><c r="Z1" t="inlineStr"><is><t>Zed</t></is></c>' +
+      '<c t="inlineStr"><is><t>Next</t></is></c></row>',
+    );
+    const result = await readXlsx(bytes);
+    const text = result.passages.map((passage) => passage.text).join("");
+    expect(result.status).toBe("success");
+    expect(text).toContain("Zed");
+    expect(text).toContain("Next");
+    expect(result.reason ?? "").not.toContain("column XFD");
   });
 
   it("leaves out a cell that comes back to an earlier column", async () => {

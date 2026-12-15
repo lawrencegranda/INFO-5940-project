@@ -15,9 +15,37 @@ export function isCanvasHost(url: URL): boolean {
 // A PDF tab has no page header, so that host counts only after a real Canvas
 // page on it has already been saved.
 const verifiedCanvasOrigins = new Set<string>();
+const ORIGIN_KEY = "courseCopilotCanvasOrigins";
 
-export function rememberCanvasOrigin(origin: string): void {
+type OriginStore = {
+  get: (key: string) => Promise<Record<string, unknown>>;
+  set: (items: Record<string, unknown>) => Promise<void>;
+};
+
+function originStore(): OriginStore | null {
+  const chrome = (globalThis as { chrome?: { storage?: { local?: OriginStore } } }).chrome;
+  const area = chrome?.storage?.local;
+  if (!area || typeof area.get !== "function" || typeof area.set !== "function") return null;
+  return area;
+}
+
+export async function loadCanvasOrigins(): Promise<void> {
+  const area = originStore();
+  if (!area) return;
+  const stored = await area.get(ORIGIN_KEY);
+  const list = stored[ORIGIN_KEY];
+  if (!Array.isArray(list)) return;
+  for (const origin of list) if (typeof origin === "string") verifiedCanvasOrigins.add(origin);
+}
+
+export async function rememberCanvasOrigin(origin: string): Promise<void> {
   verifiedCanvasOrigins.add(origin);
+  const area = originStore();
+  if (area) await area.set({ [ORIGIN_KEY]: [...verifiedCanvasOrigins] });
+}
+
+export function clearCanvasOriginMemory(): void {
+  verifiedCanvasOrigins.clear();
 }
 
 export function isKnownCanvas(url: URL): boolean {

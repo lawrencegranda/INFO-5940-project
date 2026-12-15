@@ -121,13 +121,14 @@ function decodeXml(text: string): string {
 // as formatting, is skipped; text is decoded only after it is extracted, so
 // an escaped "<" in the file cannot look like markup.
 const TOKEN =
-  /<(?:w|a):t(?:\s[^>]*)?>([\s\S]*?)<\/(?:w|a):t>|<(?:w:br|w:cr|a:br)(?:\s[^>]*)?\/>|<w:tab(?:\s[^>]*)?\/>/gi;
+  /<(?:w|a):t(?:\s[^>]*)?\/>|<(?:w|a):t(?:\s[^>/]*)?>([\s\S]*?)<\/(?:w|a):t>|<(?:w:br|w:cr|a:br)(?:\s[^>]*)?\/>|<w:tab(?:\s[^>]*)?\/>/gi;
 
 function paragraphText(xml: string): string {
   let text = "";
   for (const match of xml.matchAll(TOKEN)) {
     if (match[1] !== undefined) text += decodeXml(match[1]);
     else if (/^<w:tab/i.test(match[0])) text += "\t";
+    else if (/^<(?:w|a):t/i.test(match[0])) continue;
     else text += "\n";
   }
   return text.replace(/[ \t]+\n/g, "\n").trim();
@@ -326,9 +327,11 @@ function sheetRows(xml: string, shared: string[], budget: SheetBudget): string[]
         stop = true;
         break;
       }
-      const reference = attribute(cell[1], "r") ?? `${String.fromCharCode(65 + values.length)}1`;
+      const reference = attribute(cell[1], "r");
       const text = cellText(cell[1], cell[2] ?? "", shared);
-      const at = columnIndex(reference);
+      // A cell with no address continues the row. A letter past Z is not a
+      // column, so the position already kept is the address.
+      const at = reference === null ? values.length : columnIndex(reference);
       if (at < 0 || at >= EXCEL_COLUMNS) {
         budget.skipped = true;
         continue;

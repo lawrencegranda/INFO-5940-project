@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createCourseGate } from '../../src/library/course-gate.ts';
 import { createJobRunner, type TextExtractor } from '../../src/library/jobs.ts';
 import { startLibraryServer } from '../../src/library/server.ts';
+import { canvasPageAddress, clearCanvasOriginMemory } from '../../src/canvas-file.ts';
 import { findEmbeds } from '../../src/extension/discover.ts';
 import { readEmbed as fetchEmbed } from '../../src/extension/embed-fetch.ts';
 import { describeRow, saveSelection, type PageCapture } from '../../src/extension/save-flow.ts';
@@ -287,6 +288,46 @@ it('keeps one history when a custom Canvas host is opened after its link', async
   expect(tabRows[0].address).toBe(canonical);
   expect(store.findWebPlace(canonical)?.documentId).toBe(store.findWebPlace(linked.embeds[0].address)?.documentId);
   expect(originalAt(canonical)).toEqual(updated);
+});
+
+it('keeps that custom-host history after the worker restarts', async () => {
+  const bag: Record<string, unknown> = {};
+  vi.stubGlobal('chrome', {
+    storage: {
+      local: {
+        get: async (key: string) => ({ [key]: bag[key] }),
+        set: async (items: Record<string, unknown>) => { Object.assign(bag, items); },
+      },
+    },
+  });
+  try {
+    const origin = 'https://class.example.edu';
+    const viewer = `${origin}/courses/1/files/88/file_preview`;
+    const canonical = `${origin}/files/88/download?download_frd=1`;
+    const pageAddress = `${origin}/courses/1/assignments/2`;
+    const html = '<html><body><header class="ic-app-header"></header><a href="/courses/1/files/88/download">Syllabus.pdf</a></body></html>';
+    const linked = { address: pageAddress, html, embeds: findEmbeds(parseHTML(html).document as unknown as Document, pageAddress) };
+    const updated = Buffer.concat([pdfBytes, Buffer.from('\n% restarted')]);
+    const reply = vi.fn<typeof fetch>(async () => new Response(new Uint8Array(pdfBytes), { headers: { 'content-type': 'application/pdf' } }));
+    await saveSelection(linked, { course, selected: [linked.embeds[0].address] },
+      (file, options) => fetchEmbed(file, new URL(pageAddress).origin, reply, options), { send });
+    clearCanvasOriginMemory();
+    expect(canvasPageAddress(viewer)).toBe(viewer);
+    const read = vi.fn(async () => ({ bytesBase64: Buffer.from(updated).toString('base64') }));
+    const tabRows = await saveSelection(
+      { address: viewer, html: '', embeds: [], isPdf: true },
+      { course, selected: [] },
+      read,
+      { send },
+    );
+    expect(tabRows[0].address).toBe(canonical);
+    expect(tabRows[0].outcome).toBe('Saved a new copy');
+    expect(canvasPageAddress(viewer)).toBe(canonical);
+    expect(originalAt(canonical)).toEqual(updated);
+  } finally {
+    clearCanvasOriginMemory();
+    vi.unstubAllGlobals();
+  }
 });
 
 it('does not treat a lookalike file path on another site as one Canvas file', async () => {

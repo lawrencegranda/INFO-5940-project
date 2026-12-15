@@ -1,4 +1,4 @@
-import { canvasAttachment, canvasPageAddress, isKnownCanvas, pageShowsCanvas, rememberCanvasOrigin } from '../canvas-file.ts';
+import { canvasAttachment, canvasPageAddress, isKnownCanvas, loadCanvasOrigins, pageShowsCanvas, rememberCanvasOrigin } from '../canvas-file.ts';
 import type { Course } from '../library/domain.ts';
 import type { Embed } from './discover.ts';
 import { toBase64, type EmbedRead, type FailureReason, type ReadOptions } from './embed-fetch.ts';
@@ -45,13 +45,13 @@ function savedCanvasPage(address: string): { address: string; canvasAttachment?:
   return { address: canvasPageAddress(address), canvasAttachment: true };
 }
 
-function rememberCanvasPage(page: PageCapture): void {
+async function rememberCanvasPage(page: PageCapture): Promise<void> {
   const pageUrl = URL.parse(page.address);
-  if (pageUrl && pageShowsCanvas(page.html)) rememberCanvasOrigin(pageUrl.origin);
+  if (pageUrl && pageShowsCanvas(page.html)) await rememberCanvasOrigin(pageUrl.origin);
   for (const embed of page.embeds) {
     if (!embed.canvasAttachment) continue;
     const embedUrl = URL.parse(embed.address);
-    if (embedUrl) rememberCanvasOrigin(embedUrl.origin);
+    if (embedUrl) await rememberCanvasOrigin(embedUrl.origin);
   }
 }
 
@@ -63,7 +63,8 @@ export async function saveSelection(
   readEmbed: (address: string, options?: ReadOptions) => Promise<EmbedRead>,
   options: Options = {},
 ): Promise<SaveRow[]> {
-  rememberCanvasPage(page);
+  await loadCanvasOrigins();
+  await rememberCanvasPage(page);
   const rows: SaveRow[] = [];
   // The popup's "This page" tick. Off means the page is neither read nor
   // sent; only the ticked files are saved below.

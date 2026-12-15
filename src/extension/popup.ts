@@ -2,7 +2,7 @@
 // Save, and one result row per item the student chose. Nothing is saved until
 // the student clicks Save. Presentation only: what is read from the page, how
 // it is saved and what the library is sent are the worker's and capture's.
-import { canvasPageAddress } from '../canvas-file.ts';
+import { canvasPageAddress, loadCanvasOrigins } from '../canvas-file.ts';
 import type { Course, SavedPlace } from '../library/domain.ts';
 import { dayLabel, todayDay } from '../ui/view.ts';
 import { cleanUrl } from './clean-url.ts';
@@ -330,6 +330,7 @@ async function main(): Promise<void> {
     $<HTMLInputElement>('save-page').checked = true;
     renderEmbeds(page.embeds);
     updateSaveLabel();
+    await loadCanvasOrigins();
     void showSavedBefore(pageIsPdf ? canvasPageAddress(page.address) : page.address, courses);
   };
   try {
@@ -369,6 +370,7 @@ async function main(): Promise<void> {
       if (!reply.ok && reply.pageChanged) await loadPage();
       renderRows(reply, course);
       if (reply.ok && reply.rows.some((row) => chosenRow(row) && (row.outcome === 'Saved' || row.outcome === 'Saved a new copy' || row.outcome === 'Already saved, nothing changed'))) {
+        await loadCanvasOrigins();
         void showSavedBefore(pageIsPdf ? canvasPageAddress(pageAddress) : pageAddress, courses);
       }
     } catch (error) {
