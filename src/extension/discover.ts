@@ -100,21 +100,34 @@ function fileNameCandidate(raw: string | null | undefined): string | null {
 // Canvas's file preview or the name beside a download icon.
 const FULL_FILENAME = /^[^/\\\n]{1,96}\.(?:pdf|docx?|pptx?|xlsx?|txt|csv|md|rtf|odt|odp|ods)$/i;
 
-function nearbyFileName(link: Element): string | null {
-  let container: Element | null = link.parentElement;
-  for (let depth = 0; container && depth < 3; depth += 1, container = container.parentElement) {
-    let seen = 0;
-    for (const element of container.querySelectorAll('*')) {
-      if (element === link || link.contains(element) || element.contains(link)) continue;
-      if (isMarkedHidden(element)) continue;
-      if ((seen += 1) > 300) break;
-      if (element.children.length > 0) continue;
-      const name = fileNameCandidate(element.textContent);
-      if (name && FULL_FILENAME.test(name)) return name;
-    }
-    if (container === link.ownerDocument?.body) break;
+// The link's own row, so a sibling row's name is never borrowed.
+const OWN_ROW = 'tr, li, .ig-row, [role="row"], header, .file-preview-header';
+const SHOW_ELEMENT = 1;
+const NEARBY_LIMIT = 300;
+
+// A name inside this container, stopping as soon as one is found.
+function nameWithin(link: Element, container: Element): string | null {
+  const walker = link.ownerDocument!.createTreeWalker(container, SHOW_ELEMENT);
+  let seen = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const element = node as Element;
+    if (element === link || link.contains(element) || element.contains(link)) continue;
+    if (isMarkedHidden(element)) continue;
+    if ((seen += 1) > NEARBY_LIMIT) return null;
+    if (element.children.length > 0) continue;
+    const name = fileNameCandidate(element.textContent);
+    if (name && FULL_FILENAME.test(name)) return name;
   }
   return null;
+}
+
+function nearbyFileName(link: Element): string | null {
+  const row = link.closest(OWN_ROW);
+  if (row) return nameWithin(link, row);
+  // A page without rows: a name in the link's own wrapper only, so a
+  // neighbour's file name cannot be borrowed.
+  const container = link.parentElement;
+  return container && container !== link.ownerDocument?.body ? nameWithin(link, container) : null;
 }
 
 // The name is often not the link's own text. Canvas's download icon says only

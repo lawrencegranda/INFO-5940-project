@@ -7,6 +7,10 @@ import { transfer } from './transfer.ts';
 export const FILE_ACCESS_MESSAGE =
   'To save a local PDF, turn on “Allow access to file URLs” in the extension’s Chrome settings, or use Import files in Course Copilot.';
 
+// A local file is read into memory and sent as text, so a huge one is refused
+// with a plain reason instead of exhausting the worker.
+const LOCAL_PDF_MAX = 100 * 1024 * 1024;
+
 export function localPdf(address: string | undefined): { address: string; name: string } | null {
   if (!address?.startsWith('file://')) return null;
   try {
@@ -34,9 +38,16 @@ export async function saveLocalPdf(
   try {
     const response = await read(file.address, { credentials: 'omit', redirect: 'error' });
     if (!response.ok) throw new Error('Unreadable file');
+    const declared = Number(response.headers.get('content-length') ?? '');
+    if (Number.isFinite(declared) && declared > LOCAL_PDF_MAX) {
+      return { ...row, outcome: 'Not saved', detail: 'too large to save (over 100 MB)' };
+    }
     bytes = new Uint8Array(await response.arrayBuffer());
   } catch {
     return { ...row, outcome: 'Not saved', detail: 'Could not read the open local PDF. Use Import files in Course Copilot.' };
+  }
+  if (bytes.byteLength > LOCAL_PDF_MAX) {
+    return { ...row, outcome: 'Not saved', detail: 'too large to save (over 100 MB)' };
   }
   if (!await stillOpen()) return { ...row, outcome: 'Not saved', detail: 'cancelled capture' };
   if (!hasPdfMagic(bytes)) return { ...row, outcome: 'Not saved', detail: "couldn't download the file" };

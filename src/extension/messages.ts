@@ -14,7 +14,7 @@ export function isSaveMessage(message: unknown): message is SaveMessage {
     && typeof m.pageAddress === 'string' && m.pageAddress.length > 0
     && (m.pageToken === undefined || (typeof m.pageToken === 'string' && m.pageToken.length > 0))
     && (m.documentId === undefined || (typeof m.documentId === 'string' && m.documentId.length > 0))
-    && typeof m.savePage === 'boolean'
+    && (m.savePage === undefined || typeof m.savePage === 'boolean')
     && Array.isArray(m.selected) && m.selected.every((s) => typeof s === 'string')
     && (m.course === null || (typeof m.course === 'object' && typeof m.course?.id === 'string' && typeof m.course?.title === 'string'));
 }

@@ -39,3 +39,11 @@ it('stores nothing when the PDF tab navigates during the read or a file is not a
   expect(wrongType.outcome).toBe('Not saved');
   expect(send).not.toHaveBeenCalled();
 });
+
+it('refuses a local PDF that is too large to send', async () => {
+  const send = vi.fn<typeof fetch>();
+  const declared = new Response('%PDF-1.4\nfixture', { headers: { 'content-length': String(200 * 1024 * 1024) } });
+  const row = await saveLocalPdf(file, course, async () => true, async () => declared, send);
+  expect(row).toMatchObject({ outcome: 'Not saved', detail: 'too large to save (over 100 MB)' });
+  expect(send).not.toHaveBeenCalled();
+});

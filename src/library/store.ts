@@ -283,6 +283,9 @@ export type LibraryStore = {
   // One version's successful read. A textReadId pins the page to that read
   // so a later page cannot switch to a newer extraction mid-way.
   versionRead(documentId: string, versionId: string, textReadId?: string): VersionRead | null;
+  // Why a version has no readable text: the newest text read's reason, whatever
+  // its status, so the file page can say what stopped the read.
+  versionReadReason(documentId: string, versionId: string): string | null;
   // One passage of a successful read, only when the whole
   // document/version/read/passage chain matches; otherwise null.
   findPassage(ref: PassageRef): ReadPassage | null;
@@ -1033,6 +1036,9 @@ export function openStore(dataDir: string): LibraryStore {
     versionRead(documentId, versionId, textReadId) {
       return versionReadRow(database, documentId, versionId, textReadId);
     },
+    versionReadReason(documentId, versionId) {
+      return versionReadReasonRow(database, documentId, versionId);
+    },
     findPassage(ref) {
       return findPassageRow(database, ref);
     },
@@ -1119,6 +1125,15 @@ function originalMagic(path: string): Buffer | undefined {
 // directory at the end. A window at each end is enough to tell Word from
 // Excel without reading a whole lecture file into memory.
 const ORIGINAL_SAMPLE = 256 * 1024;
+// A file with many parts has a central directory larger than one window, so a
+// failed match re-reads the tail that holds it, still bounded.
+const ORIGINAL_TAIL = 4 * 1024 * 1024;
+
+function readWindow(fd: number, size: number, length: number): Uint8Array {
+  const buffer = Buffer.alloc(Math.min(length, size));
+  const read = readSync(fd, buffer, 0, buffer.length, size - buffer.length);
+  return buffer.subarray(0, read);
+}
 
 function originalSample(path: string): Uint8Array | undefined {
   try {
@@ -1146,6 +1161,21 @@ function originalSample(path: string): Uint8Array | undefined {
   }
 }
 
+// The same check on a longer tail, for an office file whose central directory
+// is past the short window.
+function originalTail(path: string): Uint8Array | undefined {
+  try {
+    const fd = openSync(path, "r");
+    try {
+      return readWindow(fd, fstatSync(fd).size, ORIGINAL_TAIL);
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return undefined;
+  }
+}
+
 function originalCanvasKind(path: string): CanvasKind | null {
   const magic = originalMagic(path);
   if (!magic) return null;
@@ -1153,7 +1183,14 @@ function originalCanvasKind(path: string): CanvasKind | null {
   if (!hasZipMagic(magic)) return null;
   const sample = originalSample(path);
   if (!sample) return null;
-  return detectOffice(sample) ?? "zip";
+  const found = detectOffice(sample);
+  if (found) return found;
+  const tail = originalTail(path);
+  if (tail) {
+    const late = detectOffice(tail);
+    if (late) return late;
+  }
+  return "zip";
 }
 
 function saveBytes(
@@ -2051,6 +2088,24 @@ function versionReadRow(
   return chosen
     ? { ...passagesForRead(database, documentId, versionId, chosen.id), reason: chosen.reason, status: chosen.status }
     : null;
+}
+
+// The newest text read's reason, whatever its status, so the file page can
+// say what stopped a read that produced no text.
+function versionReadReasonRow(
+  database: DatabaseSync,
+  documentId: string,
+  versionId: string,
+): string | null {
+  const row = database
+    .prepare(
+      `SELECT text_reads.reason FROM text_reads
+       JOIN versions ON versions.id = text_reads.version_id
+       WHERE text_reads.version_id = ? AND versions.document_id = ?
+       ORDER BY text_reads.created_on DESC, text_reads.rowid DESC LIMIT 1`,
+    )
+    .get(versionId, documentId) as { reason: string | null } | undefined;
+  return row?.reason ?? null;
 }
 
 // A retained successful read stays fetchable by its original reference, even

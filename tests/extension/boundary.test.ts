@@ -40,7 +40,9 @@ it('the worker accepts only a well-formed save request', () => {
   const good = { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/page', course: { id: 'c1', title: 'C' }, savePage: true, selected: ['https://a.example/x.pdf'] };
   expect(isSaveMessage(good)).toBe(true);
   expect(isSaveMessage({ ...good, course: null })).toBe(true);
-  for (const bad of [null, {}, { ...good, type: 'other' }, { ...good, tabId: '3' }, { ...good, pageAddress: '' }, { ...good, pageAddress: undefined }, { ...good, selected: [1] }, { ...good, course: { id: 1 } }, { ...good, savePage: 'yes' }, { ...good, savePage: undefined }]) {
+  // An earlier popup sends no savePage field; absent means the page is kept.
+  expect(isSaveMessage({ ...good, savePage: undefined })).toBe(true);
+  for (const bad of [null, {}, { ...good, type: 'other' }, { ...good, tabId: '3' }, { ...good, pageAddress: '' }, { ...good, pageAddress: undefined }, { ...good, selected: [1] }, { ...good, course: { id: 1 } }, { ...good, savePage: 'yes' }]) {
     expect(isSaveMessage(bad)).toBe(false);
   }
 });

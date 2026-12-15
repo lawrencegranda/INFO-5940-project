@@ -75,11 +75,13 @@ function isZipMemberName(bytes: Uint8Array, start: number, length: number): bool
 }
 
 export function detectOffice(bytes: Uint8Array): OfficeFormat | null {
-  for (const [format, marker] of OFFICE_MARKERS) {
-    const needle = ascii(marker);
-    const first = needle[0];
-    for (let start = 0; start + needle.length <= bytes.length; start += 1) {
-      if (bytes[start] !== first) continue;
+  const needles = OFFICE_MARKERS.map(([format, marker]) => ({ format, needle: ascii(marker) }));
+  // One pass over the file for all three markers: the first bytes differ
+  // ("word/", "ppt/", "xl/"), so each position rules out two of them at once.
+  for (let start = 0; start < bytes.length; start += 1) {
+    for (const { format, needle } of needles) {
+      if (bytes[start] !== needle[0]) continue;
+      if (start + needle.length > bytes.length) continue;
       if (!needle.every((value, index) => bytes[start + index] === value)) continue;
       if (isZipMemberName(bytes, start, needle.length)) return format;
     }

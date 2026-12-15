@@ -395,3 +395,21 @@ it('offers one download for a Canvas overlay preview and the global link to that
     },
   ]);
 });
+
+it('names each row from its own row, never a neighbour', () => {
+  const embeds = findEmbeds(doc(`
+    <div class="ig-row"><a href="/files/42/download">Download</a></div>
+    <div class="ig-row"><span class="ig-name">Notes.docx</span><a href="/files/43/download">Download</a></div>
+  `), 'https://course.example/week');
+  expect(embeds.map((embed) => embed.label)).toEqual(['Download', 'Notes.docx']);
+});
+
+it('does not borrow a name from a page with no rows', () => {
+  const embeds = findEmbeds(doc(`
+    <div>
+      <div><span>Rubric.docx</span></div>
+      <div><a href="/files/42/download">Download</a></div>
+    </div>
+  `), 'https://course.example/week');
+  expect(embeds.map((embed) => embed.label)).toEqual(['Download']);
+});

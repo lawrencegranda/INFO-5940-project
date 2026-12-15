@@ -1175,6 +1175,17 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
     expect(await screen.findByText(`This is a Word document. ${reason} Download it to open it.`)).toBeTruthy();
   });
 
+  it("shows why a failed Office read left no text at all", async () => {
+    const reason = "The file could not be opened.";
+    openDocument(stubApi({
+      readOriginal: vi.fn(() => ok(docxBytes())),
+      readDocumentPassages: vi.fn(() => ok({
+        items: [], totalPassages: 0, nextOffset: null, textReadId: null, reason,
+      })),
+    }));
+    expect(await screen.findByText(`This is a Word document. ${reason} Download it to open it.`)).toBeTruthy();
+  });
+
   it("shows an older copy once that copy's reading finishes", async () => {
     let olderReady = false;
     const readHistory = vi.fn(async () => ok([

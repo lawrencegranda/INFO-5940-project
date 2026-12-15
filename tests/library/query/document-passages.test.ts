@@ -90,3 +90,22 @@ it("returns no text while the selected version has not been read yet", () => {
     value: { versionId: saved.versionId, textReadId: null, items: [] },
   });
 });
+
+it("says why a failed read left no text to show", () => {
+  const opened = tempStore();
+  cleanup = opened.cleanup;
+  const saved = opened.store.save({
+    place, course, bytes: Buffer.from("%PDF-1.4\ndamaged"), failureReason: null, day,
+  });
+  if (!saved.stored) throw new Error("save failed");
+  opened.store.recordExtraction(saved.versionId, {
+    status: "failed",
+    text: "",
+    reason: "The PDF could not be opened.",
+  }, day);
+  const read = readDocumentPassages(opened.store, course.id, saved.documentId, { versionId: saved.versionId });
+  expect(read).toMatchObject({
+    found: true,
+    value: { textReadId: null, items: [], reason: "The PDF could not be opened." },
+  });
+});

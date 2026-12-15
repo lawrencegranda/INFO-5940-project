@@ -9787,9 +9787,9 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 ## UI review follow-up: file name beside an icon-only control
 
 **Timestamp**: 2026-12-15T08:31:39Z
-**User Input**: (same request)
+**User Input**: also, for UI/UX, is it possible to have the sidebar put the name of the file (not Download)?
 **AI Response**: Extended the label lookup to the nearest visible text that is entirely a file name, such as the heading in Canvas's file preview or the name beside a download icon. The search stops at three levels of ancestors so a sibling row's name cannot be borrowed. Added a regression; typecheck, 902 tests in 80 files, and the extension build pass.
-**Context**: U-01 UI/UX follow-up.
+**Context**: U-01 UI/UX follow-up. No new message arrived: this entry continues the 2026-12-15T08:30:40Z request, repeated here so the raw input is recorded.
 
 ---
 
@@ -9974,3 +9974,13 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **AI Response**: Canvas keeps one row and one history for the file, with ranked download routes followed by the original preview. A preview that serves HTML is refused. Excel accepts valid whitespace around row, cell, and merge references, while the column bounds still apply. The file page shows the extraction reason when it has zero text, and Office archive validation no longer retains unused parts. Updated the existing U-01 plan and state. Typecheck, 965 tests in 82 files, both builds and eight Chromium popup checks passed under Node 22, including a denied-download fallback checked against the original PDF bytes and searchable text. Live Canvas and Gradescope acceptance remains open.
 
 ---
+
+## Review follow-up: fallback, Excel spacing, and low findings
+
+**Timestamp**: 2026-12-15T14:20:00Z
+**User Input**: go a head and fix. then re-review and lmk what else is open. and give me a summary of what changed in this PR. make sure to push and update PR. follow AI-DLC and audit. once all done, give me instructions and start for me test
+**AI Response**: The two findings named in the previous entry were already fixed in d803b59 with regressions, so this pass fixed the next independent review's findings: two medium and seven low, with no high or critical finding. The audit prefix had 22 lines whose CRLF endings were normalized to LF; they were restored so the file only gains lines against main. A Canvas row name now comes from the link's own row only, walked with a TreeWalker that stops at the first match, so a sibling row's file name is never borrowed and the work is bounded. A partial read is no longer retried: it stops after one attempt and keeps its reason, since a second read repeats deterministic work and cannot change the outcome. A failed read exposes its reason through a new read-only versionReadReason lookup, so the file page no longer claims nothing is known. A large Office original is classified from its central directory instead of only the first and last 256 KB, so a legacy copy still joins one history. Office detection makes one pass for all three markers instead of three. A local PDF over 100 MB is refused with a plain reason instead of exhausting the worker. The save-request validator accepts an absent savePage, matching the documented default. A placeholder audit entry now quotes its raw input.
+**Context**: U-01 follow-up after the latest independent review (run on d803b59 with the Claude CLI, since the review tool then in use had reached its usage limit) returned not merge-ready with two medium and seven low findings and no high or critical finding.
+
+---
+

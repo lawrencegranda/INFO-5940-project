@@ -85,13 +85,16 @@ export function readDocumentPassages(
       ? Math.min(FETCH_MAX_REFS, options.limit)
       : FETCH_MAX_REFS;
   if (!read) {
+    const versionId = options.versionId ?? document.currentVersionId;
     return {
       found: true,
       value: {
         documentId,
-        versionId: options.versionId ?? document.currentVersionId,
+        versionId,
         textReadId: null,
-        reason: null,
+        // A failed read leaves no passages, so the file page asks the read
+        // itself why there is nothing to show.
+        reason: versionId ? store.versionReadReason(documentId, versionId) : null,
         totalPassages: 0,
         offset,
         nextOffset: null,
