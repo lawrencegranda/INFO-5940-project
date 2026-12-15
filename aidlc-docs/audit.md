@@ -9819,3 +9819,12 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 popup follow-up; extension build only, library unchanged.
 
 ---
+
+## Popup: This page row matches a file row
+
+**Timestamp**: 2026-12-15T08:49:10Z
+**User Input**: actually, make the format/size/stuff match. the "this page" looks too small compared to rest.
+**AI Response**: The page tick was a bare 13px checkbox with no box, while each file is a padded bordered row with an 18px checkbox. "This page" now uses that same row: same border, 12px padding, 18px checkbox, and 14px label. Saving behavior is unchanged. Typecheck, 916 tests in 81 files, and both builds pass. A dark-mode Chromium render of the popup measured the page checkbox at 18×18 and the label at 14px, matching a file row.
+**Context**: U-01 popup follow-up after the This page toggle.
+
+---
