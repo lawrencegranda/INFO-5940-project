@@ -10129,3 +10129,42 @@ does it have to be the same course" / "ok ive saved"
 **Context**: Issue #54 follow-up; Build and Test summary and README setup fix.
 
 ---
+
+## Issue #54 — questions after PR 62 was opened
+
+**Timestamp**: 2026-12-15T19:00:00Z (approximate; exact time not recorded)
+**User Input**: "do we need the or 62?" / "still ruenning?" / "ok. now i want to ask if we have the script dfor presentation" / "i think it is deviced into 3 parts ofr the part 1 presentation right?" / "ok give me the script for 
+
+* P3: What happens when you save or ask
+* P4: What the real-model tests changed" / "is there anything i need to do now?" / "is there an internal peer evaluation we need to do?" / "so we have to come up wiht the peer eval form/survey ourselves?" / "where is it?" (with the Canvas final project handout pasted)
+**AI Response**: Explained that PR 62 covers three checklist items (Build and Test reporting what still fails, the README fix after a failed fresh setup, and the recorded README trial). Confirmed the temporary library was still running. Showed the P3 and P4 sections of the draft video script in PR 49 and how its six presentation sections map to the three rubric areas. Reported Xiaolong's seven Issue #54 findings (items 1 and 2 are in `claims.ts`). Explained that the peer evaluation is a separate Canvas item (the assignment is 315 points, A + B + C, without D's 35) and that the team doesn't make its own form.
+**Context**: Issue #54 follow-up; submission questions.
+
+---
+
+## Issue #54 — Lawrence's request to review and retest PR 63
+
+**Timestamp**: 2026-12-15T22:30:00Z (approximate; exact time not recorded)
+**User Input**: "lawrence asked me to do something" / "Yes, start"
+**AI Response**: Read Lawrence's Issue #54 comment asking Chloe to review and take over PR 63 and retest on `fix/issue-54-real-site`. On `881cb70`: clean `npm ci`, typecheck and both builds passed; `npm test` passed 85 files, 1023 of 1023. Reviewed the fact-building and `claims.ts` changes. On the test library, Inbox filing now built facts without Re-extract, an ISO timestamp under an item title became that item's deadline, and Ask worked with the model on (one course and all courses) and unavailable.
+**Context**: PR 63 review and retest.
+
+---
+
+## Issue #54 — real-site saves on PR 63
+
+**Timestamp**: 2026-12-15T22:50:00Z (approximate; exact time not recorded)
+**User Input**: "is it enough now?" / "a pdf is a pdf directly or i downlad and upload" / "what about now?"
+**AI Response**: Chloe saved Canvas pages (home, syllabus, two assignments, Grades, an announcement, an innovation scorecard page), a Canvas PDF attachment, the Canvas file page, and one Ed post. Explained that the PDF should be saved through the extension popup, not downloaded and imported. Found that attachment names are correct, but 8 real ENMGT 6020 files stayed `notBuilt`: `gemma3:4b` returned 2023 for yearless dates, which the validator rejected, and a 22-passage page exceeded the gateway's 60-second timeout without a logged error. Also found "Available after Oct 5" saved as a deadline, a wrong filing suggestion for the announcement, and that the Ed thread list reads only 37 characters since PR 55.
+**Context**: PR 63 real-site retest.
+
+---
+
+## Issue #54 — PR 63 retest results posted
+
+**Timestamp**: 2026-12-15T23:06:53Z
+**User Input**: "Skip, draft it" / "Yes, post it"
+**AI Response**: Skipped Gradescope in its own tab. Posted the PR 63 retest results on Issue #54 (comment 7752847063). They recommend merging PR 63 as is, offer a `claims.ts` follow-up for the model-year and deadline-cue problems, and correct the earlier report that the Ed conflict was still present on `f9a5c64` (that came from facts kept after an empty re-read).
+**Context**: Issue #54 comment for PR 63.
+
+---
