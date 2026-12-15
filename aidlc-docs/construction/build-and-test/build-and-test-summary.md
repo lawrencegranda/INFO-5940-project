@@ -1,12 +1,13 @@
 # Build and Test Summary
 
-## Latest Verification Snapshot (`main`, PRs #55–#59)
+## Latest Verification Snapshot (`main`, PRs #55–#60)
 
-- **Codebase & tests:** over **46,000** lines of TypeScript, TSX, CSS, HTML, and build scripts (`src/` about `24,700` across `78` files, `tests/` about `21,800` across `92` files, `scripts/` about `310` across `5` files), plus about `19,000` lines of AI-DLC artifacts in `aidlc-docs/` and more than `76,000` total tracked text lines excluding `package-lock.json`. Verified at **`79` test files, `874/874` tests passing** (`0` failed, `0` todo) via `npm test`, plus `npm run typecheck`, `npm run build:ui`, and `npm run build:extension` (Node `v22.23.3`, npm `10.9.9`).
+- **Codebase & tests:** over **50,000** lines of TypeScript, TSX, CSS, HTML, and build scripts (`src/`, `26,585` lines across `86` files; `tests/`, `24,445` lines across `98` files; `scripts/`, `520` lines across `6` files), plus `20,842` lines of AI-DLC artifacts in `aidlc-docs/` (`79` files) and `81,790` total tracked text lines excluding `package-lock.json`. Verified at **`83` test files, `996/996` tests passing** (`0` failed, `0` todo) via `npm test`, plus `npm run typecheck`, `npm run build:ui`, `npm run build:extension`, and `npm run smoke:pdf-capture` (8/8 Chromium checks) on merged `main` at `bb29e83` (Node `v22.23.3`, npm `10.9.9`).
 - **Live model & MCP checks:** `npm run smoke:gateway` and `npm run smoke:knowledge` passed against local Ollama (`qwen3-vl:8b-instruct`), and all `9` read-only stdio MCP tools passed against `http://127.0.0.1:4310`.
-- **Automated vs. manual split:** `874` automated tests (unit, HTTP integration, React UI, and `fast-check` property-based) cover the code paths; manual checks cover what tests cannot, namely real browsers, a live model on real coursework, and the Chrome extension on live sites.
+- **Live capture acceptance (PR #60, handoff build `f89f1c9`):** Lawrence confirmed Gradescope grades and PDFs; Canvas grades, Word documents, Excel spreadsheets, and PDFs; and EdStem PDFs and announcements all work.
+- **Automated vs. manual split:** `996` automated tests (unit, HTTP integration, React UI, and `fast-check` property-based) plus eight Chromium popup checks cover the code paths; manual checks cover what tests cannot, namely real browsers, a live model on real coursework, and the Chrome extension on live sites.
 - **Full-team manual testing on real coursework:** every teammate installed and ran the product and tried it on their own current classes across **Canvas** (pages, announcements, PDFs), **Ed Discussion** (posts and attachments), **Gradescope** (courses and opened PDF tabs), and general course websites, checking Inbox filing, Courses, Deadlines, Conflicts, and Ask with Ollama on and off, plus the read-only MCP server ([Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54)).
-- **Browser, model & site evidence:** Playwright verified desktop and `375px` mobile Ask/Inbox/Courses flows, and an isolated port-4319 `gemma3:4b` rebuild recovered `7` dated facts via `Re-extract` on CS 6850 coursework where the older stored build found `0` (`PR #59`). Before-and-after passage counts for captured Canvas, Ed Discussion, Gradescope, and `cs.cornell.edu` pages are in [`real-site-capture-trial.md`](real-site-capture-trial.md).
+- **Browser, model & site evidence:** Playwright verified desktop and `375px` mobile Ask/Inbox/Courses flows, the eight PDF-capture popup checks, and an isolated port-4319 `gemma3:4b` rebuild that recovered `7` dated facts via `Re-extract` on CS 6850 coursework where the older stored build found `0` (`PR #59`). Before-and-after passage counts for captured Canvas, Ed Discussion, Gradescope, and `cs.cornell.edu` pages are in [`real-site-capture-trial.md`](real-site-capture-trial.md).
 - **Operations:** Out of scope / not started.
 
 ---
@@ -125,4 +126,15 @@ A live save from Canvas, Gradescope, or Ed was not run. The Chrome extension is 
   - PR #59 isolated port-4319 manual rebuild of the saved CS 6850 coursework page with live Ollama (`gemma3:4b`), recovering `7` dated facts via `Re-extract` where the previous stored build had `0`.
   - [Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7705862733) manual check (`lawrencegranda`) confirming UI, save, and read-only MCP via the Antigravity (`agy`) harness.
   - Full-team manual verification across real coursework on **Canvas**, **Ed Discussion**, **Gradescope**, and general course websites.
+- **Operations:** Out of scope / not started.
+
+## Post-Integration Canvas Attachment Follow-Up on `main` (PR #60), 2026-12-15
+
+**Scope:** Merged `main` at `bb29e83` (merge commit of [PR #60](https://github.com/lawrencegranda/INFO-5940-project/pull/60), `codex/canvas-pdf-download`; reviewed head `f89f1c9`, audit closeout `bea0353`).
+
+- **Tools:** Node.js `v22.23.3`, npm `10.9.9`, TypeScript `tsc --noEmit`, Vitest, Playwright Chromium.
+- **Typecheck & Builds:** `npm run typecheck`, `npm run build:ui` (`dist/ui/`), and `npm run build:extension` (`dist/extension/`) all exited `0`.
+- **Unit & Property Tests (`npm test`):** `83` test files passed, `996` tests passed, `0` failed, `0` todo.
+- **Chromium PDF Capture Smoke Test (`npm run smoke:pdf-capture`):** all `8` checks passed: Canvas attachment, Canvas preview fallback after denied downloads, Gradescope attachment redirect, Canvas embed, generic embed, open online PDF, open local PDF, and local PDF with Chrome file access disabled.
+- **Live Acceptance (handoff build `f89f1c9`):** Lawrence confirmed Gradescope grades and PDFs; Canvas grades, Word documents, Excel spreadsheets, and PDFs; and EdStem PDFs and announcements all work.
 - **Operations:** Out of scope / not started.

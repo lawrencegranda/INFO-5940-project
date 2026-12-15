@@ -12,9 +12,11 @@ After every rebuild, click the reload button on the extension's card in `chrome:
 
 ## Use
 
-Open the popup on a page (including an open PDF tab in Chrome). If the page is already in the library, the popup says when you saved it and where. Choose a course, or "Inbox (choose a course later)" to send the save to the library inbox. Tick any files you want saved; all start unticked. Click Save. Each item gets its own row: saved, saved a new copy, already saved with nothing changed, nothing stored, not saved with the reason, or failed after two tries (non-retryable 4xx errors such as HTTP 413 fail immediately without retrying). On direct PDF tabs (`application/pdf`), the extension fetches and uploads the PDF bytes directly rather than Chrome's empty viewer wrapper.
+Open the popup on a page (including an open PDF tab in Chrome). If the page is already in the library, the popup says when you saved it and where. Choose a course, or "Inbox (choose a course later)" to send the save to the library inbox. **This page** is ticked by default; untick it to save only the files you pick without reading or sending the page (if no file is also ticked, Save is disabled and says "Nothing to save"). Tick any files you want saved; all start unticked. Click Save. Each item gets its own row: saved (using the file's actual name, not a bare "Download" button label), saved a new copy, already saved with nothing changed, nothing stored, not saved with the reason, or failed after two tries (non-retryable 4xx errors such as HTTP 413 fail immediately without retrying). On direct PDF tabs (`application/pdf`), the extension fetches and uploads the PDF bytes directly rather than Chrome's empty viewer wrapper.
 
 For a local PDF opened in Chrome, open the extension's **Details** under `chrome://extensions` and turn on **Allow access to file URLs** if it is off. Chromium normally enables it when an extension is loaded unpacked. Open the PDF in a normal Chrome tab, then choose a course and click **Save**. Course Copilot imports the PDF as a local file and keeps its filename without recording the full path. If file access is unavailable, use **Import files** in the library.
+
+For Canvas Word (`.docx`), PowerPoint (`.pptx`), and Excel (`.xlsx`) files, the library keeps the original file in its original format and shows a text reading copy for search, Ask, and the document page. Download returns the original file untouched. Legacy `.doc` and `.xls` files can still be saved and downloaded but are not read. Reading copies are text only: layout, images, slide design, speaker notes, and spreadsheet formatting are not shown, and date cells may show Excel's stored serial number.
 
 Which links are listed as files:
 
@@ -35,7 +37,9 @@ Reasons shown for a file that was not saved: "File not found." (404), "Sign in t
 | Ed Discussion | Yes | No attached file was available to test | Yes |
 | A public page (arXiv) | Yes | Yes ("View PDF") | Yes |
 
-On 2026-12-14 (PR #55), re-extraction against saved HTML originals confirmed `<main>` boilerplate pruning stripped navigation/sidebars on Canvas, Gradescope, and Ed Discussion while plain pages without `<main>` (`cs.cornell.edu`) fell back to full body unchanged (`aidlc-docs/construction/build-and-test/real-site-capture-trial.md`); direct PDF tab capture in `capture.ts` still awaits a live unpacked Chrome check.
+On 2026-12-14 (PR #55), re-extraction against saved HTML originals confirmed `<main>` boilerplate pruning stripped navigation/sidebars on Canvas, Gradescope, and Ed Discussion while plain pages without `<main>` (`cs.cornell.edu`) fell back to full body unchanged (`aidlc-docs/construction/build-and-test/real-site-capture-trial.md`).
+
+On 2026-12-15, live acceptance on the PR #60 handoff build (`f89f1c9`) confirmed Gradescope grades and PDFs; Canvas grades, Word documents, Excel spreadsheets, and PDFs; and EdStem PDFs and announcements. Direct open-online and local PDF capture are covered by the smoke test below.
 
 ## PDF capture smoke test
 
@@ -52,7 +56,7 @@ npm run smoke:pdf-capture
 - **Tokens and chrome inside some sites' pages.** Canvas and Gradescope write short-lived values into their own page HTML (credential query parameters, inline scripts, and JWTs) alongside navigation/sidebar chrome. Before a page's HTML leaves the browser (`src/extension/clean-html.ts` and `src/extension/scrub.ts`), `cleanCapturedHtml` keeps visible `<main>` content when present, strips navigation, hidden dialogs/styles, `<noscript>`, and icon-only buttons, and runs `scrubTree` to remove credential parameters from address attributes, empty inline scripts, and strip JWTs in attributes while keeping page text, links, and layout. A saved page is therefore the page after this targeted cleanup, not its exact bytes; arbitrary page text is not scanned for secrets.
 - **Gradescope inside Canvas.** When Canvas shows Gradescope (or another tool) in a frame, the extension sees only the Canvas page. Open the tool in its own tab to save it.
 - **Files the site serves from another domain** are blocked embeds and are not saved (eligible same-origin downloads can still follow a redirect to a file host).
-- **Request size limit.** The library enforces a 16,000,000-byte JSON/base64 request-body limit (~12 MB raw file size); larger uploads return HTTP 413 immediately without retrying.
+- **Request size limit.** The library enforces a 16,000,000-byte JSON/base64 request-body limit. Because the file is base64-encoded in a JSON envelope, both the extension and the library cap a saved file at 11,000,000 bytes; the popup refuses a larger file before downloading it with "Too large to save (over 11 MB)." A direct request over 16,000,000 bytes returns HTTP 413 immediately without retrying.
 
 ## How it is split
 
