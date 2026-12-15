@@ -23,11 +23,18 @@ export function readDocumentPassages(
   store: LibraryStore,
   courseId: string,
   documentId: string,
-  options: { offset?: number; limit?: number } = {},
+  options: { offset?: number; limit?: number; versionId?: string; textReadId?: string } = {},
 ): DocumentPassages {
   const document = store.getDocument(documentId);
   if (!document || document.courseId !== courseId) return { found: false };
-  const read = store.selectedRead(documentId);
+  // No version means the current one, which Ask already uses. A version, or a
+  // pinned text read, stays on that copy so an older file is not shown with
+  // the latest text and a page turn cannot change reads mid-way.
+  const read = options.versionId
+    ? store.versionRead(documentId, options.versionId, options.textReadId)
+    : options.textReadId && document.currentVersionId
+      ? store.versionRead(documentId, document.currentVersionId, options.textReadId)
+      : store.selectedRead(documentId);
   const offset =
     typeof options.offset === "number" &&
     Number.isSafeInteger(options.offset) &&
@@ -45,7 +52,7 @@ export function readDocumentPassages(
       found: true,
       value: {
         documentId,
-        versionId: document.currentVersionId,
+        versionId: options.versionId ?? document.currentVersionId,
         textReadId: null,
         totalPassages: 0,
         offset,

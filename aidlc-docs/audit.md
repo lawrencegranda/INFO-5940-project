@@ -9838,3 +9838,12 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 follow-up after the independent review of PR #60 returned not merge-ready.
 
 ---
+
+## Last review before merge
+
+**Timestamp**: 2026-12-15T11:44:00Z
+**User Input**: "that's fine. if needed, do a last review and let me know if ready to merge. make sure to follow AI-DLC and log audit"
+**AI Response**: An independent review of the pushed branch was not merge-ready. It found two high issues and two medium issues: a sparse Excel sheet could expand without a bound, an older Office copy could show the latest text, an opened Canvas PDF could split from its link, and a Word file could join an earlier spreadsheet or plain zip. Those four are fixed. Excel stops at column XFD and at 200,000 laid-out cells and says when it stops. The file page asks for the selected copy's text and refreshes when reading finishes. An opened Canvas PDF is saved under the same address as its link, while the bytes still come from the open tab. Office history now matches Word to Word, Excel to Excel, and PowerPoint to PowerPoint. Typecheck, 927 tests in 82 files, and both builds passed. Already-split documents stay split, and an old binary .doc file still does not join across two different links. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. A follow-up independent review of this fix is still required before merge.
+**Context**: U-01 follow-up. Lawrence accepted the two remaining limits and asked for a last review, an audit entry, and a merge decision.
+
+---

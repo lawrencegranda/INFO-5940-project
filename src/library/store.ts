@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
-import { closeSync, mkdirSync, openSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { canvasAttachment, canvasSource } from "../canvas-file.ts";
+import { detectOffice, type OfficeFormat } from "./extraction/detect.ts";
 import { hasPdfMagic } from "../pdf-type.ts";
 import type {
   Course,
@@ -270,6 +271,9 @@ export type LibraryStore = {
   };
   // The current version's latest successful read, with stable IDs, or null.
   selectedRead(documentId: string): SelectedRead | null;
+  // One version's successful read. A textReadId pins the page to that read
+  // so a later page cannot switch to a newer extraction mid-way.
+  versionRead(documentId: string, versionId: string, textReadId?: string): SelectedRead | null;
   // One passage of a successful read, only when the whole
   // document/version/read/passage chain matches; otherwise null.
   findPassage(ref: PassageRef): ReadPassage | null;
@@ -1013,6 +1017,9 @@ export function openStore(dataDir: string): LibraryStore {
     selectedRead(documentId) {
       return selectedReadRow(database, documentId);
     },
+    versionRead(documentId, versionId, textReadId) {
+      return versionReadRow(database, documentId, versionId, textReadId);
+    },
     findPassage(ref) {
       return findPassageRow(database, ref);
     },
@@ -1052,23 +1059,30 @@ function hasZipMagic(bytes: Uint8Array): boolean {
   return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
 }
 
+type CanvasKind = "pdf" | OfficeFormat | "zip";
+
+function canvasBytesKind(bytes: Uint8Array): CanvasKind | null {
+  if (hasPdfMagic(bytes)) return "pdf";
+  if (!hasZipMagic(bytes)) return null;
+  return detectOffice(bytes) ?? "zip";
+}
+
 // A legacy preview URL might have saved an HTML page, a PDF, or an Office file.
 // Only a previous file of the same kind, for the same Canvas attachment, can
-// supply its history. A CSV export and a preview page stay separate.
+// supply its history. Word does not join a spreadsheet or a plain zip.
+// A CSV export and a preview page stay separate.
 function previousCanvasFile(rows: MemoryRow[], input: SaveInput, dataDir: string): string | undefined {
   if (!input.canvasAttachment || input.place.kind !== "web") return;
   const source = URL.parse(input.place.address);
   const attachment = source && canvasAttachment(source);
   if (!source || !attachment || canvasSource(source, attachment.id) !== source.href) return;
-  const wantPdf = hasPdfMagic(input.bytes);
-  const wantZip = !wantPdf && hasZipMagic(input.bytes);
-  if (!wantPdf && !wantZip) return;
+  const kind = canvasBytesKind(input.bytes);
+  if (!kind) return;
   const matches = rows.filter(row => {
     if (!row.current || !row.placeKey.startsWith("web:")) return false;
     const saved = URL.parse(row.placeKey.slice(4));
     if (!saved || saved.origin !== source.origin || canvasAttachment(saved)?.id !== attachment.id) return false;
-    const path = join(dataDir, "originals", row.hash);
-    return wantPdf ? originalIsPdf(path) : originalIsZip(path);
+    return originalCanvasKind(join(dataDir, "originals", row.hash)) === kind;
   });
   // An exact canonical match still takes precedence in classifySave.
   if (new Set(matches.map(row => row.documentId)).size === 1) return matches[0].placeKey;
@@ -1088,14 +1102,45 @@ function originalMagic(path: string): Buffer | undefined {
   }
 }
 
-function originalIsPdf(path: string): boolean {
-  const magic = originalMagic(path);
-  return !!magic && hasPdfMagic(magic);
+// Office member names sit in the local headers at the start and the central
+// directory at the end. A window at each end is enough to tell Word from
+// Excel without reading a whole lecture file into memory.
+const ORIGINAL_SAMPLE = 256 * 1024;
+
+function originalSample(path: string): Uint8Array | undefined {
+  try {
+    const fd = openSync(path, "r");
+    try {
+      const size = fstatSync(fd).size;
+      if (size <= ORIGINAL_SAMPLE * 2) {
+        const bytes = Buffer.alloc(size);
+        const read = readSync(fd, bytes, 0, size, 0);
+        return bytes.subarray(0, read);
+      }
+      const head = Buffer.alloc(ORIGINAL_SAMPLE);
+      const tail = Buffer.alloc(ORIGINAL_SAMPLE);
+      const headRead = readSync(fd, head, 0, ORIGINAL_SAMPLE, 0);
+      const tailRead = readSync(fd, tail, 0, ORIGINAL_SAMPLE, size - ORIGINAL_SAMPLE);
+      const sample = new Uint8Array(headRead + tailRead);
+      sample.set(head.subarray(0, headRead), 0);
+      sample.set(tail.subarray(0, tailRead), headRead);
+      return sample;
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return undefined;
+  }
 }
 
-function originalIsZip(path: string): boolean {
+function originalCanvasKind(path: string): CanvasKind | null {
   const magic = originalMagic(path);
-  return !!magic && hasZipMagic(magic);
+  if (!magic) return null;
+  if (hasPdfMagic(magic)) return "pdf";
+  if (!hasZipMagic(magic)) return null;
+  const sample = originalSample(path);
+  if (!sample) return null;
+  return detectOffice(sample) ?? "zip";
 }
 
 function saveBytes(
@@ -1932,6 +1977,50 @@ function selectedReadRow(
     textReadId: read.id,
     passages: rows.map(toReadPassage),
   };
+}
+
+function passagesForRead(
+  database: DatabaseSync,
+  documentId: string,
+  versionId: string,
+  textReadId: string,
+): SelectedRead {
+  const rows = database
+    .prepare(
+      `SELECT ${PASSAGE_COLUMNS} FROM passages
+       WHERE passages.text_read_id = ? ORDER BY passages.position`,
+    )
+    .all(textReadId) as PassageRow[];
+  return { documentId, versionId, textReadId, passages: rows.map(toReadPassage) };
+}
+
+// The named version only. A pinned text read stays on that read; otherwise
+// the version's latest success. A version from another file returns null.
+function versionReadRow(
+  database: DatabaseSync,
+  documentId: string,
+  versionId: string,
+  textReadId?: string,
+): SelectedRead | null {
+  const owned = database
+    .prepare("SELECT id FROM versions WHERE id = ? AND document_id = ?")
+    .get(versionId, documentId) as { id: string } | undefined;
+  if (!owned) return null;
+  if (textReadId) {
+    const pinned = database
+      .prepare(
+        `SELECT id FROM text_reads WHERE id = ? AND version_id = ? AND status = 'success'`,
+      )
+      .get(textReadId, versionId) as { id: string } | undefined;
+    return pinned ? passagesForRead(database, documentId, versionId, pinned.id) : null;
+  }
+  const latest = database
+    .prepare(
+      `SELECT id FROM text_reads WHERE version_id = ? AND status = 'success'
+       ORDER BY created_on DESC, rowid DESC LIMIT 1`,
+    )
+    .get(versionId) as { id: string } | undefined;
+  return latest ? passagesForRead(database, documentId, versionId, latest.id) : null;
 }
 
 // A retained successful read stays fetchable by its original reference, even

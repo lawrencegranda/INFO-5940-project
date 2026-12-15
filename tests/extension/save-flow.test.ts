@@ -44,6 +44,34 @@ afterEach(async () => {
   cleanup();
 });
 
+function storedMember(name: string, body: string): Buffer {
+  const nameBytes = Buffer.from(name);
+  const data = Buffer.from(body);
+  const local = Buffer.alloc(30 + nameBytes.length + data.length);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt32LE(data.length, 18);
+  local.writeUInt32LE(data.length, 22);
+  local.writeUInt16LE(nameBytes.length, 26);
+  nameBytes.copy(local, 30);
+  data.copy(local, 30 + nameBytes.length);
+  const central = Buffer.alloc(46 + nameBytes.length);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt32LE(data.length, 20);
+  central.writeUInt32LE(data.length, 24);
+  central.writeUInt16LE(nameBytes.length, 28);
+  nameBytes.copy(central, 46);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(1, 8);
+  eocd.writeUInt16LE(1, 10);
+  eocd.writeUInt32LE(central.length, 12);
+  eocd.writeUInt32LE(local.length, 16);
+  return Buffer.concat([local, central, eocd]);
+}
+
 function originalAt(address: string) {
   const place = store.findWebPlace(address);
   const document = place && store.getDocument(place.documentId);
@@ -119,7 +147,7 @@ it('keeps one history for a Canvas Office file saved from two links', async () =
   };
   const courseLink = pageFor('/courses/1/files/42/download?download_frd=1');
   const globalLink = pageFor('/files/42/download');
-  const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
+  const zip = storedMember("word/document.xml", "<w:document><w:t>Handout</w:t></w:document>");
   const legacy = 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1';
   const seeded = store.save({
     place: { kind: 'web', address: legacy }, course, bytes: zip,
@@ -162,6 +190,77 @@ it('does not attach a Canvas Office file to an older PDF from another link', asy
     (file, options) => fetchEmbed(file, new URL(address).origin, reply, options), { send });
   expect(rows[1].outcome).toBe('Saved');
   expect(store.findWebPlace(capture.embeds[0].address)?.documentId).not.toBe(store.findWebPlace(legacy)?.documentId);
+});
+
+it('does not join a Canvas Word file to an earlier spreadsheet or plain zip', async () => {
+  const address = 'https://canvas.example.edu/courses/1/assignments/2';
+  const html = '<html><body><header class="ic-app-header"></header><a href="/files/42/download">Notes.docx</a></body></html>';
+  const capture = { address, html, embeds: findEmbeds(parseHTML(html).document as unknown as Document, address) };
+  const legacy = 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1';
+  const docx = storedMember("word/document.xml", "<w:document><w:t>Notes</w:t></w:document>");
+  for (const earlier of [
+    storedMember("xl/workbook.xml", "<workbook/>"),
+    storedMember("photos/pic.txt", "hello"),
+  ]) {
+    const seeded = store.save({
+      place: { kind: 'web', address: legacy }, course, bytes: earlier,
+      day: '2026-12-13', failureReason: null,
+    });
+    expect(seeded.stored).toBe(true);
+    const reply = vi.fn<typeof fetch>(async () => new Response(new Uint8Array(docx), {
+      headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+    }));
+    const rows = await saveSelection(capture, { course, selected: [capture.embeds[0].address] },
+      (file, options) => fetchEmbed(file, new URL(address).origin, reply, options), { send });
+    expect(rows[1].outcome).toBe('Saved');
+    expect(store.findWebPlace(capture.embeds[0].address)?.documentId).not.toBe(store.findWebPlace(legacy)?.documentId);
+    store.removeDocument(seeded.documentId);
+    store.removeDocument(store.findWebPlace(capture.embeds[0].address)!.documentId);
+  }
+});
+
+it('keeps one Canvas PDF history when the file is opened and when it is linked', async () => {
+  const origin = 'https://canvas.example.edu';
+  const viewer = `${origin}/courses/1/files/88/file_preview`;
+  const canonical = `${origin}/files/88/download?download_frd=1`;
+  const pageAddress = `${origin}/courses/1/assignments/2`;
+  const html = '<html><body><header class="ic-app-header"></header><a href="/courses/1/files/88/file_preview">Syllabus.pdf</a></body></html>';
+  const linked = { address: pageAddress, html, embeds: findEmbeds(parseHTML(html).document as unknown as Document, pageAddress) };
+  const updated = Buffer.concat([pdfBytes, Buffer.from('\n% updated')]);
+
+  async function saveTab(bytes: Buffer) {
+    const read = vi.fn(async (file: string) => {
+      expect(file).toBe(viewer);
+      return { bytesBase64: Buffer.from(bytes).toString('base64') };
+    });
+    const rows = await saveSelection(
+      { address: viewer, html: '', embeds: [], isPdf: true },
+      { course, selected: [] },
+      read,
+      { send },
+    );
+    expect(read).toHaveBeenCalledWith(viewer, { pdfOnly: true });
+    return rows[0];
+  }
+  async function saveLink(bytes: Buffer) {
+    const reply = vi.fn<typeof fetch>(async () => new Response(new Uint8Array(bytes), { headers: { 'content-type': 'application/pdf' } }));
+    const rows = await saveSelection(linked, { course, selected: [linked.embeds[0].address] },
+      (file, options) => fetchEmbed(file, new URL(pageAddress).origin, reply, options), { send });
+    expect(reply).toHaveBeenCalledWith(linked.embeds[0].downloadAddress ?? linked.embeds[0].address, expect.anything());
+    return rows[1];
+  }
+
+  expect((await saveTab(pdfBytes)).outcome).toBe('Saved');
+  expect(store.findWebPlace(canonical)?.documentId).toBeTruthy();
+  expect((await saveLink(updated)).outcome).toBe('Saved a new copy');
+  expect(store.findWebPlace(linked.embeds[0].address)?.documentId).toBe(store.findWebPlace(canonical)?.documentId);
+  expect(originalAt(canonical)).toEqual(updated);
+
+  store.removeDocument(store.findWebPlace(canonical)!.documentId);
+  expect((await saveLink(pdfBytes)).outcome).toBe('Saved');
+  expect((await saveTab(updated)).outcome).toBe('Saved a new copy');
+  expect(store.findWebPlace(canonical)?.documentId).toBe(store.findWebPlace(linked.embeds[0].address)?.documentId);
+  expect(originalAt(canonical)).toEqual(updated);
 });
 
 it('saves a selected Gradescope attachment when its download redirects to the file host', async () => {

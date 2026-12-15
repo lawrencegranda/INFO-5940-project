@@ -457,6 +457,7 @@ export function CourseDocument(props: {
 
   const page = load.state === "ready" ? load.value : null;
   const waiting = page?.document.jobs.some((job) => job.status === "pending") ?? false;
+  const textReadStatus = page?.document.jobs.find((job) => job.kind === "text-read")?.status ?? null;
   useEffect(() => {
     if (!waiting || pollMs <= 0) return;
     const timer = setTimeout(() => void reload(), pollMs);
@@ -519,24 +520,41 @@ export function CourseDocument(props: {
     void (async () => {
       const parts: string[] = [];
       let offset = 0;
-      for (let page = 0; page < READING_PAGE_LIMIT; page += 1) {
-        const result = await api.readDocumentPassages(courseId, documentId, offset);
+      let pinned: string | undefined;
+      for (let pageIndex = 0; pageIndex < READING_PAGE_LIMIT; pageIndex += 1) {
+        const result = await api.readDocumentPassages(
+          courseId,
+          documentId,
+          offset,
+          chosenVersionId ?? undefined,
+          pinned,
+        );
         if (!live) return;
         if (result.kind !== "ok") {
           setReading({ state: "none" });
           return;
         }
+        if (pinned && result.value.textReadId && result.value.textReadId !== pinned) {
+          setReading({ state: "none" });
+          return;
+        }
+        pinned = pinned ?? result.value.textReadId ?? undefined;
         for (const item of result.value.items) parts.push(item.quote);
         if (result.value.nextOffset === null || result.value.nextOffset <= offset) break;
         offset = result.value.nextOffset;
       }
       const text = parts.join("");
-      setReading(text.trim() === "" ? { state: "none" } : { state: "ready", text });
+      if (!live) return;
+      if (text.trim() === "") {
+        setReading(textReadStatus === "pending" ? { state: "loading" } : { state: "none" });
+        return;
+      }
+      setReading({ state: "ready", text });
     })();
     return () => {
       live = false;
     };
-  }, [api, courseId, documentId, original]);
+  }, [api, courseId, documentId, original, chosenVersionId, textReadStatus]);
 
   const heading = useHeadingFocus(props.focusHeading, load.state !== "loading");
   const crumbs: Array<{ href: string; label: string }> = [

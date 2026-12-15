@@ -1,3 +1,4 @@
+import { canvasAttachment, canvasSource } from '../canvas-file.ts';
 import type { Course } from '../library/domain.ts';
 import type { Embed } from './discover.ts';
 import { toBase64, type EmbedRead, type FailureReason, type ReadOptions } from './embed-fetch.ts';
@@ -34,6 +35,16 @@ function failed(error: unknown): string {
   return error instanceof Error ? error.message : 'The save did not reach the library.';
 }
 
+// A PDF tab has no page header, so the Canvas file path is the signal.
+// The bytes are still fetched from the open address, which may carry the
+// verifier. The saved place is the one file address every other link uses.
+function savedCanvasPage(address: string): { address: string; canvasAttachment?: true } {
+  const url = URL.parse(address);
+  const file = url && canvasAttachment(url);
+  if (!url || !file) return { address };
+  return { address: canvasSource(url, file.id), canvasAttachment: true };
+}
+
 // Runs in the background worker after the student clicks Save (US-01, US-03).
 // `readEmbed` runs in the page; the worker alone talks to the library.
 export async function saveSelection(
@@ -47,20 +58,26 @@ export async function saveSelection(
   // sent; only the ticked files are saved below.
   if (request.savePage !== false) {
     if (page.isPdf) {
+      const saved = savedCanvasPage(page.address);
       try {
         const read = await readEmbed(page.address, { pdfOnly: true });
         if ('failureReason' in read) {
           try {
-            await sendSave(page.address, request.course, read, options);
+            await sendSave(saved.address, request.course, read, options, saved.canvasAttachment);
           } catch {
             // The row already shows why there are no bytes.
           }
-          rows.push({ label: 'This page', address: page.address, outcome: 'Not saved', detail: read.failureReason });
+          rows.push({ label: 'This page', address: saved.address, outcome: 'Not saved', detail: read.failureReason });
         } else {
-          rows.push({ label: 'This page', address: page.address, outcome: await sendSave(page.address, request.course, read, options), detail: null });
+          rows.push({
+            label: 'This page',
+            address: saved.address,
+            outcome: await sendSave(saved.address, request.course, read, options, saved.canvasAttachment),
+            detail: null,
+          });
         }
       } catch (error) {
-        rows.push({ label: 'This page', address: page.address, outcome: 'Failed', detail: failed(error) });
+        rows.push({ label: 'This page', address: saved.address, outcome: 'Failed', detail: failed(error) });
       }
     } else {
       const html = toBase64(new TextEncoder().encode(page.html));

@@ -434,13 +434,15 @@ async function handle(
         limitParam !== null && /^\d+$/.test(limitParam)
           ? Number(limitParam)
           : undefined;
+      const versionId = url.searchParams.get("version") || undefined;
+      const textReadId = url.searchParams.get("textRead") || undefined;
       sendRead(
         response,
         readDocumentPassages(
           app.store,
           decode(documentPassages[1]),
           decode(documentPassages[2]),
-          { offset, limit },
+          { offset, limit, versionId, textReadId },
         ),
       );
       return;

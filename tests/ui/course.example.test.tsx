@@ -166,6 +166,9 @@ function stubApi(overrides: Partial<CoursesApi> = {}): CoursesApi {
     readMergeCandidates: vi.fn(() => ok({ candidates: [] })),
     mergeDocument: vi.fn(() => ok({ merged: true as const, documentId: "doc-1" })),
     dismissNotice: vi.fn(() => ok({ dismissed: true })),
+    readDocumentPassages: vi.fn(async () =>
+      ok({ items: [], totalPassages: 0, nextOffset: null, textReadId: null }),
+    ),
     ...overrides,
   };
 }
@@ -1069,6 +1072,64 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
     expect(screen.getByTestId("document-dates-text").textContent).toBe("CanvasSaved Aug 20Older copy");
     expect(screen.getAllByTestId("document-version-button")[1].getAttribute("aria-current")).toBe("true");
     expect(readOriginal).toHaveBeenLastCalledWith(INFO.id, "doc-1", "v1");
+  });
+
+  function docxBytes(): Uint8Array {
+    const name = new TextEncoder().encode("word/document.xml");
+    const bytes = new Uint8Array(4 + name.length);
+    bytes.set([0x50, 0x4b, 0x03, 0x04]);
+    bytes.set(name, 4);
+    return bytes;
+  }
+
+  it("shows each saved copy's own reading text", async () => {
+    const readDocumentPassages = vi.fn(
+      async (_course: string, _document: string, _offset: number, versionId?: string) =>
+        ok({
+          items: [{ quote: versionId === "v1" ? "Older handout." : "Current handout." }],
+          totalPassages: 1,
+          nextOffset: null,
+          textReadId: versionId ?? "current",
+        }),
+    );
+    openDocument(stubApi({
+      readDocument: vi.fn(() =>
+        ok(doc({ firstSaved: "2026-09-01", lastConfirmed: "2026-10-03", currentVersionId: "v2" })),
+      ),
+      readHistory: vi.fn(() => ok([version("v1", "2026-08-20", false), version("v2", "2026-09-01", true)])),
+      readOriginal: vi.fn(() => ok(docxBytes())),
+      readDocumentPassages,
+    }));
+    expect((await screen.findByTestId("document-original-office-text")).textContent).toBe("Current handout.");
+    fireEvent.click(screen.getAllByTestId("document-version-button")[1]);
+    await waitFor(() =>
+      expect(screen.getByTestId("document-original-office-text").textContent).toBe("Older handout."),
+    );
+    expect(readDocumentPassages).toHaveBeenLastCalledWith(INFO.id, "doc-1", 0, "v1", undefined);
+  });
+
+  it("shows the reading text after extraction finishes", async () => {
+    let ready = false;
+    const readDocument = vi.fn(async () =>
+      ok(doc({ jobs: [job({ status: ready ? "succeeded" : "pending", attempts: ready ? 1 : 0 })] })),
+    );
+    const readDocumentPassages = vi.fn(async () =>
+      ready
+        ? ok({ items: [{ quote: "Ready text." }], totalPassages: 1, nextOffset: null, textReadId: "read-1" })
+        : ok({ items: [], totalPassages: 0, nextOffset: null, textReadId: null }),
+    );
+    open(
+      stubApi({
+        readDocument,
+        readDocumentPassages,
+        readOriginal: vi.fn(() => ok(docxBytes())),
+      }),
+      { kind: "document", courseId: INFO.id, documentId: "doc-1", item: null },
+      20,
+    );
+    expect(await screen.findByText("Loading the reading copy…")).toBeTruthy();
+    ready = true;
+    expect((await screen.findByTestId("document-original-office-text")).textContent).toBe("Ready text.");
   });
 
   it("shows all saved copies and fewer again with the same button (rule 20)", async () => {

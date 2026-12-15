@@ -162,6 +162,45 @@ describe("Excel reading", () => {
     expect(result.status).toBe("failed");
     expect(result.reason).toBe("The file has no text.");
   });
+
+  function oneSheet(rows: string): Uint8Array {
+    return stored([
+      ["xl/workbook.xml",
+        '<workbook><sheets><sheet name="Sparse" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ["xl/_rels/workbook.xml.rels",
+        '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>'],
+      ["xl/worksheets/sheet1.xml", `<worksheet><sheetData>${rows}</sheetData></worksheet>`],
+    ]);
+  }
+
+  it("leaves out a cell past column XFD instead of expanding it", async () => {
+    const bytes = oneSheet(
+      '<row r="1"><c r="A1" t="inlineStr"><is><t>Keep</t></is></c>' +
+      '<c r="XFE1" t="inlineStr"><is><t>Drop</t></is></c>' +
+      '<c r="AAAA1" t="inlineStr"><is><t>Nope</t></is></c></row>',
+    );
+    const result = await readXlsx(bytes);
+    const text = result.passages.map((passage) => passage.text).join("");
+    expect(result.status).toBe("success");
+    expect(text).toContain("Keep");
+    expect(text).not.toContain("Drop");
+    expect(text).not.toContain("Nope");
+    expect(result.reason).toContain("column XFD");
+  });
+
+  it("stops a sparse sheet once the laid-out cells pass the cap", async () => {
+    const rows = Array.from({ length: 13 }, (_, index) => {
+      const n = index + 1;
+      return `<row r="${n}"><c r="XFD${n}" t="inlineStr"><is><t>ROW${n}</t></is></c></row>`;
+    }).join("");
+    const result = await readXlsx(oneSheet(rows));
+    const text = result.passages.map((passage) => passage.text).join("");
+    expect(result.status).toBe("partial");
+    expect(result.reason).toContain("too large to lay out");
+    expect(text).toContain("ROW1");
+    expect(text).toContain("ROW12");
+    expect(text).not.toContain("ROW13");
+  });
 });
 
 describe("Word and PowerPoint detection", () => {
