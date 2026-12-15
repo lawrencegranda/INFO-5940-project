@@ -265,9 +265,13 @@ function columnLetters(index: number): string {
 
 // The first cell in a row sometimes has no address. ExcelJS needs one.
 function addressCells(xml: string): string {
+  let nextRow = 1;
   return xml.replace(/<row\b([^>]*)>([\s\S]*?)<\/row>/gi, (_row, attrs: string, inner: string) => {
     const rowMatch = /\br=(["'])(\d+)\1/.exec(attrs);
-    const row = rowMatch?.[2] ?? "1";
+    const rowNumber = rowMatch ? Number(rowMatch[2]) : nextRow;
+    const row = String(rowNumber);
+    nextRow = rowNumber + 1;
+    const rowAttrs = rowMatch ? attrs : `${attrs} r="${row}"`;
     let col = 0;
     const cells = inner.replace(/<c\b([^>]*?)(\/?)>/gi, (tag, cellAttrs: string, slash: string) => {
       const ref = /\br=(["'])([A-Za-z]+)(\d+)\1/.exec(cellAttrs);
@@ -280,7 +284,7 @@ function addressCells(xml: string): string {
       col += 1;
       return addressed;
     });
-    return `<row${attrs}>${cells}</row>`;
+    return `<row${rowAttrs}>${cells}</row>`;
   });
 }
 
@@ -466,14 +470,14 @@ function unreadable(): ReaderResult {
   };
 }
 
-// Mammoth's plain-text reader drops a line break inside a paragraph. Turn
-// that break into a new paragraph so the line stays, then read the text once.
+// Mammoth's plain-text reader drops a line break inside a paragraph. Put a
+// newline in the text instead, which stays valid inside a link.
 async function withLineBreaks(bytes: Uint8Array): Promise<Uint8Array> {
   const zip = await JSZip.loadAsync(bytes);
   const file = zip.file("word/document.xml");
   if (!file) return bytes;
   const xml = await file.async("string");
-  const next = xml.replace(/<w:br\b[^>]*\/>/gi, "</w:r></w:p><w:p><w:r>");
+  const next = xml.replace(/<w:br\b[^>]*\/>/gi, '<w:t xml:space="preserve">&#10;</w:t>');
   if (next === xml) return bytes;
   zip.file("word/document.xml", next);
   return zip.generateAsync({ type: "uint8array" });

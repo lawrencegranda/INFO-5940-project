@@ -158,6 +158,17 @@ it('lists a preview link and a download icon for the same file as one row that f
   ]);
 });
 
+it('keeps a later download link when the first one has no verifier', () => {
+  const [embed] = findEmbeds(canvasDoc(`
+    <a href="/courses/1/files/42/download">Syllabus.pdf</a>
+    <a href="/courses/1/files/42/download?verifier=ok">Syllabus.pdf</a>
+  `), page);
+  expect(embed.downloadAddress).toBe('https://canvas.example.edu/courses/1/files/42/download');
+  expect(embed.downloadAddresses).toEqual([
+    'https://canvas.example.edu/courses/1/files/42/download?verifier=ok',
+  ]);
+});
+
 it('uses Canvas’s download route for only the visible same-origin course-file link', () => {
   const embeds = findEmbeds(canvasDoc(`
     <a href="/courses/1/files/42?wrap=1&amp;location=syllabus">Syllabus.pdf</a>

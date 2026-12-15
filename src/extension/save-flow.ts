@@ -125,8 +125,12 @@ export async function saveSelection(
       read = { failureReason: 'blocked embed' };
     } else {
       try {
-        const address = embed.downloadAddress ?? embed.address;
-        read = embed.pdfOnly ? await readEmbed(address, { pdfOnly: embed.pdfOnly }) : await readEmbed(address);
+        const candidates = [embed.downloadAddress ?? embed.address, ...(embed.downloadAddresses ?? [])];
+        read = { failureReason: 'cancelled capture' };
+        for (const address of candidates) {
+          read = embed.pdfOnly ? await readEmbed(address, { pdfOnly: embed.pdfOnly }) : await readEmbed(address);
+          if (!('failureReason' in read) || read.failureReason !== 'access denied') break;
+        }
       } catch {
         read = { failureReason: 'cancelled capture' };
       }

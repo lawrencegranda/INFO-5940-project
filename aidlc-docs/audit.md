@@ -9918,3 +9918,12 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 follow-up after the review of the maintained-reader commit returned not merge-ready.
 
 ---
+
+## Second reader-swap review fixes
+
+**Timestamp**: 2026-12-15T13:42:00Z
+**User Input**: "go ahead. fix the stuff and use a better reader. implement, test, then review and lmk if ready to merge"
+**AI Response**: The follow-up review was not merge-ready. It found one high issue and two medium issues. Two download links for one Canvas file stay one row, and if the first link is denied the next link is tried. A line break inside a Word link stays a line break. Spreadsheet rows that do not number themselves keep their order, including a row that follows a numbered one. Typecheck, 961 tests in 82 files, and both builds passed. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. Another independent review of this fix is required before merge.
+**Context**: U-01 follow-up after the review of the archive and Canvas-page fixes returned not merge-ready.
+
+---

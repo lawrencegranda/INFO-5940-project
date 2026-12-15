@@ -8,6 +8,8 @@ export type Embed = {
   address: string;
   label: string;
   downloadAddress?: string;
+  // Other download links for the same file. Tried only if the first is denied.
+  downloadAddresses?: string[];
   canvasAttachment?: true;
   // 'file': can be fetched and saved. 'media': audio or video, listed but not
   // supported in this build. 'blocked': on another site, so the browser will
@@ -210,13 +212,25 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
       if (seen) {
         const row = found.get(seen.key)!;
         const chosen = rank > seen.rank ? { ...embed, label: row.label } : row;
-        found.set(seen.key, {
+        const other = rank > seen.rank ? row : embed;
+        let merged: Embed = {
           ...chosen,
           ...(!framed && !download && seen.rank === 2 ? { label: embed.label } : {}),
           ...(row.pdfOnly === 'declared' || embed.pdfOnly === 'declared'
             ? { pdfOnly: 'declared' as const }
             : row.pdfOnly || embed.pdfOnly ? { pdfOnly: true as const } : {}),
-        });
+        };
+        // Two download links for one file. Keep the row, and keep the other
+        // link for when the first one is denied.
+        if (rank === 2 && seen.rank === 2) {
+          const extra = other.downloadAddress ?? other.address;
+          const primary = merged.downloadAddress ?? merged.address;
+          const already = merged.downloadAddresses ?? [];
+          if (extra !== primary && !already.includes(extra)) {
+            merged = { ...merged, downloadAddresses: [...already, extra] };
+          }
+        }
+        found.set(seen.key, merged);
         numbered.set(fileId, { key: seen.key, rank: Math.max(seen.rank, rank) });
         return;
       }

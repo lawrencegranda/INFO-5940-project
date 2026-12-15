@@ -265,6 +265,25 @@ it('keeps one Canvas PDF history when the file is opened and when it is linked',
   expect(originalAt(canonical)).toEqual(updated);
 });
 
+it('tries the next download link when the first one is denied', async () => {
+  const pageAddress = 'https://canvas.example.edu/courses/1/pages/week-3';
+  const html = '<html><body><a id="global_nav_courses_link"></a>' +
+    '<a href="/courses/1/files/42/download">Syllabus.pdf</a>' +
+    '<a href="/courses/1/files/42/download?verifier=ok">Syllabus.pdf</a></body></html>';
+  const embeds = findEmbeds(parseHTML(html).document as unknown as Document, pageAddress);
+  const read = vi.fn(async (address: string) => address.includes('verifier=ok')
+    ? { bytesBase64: Buffer.from(pdfBytes).toString('base64') }
+    : { failureReason: 'access denied' as const });
+  const rows = await saveSelection(
+    { address: pageAddress, html, embeds },
+    { course, selected: [embeds[0].address] },
+    read,
+    { send },
+  );
+  expect(rows[1].outcome).toBe('Saved');
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
 it('remembers a school Canvas page after the header is cleaned away', async () => {
   const origin = 'https://overview.example.edu';
   const viewer = `${origin}/courses/1/files/88/file_preview`;

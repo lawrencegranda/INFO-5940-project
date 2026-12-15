@@ -121,6 +121,14 @@ describe("Word and PowerPoint reading", () => {
     );
   });
 
+  it("keeps a line break inside a link", async () => {
+    const bytes = docx(
+      '<w:p><w:hyperlink r:id="rId1"><w:r><w:t>Before</w:t><w:br/><w:t>After</w:t></w:r></w:hyperlink></w:p>',
+    );
+    const text = (await readDocx(bytes)).passages.map((passage) => passage.text).join("");
+    expect(text).toBe("Before\nAfter");
+  });
+
   it("keeps a heading on its own line and decodes an entity once", async () => {
     const bytes = docx(
       '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Methods</w:t></w:r></w:p>' +
@@ -310,6 +318,30 @@ describe("Excel reading", () => {
     expect(text).not.toContain("Drop");
     expect(text).not.toContain("Nope");
     expect(result.reason).toContain("column XFD");
+  });
+
+  it("numbers rows that do not name their own place", async () => {
+    const sheet = (rows: string) => stored([
+      ["xl/workbook.xml",
+        '<workbook><sheets><sheet name="Sparse" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ["xl/_rels/workbook.xml.rels",
+        '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>'],
+      ["xl/worksheets/sheet1.xml", `<worksheet><sheetData>${rows}</sheetData></worksheet>`],
+    ]);
+    const both = await readXlsx(sheet(
+      '<row><c t="inlineStr"><is><t>One</t></is></c></row>' +
+      '<row><c t="inlineStr"><is><t>Two</t></is></c></row>',
+    ));
+    const after = await readXlsx(sheet(
+      '<row r="3"><c t="inlineStr"><is><t>Third</t></is></c></row>' +
+      '<row><c t="inlineStr"><is><t>Fourth</t></is></c></row>',
+    ));
+    const bothText = both.passages.map((passage) => passage.text).join("");
+    const afterText = after.passages.map((passage) => passage.text).join("");
+    expect(both.status).toBe("success");
+    expect(bothText).toContain("One\nTwo");
+    expect(after.status).toBe("success");
+    expect(afterText).toContain("Third\nFourth");
   });
 
   it("writes a merged heading once and leaves the covered columns blank", async () => {
