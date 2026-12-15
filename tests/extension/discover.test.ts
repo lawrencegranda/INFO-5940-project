@@ -43,6 +43,20 @@ it('names a "Download" link after its file, not its action', () => {
   ]);
 });
 
+it('finds the file name shown beside an icon-only download control', () => {
+  const embeds = findEmbeds(doc(`
+    <header class="file-preview-header">
+      <h1>Syllabus.pdf</h1>
+      <a href="/courses/1/files/42/download?download_frd=1">Download</a>
+    </header>
+    <div class="ig-row">
+      <a href="/courses/1/files/43/download">Download</a>
+      <span class="ig-name">Rubric.docx</span>
+    </div>
+  `), page);
+  expect(embeds.map((embed) => embed.label)).toEqual(['Syllabus.pdf', 'Rubric.docx']);
+});
+
 it('keeps a real name that already says something', () => {
   const embeds = findEmbeds(doc(`
     <a href="/courses/1/files/42/download" title="Other.pdf">9_22 Feedback.pdf</a>

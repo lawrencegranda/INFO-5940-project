@@ -9783,3 +9783,12 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 UI/UX follow-up after live acceptance. Saved places store the resolved label, so documents saved after this build inherit the file name.
 
 ---
+
+## UI review follow-up: file name beside an icon-only control
+
+**Timestamp**: 2026-12-15T08:31:39Z
+**User Input**: (same request)
+**AI Response**: Extended the label lookup to the nearest visible text that is entirely a file name, such as the heading in Canvas's file preview or the name beside a download icon. The search stops at three levels of ancestors so a sibling row's name cannot be borrowed. Added a regression; typecheck, 902 tests in 80 files, and the extension build pass.
+**Context**: U-01 UI/UX follow-up.
+
+---

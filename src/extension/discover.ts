@@ -90,9 +90,29 @@ function fileNameCandidate(raw: string | null | undefined): string | null {
   return ACTION_LABEL.test(name) ? null : name.slice(0, 120);
 }
 
+// A nearby element whose whole text is a file name, such as the heading in
+// Canvas's file preview or the name beside a download icon.
+const FULL_FILENAME = /^[^/\\\n]{1,96}\.(?:pdf|docx?|pptx?|xlsx?|txt|csv|md|rtf|odt|odp|ods)$/i;
+
+function nearbyFileName(link: Element): string | null {
+  let container: Element | null = link.parentElement;
+  for (let depth = 0; container && depth < 3; depth += 1, container = container.parentElement) {
+    let seen = 0;
+    for (const element of container.querySelectorAll('*')) {
+      if (element === link || link.contains(element) || element.contains(link)) continue;
+      if ((seen += 1) > 300) break;
+      if (element.children.length > 0) continue;
+      const name = fileNameCandidate(element.textContent);
+      if (name && FULL_FILENAME.test(name)) return name;
+    }
+    if (container === link.ownerDocument?.body) break;
+  }
+  return null;
+}
+
 // The name is often not the link's own text. Canvas's download icon says only
 // "Download" while the file's name sits in the link's title, its accessible
-// name, a browser download name, an image's alt text, or the URL itself.
+// name, a browser download name, an image's alt text, nearby text, or the URL.
 function linkLabel(link: Element, url: URL, text: string | null | undefined): string {
   const named = fileNameCandidate(text);
   if (named) return named;
@@ -109,6 +129,8 @@ function linkLabel(link: Element, url: URL, text: string | null | undefined): st
   const last = url.pathname.split('/').filter(Boolean).pop() ?? '';
   const fromUrl = FILE_EXTENSION.test(last) ? fileNameCandidate(labelFor(url, '')) : null;
   if (fromUrl) return fromUrl;
+  const nearby = nearbyFileName(link);
+  if (nearby) return nearby;
   return labelFor(url, text);
 }
 
