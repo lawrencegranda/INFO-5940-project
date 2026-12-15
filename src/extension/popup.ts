@@ -2,6 +2,7 @@
 // Save, and one result row per item the student chose. Nothing is saved until
 // the student clicks Save. Presentation only: what is read from the page, how
 // it is saved and what the library is sent are the worker's and capture's.
+import { canvasPageAddress, loadCanvasOrigins } from '../canvas-file.ts';
 import type { Course, SavedPlace } from '../library/domain.ts';
 import { dayLabel, todayDay } from '../ui/view.ts';
 import { cleanUrl } from './clean-url.ts';
@@ -10,6 +11,7 @@ import { fetchCourses, fetchSavedBefore, LIBRARY_ORIGIN } from './library.ts';
 import type { SaveMessage, SaveReply } from './messages.ts';
 import { collectPage } from './page.ts';
 import { describeRow, type SaveRow } from './save-flow.ts';
+import { FILE_ACCESS_MESSAGE, localPdf } from './local-pdf.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -152,10 +154,20 @@ function chosenFiles(): HTMLInputElement[] {
   return [...document.querySelectorAll<HTMLInputElement>('#embeds input:checked')];
 }
 
+function pageChosen(): boolean {
+  return $<HTMLInputElement>('save-page').checked;
+}
+
+// The label says what will be saved. With the page unticked, files alone are
+// saved, and with nothing ticked there is nothing to save at all.
 function updateSaveLabel(): void {
   const count = chosenFiles().length;
-  $('save-label').textContent = count === 0 ? 'Save page'
-    : `Save page and ${count} ${count === 1 ? 'file' : 'files'}`;
+  const page = pageChosen();
+  const files = `${count} ${count === 1 ? 'file' : 'files'}`;
+  $<HTMLButtonElement>('save').disabled = !page && count === 0;
+  if (!page && count === 0) $('save-label').textContent = 'Nothing to save';
+  else if (!page) $('save-label').textContent = `Save ${files}`;
+  else $('save-label').textContent = count === 0 ? 'Save page' : `Save page and ${files}`;
 }
 
 // Text remains the source of truth; these icons are only visual cues.
@@ -242,6 +254,13 @@ function renderRows(reply: SaveReply, course: Course | null): void {
 
 let savedLookupId = 0;
 
+function dismissSavedBefore(): void {
+  savedLookupId += 1;
+  const line = $('saved-before');
+  line.textContent = '';
+  line.hidden = true;
+}
+
 async function showSavedBefore(address: string, courses: Course[]): Promise<void> {
   const lookupId = ++savedLookupId;
   const line = $('saved-before');
@@ -267,6 +286,7 @@ function setBusy(busy: boolean): void {
   $('save-controls').setAttribute('aria-busy', String(busy));
   $<HTMLSelectElement>('course').disabled = busy;
   $<HTMLButtonElement>('save').disabled = busy;
+  $<HTMLInputElement>('save-page').disabled = busy;
   for (const box of document.querySelectorAll<HTMLInputElement>('#embeds input')) box.disabled = busy;
   if (busy) $('save-label').textContent = 'Saving…';
   else updateSaveLabel();
@@ -275,21 +295,52 @@ function setBusy(busy: boolean): void {
 async function main(): Promise<void> {
   const save = $<HTMLButtonElement>('save');
   let courses: Course[];
+  let pageIsPdf = false;
   let tabId: number;
   let pageAddress = '';
   let pageToken: string | undefined;
   let documentId: string | undefined;
   const loadPage = async () => {
-    const page = await collectPage(tabId);
+    const tab = await chrome.tabs.get(tabId);
+    if (tab.url?.startsWith('file://')) {
+      if (!await chrome.extension.isAllowedFileSchemeAccess()) throw new Error(FILE_ACCESS_MESSAGE);
+      const file = localPdf(tab.url);
+      if (!file) throw new Error('Open a local PDF to save it, or use Import files in Course Copilot.');
+      pageAddress = file.address;
+      pageToken = undefined;
+      documentId = undefined;
+      const title = $('page-title');
+      title.textContent = file.name;
+      title.title = file.name;
+      title.hidden = false;
+      dismissSavedBefore();
+      // The local PDF is the page here; there is nothing else to untick.
+      $('page-toggle').hidden = true;
+      $<HTMLInputElement>('save-page').checked = true;
+      updateSaveLabel();
+      renderEmbeds([]);
+      return;
+    }
+    const page = await collectPage(tabId).catch(async (error: unknown) => {
+      if (!tab.url && !await chrome.extension.isAllowedFileSchemeAccess()) {
+        throw new Error('Chrome could not read this tab. ' + FILE_ACCESS_MESSAGE);
+      }
+      throw error;
+    });
     pageAddress = page.address;
+    pageIsPdf = page.isPdf === true;
     pageToken = (page as { pageToken?: string }).pageToken;
     documentId = (page as { documentId?: string }).documentId;
     const title = $('page-title');
     title.textContent = pageTitle(page.html, page.address);
     title.title = page.address;
     title.hidden = false;
+    $('page-toggle').hidden = false;
+    $<HTMLInputElement>('save-page').checked = true;
     renderEmbeds(page.embeds);
-    void showSavedBefore(page.address, courses);
+    updateSaveLabel();
+    await loadCanvasOrigins();
+    void showSavedBefore(pageIsPdf ? canvasPageAddress(page.address) : page.address, courses);
   };
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -305,6 +356,7 @@ async function main(): Promise<void> {
   }
   setBusy(false);
   show('');
+  $('save-page').addEventListener('change', updateSaveLabel);
   save.addEventListener('click', async () => {
     if (save.disabled) return;
     const chosen = $<HTMLSelectElement>('course').value;
@@ -316,6 +368,7 @@ async function main(): Promise<void> {
       ...(pageToken ? { pageToken } : {}),
       ...(documentId ? { documentId } : {}),
       course,
+      savePage: pageChosen(),
       selected: chosenFiles().map((box) => box.value),
     };
     setBusy(true);
@@ -326,7 +379,8 @@ async function main(): Promise<void> {
       if (!reply.ok && reply.pageChanged) await loadPage();
       renderRows(reply, course);
       if (reply.ok && reply.rows.some((row) => chosenRow(row) && (row.outcome === 'Saved' || row.outcome === 'Saved a new copy' || row.outcome === 'Already saved, nothing changed'))) {
-        void showSavedBefore(pageAddress, courses);
+        await loadCanvasOrigins();
+        void showSavedBefore(pageIsPdf ? canvasPageAddress(pageAddress) : pageAddress, courses);
       }
     } catch (error) {
       show(error instanceof Error ? error.message : String(error), true);

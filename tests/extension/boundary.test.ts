@@ -2,14 +2,15 @@ import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { fetchCourses, LIBRARY_NOT_RUNNING } from '../../src/extension/library.ts';
 import { isSaveMessage } from '../../src/extension/messages.ts';
+import { MAX_CAPTURE_BYTES, SAVE_BODY_MAX_BYTES } from '../../src/capture-size.ts';
 
 const source = (name: string) => readFileSync(new URL('../../src/extension/' + name, import.meta.url), 'utf8');
 
-it('the manifest asks only for activeTab, scripting and the local library', () => {
+it('the manifest limits web access to activeTab and the local library, plus Chrome-controlled file access', () => {
   const manifest = JSON.parse(source('manifest.json'));
   expect(manifest.manifest_version).toBe(3);
-  expect(manifest.permissions).toEqual(['activeTab', 'scripting']);
-  expect(manifest.host_permissions).toEqual(['http://127.0.0.1:4310/*']);
+  expect(manifest.permissions).toEqual(['activeTab', 'scripting', 'storage']);
+  expect(manifest.host_permissions).toEqual(['http://127.0.0.1:4310/*', 'file:///*']);
   expect(manifest).not.toHaveProperty('content_scripts');
   expect(manifest).not.toHaveProperty('optional_permissions');
 });
@@ -37,10 +38,12 @@ it('lists courses from the library and says plainly when it is not running', asy
 });
 
 it('the worker accepts only a well-formed save request', () => {
-  const good = { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/page', course: { id: 'c1', title: 'C' }, selected: ['https://a.example/x.pdf'] };
+  const good = { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/page', course: { id: 'c1', title: 'C' }, savePage: true, selected: ['https://a.example/x.pdf'] };
   expect(isSaveMessage(good)).toBe(true);
   expect(isSaveMessage({ ...good, course: null })).toBe(true);
-  for (const bad of [null, {}, { ...good, type: 'other' }, { ...good, tabId: '3' }, { ...good, pageAddress: '' }, { ...good, pageAddress: undefined }, { ...good, selected: [1] }, { ...good, course: { id: 1 } }]) {
+  // An earlier popup sends no savePage field; absent means the page is kept.
+  expect(isSaveMessage({ ...good, savePage: undefined })).toBe(true);
+  for (const bad of [null, {}, { ...good, type: 'other' }, { ...good, tabId: '3' }, { ...good, pageAddress: '' }, { ...good, pageAddress: undefined }, { ...good, selected: [1] }, { ...good, course: { id: 1 } }, { ...good, savePage: 'yes' }]) {
     expect(isSaveMessage(bad)).toBe(false);
   }
 });
@@ -67,7 +70,7 @@ it('rejects a save when the active tab navigated after the popup opened', async 
     expect(listener).toBeTypeOf('function');
     const reply = await new Promise((resolve) => {
       const handled = listener!(
-        { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/old-page', course: null, selected: [] },
+        { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/old-page', course: null, savePage: true, selected: [] },
         {},
         resolve,
       );
@@ -106,7 +109,7 @@ it('rejects a save after a same-URL reload when pageToken changed', async () => 
     await import('../../src/extension/background.ts');
     const reply = await new Promise((resolve) => {
       listener!(
-        { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/same', pageToken: 'old-doc-token', course: null, selected: [] },
+        { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/same', pageToken: 'old-doc-token', course: null, savePage: true, selected: [] },
         {},
         resolve,
       );
@@ -134,7 +137,7 @@ it('runs collectPage, background save, and fetchEmbedInPage together across rein
   );
   const fetchMock = vi.fn().mockImplementation(async (href: string) => {
     if (href === fileUrl) {
-      const res = new Response(new Uint8Array([37, 80, 68, 70]), {
+      const res = new Response(new Uint8Array([37, 80, 68, 70, 45]), {
         status: 200,
         headers: { 'content-type': 'application/pdf' },
       });
@@ -194,6 +197,7 @@ it('runs collectPage, background save, and fetchEmbedInPage together across rein
           pageToken: collected.pageToken,
           documentId: collected.documentId,
           course: { id: 'info-5940', title: 'INFO 5940' },
+          savePage: true,
           selected: [fileUrl],
         },
         {},
@@ -210,4 +214,16 @@ it('runs collectPage, background save, and fetchEmbedInPage together across rein
     delete (globalThis as { courseCopilotCapture?: unknown }).courseCopilotCapture;
     vi.unstubAllGlobals();
   }
+});
+
+it('keeps the capture budget inside the library save body limit', () => {
+  // A save travels as base64 JSON, so the file's base64 form plus the small
+  // envelope must fit the library's request body, or a capture is buffered in
+  // the popup and then refused with no useful reason.
+  const encoded = Math.ceil(MAX_CAPTURE_BYTES / 3) * 4;
+  expect(encoded + 2000).toBeLessThan(SAVE_BODY_MAX_BYTES);
+  // The cap is close enough to the transport that it is not just decoration:
+  // the largest file the body could carry is within one doubling.
+  const largestFitting = Math.floor((SAVE_BODY_MAX_BYTES - 2000) / 4) * 3;
+  expect(MAX_CAPTURE_BYTES).toBeGreaterThan(largestFitting / 1.5);
 });

@@ -1,6 +1,7 @@
 import type { ExtractionDraft, TextExtractor } from "../jobs.ts";
 import { detectFormat } from "./detect.ts";
 import { readHtml } from "./html.ts";
+import { readDocx, readPptx, readXlsx } from "./ooxml.ts";
 import { readPdf } from "./pdf.ts";
 import { readText } from "./text.ts";
 import type { Omission, ReadableFormat, Reader, ReaderResult } from "./types.ts";
@@ -9,6 +10,9 @@ const READERS: Record<ReadableFormat, Reader> = {
   pdf: readPdf,
   html: readHtml,
   text: readText,
+  docx: readDocx,
+  pptx: readPptx,
+  xlsx: readXlsx,
 };
 
 const LISTED_EMBEDS = 3;

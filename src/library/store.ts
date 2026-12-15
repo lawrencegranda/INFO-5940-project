@@ -1,7 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { canvasAttachment, canvasSource } from "../canvas-file.ts";
+import { detectOffice, type OfficeFormat } from "./extraction/detect.ts";
+import { hasPdfMagic } from "../pdf-type.ts";
 import type {
   Course,
   DocumentMetadata,
@@ -74,6 +77,9 @@ export type StoredDocument = {
 export type DocumentPlace = {
   kind: "web" | "local";
   label: string;
+  // The name the student saw, when the source had one (a Canvas link often
+  // says only "download", which is not a file name).
+  name?: string;
 };
 
 export type DocumentJob = {
@@ -98,6 +104,8 @@ export type StoredVersion = {
   firstSaved: string;
   lastConfirmed: string;
   current: boolean;
+  // The newest text-read job for this copy, when one exists.
+  textStatus: string | null;
 };
 
 export type LibraryJob = {
@@ -164,6 +172,13 @@ export type SelectedRead = {
   versionId: string;
   textReadId: string;
   passages: ReadPassage[];
+};
+
+// A version's reading copy. A partial read is shown here and named in
+// `reason`. Ask keeps using selectedRead, which stays on a full success.
+export type VersionRead = SelectedRead & {
+  reason: string | null;
+  status: "success" | "partial";
 };
 
 export type PassageRef = {
@@ -268,6 +283,12 @@ export type LibraryStore = {
   };
   // The current version's latest successful read, with stable IDs, or null.
   selectedRead(documentId: string): SelectedRead | null;
+  // One version's successful read. A textReadId pins the page to that read
+  // so a later page cannot switch to a newer extraction mid-way.
+  versionRead(documentId: string, versionId: string, textReadId?: string): VersionRead | null;
+  // Why a version has no readable text: the newest text read's reason, whatever
+  // its status, so the file page can say what stopped the read.
+  versionReadReason(documentId: string, versionId: string): string | null;
   // One passage of a successful read, only when the whole
   // document/version/read/passage chain matches; otherwise null.
   findPassage(ref: PassageRef): ReadPassage | null;
@@ -578,8 +599,12 @@ export function openStore(dataDir: string): LibraryStore {
     listVersions(documentId) {
       const rows = database
         .prepare(
-          `SELECT id, first_saved AS firstSaved, last_confirmed AS lastConfirmed, current
-           FROM versions WHERE document_id = ? ORDER BY first_saved, id`,
+          `SELECT versions.id AS id, versions.first_saved AS firstSaved,
+                  versions.last_confirmed AS lastConfirmed, versions.current AS current,
+                  (SELECT jobs.status FROM jobs
+                   WHERE jobs.version_id = versions.id AND jobs.kind = 'text-read'
+                   ORDER BY jobs.rowid DESC LIMIT 1) AS textStatus
+           FROM versions WHERE versions.document_id = ? ORDER BY versions.first_saved, versions.id`,
         )
         .all(documentId) as Array<
         Omit<StoredVersion, "current"> & { current: number }
@@ -1011,6 +1036,12 @@ export function openStore(dataDir: string): LibraryStore {
     selectedRead(documentId) {
       return selectedReadRow(database, documentId);
     },
+    versionRead(documentId, versionId, textReadId) {
+      return versionReadRow(database, documentId, versionId, textReadId);
+    },
+    versionReadReason(documentId, versionId) {
+      return versionReadReasonRow(database, documentId, versionId);
+    },
     findPassage(ref) {
       return findPassageRow(database, ref);
     },
@@ -1046,6 +1077,128 @@ export function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+function hasZipMagic(bytes: Uint8Array): boolean {
+  return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+}
+
+type CanvasKind = "pdf" | OfficeFormat | "zip";
+
+function canvasBytesKind(bytes: Uint8Array): CanvasKind | null {
+  if (hasPdfMagic(bytes)) return "pdf";
+  if (!hasZipMagic(bytes)) return null;
+  return detectOffice(bytes) ?? "zip";
+}
+
+// A legacy preview URL might have saved an HTML page, a PDF, or an Office file.
+// Only a previous file of the same kind, for the same Canvas attachment, can
+// supply its history. Word does not join a spreadsheet or a plain zip.
+// A CSV export and a preview page stay separate.
+function previousCanvasFile(rows: MemoryRow[], input: SaveInput, dataDir: string): string | undefined {
+  if (!input.canvasAttachment || input.place.kind !== "web") return;
+  const source = URL.parse(input.place.address);
+  const attachment = source && canvasAttachment(source);
+  if (!source || !attachment || canvasSource(source, attachment.id) !== source.href) return;
+  const kind = canvasBytesKind(input.bytes);
+  if (!kind) return;
+  const matches = rows.filter(row => {
+    if (!row.current || !row.placeKey.startsWith("web:")) return false;
+    const saved = URL.parse(row.placeKey.slice(4));
+    if (!saved || saved.origin !== source.origin || canvasAttachment(saved)?.id !== attachment.id) return false;
+    return originalCanvasKind(join(dataDir, "originals", row.hash)) === kind;
+  });
+  // An exact canonical match still takes precedence in classifySave.
+  if (new Set(matches.map(row => row.documentId)).size === 1) return matches[0].placeKey;
+}
+
+// The PDF header can sit behind a byte-order mark or a few leading bytes, so
+// the opening window, not just four bytes, is read.
+function originalMagic(path: string): Buffer | undefined {
+  try {
+    const fd = openSync(path, "r");
+    try {
+      const bytes = Buffer.alloc(1024);
+      const read = readSync(fd, bytes, 0, bytes.length, 0);
+      return read > 0 ? bytes.subarray(0, read) : undefined;
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return undefined;
+  }
+}
+
+// Office member names sit in the local headers at the start and the central
+// directory at the end. A window at each end is enough to tell Word from
+// Excel without reading a whole lecture file into memory.
+const ORIGINAL_SAMPLE = 256 * 1024;
+// A file with many parts has a central directory larger than one window, so a
+// failed match re-reads the tail that holds it, still bounded.
+const ORIGINAL_TAIL = 4 * 1024 * 1024;
+
+function readWindow(fd: number, size: number, length: number): Uint8Array {
+  const buffer = Buffer.alloc(Math.min(length, size));
+  const read = readSync(fd, buffer, 0, buffer.length, size - buffer.length);
+  return buffer.subarray(0, read);
+}
+
+function originalSample(path: string): Uint8Array | undefined {
+  try {
+    const fd = openSync(path, "r");
+    try {
+      const size = fstatSync(fd).size;
+      if (size <= ORIGINAL_SAMPLE * 2) {
+        const bytes = Buffer.alloc(size);
+        const read = readSync(fd, bytes, 0, size, 0);
+        return bytes.subarray(0, read);
+      }
+      const head = Buffer.alloc(ORIGINAL_SAMPLE);
+      const tail = Buffer.alloc(ORIGINAL_SAMPLE);
+      const headRead = readSync(fd, head, 0, ORIGINAL_SAMPLE, 0);
+      const tailRead = readSync(fd, tail, 0, ORIGINAL_SAMPLE, size - ORIGINAL_SAMPLE);
+      const sample = new Uint8Array(headRead + tailRead);
+      sample.set(head.subarray(0, headRead), 0);
+      sample.set(tail.subarray(0, tailRead), headRead);
+      return sample;
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return undefined;
+  }
+}
+
+// The same check on a longer tail, for an office file whose central directory
+// is past the short window.
+function originalTail(path: string): Uint8Array | undefined {
+  try {
+    const fd = openSync(path, "r");
+    try {
+      return readWindow(fd, fstatSync(fd).size, ORIGINAL_TAIL);
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return undefined;
+  }
+}
+
+function originalCanvasKind(path: string): CanvasKind | null {
+  const magic = originalMagic(path);
+  if (!magic) return null;
+  if (hasPdfMagic(magic)) return "pdf";
+  if (!hasZipMagic(magic)) return null;
+  const sample = originalSample(path);
+  if (!sample) return null;
+  const found = detectOffice(sample);
+  if (found) return found;
+  const tail = originalTail(path);
+  if (tail) {
+    const late = detectOffice(tail);
+    if (late) return late;
+  }
+  return "zip";
+}
+
 function saveBytes(
   database: DatabaseSync,
   dataDir: string,
@@ -1067,9 +1220,12 @@ function saveBytes(
   let wroteOriginal = false;
   database.exec("BEGIN IMMEDIATE");
   try {
-    const decision = classifySave(loadRows(database), {
+    const key = placeKey(input.place);
+    const rows = loadRows(database);
+    const decision = classifySave(rows, {
       hash,
-      placeKey: placeKey(input.place),
+      placeKey: key,
+      previousPlaceKey: previousCanvasFile(rows, input, dataDir),
       day,
       versionId: "",
       documentId: "",
@@ -1415,8 +1571,8 @@ function attachPlace(
     .get(parts.kind, parts.identity) as { id: string; document_id: string } | undefined;
   if (existing) {
     database
-      .prepare("UPDATE places SET document_id = ?, last_confirmed = ? WHERE id = ?")
-      .run(documentId, day, existing.id);
+      .prepare("UPDATE places SET document_id = ?, last_confirmed = ?, display_name = COALESCE(display_name, ?) WHERE id = ?")
+      .run(documentId, day, parts.displayName, existing.id);
     if (existing.document_id === documentId) return false;
     advanceDocumentRevision(database, existing.document_id);
     return true;
@@ -1485,7 +1641,8 @@ function placeParts(place: SourcePlace): {
   displayName: string | null;
 } {
   if (place.kind === "web") {
-    return { kind: "web", identity: place.address, displayName: null };
+    const name = place.displayName?.trim() ?? "";
+    return { kind: "web", identity: place.address, displayName: name === "" ? null : name.slice(0, 200) };
   }
   return {
     kind: "local",
@@ -1563,7 +1720,9 @@ function documentPlaces(
     displayName: string | null;
   }>;
   return rows.flatMap((row): DocumentPlace[] => {
-    if (row.kind === "web") return [{ kind: "web", label: row.identity }];
+    if (row.kind === "web") {
+      return [{ kind: "web", label: row.identity, ...(row.displayName ? { name: row.displayName } : {}) }];
+    }
     if (row.kind === "local" && row.displayName && row.displayName.trim() !== "") {
       return [{ kind: "local", label: row.displayName }];
     }
@@ -1877,6 +2036,85 @@ function selectedReadRow(
     textReadId: read.id,
     passages: rows.map(toReadPassage),
   };
+}
+
+function passagesForRead(
+  database: DatabaseSync,
+  documentId: string,
+  versionId: string,
+  textReadId: string,
+): SelectedRead {
+  const rows = database
+    .prepare(
+      `SELECT ${PASSAGE_COLUMNS} FROM passages
+       WHERE passages.text_read_id = ? ORDER BY passages.position`,
+    )
+    .all(textReadId) as PassageRow[];
+  return { documentId, versionId, textReadId, passages: rows.map(toReadPassage) };
+}
+
+// The named version only. A pinned text read stays on that read; otherwise
+// the version's latest success. A version from another file returns null.
+function versionReadRow(
+  database: DatabaseSync,
+  documentId: string,
+  versionId: string,
+  textReadId?: string,
+): VersionRead | null {
+  const owned = database
+    .prepare("SELECT id FROM versions WHERE id = ? AND document_id = ?")
+    .get(versionId, documentId) as { id: string } | undefined;
+  if (!owned) return null;
+  const pinned = textReadId
+    ? database
+        .prepare(
+          `SELECT id, reason, status FROM text_reads
+           WHERE id = ? AND version_id = ? AND status IN ('success', 'partial')`,
+        )
+        .get(textReadId, versionId) as { id: string; reason: string | null; status: "success" | "partial" } | undefined
+    : undefined;
+  if (textReadId) {
+    return pinned
+      ? { ...passagesForRead(database, documentId, versionId, pinned.id), reason: pinned.reason, status: pinned.status }
+      : null;
+  }
+  // A later partial must not hide an earlier full success. A partial is used
+  // only when this version has no successful read.
+  const latest = database
+    .prepare(
+      `SELECT id, reason, status FROM text_reads
+       WHERE version_id = ? AND status = 'success'
+       ORDER BY created_on DESC, rowid DESC LIMIT 1`,
+    )
+    .get(versionId) as { id: string; reason: string | null; status: "success" | "partial" } | undefined;
+  const chosen = latest ?? database
+    .prepare(
+      `SELECT id, reason, status FROM text_reads
+       WHERE version_id = ? AND status = 'partial'
+       ORDER BY created_on DESC, rowid DESC LIMIT 1`,
+    )
+    .get(versionId) as { id: string; reason: string | null; status: "success" | "partial" } | undefined;
+  return chosen
+    ? { ...passagesForRead(database, documentId, versionId, chosen.id), reason: chosen.reason, status: chosen.status }
+    : null;
+}
+
+// The newest text read's reason, whatever its status, so the file page can
+// say what stopped a read that produced no text.
+function versionReadReasonRow(
+  database: DatabaseSync,
+  documentId: string,
+  versionId: string,
+): string | null {
+  const row = database
+    .prepare(
+      `SELECT text_reads.reason FROM text_reads
+       JOIN versions ON versions.id = text_reads.version_id
+       WHERE text_reads.version_id = ? AND versions.document_id = ?
+       ORDER BY text_reads.created_on DESC, text_reads.rowid DESC LIMIT 1`,
+    )
+    .get(versionId, documentId) as { reason: string | null } | undefined;
+  return row?.reason ?? null;
 }
 
 // A retained successful read stays fetchable by its original reference, even

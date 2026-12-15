@@ -233,7 +233,9 @@ function pathWords(segment: string): string {
   return decoded.replace(/[-_+]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
-export function placeName(place: { kind: string; label: string }): string {
+export function placeName(place: { kind: string; label: string; name?: string }): string {
+  const named = place.name?.trim() ?? "";
+  if (named !== "") return named;
   if (place.kind !== "web") return place.label;
   let url: URL;
   try {
@@ -265,14 +267,22 @@ export function placeName(place: { kind: string; label: string }): string {
   return words ? `${where} · ${words}` : where;
 }
 
-// The name a file is listed under: the title the student gave it, else the
-// name of the first place it came from, else "Untitled file".
+// The name a file is listed under: the title the student gave it, else a name
+// recorded with any of its places, else a name read from the first place's
+// address, else "Untitled file".
 export function documentName(document: {
   documentTitle: string;
-  places?: ReadonlyArray<{ kind: string; label: string }>;
+  places?: ReadonlyArray<{ kind: string; label: string; name?: string }>;
 }): string {
   const title = document.documentTitle.trim();
   if (title !== "") return title;
+  // A newer save can record the real name on a later place, so any stored name
+  // beats guessing from a legacy address such as Canvas's "/download". A
+  // local place's label is the file name the import was given.
+  const recorded = document.places
+    ?.map((place) => (place.name ?? (place.kind === "local" ? place.label : "")).trim())
+    .find((name) => name !== "");
+  if (recorded) return recorded;
   const place = document.places?.[0];
   const name = place ? placeName(place).trim() : "";
   return name === "" ? "Untitled file" : name;
@@ -361,6 +371,11 @@ export type OriginalView =
   | { kind: "pdf" }
   | { kind: "html" }
   | { kind: "text" }
+  // Word and PowerPoint cannot be laid out in the page; their saved reading
+  // copy is shown instead while the original stays downloadable.
+  | { kind: "docx" }
+  | { kind: "pptx" }
+  | { kind: "xlsx" }
   | { kind: "download"; reason: string };
 
 // Uses the library's own detector, so the page shows a file the way the

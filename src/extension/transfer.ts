@@ -1,8 +1,9 @@
-import type { Course } from '../library/domain.ts';
+import type { Course, SourcePlace } from '../library/domain.ts';
 import { cleanUrl } from './clean-url.ts';
 
-export interface WebSave {
-  place: { kind: 'web'; address: string };
+export interface CaptureSave {
+  place: SourcePlace;
+  canvasAttachment?: true;
   bytesBase64?: string;
   course?: Course | null;
   failureReason?: string | null;
@@ -58,11 +59,14 @@ async function attempt(send: typeof fetch, body: string, timeoutMs: number): Pro
 }
 
 export async function transfer(
-  save: WebSave,
+  save: CaptureSave,
   send: typeof fetch = fetch,
   timeoutMs: number = ATTEMPT_TIMEOUT_MS,
 ): Promise<TransferOutcome> {
-  const body = JSON.stringify({ ...save, place: { kind: 'web', address: cleanUrl(save.place.address) } });
+  const place = save.place.kind === 'web'
+    ? { ...save.place, address: cleanUrl(save.place.address) }
+    : save.place;
+  const body = JSON.stringify({ ...save, place });
   for (let tries = 1; ; tries++) {
     try {
       return await attempt(send, body, timeoutMs);

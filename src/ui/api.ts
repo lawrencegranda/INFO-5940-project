@@ -113,6 +113,18 @@ export const paths = {
     `${paths.document(courseId, documentId)}/notices/dismiss`,
   original: (courseId: string, documentId: string, versionId: string) =>
     `${paths.document(courseId, documentId)}/original?version=${encodeURIComponent(versionId)}`,
+  documentPassages: (
+    courseId: string,
+    documentId: string,
+    offset: number,
+    versionId?: string,
+    textReadId?: string,
+  ) => {
+    const params = new URLSearchParams({ offset: String(offset) });
+    if (versionId) params.set("version", versionId);
+    if (textReadId) params.set("textRead", textReadId);
+    return `${paths.document(courseId, documentId)}/passages?${params}`;
+  },
   conflicts: (courseId: string) => `/courses/${seg(courseId)}/conflicts`,
   passages: (courseId: string) => `/courses/${seg(courseId)}/passages`,
   ask: (courseId: string) => `/courses/${seg(courseId)}/ask`,
@@ -323,6 +335,23 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
         undefined,
         async (response) => new Uint8Array(await response.arrayBuffer()),
       );
+    },
+    // The saved reading copy of one file, page by page. Used where the
+    // original cannot be laid out in the page, such as Word and PowerPoint.
+    readDocumentPassages(
+      courseId: string,
+      documentId: string,
+      offset = 0,
+      versionId?: string,
+      textReadId?: string,
+    ) {
+      return call<{
+        items: Array<{ quote: string }>;
+        totalPassages: number;
+        nextOffset: number | null;
+        textReadId: string | null;
+        reason: string | null;
+      }>(paths.documentPassages(courseId, documentId, offset, versionId, textReadId), undefined, found);
     },
     // Step 7. Deadlines, exam dates, and exam places for one course, with
     // every file's claim and quote. A course the library does not have is

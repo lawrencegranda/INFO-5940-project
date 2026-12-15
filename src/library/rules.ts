@@ -7,6 +7,7 @@ import type {
 export type IncomingSave = {
   hash: string;
   placeKey: string;
+  previousPlaceKey?: string;
   day: string;
   versionId: string;
   documentId: string;
@@ -29,7 +30,8 @@ export function classifySave(
       versionId: sameBytes.versionId,
     };
   }
-  const samePlace = rows.find((row) => row.placeKey === incoming.placeKey);
+  const samePlace = rows.find((row) => row.placeKey === incoming.placeKey)
+    ?? (incoming.previousPlaceKey ? rows.find(row => row.placeKey === incoming.previousPlaceKey) : undefined);
   if (samePlace) {
     return { kind: "new-version", documentId: samePlace.documentId };
   }

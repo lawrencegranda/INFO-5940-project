@@ -83,6 +83,9 @@ async function runJob(
           error instanceof Error ? error.message : "Text extraction failed.",
       };
     }
+    // A partial read laid out the pages it could. Reading it again would
+    // repeat the same deterministic work and end the same way, so it stops
+    // here as a failed read: its text is not searchable (rule 18).
     const outcome = recordAttempt(attempts, draft.status === "success");
     attempts = outcome.attempts;
     if (draft.status === "unsupported") {
@@ -92,7 +95,7 @@ async function runJob(
       status = "succeeded";
       // A success can still name omissions, such as a page without text.
       message = draft.reason ? draft.reason : null;
-    } else if (outcome.status === "pending") {
+    } else if (outcome.status === "pending" && draft.status !== "partial") {
       status = "pending";
       message = draft.reason;
     } else {

@@ -1,12 +1,23 @@
+import { canvasAttachment, canvasPageAddress, isKnownCanvas, loadCanvasOrigins, pageShowsCanvas, rememberCanvasOrigin } from '../canvas-file.ts';
+import { MAX_CAPTURE_BYTES, TOO_LARGE_REASON } from '../capture-size.ts';
 import type { Course } from '../library/domain.ts';
 import type { Embed } from './discover.ts';
 import { toBase64, type EmbedRead, type FailureReason, type ReadOptions } from './embed-fetch.ts';
 import { transfer, type TransferOutcome } from './transfer.ts';
 
 // What the content script hands the worker at the moment of the click.
-export type PageCapture = { address: string; html: string; embeds: Embed[]; isPdf?: boolean };
+export type PageCapture = {
+  address: string;
+  html: string;
+  embeds: Embed[];
+  isPdf?: boolean;
+  // Set from the live page, before cleaning removes the Canvas header.
+  canvasPage?: boolean;
+};
 
-export type SaveRequest = { course: Course | null; selected: string[] };
+// `savePage` false leaves the page itself unsaved and saves only the ticked
+// files. Absent or true keeps the page, as every earlier request did.
+export type SaveRequest = { course: Course | null; savePage?: boolean; selected: string[] };
 
 // One row per item (business rule 2): the wrapper page, then each embed.
 export type SaveRow = {
@@ -23,12 +34,45 @@ async function sendSave(
   course: Course | null,
   content: { bytesBase64: string } | { failureReason: FailureReason },
   { send, timeoutMs }: Options,
+  canvasAttachment?: true,
+  name?: string,
 ): Promise<TransferOutcome> {
-  return transfer({ place: { kind: 'web', address }, course, ...content }, send, timeoutMs);
+  const place = { kind: 'web' as const, address, ...(name ? { displayName: name } : {}) };
+  return transfer({ canvasAttachment, place, course, ...content }, send, timeoutMs);
 }
 
 function failed(error: unknown): string {
   return error instanceof Error ? error.message : 'The save did not reach the library.';
+}
+
+// The file name a row shows, when the label really is a name. A page-style
+// label ("Canvas · week 3") is not sent: the library names a page from its
+// address already, and the address is the better source for it.
+const FILE_NAME_LABEL = /\.[\p{L}\p{N}]{1,8}$/u;
+
+function sentName(label: string): string | undefined {
+  const name = label.replace(/\s+/g, ' ').trim();
+  return name !== '' && FILE_NAME_LABEL.test(name) ? name : undefined;
+}
+// The bytes are still fetched from the open address, which may carry the
+// verifier. The saved place is the one file address every other link uses.
+function savedCanvasPage(address: string): { address: string; canvasAttachment?: true } {
+  const url = URL.parse(address);
+  const file = url && isKnownCanvas(url) ? canvasAttachment(url) : null;
+  if (!url || !file) return { address };
+  return { address: canvasPageAddress(address), canvasAttachment: true };
+}
+
+async function rememberCanvasPage(page: PageCapture): Promise<void> {
+  const pageUrl = URL.parse(page.address);
+  if (pageUrl && (page.canvasPage === true || pageShowsCanvas(page.html))) {
+    await rememberCanvasOrigin(pageUrl.origin);
+  }
+  for (const embed of page.embeds) {
+    if (!embed.canvasAttachment) continue;
+    const embedUrl = URL.parse(embed.address);
+    if (embedUrl) await rememberCanvasOrigin(embedUrl.origin);
+  }
 }
 
 // Runs in the background worker after the student clicks Save (US-01, US-03).
@@ -39,29 +83,49 @@ export async function saveSelection(
   readEmbed: (address: string, options?: ReadOptions) => Promise<EmbedRead>,
   options: Options = {},
 ): Promise<SaveRow[]> {
+  await loadCanvasOrigins();
+  await rememberCanvasPage(page);
   const rows: SaveRow[] = [];
-  if (page.isPdf) {
-    try {
-      const read = await readEmbed(page.address, { pdfOnly: true });
-      if ('failureReason' in read) {
-        try {
-          await sendSave(page.address, request.course, read, options);
-        } catch {
-          // The row already shows why there are no bytes.
+  // The popup's "This page" tick. Off means the page is neither read nor
+  // sent; only the ticked files are saved below.
+  if (request.savePage !== false) {
+    if (page.isPdf) {
+      const saved = savedCanvasPage(page.address);
+      try {
+        const read = await readEmbed(page.address, { pdfOnly: true });
+        if ('failureReason' in read) {
+          try {
+            await sendSave(saved.address, request.course, read, options, saved.canvasAttachment);
+          } catch {
+            // The row already shows why there are no bytes.
+          }
+          rows.push({ label: 'This page', address: saved.address, outcome: 'Not saved', detail: read.failureReason });
+        } else {
+          rows.push({
+            label: 'This page',
+            address: saved.address,
+            outcome: await sendSave(saved.address, request.course, read, options, saved.canvasAttachment),
+            detail: null,
+          });
         }
-        rows.push({ label: 'This page', address: page.address, outcome: 'Not saved', detail: read.failureReason });
-      } else {
-        rows.push({ label: 'This page', address: page.address, outcome: await sendSave(page.address, request.course, read, options), detail: null });
+      } catch (error) {
+        rows.push({ label: 'This page', address: saved.address, outcome: 'Failed', detail: failed(error) });
       }
-    } catch (error) {
-      rows.push({ label: 'This page', address: page.address, outcome: 'Failed', detail: failed(error) });
-    }
-  } else {
-    const html = toBase64(new TextEncoder().encode(page.html));
-    try {
-      rows.push({ label: 'This page', address: page.address, outcome: await sendSave(page.address, request.course, { bytesBase64: html }, options), detail: null });
-    } catch (error) {
-      rows.push({ label: 'This page', address: page.address, outcome: 'Failed', detail: failed(error) });
+    } else {
+      // The page is sent as base64 JSON like a file, so the same budget
+      // applies. A page past it is refused here instead of failing later as an
+      // opaque HTTP 413 with no reason the student can read.
+      const text = new TextEncoder().encode(page.html);
+      if (text.byteLength > MAX_CAPTURE_BYTES) {
+        rows.push({ label: 'This page', address: page.address, outcome: 'Not saved', detail: TOO_LARGE_REASON });
+      } else {
+        const html = toBase64(text);
+        try {
+          rows.push({ label: 'This page', address: page.address, outcome: await sendSave(page.address, request.course, { bytesBase64: html }, options), detail: null });
+        } catch (error) {
+          rows.push({ label: 'This page', address: page.address, outcome: 'Failed', detail: failed(error) });
+        }
+      }
     }
   }
   const selected = new Set(request.selected);
@@ -80,7 +144,26 @@ export async function saveSelection(
       read = { failureReason: 'blocked embed' };
     } else {
       try {
-        read = embed.pdfOnly ? await readEmbed(embed.address, { pdfOnly: true }) : await readEmbed(embed.address);
+        const candidates = [embed.downloadAddress ?? embed.address, ...(embed.downloadAddresses ?? [])];
+        const readOptions = embed.canvasAttachment
+          ? { fileOnly: true, ...(embed.pdfOnly ? { pdfOnly: embed.pdfOnly } : {}) }
+          : embed.pdfOnly ? { pdfOnly: embed.pdfOnly } : undefined;
+        let firstFailure: EmbedRead | undefined;
+        read = { failureReason: 'cancelled capture' };
+        for (const address of candidates) {
+          const attempt = readOptions ? await readEmbed(address, readOptions) : await readEmbed(address);
+          if (!('failureReason' in attempt) || attempt.failureReason === 'cancelled capture' ||
+            attempt.failureReason === 'blocked embed') {
+            read = attempt;
+            break;
+          }
+          firstFailure ??= attempt;
+          read = firstFailure;
+          if (!embed.canvasAttachment && attempt.failureReason !== 'access denied') {
+            read = attempt;
+            break;
+          }
+        }
       } catch {
         read = { failureReason: 'cancelled capture' };
       }
@@ -96,7 +179,16 @@ export async function saveSelection(
       continue;
     }
     try {
-      rows.push({ ...base, outcome: await sendSave(embed.address, request.course, read, options), detail: null });
+      // The saved identity is the canonical file address. The download link
+      // above is only how the bytes are fetched. A prefix check must not move
+      // a Canvas file onto a second address.
+      rows.push({
+        ...base,
+        outcome: await sendSave(embed.address, request.course, read, options,
+          embed.canvasAttachment ? true : undefined,
+          sentName(embed.label)),
+        detail: null,
+      });
     } catch (error) {
       rows.push({ ...base, outcome: 'Failed', detail: failed(error) });
     }
@@ -113,6 +205,8 @@ const SHOWN: Record<string, string> = {
   "couldn't download the file": "Couldn't download the file.",
   'blocked embed': 'Blocked embed (a file on another site is not downloaded).',
   'empty file': 'The file is empty.',
+  "The download stopped before the file arrived.": "The download stopped before the file arrived. Try again.",
+  "Too large to save (over 11 MB).": "Too large to save (over 11 MB).",
   'cancelled capture': 'The capture was cancelled.',
   'not selected': 'Not selected.',
 };

@@ -578,3 +578,35 @@ describe("Ask example questions (rule 23)", () => {
     expect(askExamples([], "2026-12-10")).toEqual([]);
   });
 });
+
+describe("document names", () => {
+  const canvas = "https://canvas.example.edu/files/42/download?download_frd=1";
+  it("prefers a recorded file name over a legacy Canvas address", () => {
+    expect(documentName({
+      documentTitle: "",
+      places: [
+        { kind: "web", label: canvas },
+        { kind: "web", label: canvas, name: "Syllabus.pdf" },
+      ],
+    })).toBe("Syllabus.pdf");
+  });
+
+  it("still falls back to the address name when nothing was recorded", () => {
+    expect(documentName({ documentTitle: "", places: [{ kind: "web", label: canvas }] }))
+      .toBe("Canvas · download");
+    expect(documentName({ documentTitle: "My notes", places: [] })).toBe("My notes");
+  });
+});
+
+describe("document names from mixed places", () => {
+  const canvas = "https://canvas.example.edu/files/42/download?download_frd=1";
+  it("uses a local file's own name over an older Canvas address", () => {
+    expect(documentName({
+      documentTitle: "",
+      places: [
+        { kind: "web", label: canvas },
+        { kind: "local", label: "Week 1 notes.pdf" },
+      ],
+    })).toBe("Week 1 notes.pdf");
+  });
+});

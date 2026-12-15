@@ -9671,3 +9671,375 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Closeout documentation on `main`; no application code changed.
 
 ---
+
+## Canvas attachment capture follow-up
+
+**Timestamp**: 2026-12-14T21:44:33Z
+**User Input**: "这个pdf的问题你能fix吗"
+**AI Response**: Checked the existing U-01 capture scope and current main at `9b83714`. Created a separate worktree, verified the failure with redacted link shapes and a simulated HTML response, and checked Canvas's download route. Prepared [the focused code generation plan](construction/plans/canvas-pdf-download-code-generation-plan.md). No application code changed at this gate.
+**Context**: Construction continuation for the already approved FR-02 through FR-04 and US-01/US-03. Existing Inception and U-01 design artifacts apply. Security and Resiliency Baseline extensions skipped per the recorded opt-out. Existing partial property-based testing applies.
+
+---
+
+## Canvas attachment capture plan approval request
+
+**Timestamp**: 2026-12-14T21:44:33Z
+**AI Response**: Asked Iris to approve the [Canvas attachment download fix plan](construction/plans/canvas-pdf-download-code-generation-plan.md) before editing the extension.
+**Context**: Construction / Code Generation, Part 1. Approval pending.
+
+---
+
+## Canvas attachment capture plan approval
+
+**Timestamp**: 2026-12-14T21:46:48Z
+**User Input**: "go"
+**AI Response**: Recorded approval of the Canvas attachment download plan and started the regression checks.
+**Context**: Construction / Code Generation, Part 2.
+
+---
+
+## Canvas PDF regression scope
+
+**Timestamp**: 2026-12-14T21:46:48Z
+**User Input**: "also try to make sure it does not break saving an opened or embedded pdf"
+**AI Response**: Added verification of opened PDF tabs and page-embedded PDFs to the approved plan.
+**Context**: Construction / Code Generation, Part 2.
+
+---
+
+## Canvas attachment download implementation and verification
+
+**Timestamp**: 2026-12-14T21:49:45Z
+**AI Response**: Updated `src/extension/discover.ts` to resolve an unresolved same-origin Canvas course-file wrapper to its matching download route after checking all visible anchors. Added regressions for both issue #54 link shapes and checked exact stored bytes for standalone and embedded PDFs. The six expected assertions failed before the source change. After the fix, `npm run typecheck`, `npm test` (79 files, 879 tests), `npm run build:extension`, and `npm run build:ui` passed. The origin and file-identity property passed with fast-check seed 20261214. In an isolated Chromium profile, a temporary test copy of the extension used permission for the local fixture site and a separate loopback library. Two Canvas-style attachments fetched across a redirect to another local origin, an embedded PDF, and a standalone PDF each stored exact fixture bytes. Cornell Canvas retesting remains open.
+**Context**: Existing U-01 capture correction. The deliverable is the built extension in the dedicated worktree. Course rubric traceability and local-only test data are recorded. Partial PBT applied to the URL edit. Security and Resiliency Baselines skipped under project settings.
+
+---
+
+## Canvas PDF manual check and PR request
+
+**Timestamp**: 2026-12-14T22:01:38Z
+**User Input**: "i tried a couple things an dthe download pdf is working so we should doi a pr?"
+**AI Response**: Recorded Iris's successful live PDF download check and prepared the scoped fix for a draft PR against current main. Iris reported several checks without naming the exact files. The isolated Chromium checks for the two reproduced link shapes, standalone PDF and embedded PDF remain separate evidence.
+**Context**: Post-integration Build and Test follow-up on Issue #54.
+
+---
+
+## Issue #54 PDF capture report
+
+**Timestamp**: 2026-12-14T21:27:55Z
+**Source**: [Issue #54 comment](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7714466449)
+
+I tested the latest `main` (`036a758`) on my Mac.
+
+- **Canvas pages.** The course homepage (syllabus view), assignment pages, an announcement, and the Grades page all saved and extracted successfully.
+- **Canvas PDF attachments failed.** I checked the syllabus PDF and Assignment 2 in the extension and clicked **Save page and 1 file**. Both Canvas pages showed **Saved**, but both attachments showed **Couldn't download the file**. The local log shows three failed attempts across the two files. Both selected URLs used the Canvas preview route (`/courses/…/files/…?wrap=1`). We reproduced the same error when that route returns HTML. The live response and capture from a standalone PDF tab still need verification.
+- **Gradescope and Ed.** The Gradescope course page saved, but I couldn't find deadlines in the extracted text. Two Ed Discussion threads saved and extracted successfully. Ed attachment capture is still unverified.
+- **Local checks.** With Node 22.23.3, install, typecheck, and both builds succeeded, and all 874 tests passed. MCP listed nine read-only tools and `list_courses` worked. With test material, Ask returned a cited answer with Ollama running and returned the matching passage when Ollama was simulated offline.
+- **Two other findings.** The Inbox filing smoke check twice returned the course ID plus its title, so the app rejected the suggestion and manual filing was still available. A clean `npm install` also rewrote the tracked lockfile with npm 10.9.9.
+
+---
+
+## PR #60 continuation approval
+
+**Timestamp**: 2026-12-15T08:05:16Z
+**User Input**:
+
+go ahead and take over the branch, and fix/continue
+
+once done with the code, lmk so I can run and test myself (give me the instructions / start it yourself). I can test on parallel with the independent review
+
+**AI Response**: Continued the existing PR branch. Added coverage for Canvas and Gradescope attachments, Canvas and generic embeds, and online and local PDF tabs. Canvas capture uses one stable source address per course file and preserves the visible download request when supplied. Browser-local imports preserve the filename and exact PDF bytes. Added an isolated Chromium popup test with byte and search assertions, and prepared the build for Lawrence's live retest.
+**Context**: U-01 capture follow-up under FR-02 through FR-04 and US-01/US-03. Synthetic fixtures passed for all five requested paths. The original syllabus and assignment files still need their live retest.
+
+---
+
+## PR #60 independent review and PDF capture corrections
+
+**Timestamp**: 2026-12-15T08:17:36Z
+**AI Response**: The independent CLI review of `ba19eff` found legacy Canvas source aliases could split version history, top-level Canvas previews could still return HTML, PDF embeds could save HTML, Chrome could hide a local URL when access is disabled, and the fixture smoke test reused an earlier save and granted fixture host access. The follow-up resolves old download-only addresses to the existing document, handles top-level Canvas downloads, requires PDF bytes for declared embeds, shows local import guidance on denied file access, and uses fresh synthetic sources with a browser toolbar action. The permanent smoke runs alongside the local test library.
+**Context**: U-01 verification follow-up. Live course results remain pending.
+
+---
+
+## Live Inbox and Canvas preview feedback
+
+**Timestamp**: 2026-12-15T08:25:30Z
+**User Input**:
+
+1. when creating course from inbox, it does not appear until i click somewhere else
+2. download works, but file preview does not image.png
+3. i tested ed stem announcement, canvas grades, canvas pdf, canvas link, etc. everything else works.
+
+**AI Response**: Traced the missing course to the shared sidebar's navigation-only refresh and wired the Inbox's course reload to it. The Canvas failure record tied a course-scoped file preview to the same attachment ID as the successful download. The popup now coalesces those links and uses the original PDF download. Added regressions for both paths and for the second review's cases: legacy PDF history, query variants that select different files, and declared PDF embeds served as generic binary data.
+**Context**: U-01 live acceptance and follow-up review. The live Ed announcement, Canvas grades, Canvas PDF download and Canvas link outcomes were reported by Lawrence. The revised overlay and Inbox paths have independent synthetic fixtures.
+
+---
+
+## UI review: file rows name the file, not the action
+
+**Timestamp**: 2026-12-15T08:30:40Z
+**User Input**: also, for UI/UX, is it possible to have the sidebar put the name of the file (not Download)?
+**AI Response**: The popup row label came directly from the link's visible text, so Canvas's download icon row read "Download". Discovery now resolves a name from the link's text, then its title, accessible name, download attribute, image alt text, and finally the URL's last segment when it carries a file extension. Action-only labels ("Download", "View PDF", "Open file") are never used when a real name exists, and no name is invented when none is available. Added three discovery regressions; typecheck, all 901 tests in 80 files, and the extension build pass.
+**Context**: U-01 UI/UX follow-up after live acceptance. Saved places store the resolved label, so documents saved after this build inherit the file name.
+
+---
+
+## UI review follow-up: file name beside an icon-only control
+
+**Timestamp**: 2026-12-15T08:31:39Z
+**User Input**: also, for UI/UX, is it possible to have the sidebar put the name of the file (not Download)?
+**AI Response**: Extended the label lookup to the nearest visible text that is entirely a file name, such as the heading in Canvas's file preview or the name beside a download icon. The search stops at three levels of ancestors so a sibling row's name cannot be borrowed. Added a regression; typecheck, 902 tests in 80 files, and the extension build pass.
+**Context**: U-01 UI/UX follow-up. No new message arrived: this entry continues the 2026-12-15T08:30:40Z request, repeated here so the raw input is recorded.
+
+---
+
+## Word and PowerPoint support
+
+**Timestamp**: 2026-12-15T08:36:30Z
+**User Input**: are we able to also make it work with Word, PowerPoint? maybe auto export them or convert them to PDF and save them as PDF? or keep both versions so that when user downloads original it downloads in original format, but for all other purposes it uses PDF or markdown or other?
+**AI Response**: Chose the keep-both approach without conversion. Word and PowerPoint are ZIP archives of XML, so the library now detects them by their member names without unpacking, reads `word/document.xml` or `ppt/slides/slideN.xml` with a bounded in-memory ZIP reader (32 MB per member, 96 MB total, 4096 entries), and stores the text as ordinary passages. The document page shows that saved reading copy for these files while the original stays downloadable in its own format. No cloud service or LibreOffice dependency is used. Excel workbooks stay unsupported and now say "Excel workbook". Added 8 tests, including real deflated archives; typecheck, 910 tests in 81 files pass.
+**Context**: U-01 follow-up from live testing of a saved Canvas document named "Canvas file 15547057" whose text job said "No text found" because every OOXML file starts with the ZIP signature.
+
+---
+
+## Excel support
+
+**Timestamp**: 2026-12-15T08:40:18Z
+**User Input**: is it hard to also do spreadsheets?
+**AI Response**: Not hard; Excel workbooks use the same ZIP-of-XML layout. Added an xlsx reader that follows the workbook sheet order, resolves cells through shared strings, inline strings, numbers, and booleans, and lays cells out tab-separated under their column letters. The document page treats a spreadsheet like the other office files: saved reading copy in the page, original download unchanged. Legacy .xls (BIFF) and dates stored as serial numbers are not converted; a date cell shows its stored number. Added 4 tests; typecheck and 913 tests in 81 files pass.
+**Context**: U-01 follow-up after Word and PowerPoint support.
+
+---
+
+## Popup: save this page or only the chosen files
+
+**Timestamp**: 2026-12-15T08:43:23Z
+**User Input**: also, wnat that on the extension, allow not ot download the page (maybe also attachments). add a checkbox (on by default) with "This Page" and if off, do not download this page (if nothing else, should not be able to download)
+**AI Response**: Added a "This page" checkbox to the popup, ticked by default and hidden for local file tabs, which already are the page. With it off the worker skips reading and sending the page entirely and saves only the ticked files. The Save button reads "Save page", "Save page and N files", or "Save N files", and is disabled with "Nothing to save" when neither is chosen. The message contract now carries savePage, and a missing savePage still means true for older senders. Added 3 tests; typecheck, 916 tests in 81 files, and the extension build pass.
+**Context**: U-01 popup follow-up; extension build only, library unchanged.
+
+---
+
+## Popup: This page row matches a file row
+
+**Timestamp**: 2026-12-15T08:49:10Z
+**User Input**: actually, make the format/size/stuff match. the "this page" looks too small compared to rest.
+**AI Response**: The page tick was a bare 13px checkbox with no box, while each file is a padded bordered row with an 18px checkbox. "This page" now uses that same row: same border, 12px padding, 18px checkbox, and 14px label. Saving behavior is unchanged. Typecheck, 916 tests in 81 files, and both builds pass. A dark-mode Chromium render of the popup measured the page checkbox at 18×18 and the label at 14px, matching a file row.
+**Context**: U-01 popup follow-up after the This page toggle.
+
+---
+
+## Popup border and Canvas file history
+
+**Timestamp**: 2026-12-15T09:14:00Z
+**User Input**: 1. for Ui, for the this page, i do not like the border.
+2. fix the review findings, then reivew yourself
+**AI Response**: Removed the border around This page and kept the 18px checkbox and 14px label. Canvas Word, PowerPoint, and Excel files now save under one file identity, so a later save from another link adds a version instead of a second document. A PDF is no longer classified from the first few characters of the download. An extra query on a Canvas link still names that file, while a format export such as CSV stays separate. An older PDF is not joined to a later Office file. Self-review of the diff, typecheck, 919 tests in 81 files, and the extension build passed. Already-split documents stay split, and an old binary .doc file still does not join across two different links.
+**Context**: U-01 follow-up after the independent review of PR #60 returned not merge-ready.
+
+---
+
+## Last review before merge
+
+**Timestamp**: 2026-12-15T11:44:00Z
+**User Input**: "that's fine. if needed, do a last review and let me know if ready to merge. make sure to follow AI-DLC and log audit"
+**AI Response**: An independent review of the pushed branch was not merge-ready. It found two high issues and two medium issues: a sparse Excel sheet could expand without a bound, an older Office copy could show the latest text, an opened Canvas PDF could split from its link, and a Word file could join an earlier spreadsheet or plain zip. Those four are fixed. Excel stops at column XFD and at 200,000 laid-out cells and says when it stops. The file page asks for the selected copy's text and refreshes when reading finishes. An opened Canvas PDF is saved under the same address as its link, while the bytes still come from the open tab. Office history now matches Word to Word, Excel to Excel, and PowerPoint to PowerPoint. Typecheck, 927 tests in 82 files, and both builds passed. Already-split documents stay split, and an old binary .doc file still does not join across two different links. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. A follow-up independent review of this fix is still required before merge.
+**Context**: U-01 follow-up. Lawrence accepted the two remaining limits and asked for a last review, an audit entry, and a merge decision.
+
+---
+
+## Follow-up review of the merge fixes
+
+**Timestamp**: 2026-12-15T12:05:00Z
+**AI Response**: The follow-up independent review was not merge-ready. It found two high issues and four medium issues. An opened PDF is now treated as Canvas only on a Canvas host, so two lookalike links on another site stay separate. Excel uses one cell and text budget for the whole workbook and checks it before keeping a cell. A partial reading copy is shown on the file page, with the reason, and Ask still uses only a full success. The page says when the reading copy stops after its page limit. Slides follow the order in the presentation, not the file names. A ZIP is Word, Excel, or PowerPoint only when that name is a real archive member. Typecheck, 933 tests in 82 files, and both builds passed. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. Another independent review of this fix is required before merge.
+**Context**: U-01 follow-up after the review of the first merge-fix commit returned not merge-ready.
+
+---
+
+## Third review of the merge fixes
+
+**Timestamp**: 2026-12-15T12:10:00Z
+**User Input**: "that's fine. if needed, do a last review and let me know if ready to merge. make sure to follow AI-DLC and log audit"
+**AI Response**: The next independent review was not merge-ready. It found two high issues and three medium issues. A PowerPoint that lists the same slide twice now keeps that slide once, and a slide longer than the reading copy is left out. An Excel cell that comes back to an earlier column is left out instead of shrinking the size limit. The file page waits for the selected copy's reading, not only the newest copy. An opened Canvas PDF is looked up under the same address it is saved under. Two format exports of one Canvas file stay two rows. Typecheck, 939 tests in 82 files, and both builds passed. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. Another independent review of this fix is required before merge.
+**Context**: U-01 follow-up after the review of the second merge-fix commit returned not merge-ready.
+
+---
+
+## Fourth review of the merge fixes
+
+**Timestamp**: 2026-12-15T12:17:00Z
+**User Input**: "that's fine. if needed, do a last review and let me know if ready to merge. make sure to follow AI-DLC and log audit"
+**AI Response**: The next independent review was not merge-ready. It found one high issue and three medium issues. A Canvas site on the school's own web address now keeps one file history after the link is saved and the file is opened. A spreadsheet that uses single quotes, including a compressed one, is read. The page tick comes back when a local PDF tab becomes a web page. A hidden file name no longer replaces the visible one. Typecheck, 943 tests in 82 files, and both builds passed. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. Another independent review of this fix is required before merge.
+**Context**: U-01 follow-up after the review of the third merge-fix commit returned not merge-ready.
+
+---
+
+## Fifth review of the merge fixes
+
+**Timestamp**: 2026-12-15T12:21:00Z
+**User Input**: "that's fine. if needed, do a last review and let me know if ready to merge. make sure to follow AI-DLC and log audit"
+**AI Response**: The next independent review was not merge-ready. It found three medium issues. A Canvas site on the school's own address is now remembered in the extension's own storage, so the popup and a restarted worker use the same file address. A self-closing Word text run is empty instead of leaking markup. A spreadsheet cell with no address after column Z stays in the next column. Typecheck, 946 tests in 82 files, and both builds passed. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. Another independent review of this fix is required before merge.
+**Context**: U-01 follow-up after the review of the fourth merge-fix commit returned not merge-ready.
+
+---
+
+## Sixth review of the merge fixes
+
+**Timestamp**: 2026-12-15T12:26:00Z
+**User Input**: "that's fine. if needed, do a last review and let me know if ready to merge. make sure to follow AI-DLC and log audit"
+**AI Response**: The next independent review was not merge-ready. It found one high issue and two medium issues. A web address that only starts with "canvas." no longer shares one file history. Cornell's Canvas address and Instructure addresses still do. An empty spreadsheet text run is skipped instead of leaking markup. Save stays available when a web tab becomes a local PDF after This page was unticked. Typecheck, 949 tests in 82 files, and both builds passed. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. Another independent review of this fix is required before merge.
+**Context**: U-01 follow-up after the review of the fifth merge-fix commit returned not merge-ready.
+
+---
+
+## Latest review is not a merge
+
+**Timestamp**: 2026-12-15T12:29:00Z
+**User Input**: "that's fine. if needed, do a last review and let me know if ready to merge. make sure to follow AI-DLC and log audit"
+**AI Response**: The latest independent review of the pushed branch was not merge-ready. It found one high issue and two medium issues, and this entry does not fix them. An empty Excel shared-string slot can shift later cells into the wrong columns. A later page on a remembered school Canvas address can still list one file as two rows. A slow lookup can show the previous page's save line on a local PDF. Typecheck, 949 tests in 82 files, and both builds had passed on the commit under review. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. The branch is not ready to merge.
+**Context**: U-01 follow-up. The review after the sixth merge-fix commit returned not merge-ready.
+
+---
+
+## Maintained Word and Excel readers
+
+**Timestamp**: 2026-12-15T13:32:00Z
+**User Input**: "go ahead. fix the stuff and use a better reader. implement, test, then review and lmk if ready to merge"
+**AI Response**: Word is now read with Mammoth and Excel with ExcelJS. Slides stay with the existing reader and its text cap. Before Excel is read, an empty text run is removed, a cell past column XFD is left out, and a cell with no address is given the next column, so the library can open the file. An empty shared-string slot keeps later cells in their columns. A remembered school Canvas page lists one file once, even without the Canvas header. Switching to a local PDF drops a slow lookup from the previous page, so that page's save line cannot appear on the PDF. Cells listed backwards are kept in column order. Typecheck, 952 tests in 82 files, and both builds passed. Already-split documents stay split, and an old binary .doc file still does not join across two different links. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. An independent review of this change is required before merge.
+**Context**: U-01 follow-up. Lawrence asked to replace the hand-rolled readers, fix the open review findings, test, and get a merge decision.
+
+---
+
+## Reader-swap review fixes
+
+**Timestamp**: 2026-12-15T13:38:00Z
+**User Input**: "go ahead. fix the stuff and use a better reader. implement, test, then review and lmk if ready to merge"
+**AI Response**: The independent review of the reader swap was not merge-ready. It found two high issues and three medium issues. Every part of a Word or Excel file now counts toward the size cap, including styles and comments the reader opens later. A spreadsheet merge is removed before Excel is loaded, so a huge merge is not built in memory, and a merged heading is written once with the covered columns left blank. A school Canvas page is remembered from the live page, before cleaning removes the header. Word is read as plain text, so a heading stays on its own line and an encoded character is decoded once. Typecheck, 957 tests in 82 files, and both builds passed. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. Another independent review of this fix is required before merge.
+**Context**: U-01 follow-up after the review of the maintained-reader commit returned not merge-ready.
+
+---
+
+## Second reader-swap review fixes
+
+**Timestamp**: 2026-12-15T13:42:00Z
+**User Input**: "go ahead. fix the stuff and use a better reader. implement, test, then review and lmk if ready to merge"
+**AI Response**: The follow-up review was not merge-ready. It found one high issue and two medium issues. Two download links for one Canvas file stay one row, and if the first link is denied the next link is tried. A line break inside a Word link stays a line break. Spreadsheet rows that do not number themselves keep their order, including a row that follows a numbered one. Typecheck, 961 tests in 82 files, and both builds passed. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. Another independent review of this fix is required before merge.
+**Context**: U-01 follow-up after the review of the archive and Canvas-page fixes returned not merge-ready.
+
+---
+
+## Latest reader-swap review is not a merge
+
+**Timestamp**: 2026-12-15T13:45:00Z
+**User Input**: "go ahead. fix the stuff and use a better reader. implement, test, then review and lmk if ready to merge"
+**AI Response**: The latest independent review of the pushed branch was not merge-ready. It found one high issue and one medium issue, and this entry does not fix them. A Canvas preview link is dropped when the page also has a download link, so a denied download has nothing left to try. A spreadsheet address with a space around it, such as r = "A1", is reported as a damaged file. Typecheck, 961 tests in 82 files, and both builds had passed on the commit under review. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. The branch is not ready to merge.
+**Context**: U-01 follow-up. The review after the second reader-swap fix returned not merge-ready.
+
+---
+
+## Review count and next step
+
+**Timestamp**: 2026-12-15T13:46:12.820Z
+
+**User Input**:
+
+> what should we do? how many reviews have we done? why so many?
+
+**AI Response**: Reported 11 independent reviews in the existing record and proposed fixing the two remaining findings before one more independent review.
+
+---
+
+## PR #60 final follow-up and test handoff request
+
+**Timestamp**: 2026-12-15T13:49:02.534Z
+
+**User Input**:
+
+> go a head and fix. then re-review and lmk what else is open.
+>
+> and give me a summary of what changed in this PR. make sure to push and update PR.
+>
+> follow AI-DLC and audit.
+>
+> once all done, give me instructions and start for me test
+
+**Context**: Resume U-01 post-integration Code Generation and Build and Test on the existing PR branch. Retain the checked-in capture policy and lifecycle gates. Fix fallback selection and valid Excel attribute spacing, plus the two lower-priority feedback items. Verify locally, push, independently review, and hand off the local build. The PR had no GitHub comments, submitted reviews, or review threads at intake. The optional Security and Resiliency extensions remain disabled, and the course rubric and approved partial property testing still apply.
+
+---
+
+## PR #60 follow-up implementation and local verification
+
+**Timestamp**: 2026-12-15T13:52:57Z
+
+**AI Response**: Canvas keeps one row and one history for the file, with ranked download routes followed by the original preview. A preview that serves HTML is refused. Excel accepts valid whitespace around row, cell, and merge references, while the column bounds still apply. The file page shows the extraction reason when it has zero text, and Office archive validation no longer retains unused parts. Updated the existing U-01 plan and state. Typecheck, 965 tests in 82 files, both builds and eight Chromium popup checks passed under Node 22, including a denied-download fallback checked against the original PDF bytes and searchable text. Live Canvas and Gradescope acceptance remains open.
+
+---
+
+## Review follow-up: fallback, Excel spacing, and low findings
+
+**Timestamp**: 2026-12-15T14:20:00Z
+**User Input**: go a head and fix. then re-review and lmk what else is open. and give me a summary of what changed in this PR. make sure to push and update PR. follow AI-DLC and audit. once all done, give me instructions and start for me test
+**AI Response**: The two findings named in the previous entry were already fixed in d803b59 with regressions, so this pass fixed the next independent review's findings: two medium and seven low, with no high or critical finding. The audit prefix had 22 lines whose CRLF endings were normalized to LF; they were restored so the file only gains lines against main. A Canvas row name now comes from the link's own row only, walked with a TreeWalker that stops at the first match, so a sibling row's file name is never borrowed and the work is bounded. A partial read is no longer retried: it stops after one attempt and keeps its reason, since a second read repeats deterministic work and cannot change the outcome. A failed read exposes its reason through a new read-only versionReadReason lookup, so the file page no longer claims nothing is known. A large Office original is classified from its central directory instead of only the first and last 256 KB, so a legacy copy still joins one history. Office detection makes one pass for all three markers instead of three. A local PDF over 100 MB is refused with a plain reason instead of exhausting the worker. The save-request validator accepts an absent savePage, matching the documented default. A placeholder audit entry now quotes its raw input.
+**Context**: U-01 follow-up after the latest independent review (run on d803b59 with the Claude CLI, since the review tool then in use had reached its usage limit) returned not merge-ready with two medium and seven low findings and no high or critical finding.
+
+---
+## Review follow-up: one shared size budget and stage wording
+
+**Timestamp**: 2026-12-15T15:30:00Z
+**User Input**: go a head and fix. then re-review and lmk what else is open. and give me a summary of what changed in this PR. make sure to push and update PR. follow AI-DLC and audit. once all done, give me instructions and start for me test
+**AI Response**: The next independent review (GPT-5.6 Sol, read-only clone) found one high, one medium, and one low issue, and no test or typecheck failure. It was right that the 100 MB local cap recorded in the previous entry could never work: a save travels to the library as base64 JSON and the library refuses a save body over 16 MB, so a file between roughly 12 MB and 100 MB would be read in full, then refused, with no useful reason. A single shared budget now defines the limit once: src/capture-size.ts holds the 16 MB body limit, an 11 MB file cap whose base64 form plus the small envelope fits inside it, and one plain wording for the refusal. The library's request-reader default and its "save is larger than" message both use it, the embed reader and the local PDF reader refuse a larger file before buffering it when the server declares a length and again after reading, and a new test asserts the cap fits the body with room for the envelope and is not far below what the body could carry. The capture budget therefore drops to 11 MB from 100 MB, which is the honest limit of this transport. The state's Current Stage line claimed Construction was complete while a live acceptance item was still unchecked; it now says Construction with that one U-01 retest open. The audit's trailing blank line, which made git diff --check warn, is removed.
+**Context**: U-01 follow-up after the review of fb2c5b7 returned not merge-ready for the size-contract and state-wording reasons only.
+
+---
+## Review follow-up: saved file names and one PDF rule
+
+**Timestamp**: 2026-12-15T15:45:00Z
+**User Input**: go a head and fix. then re-review and lmk what else is open. and give me a summary of what changed in this PR. make sure to push and update PR. follow AI-DLC and audit. once all done, give me instructions and start for me test
+**AI Response**: The confirmation review on 460919a found two medium findings that no test covered, and confirmed the size-budget, state-wording, and whitespace findings were fixed. Both were reproduced before changing code. First, a Canvas PDF was listed as "Canvas · download": the popup resolved the name "Syllabus.pdf" for its row, but only the canonical /files/{id}/download address was sent, and that address holds no file name. A web place now carries an optional display name beside its identity, the save path sends the resolved name only when the label really ends in a file extension, the library stores it in the existing places.display_name column without replacing a name it already has, and the document name prefers it. A repository check confirmed the real output changes from "Canvas · download" to "Syllabus.pdf" and that a later save without a name keeps it. Second, PDF capture required "%PDF" at byte zero while the extractor accepted a header anywhere in the first kilobyte, so a valid PDF behind a byte-order mark saved from a local tab was refused and could split a Canvas file's history. One shared hasPdfMagic now serves the extension, the library's original-file check, and the extractor, with the same first-kilobyte window and the same "%PDF-" marker, so a file the reader accepts is never refused as "not a PDF". The original-file check had read only four bytes and now reads the same window. Two extension test fixtures used a bare "%PDF" that no reader would accept; they now use "%PDF-". Regression tests cover the sent name, a page-style label that is not sent as a name, a local PDF behind a byte-order mark, and the shared budget, and the Chromium suite now asserts the saved Canvas file keeps its name; that assertion was confirmed to fail when the name is wrong.
+**Context**: U-01 follow-up after the confirmation review of 460919a, with no high or critical finding.
+
+---
+## Review follow-up: bounded reads, name precedence, and visible failures
+
+**Timestamp**: 2026-12-15T15:55:00Z
+**User Input**: go a head and fix. then re-review and lmk what else is open. and give me a summary of what changed in this PR. make sure to push and update PR. follow AI-DLC and audit. once all done, give me instructions and start for me test
+**AI Response**: The confirmation review on 2b8f61e returned seven findings and no test failure; all seven are fixed here. A body with no declared length was still fully buffered before the size check, so a shared bounded reader now reads the response in chunks and cancels at the 11 MB budget, used by both the embed and local PDF paths. A later save could overwrite an earlier recorded file name because the name used COALESCE with the new value first; the stored name now wins. A preview link arriving first hijacked the row's name, shown by a probe returning "Preview" for a file named Syllabus.pdf; the real name now wins whichever link states it, both orders are tested, and that test was confirmed to fail without the fix. The document name read only the oldest place, so a legacy Canvas address could hide a name recorded on a newer place; any recorded name now beats an address guess. text/pdf and application/x-pdf were accepted without the PDF header while application/pdf required it; the PDF MIME check is now consistent. A failed later page of a reading copy replaced already-read pages with "No text could be read"; the pages read so far now stay with the reason the rest failed, and that test was confirmed to fail without the fix. The state no longer implies this work is integrated into main. Each new test was run against the reverted fix to confirm it fails, so all of them guard real behaviour.
+**Context**: U-01 follow-up after the confirmation review of 2b8f61e, with no high-severity finding remaining.
+
+---
+## Review follow-up: cancel safety and the last name edges
+
+**Timestamp**: 2026-12-16T00:02:00Z
+**User Input**: go a head and fix. then re-review and lmk what else is open. and give me a summary of what changed in this PR. make sure to push and update PR. follow AI-DLC and audit. once all done, give me instructions and start for me test
+**AI Response**: The confirmation review on 3f96f37 found three findings and no high or critical one, and confirmed four of the seven earlier fixes as correct. All three are fixed. A local file's own name now counts as a recorded name, so a document saved first from Canvas and later imported locally is named from the import instead of keeping "Canvas · download". A name without an extension, such as "main", now wins over a bare "Download" in either link order, because the merge uses the same name test as the rest of discovery rather than requiring an extension. The bounded reader cancels without awaiting the cancel, so a cancel that never settles cannot hold the row; it also cancels a body it refuses on a declared length and releases the lock on every path. New tests cover a declared oversize body that is never read, a chunked oversize body, a cancel that never settles, the extensionless name in both orders, and a mixed web and local name; each was run against the reverted fix and confirmed to fail. A further independent review of this fix is required before merge.
+**Context**: U-01 follow-up after the confirmation review of 3f96f37. Node 22 typecheck, 991 tests in 83 files, both builds, and eight Chromium popup checks passed.
+
+---
+## Review follow-up: label quality, a read deadline, and a page size check
+
+**Timestamp**: 2026-12-16T00:09:00Z
+**User Input**: go a head and fix. then re-review and lmk what else is open. and give me a summary of what changed in this PR. make sure to push and update PR. follow AI-DLC and audit. once all done, give me instructions and start for me test
+**AI Response**: The confirmation review on 231ef05 found four medium and one low finding, with no high or critical one, and confirmed the local-name and cancel-rejection fixes as correct. All five are fixed. A row's label is now chosen by how well it names a file, so an unnamed preview link that falls back to the bare URL segment "42" no longer beats "Syllabus.pdf"; this was reproduced before the change and is tested in both link orders. A site-wide header is no longer treated as a link's own row, so a file name in page chrome cannot name a download; only a Canvas file-preview header counts. The bounded reader now has a per-chunk deadline, so a connection that stays open without sending ends as a stated failure the student can read instead of a popup that never finishes. A page's own HTML now passes the same size budget as a file, so an oversized page is refused in the popup with a plain reason instead of being encoded and failing later as an opaque HTTP 413. The state's Build and Test, remaining-work, and pending lines are marked historical so they no longer read as a finished gate beside an open one. Each new test was run against its reverted fix and confirmed to fail, including the stall case, which hangs without the deadline.
+**Context**: U-01 follow-up after the confirmation review of 231ef05. Node 22 typecheck, 996 tests in 83 files, both builds, and eight Chromium popup checks passed.
+
+---
+
+---
+
+## PR #60 live acceptance and merge request
+
+**Timestamp**: 2026-12-15T15:28:00Z
+
+**User Input**:
+
+> everything works perfectly. i tested gradescope grades and pdfs and canvas grades, docs, sheets, pdf, and edstem pdf and annoucements. everything works perfecly! great job.
+>
+> go ahead, and check AI-DLC and log audit and stuff and what I/you tested so it is logged. then when up to date, go ahead and merge.
+>
+>
+> once merged, do an audit and check the AI-DLC state and build and test, and etc. and bring stuff up to date. finally tell me if readme needs changes or not
+
+**AI Response**: Live acceptance on the handoff build (`f89f1c9`, PR #60) passed. Lawrence reported working Gradescope grades and PDFs; Canvas grades, Word documents, Excel spreadsheets, and PDFs; and EdStem PDFs and announcements. AI-side verification on the same commit: Node 22.23.3 `npm run typecheck` passed; `npm test` passed (83 files, 996/996 tests); `npm run build:ui` and `npm run build:extension` passed; and `npm run smoke:pdf-capture` passed all eight Chromium checks (Canvas attachment, Canvas preview fallback after denied downloads, Gradescope attachment redirect, Canvas embed, generic embed, open online PDF, open local PDF, and local PDF with Chrome file access disabled). Updated `aidlc-docs/aidlc-state.md` with the live acceptance result and started the PR #60 merge.
+**Context**: U-01 post-integration Build and Test live acceptance on the handoff build; PR #60 merge authorized.
+
+---

@@ -40,6 +40,8 @@ h2, label[for="course"] { font-size: var(--text-sm); font-weight: var(--weight-s
 main { padding: var(--space-4); }
 .field, .files { display: grid; gap: var(--space-1); min-width: 0; }
 .files { margin-top: var(--space-4); }
+/* "This page" uses the same tick and type size as a file, with no box of its own. */
+#page-toggle { margin-top: var(--space-4); }
 select, button { font: inherit; min-height: var(--control-h); width: 100%; }
 select {
   min-width: 0;

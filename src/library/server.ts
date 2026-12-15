@@ -5,6 +5,7 @@ import {
 } from "node:http";
 import { createAsk } from "./ask.ts";
 import { runAskHarness } from "./ask-harness.ts";
+import { SAVE_BODY_MAX_BYTES } from "../capture-size.ts";
 import type { CourseGate } from "./course-gate.ts";
 import type { Course, DocumentMetadata, SourcePlace } from "./domain.ts";
 import type { ModelGateway } from "./gateways/contracts.ts";
@@ -434,13 +435,15 @@ async function handle(
         limitParam !== null && /^\d+$/.test(limitParam)
           ? Number(limitParam)
           : undefined;
+      const versionId = url.searchParams.get("version") || undefined;
+      const textReadId = url.searchParams.get("textRead") || undefined;
       sendRead(
         response,
         readDocumentPassages(
           app.store,
           decode(documentPassages[1]),
           decode(documentPassages[2]),
-          { offset, limit },
+          { offset, limit, versionId, textReadId },
         ),
       );
       return;
@@ -797,6 +800,7 @@ async function save(
 ): Promise<void> {
   const body = JSON.parse(await readBody(request)) as {
     place?: SourcePlace;
+    canvasAttachment?: boolean;
     bytesBase64?: string;
     course?: Course | null;
     failureReason?: string | null;
@@ -812,6 +816,7 @@ async function save(
   }
   const result = app.store.save({
     place: body.place,
+    canvasAttachment: body.canvasAttachment === true,
     bytes: decodeBytes(body.bytesBase64 ?? ""),
     course: body.course ?? null,
     failureReason: body.failureReason ?? null,
@@ -951,7 +956,7 @@ function decodeBytes(value: string): Uint8Array {
 
 function readBody(
   request: IncomingMessage,
-  maxBytes = 16_000_000,
+  maxBytes = SAVE_BODY_MAX_BYTES,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -966,7 +971,7 @@ function readBody(
           new RequestTooLargeError(
             maxBytes === MAX_ASK_BODY_BYTES
               ? "The question request is too large."
-              : "The save is larger than 16 MB.",
+              : "The save is larger than 11 MB.",
           ),
         );
         request.resume();

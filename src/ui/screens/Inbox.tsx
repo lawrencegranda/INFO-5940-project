@@ -82,8 +82,8 @@ function groupDocuments(documents: StoredDocument[]) {
   })).filter((group) => group.documents.length > 0);
 }
 
-export function Inbox(props: { api: InboxApi; pollMs?: number }) {
-  const { api } = props;
+export function Inbox(props: { api: InboxApi; pollMs?: number; onCoursesChanged?: (courses: Course[]) => void }) {
+  const { api, onCoursesChanged } = props;
   const pollMs = props.pollMs ?? POLL_MS;
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -97,9 +97,12 @@ export function Inbox(props: { api: InboxApi; pollMs?: number }) {
   const detail = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
+  const reloadId = useRef(0);
   const reload = useCallback(async () => {
+    const id = ++reloadId.current;
     const [inbox, courses] = await Promise.all([api.listInbox(), api.listCourses()]);
-    if (!alive.current) return;
+    if (!alive.current || id !== reloadId.current) return;
+    if (courses.kind === "ok") onCoursesChanged?.(courses.value);
     if (inbox.kind === "ok") {
       setLoad({
         state: "ready",
@@ -114,7 +117,7 @@ export function Inbox(props: { api: InboxApi; pollMs?: number }) {
           inbox.kind === "error" ? inbox.message : "The library could not list the inbox.",
       });
     }
-  }, [api]);
+  }, [api, onCoursesChanged]);
 
   useEffect(() => {
     alive.current = true;

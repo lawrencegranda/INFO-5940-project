@@ -21,6 +21,8 @@ const media: Embed = { address: 'https://course.example/video', label: 'Lecture 
 const blocked: Embed = { address: 'https://another.example/file.pdf', label: 'Other site', kind: 'blocked' };
 const sendMessage = vi.fn();
 const query = vi.fn();
+const get = vi.fn();
+const fileAccess = vi.fn();
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const save = () => el<HTMLButtonElement>('save');
 const picker = () => el<HTMLSelectElement>('course');
@@ -47,9 +49,11 @@ beforeEach(() => {
   // The page's own script tag is left out; each test imports popup.ts itself.
   document.body.innerHTML = html.split('<body>')[1].split('</body>')[0].replace(/<script[^>]*><\/script>/g, '');
   query.mockResolvedValue([{ id: 12 }]);
+  get.mockResolvedValue({ id: 12, url: 'https://course.example/' });
+  fileAccess.mockResolvedValue(true);
   mocks.fetchCourses.mockResolvedValue([course]);
   mocks.fetchSavedBefore.mockResolvedValue(null);
-  vi.stubGlobal('chrome', { tabs: { query }, runtime: { sendMessage } });
+  vi.stubGlobal('chrome', { tabs: { query, get }, extension: { isAllowedFileSchemeAccess: fileAccess }, runtime: { sendMessage } });
 });
 
 afterEach(() => {
@@ -106,12 +110,42 @@ describe('extension popup presentation and save controls', () => {
     expect(el('save-label').textContent).toBe('Save page and 1 file');
     await saveWith([row('This page', 'Saved'), row(file.label, 'Saved'), row(blocked.label, 'Not saved', 'not selected'), row(media.label, 'Not supported', 'Audio and video are not supported in this build.')]);
     expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
-      type: 'course-copilot/save', tabId: 12, pageAddress: 'https://course.example/', course, selected: [file.address],
+      type: 'course-copilot/save', tabId: 12, pageAddress: 'https://course.example/', course, savePage: true, selected: [file.address],
     });
     // Only what the student chose is reported, and the library link opens the course.
     expect(resultRows().map(item => item.textContent)).toEqual(['This pageSaved', 'Lecture notes.pdfSaved']);
     expect(el<HTMLAnchorElement>('open-library').hidden).toBe(false);
     expect(el<HTMLAnchorElement>('open-library').href).toBe('http://127.0.0.1:4310/#/courses/info-5940');
+  });
+
+  it('ticks This page by default, and turning it off leaves nothing to save', async () => {
+    await open([]);
+    const pageBox = el<HTMLInputElement>('save-page');
+    expect(pageBox.checked).toBe(true);
+    expect(el('page-toggle').textContent).toContain('This page');
+    expect(el('save-label').textContent).toBe('Save page');
+    pageBox.click();
+    expect(pageBox.checked).toBe(false);
+    expect(save().disabled).toBe(true);
+    expect(el('save-label').textContent).toBe('Nothing to save');
+    save().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(sendMessage).not.toHaveBeenCalled();
+    pageBox.click();
+    expect(save().disabled).toBe(false);
+    expect(el('save-label').textContent).toBe('Save page');
+  });
+
+  it('saves only the ticked files when This page is turned off', async () => {
+    await open([file, media]);
+    picker().value = course.id;
+    boxes()[0].click();
+    el<HTMLInputElement>('save-page').click();
+    expect(el('save-label').textContent).toBe('Save 1 file');
+    await saveWith([row(file.label, 'Saved')]);
+    expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
+      type: 'course-copilot/save', tabId: 12, pageAddress: 'https://course.example/', course, savePage: false, selected: [file.address],
+    });
+    expect(resultRows().map(item => item.textContent)).toEqual(['Lecture notes.pdfSaved']);
   });
 
   it('allows a page-only unfiled save with zero courses or files, and shows no empty file section', async () => {
@@ -124,7 +158,7 @@ describe('extension popup presentation and save controls', () => {
     expect(status()).toBe('');
     await saveWith([row('This page', 'Saved')]);
     expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
-      type: 'course-copilot/save', tabId: 12, pageAddress: 'https://course.example/', course: null, selected: [],
+      type: 'course-copilot/save', tabId: 12, pageAddress: 'https://course.example/', course: null, savePage: true, selected: [],
     });
     expect(status()).toBe('Saved. The library is reading it now.');
     expect(el<HTMLAnchorElement>('open-library').href).toBe('http://127.0.0.1:4310/#/inbox');
@@ -253,6 +287,41 @@ describe('extension popup presentation and save controls', () => {
     expect(el('saved-before').textContent).toMatch(/^You saved this page on Dec 13(, 2026)? \(in INFO 5940 Applied Generative AI\)$/);
   });
 
+  it('looks up an opened Canvas PDF by the same address it is saved under', async () => {
+    mocks.fetchSavedBefore.mockResolvedValue({ documentId: 'd1', courseId: course.id, lastConfirmed: '2026-12-13', copies: 1 });
+    mocks.collectPage.mockResolvedValue({
+      address: 'https://canvas.cornell.edu/courses/1/files/88/file_preview',
+      html: '',
+      embeds: [],
+      isPdf: true,
+    });
+    await import('../../src/extension/popup.ts');
+    await vi.waitFor(() => expect(mocks.fetchSavedBefore).toHaveBeenCalledWith(
+      'https://canvas.cornell.edu/files/88/download?download_frd=1',
+    ));
+  });
+
+  it('does not keep the previous page on a local PDF when that lookup is slow', async () => {
+    let resolveFirst!: (value: { documentId: string; courseId: string; lastConfirmed: string; copies: number }) => void;
+    mocks.fetchSavedBefore.mockImplementationOnce(
+      () => new Promise((resolve) => { resolveFirst = resolve; }),
+    );
+    await open([]);
+    get.mockResolvedValue({ id: 12, url: 'file:///fixtures/Notes.pdf' });
+    sendMessage.mockResolvedValueOnce({
+      ok: false,
+      pageChanged: true,
+      error: 'The page changed. Review the current page before saving.',
+    } satisfies SaveReply);
+    save().click();
+    await vi.waitFor(() => expect(el('page-title').textContent).toBe('Notes.pdf'));
+    resolveFirst({ documentId: 'd1', courseId: course.id, lastConfirmed: '2026-12-13', copies: 1 });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(el('saved-before').hidden).toBe(true);
+    expect(el('saved-before').textContent).toBe('');
+  });
+
   it('says nothing about earlier saves when the page is new or the library cannot tell', async () => {
     await open([file]);
     expect(mocks.fetchSavedBefore).toHaveBeenCalledTimes(1);
@@ -326,7 +395,78 @@ describe('extension popup presentation and save controls', () => {
       tabId: 12,
       pageAddress: 'https://course.example/next-page',
       course: null,
+      savePage: true,
       selected: [],
     });
   });
+});
+
+it('keeps Save available when a web tab becomes a local PDF after This page was unticked', async () => {
+  await open([file]);
+  boxes()[0].click();
+  el<HTMLInputElement>('save-page').click();
+  expect(save().disabled).toBe(false);
+  get.mockResolvedValue({ id: 12, url: 'file:///fixtures/Notes.pdf' });
+  sendMessage.mockResolvedValueOnce({
+    ok: false,
+    pageChanged: true,
+    error: 'The page changed. Review the current page before saving.',
+  } satisfies SaveReply);
+  save().click();
+  await vi.waitFor(() => expect(el('page-title').textContent).toBe('Notes.pdf'));
+  expect(el('page-toggle').hidden).toBe(true);
+  expect(el<HTMLInputElement>('save-page').checked).toBe(true);
+  expect(save().disabled).toBe(false);
+});
+
+it('shows the page tick again when a local PDF tab becomes a web page', async () => {
+  get.mockResolvedValueOnce({ id: 12, url: 'file:///fixtures/Notes.pdf' });
+  await import('../../src/extension/popup.ts');
+  await vi.waitFor(() => expect(save().disabled).toBe(false));
+  expect(el('page-toggle').hidden).toBe(true);
+  el<HTMLInputElement>('save-page').checked = false;
+  get.mockResolvedValue({ id: 12, url: 'https://course.example/week' });
+  mocks.collectPage.mockResolvedValue({
+    address: 'https://course.example/week',
+    html: '<title>Week</title>',
+    embeds: [],
+  });
+  sendMessage.mockResolvedValueOnce({
+    ok: false,
+    pageChanged: true,
+    error: 'The page changed. Review the current page before saving.',
+  } satisfies SaveReply);
+  save().click();
+  await vi.waitFor(() => expect(el('page-toggle').hidden).toBe(false));
+  expect(el<HTMLInputElement>('save-page').checked).toBe(true);
+});
+
+it('shows only the filename and saves a local PDF viewer tab without injecting a script', async () => {
+  get.mockResolvedValue({ id: 12, url: 'file:///fixtures/private/Week%201.pdf#page=2' });
+  await import('../../src/extension/popup.ts');
+  await vi.waitFor(() => expect(save().disabled).toBe(false));
+  expect(mocks.collectPage).not.toHaveBeenCalled();
+  expect(el('page-title').textContent).toBe('Week 1.pdf');
+  await saveWith([]);
+  expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({
+    pageAddress: 'file:///fixtures/private/Week%201.pdf', selected: [],
+  }));
+});
+
+it('explains how to enable file access when Chrome blocks it', async () => {
+  get.mockResolvedValue({ id: 12, url: 'file:///fixtures/Notes.pdf' });
+  fileAccess.mockResolvedValue(false);
+  await import('../../src/extension/popup.ts');
+  await vi.waitFor(() => expect(status()).toContain('Allow access to file URLs'));
+  expect(save().disabled).toBe(true);
+  expect(mocks.collectPage).not.toHaveBeenCalled();
+});
+
+it('offers local import guidance if Chrome withholds the tab URL and denies injection', async () => {
+  get.mockResolvedValue({ id: 12 });
+  fileAccess.mockResolvedValue(false);
+  mocks.collectPage.mockRejectedValue(new Error('Cannot access this tab.'));
+  await import('../../src/extension/popup.ts');
+  await vi.waitFor(() => expect(status()).toContain('Allow access to file URLs'));
+  expect(save().disabled).toBe(true);
 });

@@ -16,8 +16,8 @@ const ok = (body: BodyInit | null, init: ResponseInit & { url?: string; redirect
 };
 
 it('returns the bytes of a same-site file, fetched with the page session and no other credentials', async () => {
-  const send = vi.fn().mockResolvedValue(ok(new Uint8Array([37, 80, 68, 70])));
-  expect(await readEmbed(file, origin, send)).toEqual({ bytesBase64: Buffer.from('%PDF').toString('base64') });
+  const send = vi.fn().mockResolvedValue(ok(new Uint8Array([37, 80, 68, 70, 45])));
+  expect(await readEmbed(file, origin, send)).toEqual({ bytesBase64: Buffer.from('%PDF-').toString('base64') });
   expect(send).toHaveBeenCalledWith(file, { credentials: 'same-origin', redirect: 'follow' });
 });
 
@@ -95,8 +95,8 @@ it('sniffs and scrubs HTML even when served with a missing or generic content-ty
 });
 
 it('a same-site download that the site hands to its file host is saved when the browser shares the file', async () => {
-  const send = vi.fn().mockResolvedValue(ok(new Uint8Array([37, 80, 68, 70]), { redirected: true, url: 'https://files.example-host.com/abc?Expires=1&Signature=s' }));
-  expect(await readEmbed(file, origin, send)).toEqual({ bytesBase64: Buffer.from('%PDF').toString('base64') });
+  const send = vi.fn().mockResolvedValue(ok(new Uint8Array([37, 80, 68, 70, 45]), { redirected: true, url: 'https://files.example-host.com/abc?Expires=1&Signature=s' }));
+  expect(await readEmbed(file, origin, send)).toEqual({ bytesBase64: Buffer.from('%PDF-').toString('base64') });
   // An HTML page on another host after a redirect is still a sign-in page.
   const login = vi.fn().mockResolvedValue(ok('<html>Sign in</html>', { redirected: true, type: 'text/html', url: 'https://sso.example.edu/start' }));
   expect(await readEmbed(file, origin, login)).toEqual({ failureReason: 'login wall' });
@@ -104,8 +104,8 @@ it('a same-site download that the site hands to its file host is saved when the 
 
 it('a PDF-only link is saved only when the download is a PDF', async () => {
   const link = origin + '/pdf/1234.5678';
-  const answer = (type: string) => vi.fn().mockResolvedValue(ok(new Uint8Array([37, 80, 68, 70]), { type, url: link }));
-  expect(await readEmbed(link, origin, answer('application/pdf'), { pdfOnly: true })).toEqual({ bytesBase64: Buffer.from('%PDF').toString('base64') });
+  const answer = (type: string) => vi.fn().mockResolvedValue(ok(new Uint8Array([37, 80, 68, 70, 45]), { type, url: link }));
+  expect(await readEmbed(link, origin, answer('application/pdf'), { pdfOnly: true })).toEqual({ bytesBase64: Buffer.from('%PDF-').toString('base64') });
   expect(await readEmbed(link, origin, answer('text/html; charset=utf-8'), { pdfOnly: true })).toEqual({ failureReason: "couldn't download the file" });
   expect(await readEmbed(link, origin, answer('application/octet-stream'), { pdfOnly: true })).toEqual({ failureReason: "couldn't download the file" });
   expect(await readEmbed(link, origin, answer(''), { pdfOnly: true })).toEqual({ failureReason: "couldn't download the file" });
@@ -244,4 +244,13 @@ it('detects HTML disguised under non-HTML MIME types and accepts legacy OLE2 Off
   expect(await readEmbed(pdfUrl, origin, textPdfSend, { pdfOnly: true })).toEqual({
     bytesBase64: Buffer.from(realPdfBytes).toString('base64'),
   });
+});
+
+it('never treats plain text under an alternate PDF MIME as a PDF', async () => {
+  const notPdf = new TextEncoder().encode('just some plain text, not a PDF at all');
+  for (const type of ['text/pdf', 'application/x-pdf', 'application/pdf']) {
+    const send = vi.fn().mockResolvedValue(ok(new Uint8Array(notPdf), { type, url: origin + '/handout.pdf' }));
+    expect(await readEmbed(origin + '/handout.pdf', origin, send, { pdfOnly: true }))
+      .toEqual({ failureReason: "couldn't download the file" });
+  }
 });

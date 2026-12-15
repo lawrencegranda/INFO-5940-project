@@ -318,6 +318,7 @@ export type DocumentApi = Pick<
   | "readDocument"
   | "readHistory"
   | "readOriginal"
+  | "readDocumentPassages"
   | "readConflicts"
   | "retryJob"
   | "editMetadata"
@@ -343,6 +344,19 @@ type Original =
   | { state: "none"; message: string }
   | { state: "ready"; bytes: Uint8Array; view: OriginalView };
 
+// The saved reading copy of a Word or PowerPoint file. The page cannot lay
+// out those formats, so it shows the text the library read, in order.
+type Reading =
+  | { state: "idle" }
+  | { state: "loading" }
+  | { state: "ready"; text: string; note: string | null }
+  | { state: "none"; note?: string };
+
+// More pages than any course file holds at the passage limit; a run of
+// repeats here would mean the library never advanced, so stop and say so.
+const READING_PAGE_LIMIT = 40;
+const READING_LIMIT_NOTE = "This reading copy stops after the first part. Download the original to see the rest.";
+
 const VERSION_PREVIEW = 5;
 
 export function CourseDocument(props: {
@@ -362,6 +376,7 @@ export function CourseDocument(props: {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [allVersions, setAllVersions] = useState(false);
   const [original, setOriginal] = useState<Original>({ state: "loading" });
+  const [reading, setReading] = useState<Reading>({ state: "idle" });
   const [mergeOpen, setMergeOpen] = useState(false);
   const [dismissing, setDismissing] = useState(false);
   const [noticeError, setNoticeError] = useState<string | null>(null);
@@ -442,14 +457,6 @@ export function CourseDocument(props: {
   }, [reload]);
 
   const page = load.state === "ready" ? load.value : null;
-  const waiting = page?.document.jobs.some((job) => job.status === "pending") ?? false;
-  useEffect(() => {
-    if (!waiting || pollMs <= 0) return;
-    const timer = setTimeout(() => void reload(), pollMs);
-    return () => clearTimeout(timer);
-  }, [waiting, load, reload, pollMs]);
-
-  // Newest first. The current version is the default.
   const versions = page ? [...page.versions].reverse() : [];
   const chosen =
     versions.find((version) => version.id === chosenId) ??
@@ -457,6 +464,16 @@ export function CourseDocument(props: {
     versions[0] ??
     null;
   const chosenVersionId = chosen?.id ?? null;
+  const textReadStatus = chosen?.textStatus
+    ?? page?.document.jobs.find((job) => job.kind === "text-read")?.status
+    ?? null;
+  const waiting = textReadStatus === "pending"
+    || (page?.document.jobs.some((job) => job.status === "pending") ?? false);
+  useEffect(() => {
+    if (!waiting || pollMs <= 0) return;
+    const timer = setTimeout(() => void reload(), pollMs);
+    return () => clearTimeout(timer);
+  }, [waiting, load, reload, pollMs]);
 
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -488,6 +505,73 @@ export function CourseDocument(props: {
       live = false;
     };
   }, [api, courseId, documentId, chosenVersionId, load.state]);
+
+  // Word and PowerPoint originals are shown from their saved reading copy.
+  // Every page of passages is read in order until the library says there is
+  // none left; a failed read leaves the download path, which always works.
+  useEffect(() => {
+    const office = original.state === "ready"
+      && (original.view.kind === "docx" || original.view.kind === "pptx"
+        || original.view.kind === "xlsx");
+    if (!office) {
+      setReading({ state: "idle" });
+      return;
+    }
+    let live = true;
+    setReading({ state: "loading" });
+    void (async () => {
+      const parts: string[] = [];
+      let offset = 0;
+      let pinned: string | undefined;
+      let reason: string | null = null;
+      let truncated = false;
+      for (let pageIndex = 0; pageIndex < READING_PAGE_LIMIT; pageIndex += 1) {
+        const result = await api.readDocumentPassages(
+          courseId,
+          documentId,
+          offset,
+          chosenVersionId ?? undefined,
+          pinned,
+        );
+        if (!live) return;
+        if (result.kind !== "ok") {
+          // Keep the pages already read and say what stopped the rest, so a
+          // later failure does not hide text that did arrive.
+          const why = result.kind === "error" ? result.message : "This reading copy is not available.";
+          if (parts.length > 0) {
+            setReading({ state: "ready", text: parts.join(""), note: why });
+          } else {
+            setReading({ state: "none", note: why });
+          }
+          return;
+        }
+        if (pinned && result.value.textReadId && result.value.textReadId !== pinned) {
+          setReading({ state: "none" });
+          return;
+        }
+        pinned = pinned ?? result.value.textReadId ?? undefined;
+        reason = reason ?? result.value.reason;
+        for (const item of result.value.items) parts.push(item.quote);
+        const next = result.value.nextOffset;
+        if (next === null || next <= offset) break;
+        if (pageIndex === READING_PAGE_LIMIT - 1) truncated = true;
+        offset = next;
+      }
+      const text = parts.join("");
+      if (!live) return;
+      const note = [reason, truncated ? READING_LIMIT_NOTE : null]
+        .filter((part): part is string => part !== null && part !== "")
+        .join(" ");
+      if (text.trim() === "") {
+        setReading(textReadStatus === "pending" ? { state: "loading" } : { state: "none", note });
+        return;
+      }
+      setReading({ state: "ready", text, note: note === "" ? null : note });
+    })();
+    return () => {
+      live = false;
+    };
+  }, [api, courseId, documentId, original, chosenVersionId, textReadStatus]);
 
   const heading = useHeadingFocus(props.focusHeading, load.state !== "loading");
   const crumbs: Array<{ href: string; label: string }> = [
@@ -787,7 +871,12 @@ export function CourseDocument(props: {
         <h2 className="visually-hidden" id="document-original-title">
           {older && chosen ? `Saved copy from ${dayLabel(chosen.firstSaved, todayDay())}` : "Saved copy"}
         </h2>
-        <OriginalViewer original={original} name={name} quote={older ? null : quote} />
+        <OriginalViewer
+          original={original}
+          reading={reading}
+          name={name}
+          quote={older ? null : quote}
+        />
       </section>
     </Page>
   );
@@ -1282,6 +1371,9 @@ const MIME: Record<OriginalView["kind"], string> = {
   pdf: "application/pdf",
   html: "text/html",
   text: "text/plain",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   download: "application/octet-stream",
 };
 
@@ -1289,6 +1381,9 @@ const EXTENSION: Partial<Record<OriginalView["kind"], string>> = {
   pdf: ".pdf",
   html: ".html",
   text: ".txt",
+  docx: ".docx",
+  pptx: ".pptx",
+  xlsx: ".xlsx",
 };
 
 function downloadName(name: string, view: OriginalView): string {
@@ -1333,7 +1428,12 @@ const HTML_POLICY =
   '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; font-src data:">' +
   '<style>noscript,dialog:not([open]),[hidden]{display:none!important}svg:not([width]):not([height]){max-width:1.5em;max-height:1.5em}</style>';
 
-function OriginalViewer(props: { original: Original; name: string; quote: string | null }) {
+function OriginalViewer(props: {
+  original: Original;
+  reading: Reading;
+  name: string;
+  quote: string | null;
+}) {
   const { original } = props;
   const label = `Original of ${props.name}`;
   const pdfBytes = original.state === "ready" && original.view.kind === "pdf" ? original.bytes : null;
@@ -1374,6 +1474,46 @@ function OriginalViewer(props: { original: Original; name: string; quote: string
   }
   if (view.kind === "text") {
     return <TextOriginal text={decodeText(bytes)} label={label} quote={props.quote} />;
+  }
+  if (view.kind === "docx" || view.kind === "pptx" || view.kind === "xlsx") {
+    const type = view.kind === "docx"
+      ? "Word document"
+      : view.kind === "pptx" ? "PowerPoint slides" : "Excel spreadsheet";
+    if (props.reading.state === "loading") {
+      return (
+        <div className="viewer viewer-none" aria-busy="true">
+          <p className="muted">Loading the reading copy…</p>
+        </div>
+      );
+    }
+    if (props.reading.state !== "ready") {
+      return (
+        <ViewerNone title="This file can't be shown here" testId="document-original-office">
+          {props.reading.state === "none" && props.reading.note
+            ? `This is a ${type}. ${props.reading.note} Download it to open it.`
+            : `This is a ${type}. No text could be read from it. Download it to open it.`}
+        </ViewerNone>
+      );
+    }
+    return (
+      <>
+        <p className="muted" data-testid="document-original-office-note">
+          Reading copy of the {type.toLowerCase()}. Download the original to see its
+          layout.
+        </p>
+        {props.reading.note ? (
+          <p className="muted" data-testid="document-original-office-limit">{props.reading.note}</p>
+        ) : null}
+        <pre
+          className="viewer viewer-text"
+          tabIndex={0}
+          aria-label={`Reading copy of ${props.name}`}
+          data-testid="document-original-office-text"
+        >
+          {props.reading.text}
+        </pre>
+      </>
+    );
   }
   return (
     <ViewerNone title="This file can't be shown here" testId="document-original-download">

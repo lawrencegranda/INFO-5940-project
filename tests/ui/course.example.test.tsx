@@ -71,8 +71,13 @@ function doc(overrides: Partial<StoredDocument> = {}): StoredDocument {
   };
 }
 
-function version(id: string, firstSaved: string, current: boolean): StoredVersion {
-  return { id, firstSaved, lastConfirmed: firstSaved, current };
+function version(
+  id: string,
+  firstSaved: string,
+  current: boolean,
+  textStatus: string | null = null,
+): StoredVersion {
+  return { id, firstSaved, lastConfirmed: firstSaved, current, textStatus };
 }
 
 let factId = 0;
@@ -166,6 +171,9 @@ function stubApi(overrides: Partial<CoursesApi> = {}): CoursesApi {
     readMergeCandidates: vi.fn(() => ok({ candidates: [] })),
     mergeDocument: vi.fn(() => ok({ merged: true as const, documentId: "doc-1" })),
     dismissNotice: vi.fn(() => ok({ dismissed: true })),
+    readDocumentPassages: vi.fn(async () =>
+      ok({ items: [], totalPassages: 0, nextOffset: null, textReadId: null, reason: null }),
+    ),
     ...overrides,
   };
 }
@@ -1069,6 +1077,166 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
     expect(screen.getByTestId("document-dates-text").textContent).toBe("CanvasSaved Aug 20Older copy");
     expect(screen.getAllByTestId("document-version-button")[1].getAttribute("aria-current")).toBe("true");
     expect(readOriginal).toHaveBeenLastCalledWith(INFO.id, "doc-1", "v1");
+  });
+
+  function docxBytes(): Uint8Array {
+    const name = new TextEncoder().encode("word/document.xml");
+    const local = new Uint8Array(30 + name.length);
+    const view = new DataView(local.buffer);
+    view.setUint32(0, 0x04034b50, true);
+    view.setUint16(26, name.length, true);
+    local.set(name, 30);
+    return local;
+  }
+
+  it("shows each saved copy's own reading text", async () => {
+    const readDocumentPassages = vi.fn(
+      async (_course: string, _document: string, _offset: number, versionId?: string) =>
+        ok({
+          items: [{ quote: versionId === "v1" ? "Older handout." : "Current handout." }],
+          totalPassages: 1,
+          nextOffset: null,
+          textReadId: versionId ?? "current",
+          reason: null,
+        }),
+    );
+    openDocument(stubApi({
+      readDocument: vi.fn(() =>
+        ok(doc({ firstSaved: "2026-09-01", lastConfirmed: "2026-10-03", currentVersionId: "v2" })),
+      ),
+      readHistory: vi.fn(() => ok([version("v1", "2026-08-20", false), version("v2", "2026-09-01", true)])),
+      readOriginal: vi.fn(() => ok(docxBytes())),
+      readDocumentPassages,
+    }));
+    expect((await screen.findByTestId("document-original-office-text")).textContent).toBe("Current handout.");
+    fireEvent.click(screen.getAllByTestId("document-version-button")[1]);
+    await waitFor(() =>
+      expect(screen.getByTestId("document-original-office-text").textContent).toBe("Older handout."),
+    );
+    expect(readDocumentPassages).toHaveBeenLastCalledWith(INFO.id, "doc-1", 0, "v1", undefined);
+  });
+
+  it("shows the reading text after extraction finishes", async () => {
+    let ready = false;
+    const readDocument = vi.fn(async () =>
+      ok(doc({ jobs: [job({ status: ready ? "succeeded" : "pending", attempts: ready ? 1 : 0 })] })),
+    );
+    const readDocumentPassages = vi.fn(async () =>
+      ready
+        ? ok({ items: [{ quote: "Ready text." }], totalPassages: 1, nextOffset: null, textReadId: "read-1", reason: null })
+        : ok({ items: [], totalPassages: 0, nextOffset: null, textReadId: null, reason: null }),
+    );
+    open(
+      stubApi({
+        readDocument,
+        readDocumentPassages,
+        readOriginal: vi.fn(() => ok(docxBytes())),
+      }),
+      { kind: "document", courseId: INFO.id, documentId: "doc-1", item: null },
+      20,
+    );
+    expect(await screen.findByText("Loading the reading copy…")).toBeTruthy();
+    ready = true;
+    expect((await screen.findByTestId("document-original-office-text")).textContent).toBe("Ready text.");
+  });
+
+  it("says when the reading copy stops early", async () => {
+    const readDocumentPassages = vi.fn(async (_course: string, _document: string, offset: number) =>
+      ok({
+        items: [{ quote: `P${offset}.` }],
+        totalPassages: 100,
+        nextOffset: offset + 1,
+        textReadId: "read-1",
+        reason: offset === 0 ? "Reading stopped because the sheet is too large to lay out." : null,
+      }),
+    );
+    openDocument(stubApi({
+      readOriginal: vi.fn(() => ok(docxBytes())),
+      readDocumentPassages,
+    }));
+    const text = await screen.findByTestId("document-original-office-text");
+    expect(text.textContent).toContain("P0.");
+    expect(text.textContent).toContain("P39.");
+    expect(text.textContent).not.toContain("P40.");
+    const note = screen.getByTestId("document-original-office-limit").textContent ?? "";
+    expect(note).toContain("too large to lay out");
+    expect(note).toContain("stops after the first part");
+    expect(readDocumentPassages).toHaveBeenCalledTimes(40);
+  });
+
+  it("shows why an Office reading stopped before producing text", async () => {
+    const reason = "Reading stopped because the sheet is too large to lay out.";
+    openDocument(stubApi({
+      readOriginal: vi.fn(() => ok(docxBytes())),
+      readDocumentPassages: vi.fn(() => ok({
+        items: [], totalPassages: 0, nextOffset: null, textReadId: "read-1", reason,
+      })),
+    }));
+    expect(await screen.findByText(`This is a Word document. ${reason} Download it to open it.`)).toBeTruthy();
+  });
+
+  it("keeps the pages already read when a later page fails", async () => {
+    let page = 0;
+    openDocument(stubApi({
+      readOriginal: vi.fn(() => ok(docxBytes())),
+      readDocumentPassages: vi.fn(async () => {
+        page += 1;
+        return page === 1
+          ? ok({ items: [{ quote: "First page." }], totalPassages: 2, nextOffset: 1, textReadId: "read-1", reason: null })
+          : Promise.resolve({ kind: "error", message: "The library stopped answering." } as ApiResult<never>);
+      }),
+    }));
+    // The first page did arrive, so it stays on screen with the reason the
+    // rest could not be fetched, instead of a claim that nothing was read.
+    const text = await screen.findByTestId("document-original-office-text");
+    expect(text.textContent).toContain("First page.");
+    expect(screen.getByTestId("document-original-office-limit").textContent)
+      .toContain("The library stopped answering.");
+  });
+
+  it("shows why a failed Office read left no text at all", async () => {
+    const reason = "The file could not be opened.";
+    openDocument(stubApi({
+      readOriginal: vi.fn(() => ok(docxBytes())),
+      readDocumentPassages: vi.fn(() => ok({
+        items: [], totalPassages: 0, nextOffset: null, textReadId: null, reason,
+      })),
+    }));
+    expect(await screen.findByText(`This is a Word document. ${reason} Download it to open it.`)).toBeTruthy();
+  });
+
+  it("shows an older copy once that copy's reading finishes", async () => {
+    let olderReady = false;
+    const readHistory = vi.fn(async () => ok([
+      version("v1", "2026-08-20", false, olderReady ? "succeeded" : "pending"),
+      version("v2", "2026-09-01", true, "succeeded"),
+    ]));
+    const readDocumentPassages = vi.fn(
+      async (_course: string, _document: string, _offset: number, versionId?: string) =>
+        ok(versionId === "v1" && olderReady
+          ? { items: [{ quote: "Older handout." }], totalPassages: 1, nextOffset: null, textReadId: "old", reason: null }
+          : versionId === "v1"
+            ? { items: [], totalPassages: 0, nextOffset: null, textReadId: null, reason: null }
+            : { items: [{ quote: "Current handout." }], totalPassages: 1, nextOffset: null, textReadId: "new", reason: null }),
+    );
+    open(
+      stubApi({
+        readDocument: vi.fn(() => ok(doc({
+          currentVersionId: "v2",
+          jobs: [job({ status: "succeeded" })],
+        }))),
+        readHistory,
+        readOriginal: vi.fn(() => ok(docxBytes())),
+        readDocumentPassages,
+      }),
+      { kind: "document", courseId: INFO.id, documentId: "doc-1", item: null },
+      20,
+    );
+    expect((await screen.findByTestId("document-original-office-text")).textContent).toBe("Current handout.");
+    fireEvent.click(screen.getAllByTestId("document-version-button")[1]);
+    expect(await screen.findByText("Loading the reading copy…")).toBeTruthy();
+    olderReady = true;
+    expect((await screen.findByTestId("document-original-office-text")).textContent).toBe("Older handout.");
   });
 
   it("shows all saved copies and fewer again with the same button (rule 20)", async () => {

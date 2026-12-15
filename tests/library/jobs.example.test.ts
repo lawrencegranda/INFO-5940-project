@@ -36,6 +36,42 @@ describe("library jobs", () => {
     }
   });
 
+  it("reads a partial file once and keeps its reason", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/files/4" },
+        bytes: Buffer.from("pdf"),
+        course: null,
+        failureReason: null,
+        day: "2026-12-05",
+      });
+      if (!saved.stored || !saved.jobId) {
+        throw new Error("expected a job");
+      }
+      let calls = 0;
+      const extractor: TextExtractor = {
+        async read() {
+          calls += 1;
+          return {
+            status: "partial",
+            text: "First pages.",
+            reason: "Reading stopped at page 3 of 3.",
+            passages: [{ text: "First pages.", location: { kind: "page", page: 1 } }],
+          };
+        },
+      };
+      await createJobRunner(store, extractor).schedule(saved.jobId);
+      // A partial read laid out the pages it could; a second read would repeat
+      // the same work and stop in the same place.
+      expect(calls).toBe(1);
+      expect(store.getJob(saved.jobId)?.status).toBe("failed");
+      expect(store.getJob(saved.jobId)?.message).toContain("Reading stopped at page 3 of 3");
+    } finally {
+      cleanup();
+    }
+  });
+
   it("lets the student retry a failed job", async () => {
     const { store, cleanup } = tempStore();
     try {

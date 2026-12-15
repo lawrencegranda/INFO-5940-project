@@ -11,8 +11,12 @@ declare namespace chrome {
       ): void;
     };
   }
+  namespace extension {
+    function isAllowedFileSchemeAccess(): Promise<boolean>;
+  }
   namespace tabs {
     type Tab = { id?: number; url?: string; title?: string };
+    function get(tabId: number): Promise<Tab>;
     function query(filter: { active: boolean; currentWindow: boolean }): Promise<Tab[]>;
   }
   namespace scripting {
