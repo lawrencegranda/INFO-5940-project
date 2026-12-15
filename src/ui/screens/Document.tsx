@@ -457,15 +457,6 @@ export function CourseDocument(props: {
   }, [reload]);
 
   const page = load.state === "ready" ? load.value : null;
-  const waiting = page?.document.jobs.some((job) => job.status === "pending") ?? false;
-  const textReadStatus = page?.document.jobs.find((job) => job.kind === "text-read")?.status ?? null;
-  useEffect(() => {
-    if (!waiting || pollMs <= 0) return;
-    const timer = setTimeout(() => void reload(), pollMs);
-    return () => clearTimeout(timer);
-  }, [waiting, load, reload, pollMs]);
-
-  // Newest first. The current version is the default.
   const versions = page ? [...page.versions].reverse() : [];
   const chosen =
     versions.find((version) => version.id === chosenId) ??
@@ -473,6 +464,16 @@ export function CourseDocument(props: {
     versions[0] ??
     null;
   const chosenVersionId = chosen?.id ?? null;
+  const textReadStatus = chosen?.textStatus
+    ?? page?.document.jobs.find((job) => job.kind === "text-read")?.status
+    ?? null;
+  const waiting = textReadStatus === "pending"
+    || (page?.document.jobs.some((job) => job.status === "pending") ?? false);
+  useEffect(() => {
+    if (!waiting || pollMs <= 0) return;
+    const timer = setTimeout(() => void reload(), pollMs);
+    return () => clearTimeout(timer);
+  }, [waiting, load, reload, pollMs]);
 
   const mountedRef = useRef(true);
   useEffect(() => {

@@ -174,9 +174,9 @@ function presentationOrder(members: Entry[]): string[] | null {
   return order.length > 0 ? order : null;
 }
 
-function pptxText(members: Entry[]): string {
+function pptxText(members: Entry[]): { text: string; capped: boolean } {
   const order = presentationOrder(members);
-  const slides = order
+  const listed = order
     ? order.flatMap((path) => {
         const entry = members.find((member) => member.name === path);
         return entry ? [entry] : [];
@@ -184,7 +184,15 @@ function pptxText(members: Entry[]): string {
     : members
         .filter((entry) => slideNumber(entry.name) > 0)
         .sort((left, right) => slideNumber(left.name) - slideNumber(right.name));
+  const seen = new Set<string>();
+  const slides = listed.filter((entry) => {
+    if (seen.has(entry.name)) return false;
+    seen.add(entry.name);
+    return true;
+  });
   const sections: string[] = [];
+  let chars = 0;
+  let capped = false;
   for (const [index, slide] of slides.entries()) {
     const xml = new TextDecoder("utf-8").decode(slide.data);
     const paragraphs = xml.split(/<\/a:p>/);
@@ -194,9 +202,15 @@ function pptxText(members: Entry[]): string {
       if (text !== "") lines.push(text);
     }
     if (lines.length === 0) continue;
-    sections.push(`Slide ${index + 1}\n${lines.join("\n")}`);
+    const block = `Slide ${index + 1}\n${lines.join("\n")}`;
+    if (chars + block.length > MAX_TEXT) {
+      capped = true;
+      break;
+    }
+    chars += block.length;
+    sections.push(block);
   }
-  return sections.join("\n\n");
+  return { text: sections.join("\n\n"), capped };
 }
 
 // Excel stores text in one shared table and each cell as a small record that
@@ -217,6 +231,7 @@ type SheetBudget = {
   chars: number;
   capped: boolean;
   skipped: boolean;
+  reordered: boolean;
 };
 
 function attribute(tag: string, name: string): string | null {
@@ -314,6 +329,12 @@ function sheetRows(xml: string, shared: string[], budget: SheetBudget): string[]
         budget.skipped = true;
         continue;
       }
+      // A cell to the left of one already kept would shrink the budget if its
+      // gap were subtracted. Leave it out instead of refunding that space.
+      if (at < values.length) {
+        budget.reordered = true;
+        continue;
+      }
       const gap = at - values.length;
       // Count the gap and the cell text before either is kept. A shared
       // string longer than the budget never becomes part of the reading copy.
@@ -334,13 +355,17 @@ function sheetRows(xml: string, shared: string[], budget: SheetBudget): string[]
   return lines;
 }
 
-function xlsxText(members: Entry[]): { text: string; capped: boolean; skipped: boolean } {
+function xlsxText(members: Entry[]): {
+  text: string; capped: boolean; skipped: boolean; reordered: boolean;
+} {
   const sharedEntry = members.find((entry) => entry.name === "xl/sharedStrings.xml");
   const shared = sharedEntry
     ? sharedStrings(new TextDecoder("utf-8").decode(sharedEntry.data))
     : [];
   const sections: string[] = [];
-  const budget: SheetBudget = { cells: 0, laidOut: 0, chars: 0, capped: false, skipped: false };
+  const budget: SheetBudget = {
+    cells: 0, laidOut: 0, chars: 0, capped: false, skipped: false, reordered: false,
+  };
   for (const sheet of workbookSheets(members)) {
     if (budget.capped) break;
     const entry = sheet.path ? members.find((member) => member.name === sheet.path) : undefined;
@@ -349,12 +374,21 @@ function xlsxText(members: Entry[]): { text: string; capped: boolean; skipped: b
     if (lines.length === 0) continue;
     sections.push(`${sheet.name}\n${lines.join("\n")}`);
   }
-  return { text: sections.join("\n\n"), capped: budget.capped, skipped: budget.skipped };
+  return {
+    text: sections.join("\n\n"),
+    capped: budget.capped,
+    skipped: budget.skipped,
+    reordered: budget.reordered,
+  };
 }
 
-function made(text: string, note: { capped?: boolean; skipped?: boolean } = {}): ReaderResult {
+function made(
+  text: string,
+  note: { capped?: boolean; skipped?: boolean; reordered?: boolean } = {},
+): ReaderResult {
   const notes: string[] = [];
   if (note.skipped) notes.push("A cell past column XFD was left out.");
+  if (note.reordered) notes.push("A repeated or out-of-order cell was left out.");
   if (note.capped) notes.push("Reading stopped because the sheet is too large to lay out.");
   const reason = notes.length > 0 ? notes.join(" ") : null;
   if (text.trim() === "") {
@@ -393,7 +427,9 @@ export async function readPptx(bytes: Uint8Array): Promise<ReaderResult> {
     entry === "ppt/_rels/presentation.xml.rels" ||
     /^ppt\/slides\/slide\d+\.xml$/.test(entry)
   );
-  return members === null ? unreadable() : made(pptxText(members));
+  if (members === null) return unreadable();
+  const read = pptxText(members);
+  return made(read.text, read);
 }
 
 export async function readXlsx(bytes: Uint8Array): Promise<ReaderResult> {

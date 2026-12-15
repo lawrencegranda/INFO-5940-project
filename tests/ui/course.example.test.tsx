@@ -71,8 +71,13 @@ function doc(overrides: Partial<StoredDocument> = {}): StoredDocument {
   };
 }
 
-function version(id: string, firstSaved: string, current: boolean): StoredVersion {
-  return { id, firstSaved, lastConfirmed: firstSaved, current };
+function version(
+  id: string,
+  firstSaved: string,
+  current: boolean,
+  textStatus: string | null = null,
+): StoredVersion {
+  return { id, firstSaved, lastConfirmed: firstSaved, current, textStatus };
 }
 
 let factId = 0;
@@ -1157,6 +1162,40 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
     expect(note).toContain("too large to lay out");
     expect(note).toContain("stops after the first part");
     expect(readDocumentPassages).toHaveBeenCalledTimes(40);
+  });
+
+  it("shows an older copy once that copy's reading finishes", async () => {
+    let olderReady = false;
+    const readHistory = vi.fn(async () => ok([
+      version("v1", "2026-08-20", false, olderReady ? "succeeded" : "pending"),
+      version("v2", "2026-09-01", true, "succeeded"),
+    ]));
+    const readDocumentPassages = vi.fn(
+      async (_course: string, _document: string, _offset: number, versionId?: string) =>
+        ok(versionId === "v1" && olderReady
+          ? { items: [{ quote: "Older handout." }], totalPassages: 1, nextOffset: null, textReadId: "old", reason: null }
+          : versionId === "v1"
+            ? { items: [], totalPassages: 0, nextOffset: null, textReadId: null, reason: null }
+            : { items: [{ quote: "Current handout." }], totalPassages: 1, nextOffset: null, textReadId: "new", reason: null }),
+    );
+    open(
+      stubApi({
+        readDocument: vi.fn(() => ok(doc({
+          currentVersionId: "v2",
+          jobs: [job({ status: "succeeded" })],
+        }))),
+        readHistory,
+        readOriginal: vi.fn(() => ok(docxBytes())),
+        readDocumentPassages,
+      }),
+      { kind: "document", courseId: INFO.id, documentId: "doc-1", item: null },
+      20,
+    );
+    expect((await screen.findByTestId("document-original-office-text")).textContent).toBe("Current handout.");
+    fireEvent.click(screen.getAllByTestId("document-version-button")[1]);
+    expect(await screen.findByText("Loading the reading copy…")).toBeTruthy();
+    olderReady = true;
+    expect((await screen.findByTestId("document-original-office-text")).textContent).toBe("Older handout.");
   });
 
   it("shows all saved copies and fewer again with the same button (rule 20)", async () => {

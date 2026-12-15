@@ -2,6 +2,7 @@
 // Save, and one result row per item the student chose. Nothing is saved until
 // the student clicks Save. Presentation only: what is read from the page, how
 // it is saved and what the library is sent are the worker's and capture's.
+import { canvasPageAddress } from '../canvas-file.ts';
 import type { Course, SavedPlace } from '../library/domain.ts';
 import { dayLabel, todayDay } from '../ui/view.ts';
 import { cleanUrl } from './clean-url.ts';
@@ -287,6 +288,7 @@ function setBusy(busy: boolean): void {
 async function main(): Promise<void> {
   const save = $<HTMLButtonElement>('save');
   let courses: Course[];
+  let pageIsPdf = false;
   let tabId: number;
   let pageAddress = '';
   let pageToken: string | undefined;
@@ -317,6 +319,7 @@ async function main(): Promise<void> {
       throw error;
     });
     pageAddress = page.address;
+    pageIsPdf = page.isPdf === true;
     pageToken = (page as { pageToken?: string }).pageToken;
     documentId = (page as { documentId?: string }).documentId;
     const title = $('page-title');
@@ -324,7 +327,7 @@ async function main(): Promise<void> {
     title.title = page.address;
     title.hidden = false;
     renderEmbeds(page.embeds);
-    void showSavedBefore(page.address, courses);
+    void showSavedBefore(pageIsPdf ? canvasPageAddress(page.address) : page.address, courses);
   };
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -363,7 +366,7 @@ async function main(): Promise<void> {
       if (!reply.ok && reply.pageChanged) await loadPage();
       renderRows(reply, course);
       if (reply.ok && reply.rows.some((row) => chosenRow(row) && (row.outcome === 'Saved' || row.outcome === 'Saved a new copy' || row.outcome === 'Already saved, nothing changed'))) {
-        void showSavedBefore(pageAddress, courses);
+        void showSavedBefore(pageIsPdf ? canvasPageAddress(pageAddress) : pageAddress, courses);
       }
     } catch (error) {
       show(error instanceof Error ? error.message : String(error), true);

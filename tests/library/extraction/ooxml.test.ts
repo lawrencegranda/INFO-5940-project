@@ -111,6 +111,29 @@ describe("Word and PowerPoint reading", () => {
     expect(text).toContain("Slide 1\nFirst");
   });
 
+  it("reads a repeated slide once", async () => {
+    const slide =
+      '<p:sld><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Once</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>';
+    const bytes = stored([
+      ["ppt/presentation.xml",
+        '<p:presentation><p:sldIdLst><p:sldId r:id="rId1"/><p:sldId r:id="rId1"/></p:sldIdLst></p:presentation>'],
+      ["ppt/_rels/presentation.xml.rels",
+        '<Relationships><Relationship Id="rId1" Target="slides/slide1.xml"/></Relationships>'],
+      ["ppt/slides/slide1.xml", slide],
+    ]);
+    const text = (await readPptx(bytes)).passages.map((passage) => passage.text).join("");
+    expect(text.split("Once").length - 1).toBe(1);
+  });
+
+  it("does not keep a slide that is longer than the reading copy", async () => {
+    const bytes = stored([
+      ["ppt/slides/slide1.xml", `<a:t>${"A".repeat(1_000_001)}</a:t>`],
+    ]);
+    const result = await readPptx(bytes);
+    expect(result.status).toBe("partial");
+    expect(result.passages).toHaveLength(0);
+  });
+
   it("fails plainly when the archive is damaged", async () => {
     const bytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
     expect(await readDocx(bytes)).toEqual({
@@ -262,6 +285,18 @@ describe("Excel reading", () => {
     expect(result.reason).toContain("too large to lay out");
     expect(text).not.toContain(huge);
     expect(text).not.toContain("Quiz");
+  });
+
+  it("leaves out a cell that comes back to an earlier column", async () => {
+    const bytes = oneSheet(
+      '<row r="1"><c r="B1" t="inlineStr"><is><t>Keep</t></is></c>' +
+      '<c r="A1" t="inlineStr"><is><t>Hidden</t></is></c></row>',
+    );
+    const result = await readXlsx(bytes);
+    const text = result.passages.map((passage) => passage.text).join("");
+    expect(text).toContain("Keep");
+    expect(text).not.toContain("Hidden");
+    expect(result.reason).toContain("out-of-order");
   });
 });
 

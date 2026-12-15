@@ -271,6 +271,18 @@ it('keeps a Canvas file when the link has an extra query, and leaves a format ex
   ]);
 });
 
+it('keeps two exports of one Canvas file as two rows', () => {
+  const embeds = findEmbeds(doc(`
+    <header class="ic-app-header"></header>
+    <a href="/files/43/download?format=csv">Grades.csv</a>
+    <a href="/files/43/download?format=xlsx">Grades.xlsx</a>
+  `), 'https://canvas.example.edu/courses/1/assignments/2');
+  expect(embeds.map((embed) => embed.address)).toEqual([
+    'https://canvas.example.edu/files/43/download?format=csv',
+    'https://canvas.example.edu/files/43/download?format=xlsx',
+  ]);
+});
+
 it('leaves course-file URLs alone on a generic site', () => {
   const [embed] = findEmbeds(doc('<a href="/courses/1/files/42?wrap=1">PDF</a>'), 'https://course.example.edu/');
   expect(embed).toEqual({ address: 'https://course.example.edu/courses/1/files/42?wrap=1', label: 'PDF', kind: 'file' });

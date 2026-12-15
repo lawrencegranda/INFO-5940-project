@@ -287,6 +287,20 @@ describe('extension popup presentation and save controls', () => {
     expect(el('saved-before').textContent).toMatch(/^You saved this page on Dec 13(, 2026)? \(in INFO 5940 Applied Generative AI\)$/);
   });
 
+  it('looks up an opened Canvas PDF by the same address it is saved under', async () => {
+    mocks.fetchSavedBefore.mockResolvedValue({ documentId: 'd1', courseId: course.id, lastConfirmed: '2026-12-13', copies: 1 });
+    mocks.collectPage.mockResolvedValue({
+      address: 'https://canvas.example.edu/courses/1/files/88/file_preview',
+      html: '',
+      embeds: [],
+      isPdf: true,
+    });
+    await import('../../src/extension/popup.ts');
+    await vi.waitFor(() => expect(mocks.fetchSavedBefore).toHaveBeenCalledWith(
+      'https://canvas.example.edu/files/88/download?download_frd=1',
+    ));
+  });
+
   it('says nothing about earlier saves when the page is new or the library cannot tell', async () => {
     await open([file]);
     expect(mocks.fetchSavedBefore).toHaveBeenCalledTimes(1);

@@ -1,4 +1,4 @@
-import { canvasAttachment, canvasSource, isCanvasHost } from '../canvas-file.ts';
+import { canvasAttachment, canvasPageAddress, isCanvasHost } from '../canvas-file.ts';
 import type { Course } from '../library/domain.ts';
 import type { Embed } from './discover.ts';
 import { toBase64, type EmbedRead, type FailureReason, type ReadOptions } from './embed-fetch.ts';
@@ -42,7 +42,7 @@ function savedCanvasPage(address: string): { address: string; canvasAttachment?:
   const url = URL.parse(address);
   const file = url && isCanvasHost(url) ? canvasAttachment(url) : null;
   if (!url || !file) return { address };
-  return { address: canvasSource(url, file.id), canvasAttachment: true };
+  return { address: canvasPageAddress(address), canvasAttachment: true };
 }
 
 // Runs in the background worker after the student clicks Save (US-01, US-03).

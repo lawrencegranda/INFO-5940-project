@@ -101,6 +101,8 @@ export type StoredVersion = {
   firstSaved: string;
   lastConfirmed: string;
   current: boolean;
+  // The newest text-read job for this copy, when one exists.
+  textStatus: string | null;
 };
 
 export type LibraryJob = {
@@ -591,8 +593,12 @@ export function openStore(dataDir: string): LibraryStore {
     listVersions(documentId) {
       const rows = database
         .prepare(
-          `SELECT id, first_saved AS firstSaved, last_confirmed AS lastConfirmed, current
-           FROM versions WHERE document_id = ? ORDER BY first_saved, id`,
+          `SELECT versions.id AS id, versions.first_saved AS firstSaved,
+                  versions.last_confirmed AS lastConfirmed, versions.current AS current,
+                  (SELECT jobs.status FROM jobs
+                   WHERE jobs.version_id = versions.id AND jobs.kind = 'text-read'
+                   ORDER BY jobs.rowid DESC LIMIT 1) AS textStatus
+           FROM versions WHERE versions.document_id = ? ORDER BY versions.first_saved, versions.id`,
         )
         .all(documentId) as Array<
         Omit<StoredVersion, "current"> & { current: number }

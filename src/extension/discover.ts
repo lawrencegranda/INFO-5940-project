@@ -1,4 +1,4 @@
-import { canvasAttachment, canvasSource } from '../canvas-file.ts';
+import { canvasAttachment, canvasSource, hasAlternateBody } from '../canvas-file.ts';
 import { isPdfMime } from '../pdf-type.ts';
 import { cleanUrl } from './clean-url.ts';
 
@@ -173,7 +173,10 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
     const kind: Embed['kind'] = media ? 'media' : url.origin === page.origin ? 'file' : 'blocked';
     const canvasFile = canvas && kind === 'file' ? canvasAttachment(url) : null;
     if (!media && !framed && !looksLikeFile && !mightBePdf && !canvasFile) return;
-    const match = !canvasFile && kind === 'file' && !framed ? NUMBERED_FILE.exec(url.pathname) : null;
+    // A format export is a different file from the original, so it keeps its
+    // own row instead of sharing the numbered file's checkbox.
+    const match = !canvasFile && !hasAlternateBody(url) && kind === 'file' && !framed
+      ? NUMBERED_FILE.exec(url.pathname) : null;
     const wrapped = canvasFile && (url.searchParams.get('wrap') === '1' || canvasFile.route?.endsWith('preview'));
     const download = match?.[2] === '/download' || canvasFile?.route === 'download';
     // Canvas uses the same file ID in its course-scoped viewer and global

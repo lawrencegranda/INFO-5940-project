@@ -11,10 +11,22 @@ export function isCanvasHost(url: URL): boolean {
   return /(^|\.)instructure\.com$/i.test(url.hostname) || /^canvas\./i.test(url.hostname);
 }
 
+export function hasAlternateBody(url: URL): boolean {
+  return [...url.searchParams.keys()].some((key) => ALTERNATE_BODY.has(key.toLowerCase()));
+}
+
 export function canvasAttachment(url: URL): { id: string; route?: string } | null {
   const match = CANVAS_FILE.exec(url.pathname);
-  if (!match || [...url.searchParams.keys()].some(key => ALTERNATE_BODY.has(key.toLowerCase()))) return null;
+  if (!match || hasAlternateBody(url)) return null;
   return { id: match[1], route: match[2] };
+}
+
+// The address a Canvas PDF tab is saved under. Other pages keep their own URL.
+export function canvasPageAddress(address: string): string {
+  const url = URL.parse(address);
+  const file = url && isCanvasHost(url) ? canvasAttachment(url) : null;
+  if (!url || !file) return address;
+  return canvasSource(url, file.id);
 }
 
 export function canvasSource(url: URL, fileId: string): string {
