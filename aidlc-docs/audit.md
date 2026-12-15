@@ -9801,3 +9801,12 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 follow-up from live testing of a saved Canvas document named "Canvas file 15547057" whose text job said "No text found" because every OOXML file starts with the ZIP signature.
 
 ---
+
+## Excel support
+
+**Timestamp**: 2026-12-15T08:40:18Z
+**User Input**: is it hard to also do spreadsheets?
+**AI Response**: Not hard; Excel workbooks use the same ZIP-of-XML layout. Added an xlsx reader that follows the workbook sheet order, resolves cells through shared strings, inline strings, numbers, and booleans, and lays cells out tab-separated under their column letters. The document page treats a spreadsheet like the other office files: saved reading copy in the page, original download unchanged. Legacy .xls (BIFF) and dates stored as serial numbers are not converted; a date cell shows its stored number. Added 4 tests; typecheck and 913 tests in 81 files pass.
+**Context**: U-01 follow-up after Word and PowerPoint support.
+
+---

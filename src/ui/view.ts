@@ -365,6 +365,7 @@ export type OriginalView =
   // copy is shown instead while the original stays downloadable.
   | { kind: "docx" }
   | { kind: "pptx" }
+  | { kind: "xlsx" }
   | { kind: "download"; reason: string };
 
 // Uses the library's own detector, so the page shows a file the way the

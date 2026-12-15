@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { detectFormat } from "../../../src/library/extraction/detect.ts";
-import { readDocx, readPptx } from "../../../src/library/extraction/ooxml.ts";
+import { readDocx, readPptx, readXlsx } from "../../../src/library/extraction/ooxml.ts";
 
 // A ZIP with stored (uncompressed) members, enough for the reader's central
 // directory and local header walk. Course files use deflate; the reader runs
@@ -111,6 +111,59 @@ describe("Word and PowerPoint reading", () => {
   });
 });
 
+describe("Excel reading", () => {
+  const xlsx = stored([
+    ["xl/workbook.xml",
+      '<workbook><sheets><sheet name="Grades" sheetId="1" r:id="rId1"/>' +
+      '<sheet name="Deadlines" sheetId="2" r:id="rId2"/></sheets></workbook>'],
+    ["xl/_rels/workbook.xml.rels",
+      '<Relationships><Relationship Id="rId1" Target="worksheets/sheet2.xml"/>' +
+      '<Relationship Id="rId2" Target="/xl/worksheets/sheet1.xml"/></Relationships>'],
+    ["xl/sharedStrings.xml",
+      "<sst><si><t>Assignment</t></si><si><t>Due date</t></si>" +
+      "<si><t>Essay &amp; notes</t></si></sst>"],
+    ["xl/worksheets/sheet2.xml",
+      '<worksheet><sheetData>' +
+      '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row>' +
+      '<row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2"><v>45000</v></c>' +
+      '<c r="D2" t="inlineStr"><is><t>late loses 10%</t></is></c></row>' +
+      "</sheetData></worksheet>"],
+    ["xl/worksheets/sheet1.xml",
+      '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Quiz 4</t></is></c>' +
+      '<c r="B1" t="b"><v>1</v></c></row></sheetData></worksheet>'],
+  ]);
+
+  it("reads shared and inline strings with each cell under its column", async () => {
+    const result = await readXlsx(xlsx);
+    expect(result.status).toBe("success");
+    const text = result.passages.map((passage) => passage.text).join("");
+    expect(text).toBe(
+      "Grades\nAssignment\tDue date\nEssay & notes\t45000\t\tlate loses 10%\n\n" +
+      "Deadlines\nQuiz 4\tTRUE",
+    );
+  });
+
+  it("follows the workbook's sheet order, not the archive's", async () => {
+    const result = await readXlsx(xlsx);
+    const text = result.passages.map((passage) => passage.text).join("");
+    expect(text.indexOf("Grades")).toBeLessThan(text.indexOf("Deadlines"));
+  });
+
+  it("names a spreadsheet from its member names", () => {
+    expect(detectFormat(xlsx)).toEqual({ format: "xlsx" });
+  });
+
+  it("fails a spreadsheet that holds only empty sheets", async () => {
+    const empty = stored([
+      ["xl/workbook.xml", '<workbook><sheets/></workbook>'],
+      ["xl/worksheets/sheet1.xml", "<worksheet><sheetData/></worksheet>"],
+    ]);
+    const result = await readXlsx(empty);
+    expect(result.status).toBe("failed");
+    expect(result.reason).toBe("The file has no text.");
+  });
+});
+
 describe("Word and PowerPoint detection", () => {
   it("names a Word file from its member names", () => {
     expect(detectFormat(docx("<w:p/>"))).toEqual({ format: "docx" });
@@ -119,11 +172,6 @@ describe("Word and PowerPoint detection", () => {
   it("names a PowerPoint file from its member names", () => {
     const bytes = stored([["ppt/presentation.xml", "<p:presentation/>"]]);
     expect(detectFormat(bytes)).toEqual({ format: "pptx" });
-  });
-
-  it("keeps Excel unsupported, by its own name", () => {
-    const bytes = stored([["xl/workbook.xml", "<workbook/>"]]);
-    expect(detectFormat(bytes)).toEqual({ format: "unsupported", kind: "Excel workbook" });
   });
 
   it("keeps an unrelated ZIP under the broad label", () => {

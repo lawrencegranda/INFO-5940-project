@@ -140,8 +140,7 @@ export function detectFormat(bytes: Uint8Array): Detection {
   // member names decide. An unknown ZIP keeps the broad, honest label.
   if (startsWith(sample, [0x50, 0x4b, 0x03, 0x04])) {
     const office = detectOffice(bytes);
-    if (office === "docx" || office === "pptx") return { format: office };
-    if (office === "xlsx") return { format: "unsupported", kind: "Excel workbook" };
+    if (office) return { format: office };
     return { format: "unsupported", kind: ZIP_KIND };
   }
 

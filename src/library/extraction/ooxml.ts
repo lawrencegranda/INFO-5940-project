@@ -172,6 +172,121 @@ function pptxText(members: Entry[]): string {
   return sections.join("\n\n");
 }
 
+// Excel stores text in one shared table and each cell as a small record that
+// points into it. Cells keep their column position, and rows their order, so
+// the reading copy looks like the sheet with tab-separated columns.
+const MAX_CELLS = 200_000;
+
+function attribute(tag: string, name: string): string | null {
+  const pattern = new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*=\\s*"([^"]*)"`, "i");
+  const match = pattern.exec(tag);
+  return match ? decodeXml(match[1]) : null;
+}
+
+function tagTexts(xml: string): string {
+  let text = "";
+  for (const match of xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)) text += decodeXml(match[1]);
+  return text;
+}
+
+function sharedStrings(xml: string): string[] {
+  return [...xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((match) => tagTexts(match[1]));
+}
+
+// "worksheets/sheet1.xml" as seen from xl/, or an absolute part name.
+function partPath(target: string): string {
+  if (target.startsWith("/")) return target.slice(1);
+  const parts = ["xl"];
+  for (const piece of target.split("/")) {
+    if (piece === "..") parts.pop();
+    else if (piece !== "." && piece !== "") parts.push(piece);
+  }
+  return parts.join("/");
+}
+
+function columnIndex(reference: string): number {
+  const letters = /^[A-Z]+/i.exec(reference)?.[0]?.toUpperCase() ?? "A";
+  let index = 0;
+  for (const letter of letters) index = index * 26 + (letter.charCodeAt(0) - 64);
+  return index - 1;
+}
+
+type Sheet = { name: string; path: string | null };
+
+function workbookSheets(members: Entry[]): Sheet[] {
+  const workbook = members.find((entry) => entry.name === "xl/workbook.xml");
+  const rels = members.find((entry) => entry.name === "xl/_rels/workbook.xml.rels");
+  const targets = new Map<string, string>();
+  if (rels) {
+    const xml = new TextDecoder("utf-8").decode(rels.data);
+    for (const match of xml.matchAll(/<Relationship\b[^>]*>/g)) {
+      const id = attribute(match[0], "Id");
+      const target = attribute(match[0], "Target");
+      if (id && target) targets.set(id, partPath(target));
+    }
+  }
+  const sheets: Sheet[] = [];
+  if (workbook) {
+    const xml = new TextDecoder("utf-8").decode(workbook.data);
+    for (const match of xml.matchAll(/<sheet\b[^>]*>/g)) {
+      const name = attribute(match[0], "name") ?? "Sheet";
+      const id = attribute(match[0], "r:id");
+      sheets.push({ name, path: id ? (targets.get(id) ?? null) : null });
+    }
+  }
+  if (sheets.length > 0) return sheets;
+  // No usable workbook index: fall back to every worksheet in name order.
+  return members
+    .filter((entry) => /^xl\/worksheets\/sheet\d+\.xml$/.test(entry.name))
+    .sort((left, right) => left.name.localeCompare(right.name))
+    .map((entry) => ({ name: entry.name.replace(/^.*\/|\.xml$/g, ""), path: entry.name }));
+}
+
+function cellText(attributes: string, inner: string, shared: string[]): string {
+  const type = attribute(attributes, "t") ?? "";
+  if (type === "inlineStr") return tagTexts(inner);
+  const value = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(inner)?.[1];
+  if (value === undefined) return "";
+  if (type === "s") return shared[Number(value)] ?? "";
+  if (type === "b") return value === "1" ? "TRUE" : "FALSE";
+  return decodeXml(value);
+}
+
+function sheetRows(xml: string, shared: string[]): string[] {
+  const lines: string[] = [];
+  let cells = 0;
+  for (const row of xml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
+    const values: string[] = [];
+    for (const cell of row[1].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+      if ((cells += 1) > MAX_CELLS) return lines;
+      const reference = attribute(cell[1], "r") ?? `${String.fromCharCode(65 + values.length)}1`;
+      const text = cellText(cell[1], cell[2] ?? "", shared);
+      const at = columnIndex(reference);
+      while (values.length < at) values.push("");
+      values[at] = text;
+    }
+    while (values.length > 0 && values[values.length - 1] === "") values.pop();
+    if (values.length > 0) lines.push(values.join("\t"));
+  }
+  return lines;
+}
+
+function xlsxText(members: Entry[]): string {
+  const sharedEntry = members.find((entry) => entry.name === "xl/sharedStrings.xml");
+  const shared = sharedEntry
+    ? sharedStrings(new TextDecoder("utf-8").decode(sharedEntry.data))
+    : [];
+  const sections: string[] = [];
+  for (const sheet of workbookSheets(members)) {
+    const entry = sheet.path ? members.find((member) => member.name === sheet.path) : undefined;
+    if (!entry) continue;
+    const rows = sheetRows(new TextDecoder("utf-8").decode(entry.data), shared);
+    if (rows.length === 0) continue;
+    sections.push(`${sheet.name}\n${rows.join("\n")}`);
+  }
+  return sections.join("\n\n");
+}
+
 function made(text: string): ReaderResult {
   if (text.trim() === "") {
     return { status: "failed", passages: [], omissions: [], reason: "The file has no text." };
@@ -201,4 +316,14 @@ export async function readDocx(bytes: Uint8Array): Promise<ReaderResult> {
 export async function readPptx(bytes: Uint8Array): Promise<ReaderResult> {
   const members = readEntries(bytes, (entry) => /^ppt\/slides\/slide\d+\.xml$/.test(entry));
   return members === null ? unreadable() : made(pptxText(members));
+}
+
+export async function readXlsx(bytes: Uint8Array): Promise<ReaderResult> {
+  const members = readEntries(bytes, (member) =>
+    member === "xl/workbook.xml" ||
+    member === "xl/_rels/workbook.xml.rels" ||
+    member === "xl/sharedStrings.xml" ||
+    /^xl\/worksheets\/[^/]+\.xml$/.test(member)
+  );
+  return members === null ? unreadable() : made(xlsxText(members));
 }

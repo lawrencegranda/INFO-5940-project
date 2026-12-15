@@ -508,7 +508,8 @@ export function CourseDocument(props: {
   // none left; a failed read leaves the download path, which always works.
   useEffect(() => {
     const office = original.state === "ready"
-      && (original.view.kind === "docx" || original.view.kind === "pptx");
+      && (original.view.kind === "docx" || original.view.kind === "pptx"
+        || original.view.kind === "xlsx");
     if (!office) {
       setReading({ state: "idle" });
       return;
@@ -1337,6 +1338,7 @@ const MIME: Record<OriginalView["kind"], string> = {
   text: "text/plain",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   download: "application/octet-stream",
 };
 
@@ -1346,6 +1348,7 @@ const EXTENSION: Partial<Record<OriginalView["kind"], string>> = {
   text: ".txt",
   docx: ".docx",
   pptx: ".pptx",
+  xlsx: ".xlsx",
 };
 
 function downloadName(name: string, view: OriginalView): string {
@@ -1437,8 +1440,10 @@ function OriginalViewer(props: {
   if (view.kind === "text") {
     return <TextOriginal text={decodeText(bytes)} label={label} quote={props.quote} />;
   }
-  if (view.kind === "docx" || view.kind === "pptx") {
-    const type = view.kind === "docx" ? "Word document" : "PowerPoint slides";
+  if (view.kind === "docx" || view.kind === "pptx" || view.kind === "xlsx") {
+    const type = view.kind === "docx"
+      ? "Word document"
+      : view.kind === "pptx" ? "PowerPoint slides" : "Excel spreadsheet";
     if (props.reading.state === "loading") {
       return (
         <div className="viewer viewer-none" aria-busy="true">

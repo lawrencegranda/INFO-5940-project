@@ -1,7 +1,7 @@
 import type { PassageDraft, TextReadStatus } from "../domain.ts";
 
 // The formats a reader exists for. Anything else is unsupported (rule 24).
-export type ReadableFormat = "pdf" | "html" | "text" | "docx" | "pptx";
+export type ReadableFormat = "pdf" | "html" | "text" | "docx" | "pptx" | "xlsx";
 
 export type Detection =
   | { format: ReadableFormat }
