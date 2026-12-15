@@ -659,3 +659,23 @@ it('does not send a page-style label as a file name', async () => {
   const document = place && store.getDocument(place.documentId);
   expect(document?.places[0]?.name).toBeUndefined();
 });
+
+it('keeps the first recorded file name when a later save finds another', async () => {
+  const address = 'https://canvas.example.edu/courses/1/pages/week-3';
+  const named = '<html><body><a id="global_nav_courses_link">Courses</a>' +
+    '<a href="/files/44/download?download_frd=1">Syllabus.pdf</a></body></html>';
+  // A later page offers a worse name for the same file. The first recorded
+  // name is the one the student saw when the file was saved.
+  const unnamed = '<html><body><a id="global_nav_courses_link">Courses</a>' +
+    '<a href="/files/44/download?download_frd=1">handout.pdf</a></body></html>';
+  for (const [html, bytes] of [[named, pdfBytes], [unnamed, Buffer.concat([pdfBytes, Buffer.from('\n% v2')])]] as const) {
+    const embeds = findEmbeds(parseHTML(html).document as unknown as Document, address);
+    const rows = await saveSelection({ address, html, embeds }, {
+      course, savePage: false, selected: [embeds[0].address],
+    }, async () => ({ bytesBase64: Buffer.from(bytes).toString('base64') }), { send });
+    expect(rows[0].outcome).toMatch(/^Saved/);
+  }
+  const place = store.findWebPlace('https://canvas.example.edu/files/44/download?download_frd=1');
+  const document = place && store.getDocument(place.documentId);
+  expect(documentName(document!)).toBe('Syllabus.pdf');
+});

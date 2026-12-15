@@ -1571,7 +1571,7 @@ function attachPlace(
     .get(parts.kind, parts.identity) as { id: string; document_id: string } | undefined;
   if (existing) {
     database
-      .prepare("UPDATE places SET document_id = ?, last_confirmed = ?, display_name = COALESCE(?, display_name) WHERE id = ?")
+      .prepare("UPDATE places SET document_id = ?, last_confirmed = ?, display_name = COALESCE(display_name, ?) WHERE id = ?")
       .run(documentId, day, parts.displayName, existing.id);
     if (existing.document_id === documentId) return false;
     advanceDocumentRevision(database, existing.document_id);

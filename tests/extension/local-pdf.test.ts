@@ -54,3 +54,23 @@ it('accepts a PDF whose header sits behind leading bytes, as the reader does', a
   const row = await saveLocalPdf(file, course, async () => true, async () => new Response(withBom), send);
   expect(row.outcome).toBe('Saved');
 });
+
+it('stops reading a body that has no declared length once it passes the limit', async () => {
+  const send = vi.fn<typeof fetch>();
+  const chunk = new Uint8Array(1024 * 1024);
+  let sent = 0;
+  // A chunked body with no Content-Length: the read must stop at the budget
+  // instead of buffering the whole stream.
+  const stream = new ReadableStream({
+    pull(controller) {
+      if (sent > 14) { controller.close(); return; }
+      sent += 1;
+      controller.enqueue(chunk);
+    },
+  });
+  const row = await saveLocalPdf(file, course, async () => true,
+    async () => new Response(stream, { headers: { 'content-type': 'application/pdf' } }), send);
+  expect(row).toMatchObject({ outcome: 'Not saved', detail: 'Too large to save (over 11 MB).' });
+  expect(sent).toBeLessThan(14);
+  expect(send).not.toHaveBeenCalled();
+});

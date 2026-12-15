@@ -535,7 +535,14 @@ export function CourseDocument(props: {
         );
         if (!live) return;
         if (result.kind !== "ok") {
-          setReading({ state: "none" });
+          // Keep the pages already read and say what stopped the rest, so a
+          // later failure does not hide text that did arrive.
+          const why = result.kind === "error" ? result.message : "This reading copy is not available.";
+          if (parts.length > 0) {
+            setReading({ state: "ready", text: parts.join(""), note: why });
+          } else {
+            setReading({ state: "none", note: why });
+          }
           return;
         }
         if (pinned && result.value.textReadId && result.value.textReadId !== pinned) {

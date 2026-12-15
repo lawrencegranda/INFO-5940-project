@@ -245,3 +245,12 @@ it('detects HTML disguised under non-HTML MIME types and accepts legacy OLE2 Off
     bytesBase64: Buffer.from(realPdfBytes).toString('base64'),
   });
 });
+
+it('never treats plain text under an alternate PDF MIME as a PDF', async () => {
+  const notPdf = new TextEncoder().encode('just some plain text, not a PDF at all');
+  for (const type of ['text/pdf', 'application/x-pdf', 'application/pdf']) {
+    const send = vi.fn().mockResolvedValue(ok(new Uint8Array(notPdf), { type, url: origin + '/handout.pdf' }));
+    expect(await readEmbed(origin + '/handout.pdf', origin, send, { pdfOnly: true }))
+      .toEqual({ failureReason: "couldn't download the file" });
+  }
+});

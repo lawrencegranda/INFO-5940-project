@@ -9999,3 +9999,11 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 follow-up after the confirmation review of 460919a, with no high or critical finding.
 
 ---
+## Review follow-up: bounded reads, name precedence, and visible failures
+
+**Timestamp**: 2026-12-15T15:55:00Z
+**User Input**: go a head and fix. then re-review and lmk what else is open. and give me a summary of what changed in this PR. make sure to push and update PR. follow AI-DLC and audit. once all done, give me instructions and start for me test
+**AI Response**: The confirmation review on 2b8f61e returned seven findings and no test failure; all seven are fixed here. A body with no declared length was still fully buffered before the size check, so a shared bounded reader now reads the response in chunks and cancels at the 11 MB budget, used by both the embed and local PDF paths. A later save could overwrite an earlier recorded file name because the name used COALESCE with the new value first; the stored name now wins. A preview link arriving first hijacked the row's name, shown by a probe returning "Preview" for a file named Syllabus.pdf; the real name now wins whichever link states it, both orders are tested, and that test was confirmed to fail without the fix. The document name read only the oldest place, so a legacy Canvas address could hide a name recorded on a newer place; any recorded name now beats an address guess. text/pdf and application/x-pdf were accepted without the PDF header while application/pdf required it; the PDF MIME check is now consistent. A failed later page of a reading copy replaced already-read pages with "No text could be read"; the pages read so far now stay with the reason the rest failed, and that test was confirmed to fail without the fix. The state no longer implies this work is integrated into main. Each new test was run against the reverted fix to confirm it fails, so all of them guard real behaviour.
+**Context**: U-01 follow-up after the confirmation review of 2b8f61e, with no high-severity finding remaining.
+
+---

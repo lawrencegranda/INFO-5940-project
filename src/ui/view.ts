@@ -267,14 +267,19 @@ export function placeName(place: { kind: string; label: string; name?: string })
   return words ? `${where} · ${words}` : where;
 }
 
-// The name a file is listed under: the title the student gave it, else the
-// name of the first place it came from, else "Untitled file".
+// The name a file is listed under: the title the student gave it, else a name
+// recorded with any of its places, else a name read from the first place's
+// address, else "Untitled file".
 export function documentName(document: {
   documentTitle: string;
-  places?: ReadonlyArray<{ kind: string; label: string }>;
+  places?: ReadonlyArray<{ kind: string; label: string; name?: string }>;
 }): string {
   const title = document.documentTitle.trim();
   if (title !== "") return title;
+  // A newer save can record the real name on a later place, so any stored name
+  // beats guessing from a legacy address such as Canvas's "/download".
+  const recorded = document.places?.map((place) => place.name?.trim() ?? "").find((name) => name !== "");
+  if (recorded) return recorded;
   const place = document.places?.[0];
   const name = place ? placeName(place).trim() : "";
   return name === "" ? "Untitled file" : name;

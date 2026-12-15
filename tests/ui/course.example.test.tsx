@@ -1175,6 +1175,25 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
     expect(await screen.findByText(`This is a Word document. ${reason} Download it to open it.`)).toBeTruthy();
   });
 
+  it("keeps the pages already read when a later page fails", async () => {
+    let page = 0;
+    openDocument(stubApi({
+      readOriginal: vi.fn(() => ok(docxBytes())),
+      readDocumentPassages: vi.fn(async () => {
+        page += 1;
+        return page === 1
+          ? ok({ items: [{ quote: "First page." }], totalPassages: 2, nextOffset: 1, textReadId: "read-1", reason: null })
+          : Promise.resolve({ kind: "error", message: "The library stopped answering." } as ApiResult<never>);
+      }),
+    }));
+    // The first page did arrive, so it stays on screen with the reason the
+    // rest could not be fetched, instead of a claim that nothing was read.
+    const text = await screen.findByTestId("document-original-office-text");
+    expect(text.textContent).toContain("First page.");
+    expect(screen.getByTestId("document-original-office-limit").textContent)
+      .toContain("The library stopped answering.");
+  });
+
   it("shows why a failed Office read left no text at all", async () => {
     const reason = "The file could not be opened.";
     openDocument(stubApi({

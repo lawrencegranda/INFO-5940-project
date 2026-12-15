@@ -231,9 +231,14 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
         const row = found.get(seen.key)!;
         const chosen = rank > seen.rank ? { ...embed, label: row.label } : row;
         const other = rank > seen.rank ? row : embed;
+        // One of the two links may name the file while the other says only
+        // "Download" or "Preview". The real name wins whichever link carried
+        // it, and when both name the file the higher-ranked row decides.
+        const named = [embed.label, row.label].filter((label) => FULL_FILENAME.test(label));
+        const soleName = named.length === 1 ? named[0] : null;
         let merged: Embed = {
           ...chosen,
-          ...(!framed && !download && seen.rank === 2 ? { label: embed.label } : {}),
+          ...(soleName && soleName !== chosen.label ? { label: soleName } : {}),
           ...(row.pdfOnly === 'declared' || embed.pdfOnly === 'declared'
             ? { pdfOnly: 'declared' as const }
             : row.pdfOnly || embed.pdfOnly ? { pdfOnly: true as const } : {}),

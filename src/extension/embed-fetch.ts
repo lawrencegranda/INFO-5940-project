@@ -1,5 +1,6 @@
 import { hasPdfMagic, isPdfMime } from '../pdf-type.ts';
-import { MAX_CAPTURE_BYTES, TOO_LARGE_REASON } from '../capture-size.ts';
+import { TOO_LARGE_REASON } from '../capture-size.ts';
+import { readCappedBody } from './bounded-body.ts';
 import { FILE_EXTENSION, FILE_ROUTE } from './discover.ts';
 
 // Reads one selected embed inside the page (content script), so the request
@@ -142,7 +143,7 @@ function classifyPayload(
   baseType: string,
   path: string,
 ): Payload {
-  if (!expectsHtml && (baseType === 'application/pdf' ? hasPdfMagic(bytes) : hasKnownBinaryMagic(bytes))) {
+  if (!expectsHtml && (isPdfMime(baseType) ? hasPdfMagic(bytes) : hasKnownBinaryMagic(bytes))) {
     return { kind: 'safe-non-html' };
   }
   const decoded = decodeText(bytes, contentType);
@@ -187,14 +188,11 @@ export async function readEmbed(address: string, pageOrigin: string, send: typeo
   // download to its file host and the browser shared a typed, non-HTML file
   // (Canvas does this). Anything else there is treated as a sign-in page.
   if (landed.origin !== pageOrigin && (isHtmlType || type === '')) return { failureReason: 'login wall' };
-  // The save travels to the library as base64 JSON, so a file past the shared
-  // budget is refused here, before it is buffered and sent.
-  const declaredLength = Number(response.headers.get('content-length') ?? '');
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_CAPTURE_BYTES) {
-    return { failureReason: TOO_LARGE_REASON };
-  }
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.byteLength > MAX_CAPTURE_BYTES) return { failureReason: TOO_LARGE_REASON };
+  // The save travels to the library as base64 JSON, so the body is read in
+  // chunks and the read is cancelled at the shared budget.
+  const capped = await readCappedBody(response);
+  if ('tooLarge' in capped) return { failureReason: TOO_LARGE_REASON };
+  const bytes = capped.bytes;
   if (bytes.byteLength === 0) return { failureReason: 'empty file' };
   const contentType = response.headers.get('content-type') ?? '';
   const textPathHint =

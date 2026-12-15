@@ -413,3 +413,20 @@ it('does not borrow a name from a page with no rows', () => {
   `), 'https://course.example/week');
   expect(embeds.map((embed) => embed.label)).toEqual(['Download']);
 });
+
+it.each([false, true])('keeps the real file name whichever link states it (preview first: %s)', (previewFirst) => {
+  const links = ['<a href="/courses/1/files/42?wrap=1">Preview</a>', '<a href="/files/42/download?download_frd=1">Syllabus.pdf</a>'];
+  if (previewFirst) links.reverse();
+  const embeds = findEmbeds(canvasDoc(links.join('')), page);
+  expect(embeds).toHaveLength(1);
+  expect(embeds[0].label).toBe('Syllabus.pdf');
+});
+
+it('takes the name from a preview link when the download control says only "Download"', () => {
+  const embeds = findEmbeds(canvasDoc(`
+    <a href="/files/42/download?download_frd=1">Download</a>
+    <a href="/courses/1/files/42?wrap=1">Syllabus.pdf</a>
+  `), page);
+  expect(embeds).toHaveLength(1);
+  expect(embeds[0].label).toBe('Syllabus.pdf');
+});
