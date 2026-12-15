@@ -113,6 +113,8 @@ export const paths = {
     `${paths.document(courseId, documentId)}/notices/dismiss`,
   original: (courseId: string, documentId: string, versionId: string) =>
     `${paths.document(courseId, documentId)}/original?version=${encodeURIComponent(versionId)}`,
+  documentPassages: (courseId: string, documentId: string, offset: number) =>
+    `${paths.document(courseId, documentId)}/passages?offset=${offset}`,
   conflicts: (courseId: string) => `/courses/${seg(courseId)}/conflicts`,
   passages: (courseId: string) => `/courses/${seg(courseId)}/passages`,
   ask: (courseId: string) => `/courses/${seg(courseId)}/ask`,
@@ -323,6 +325,15 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
         undefined,
         async (response) => new Uint8Array(await response.arrayBuffer()),
       );
+    },
+    // The saved reading copy of one file, page by page. Used where the
+    // original cannot be laid out in the page, such as Word and PowerPoint.
+    readDocumentPassages(courseId: string, documentId: string, offset = 0) {
+      return call<{
+        items: Array<{ quote: string }>;
+        totalPassages: number;
+        nextOffset: number | null;
+      }>(paths.documentPassages(courseId, documentId, offset), undefined, found);
     },
     // Step 7. Deadlines, exam dates, and exam places for one course, with
     // every file's claim and quote. A course the library does not have is

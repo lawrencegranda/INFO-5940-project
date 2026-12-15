@@ -361,6 +361,10 @@ export type OriginalView =
   | { kind: "pdf" }
   | { kind: "html" }
   | { kind: "text" }
+  // Word and PowerPoint cannot be laid out in the page; their saved reading
+  // copy is shown instead while the original stays downloadable.
+  | { kind: "docx" }
+  | { kind: "pptx" }
   | { kind: "download"; reason: string };
 
 // Uses the library's own detector, so the page shows a file the way the

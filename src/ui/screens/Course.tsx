@@ -80,6 +80,7 @@ export type CoursesApi = Pick<
   | "readDocument"
   | "readHistory"
   | "readOriginal"
+  | "readDocumentPassages"
   | "retryJob"
   | "removeDocument"
   | "readMergeCandidates"

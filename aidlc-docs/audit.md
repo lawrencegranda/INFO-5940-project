@@ -9792,3 +9792,12 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 UI/UX follow-up.
 
 ---
+
+## Word and PowerPoint support
+
+**Timestamp**: 2026-12-15T08:36:30Z
+**User Input**: are we able to also make it work with Word, PowerPoint? maybe auto export them or convert them to PDF and save them as PDF? or keep both versions so that when user downloads original it downloads in original format, but for all other purposes it uses PDF or markdown or other?
+**AI Response**: Chose the keep-both approach without conversion. Word and PowerPoint are ZIP archives of XML, so the library now detects them by their member names without unpacking, reads `word/document.xml` or `ppt/slides/slideN.xml` with a bounded in-memory ZIP reader (32 MB per member, 96 MB total, 4096 entries), and stores the text as ordinary passages. The document page shows that saved reading copy for these files while the original stays downloadable in its own format. No cloud service or LibreOffice dependency is used. Excel workbooks stay unsupported and now say "Excel workbook". Added 8 tests, including real deflated archives; typecheck, 910 tests in 81 files pass.
+**Context**: U-01 follow-up from live testing of a saved Canvas document named "Canvas file 15547057" whose text job said "No text found" because every OOXML file starts with the ZIP signature.
+
+---

@@ -37,11 +37,37 @@ const UNSUPPORTED_SIGNATURES: Signature[] = [
   },
   { kind: "MP3 audio", matches: (b) => startsWith(b, ascii("ID3")) },
   { kind: "MP4 or MOV video", matches: (b) => startsWith(b, ascii("ftyp"), 4) },
-  {
-    kind: "ZIP archive (including Word, PowerPoint, and Excel files)",
-    matches: (b) => startsWith(b, [0x50, 0x4b, 0x03, 0x04]),
-  },
 ];
+
+// Word, PowerPoint, and Excel files are ZIP archives whose member names say
+// what they are. Those names are plain ASCII in the archive, so detection can
+// read them without unpacking anything, on the server or in the browser.
+const ZIP_KIND = "ZIP archive (including Word, PowerPoint, and Excel files)";
+
+export type OfficeFormat = "docx" | "pptx" | "xlsx";
+
+const OFFICE_MARKERS: Array<[OfficeFormat, string]> = [
+  ["docx", "word/document.xml"],
+  ["pptx", "ppt/presentation.xml"],
+  ["xlsx", "xl/workbook.xml"],
+];
+
+function containsAscii(bytes: Uint8Array, text: string): boolean {
+  const needle = ascii(text);
+  const first = needle[0];
+  for (let start = 0; start + needle.length <= bytes.length; start += 1) {
+    if (bytes[start] !== first) continue;
+    if (needle.every((value, index) => bytes[start + index] === value)) return true;
+  }
+  return false;
+}
+
+export function detectOffice(bytes: Uint8Array): OfficeFormat | null {
+  for (const [format, marker] of OFFICE_MARKERS) {
+    if (containsAscii(bytes, marker)) return format;
+  }
+  return null;
+}
 
 // Tags that mark HTML when they open the document, after whitespace and
 // comments. Follows the HTML pattern list of the WHATWG MIME Sniffing Standard.
@@ -109,6 +135,15 @@ export function detectFormat(bytes: Uint8Array): Detection {
 
   const known = UNSUPPORTED_SIGNATURES.find((signature) => signature.matches(sample));
   if (known) return { format: "unsupported", kind: known.kind };
+
+  // A ZIP signature opens Word, PowerPoint, and plain archives alike, so the
+  // member names decide. An unknown ZIP keeps the broad, honest label.
+  if (startsWith(sample, [0x50, 0x4b, 0x03, 0x04])) {
+    const office = detectOffice(bytes);
+    if (office === "docx" || office === "pptx") return { format: office };
+    if (office === "xlsx") return { format: "unsupported", kind: "Excel workbook" };
+    return { format: "unsupported", kind: ZIP_KIND };
+  }
 
   const body = startsWith(sample, UTF8_BOM) ? sample.subarray(UTF8_BOM.length) : sample;
   if (body.some(isBinaryByte)) return { format: "unsupported", kind: "binary file" };
