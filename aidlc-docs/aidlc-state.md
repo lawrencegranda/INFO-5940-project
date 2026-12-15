@@ -131,3 +131,5 @@ Technical inputs contain proposed version ranges, the six-tool course scope, a q
 
 - [x] **Five-path PDF capture follow-up** — Local verification passed for Canvas and Gradescope attachment fixtures, Canvas and generic PDF embeds, and online and local PDF viewer tabs. The Chromium popup smoke test checks stored bytes and search.
 - [ ] **Follow-up independent review and live acceptance** — Review the revised PR and check the original Canvas syllabus and Assignment 2 attachments, plus the Gradescope attached-PDF flow, on the handoff build.
+
+- [x] **Live test feedback recorded** — Lawrence reported working Ed announcement and Canvas grades, download and link capture. The follow-up fixes the Canvas preview duplicate and delayed sidebar refresh after Inbox course creation.

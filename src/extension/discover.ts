@@ -1,3 +1,5 @@
+import { canvasAttachment, canvasSource } from '../canvas-file.ts';
+import { isPdfMime } from '../pdf-type.ts';
 import { cleanUrl } from './clean-url.ts';
 
 // An embedded or linked item found on the page (US-03). Every item starts
@@ -6,6 +8,7 @@ export type Embed = {
   address: string;
   label: string;
   downloadAddress?: string;
+  canvasAttachment?: true;
   // 'file': can be fetched and saved. 'media': audio or video, listed but not
   // supported in this build. 'blocked': on another site, so the browser will
   // not hand the bytes to this page; listed with its reason.
@@ -13,7 +16,7 @@ export type Embed = {
   // A same-site link that only looks like a PDF (its text says PDF, or its
   // path has a /pdf/ segment) but has no file extension. It is saved only if
   // the download really is a PDF (Step 8 arXiv finding).
-  pdfOnly?: true;
+  pdfOnly?: true | 'declared';
 };
 
 // Links to other web pages are not files; only frames and these extensions are.
@@ -27,13 +30,12 @@ const PDF_SEGMENT = /(^|\/)pdf(\/|$)/i;
 // A numbered LMS file: its preview (/files/N) and its download
 // (/files/N/download) are two links to one file.
 const NUMBERED_FILE = /^(.*\/files\/\d+)(\/download)?$/;
-const CANVAS_FILE = /^((?:\/courses\/\d+)?\/files\/\d+)(?:\/(download|preview))?$/;
-
 function canvasDownload(url: URL): string {
   const request = new URL(url);
   if (!request.pathname.endsWith('/download')) {
-    request.pathname = request.pathname.replace(/\/preview$/, '') + '/download';
+    request.pathname = request.pathname.replace(/\/(?:file_)?preview$/, '') + '/download';
     request.searchParams.delete('wrap');
+    request.searchParams.delete('annotate');
     request.searchParams.set('download_frd', '1');
   }
   return request.href;
@@ -92,11 +94,6 @@ function labelFor(url: URL, text: string | null | undefined): string {
   }
 }
 
-function declaresPdf(element: Element): boolean {
-  const type = element.getAttribute('type')?.split(';', 1)[0]?.trim().toLowerCase();
-  return type === 'application/pdf' || type === 'application/x-pdf' || type === 'text/pdf';
-}
-
 export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
   const page = new URL(pageAddress);
   const pageKey = cleanUrl(pageAddress);
@@ -112,17 +109,15 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
     const looksLikeFile = FILE_EXTENSION.test(url.pathname) || FILE_ROUTE.test(url.pathname);
     const mightBePdf = !media && !framed && !looksLikeFile && url.origin === page.origin
       && (PDF_SEGMENT.test(url.pathname) || PDF_TEXT.test(text ?? ''));
-    if (!media && !framed && !looksLikeFile && !mightBePdf && !(canvas && CANVAS_FILE.test(url.pathname))) return;
     const kind: Embed['kind'] = media ? 'media' : url.origin === page.origin ? 'file' : 'blocked';
-    const canvasFile = canvas && kind === 'file' ? CANVAS_FILE.exec(url.pathname) : null;
-    const match = canvasFile ?? (!media && !framed && kind === 'file' ? NUMBERED_FILE.exec(url.pathname) : null);
-    const wrapped = canvasFile && url.searchParams.get('wrap') === '1';
-    const download = match?.[2] === '/download' || match?.[2] === 'download';
-    // Canvas's course/file IDs identify the source. Its download query and
-    // verifier belong to the network request, never to the saved identity.
-    const normalized = canvasFile && match
-      ? url.origin + match[1] + '/download?download_frd=1'
-      : undefined;
+    const canvasFile = canvas && kind === 'file' ? canvasAttachment(url) : null;
+    if (!media && !framed && !looksLikeFile && !mightBePdf && !canvasFile) return;
+    const match = !canvasFile && kind === 'file' && !framed ? NUMBERED_FILE.exec(url.pathname) : null;
+    const wrapped = canvasFile && (url.searchParams.get('wrap') === '1' || canvasFile.route?.endsWith('preview'));
+    const download = match?.[2] === '/download' || canvasFile?.route === 'download';
+    // Canvas uses the same file ID in its course-scoped viewer and global
+    // download links. Keep the actual link for authentication on retrieval.
+    const normalized = canvasFile ? canvasSource(url, canvasFile.id) : undefined;
     const address = normalized ?? url.href;
     const request = canvasFile ? canvasDownload(url) : url.href;
     const downloadAddress = request !== address ? request : undefined;
@@ -130,16 +125,17 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
     if (key === pageKey || cleanUrl(url.href) === pageKey) return;
     const duplicate = found.get(key);
     if (!normalized && duplicate) {
-      if (declaredPdf && duplicate.kind === 'file') found.set(key, { ...duplicate, pdfOnly: true });
+      if (declaredPdf && duplicate.kind === 'file') found.set(key, { ...duplicate, pdfOnly: 'declared' });
       return;
     }
     const embed: Embed = {
       address, label: labelFor(url, text), kind,
       ...(downloadAddress ? { downloadAddress } : {}),
-      ...(mightBePdf || declaredPdf ? { pdfOnly: true as const } : {}),
+      ...(canvasFile ? { canvasAttachment: true as const } : {}),
+      ...(declaredPdf ? { pdfOnly: 'declared' as const } : mightBePdf ? { pdfOnly: true as const } : {}),
     };
-    if (match) {
-      const fileId = url.origin + match[1];
+    const fileId = normalized ?? (match ? url.origin + match[1] : null);
+    if (fileId) {
       const rank = download ? 2 : wrapped ? 1 : 0;
       const seen = numbered.get(fileId);
       if (seen) {
@@ -148,7 +144,9 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
         found.set(seen.key, {
           ...chosen,
           ...(!framed && !download && seen.rank === 2 ? { label: embed.label } : {}),
-          ...(row.pdfOnly || embed.pdfOnly ? { pdfOnly: true as const } : {}),
+          ...(row.pdfOnly === 'declared' || embed.pdfOnly === 'declared'
+            ? { pdfOnly: 'declared' as const }
+            : row.pdfOnly || embed.pdfOnly ? { pdfOnly: true as const } : {}),
         });
         numbered.set(fileId, { key: seen.key, rank: Math.max(seen.rank, rank) });
         return;
@@ -162,24 +160,27 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
     if (isHiddenElement(link)) continue;
     add(link.getAttribute('href'), link.textContent, false, false);
   }
+  const canvasPageFile = canvas ? canvasAttachment(page) : null;
   const pageFile = NUMBERED_FILE.exec(page.pathname);
-  const pageFileListed = pageFile !== null && numbered.has(page.origin + pageFile[1]);
+  const pageFileKey = canvasPageFile ? canvasSource(page, canvasPageFile.id)
+    : pageFile ? page.origin + pageFile[1] : null;
+  const pageFileListed = pageFileKey !== null && numbered.has(pageFileKey);
   for (const frame of doc.querySelectorAll('iframe[src], embed[src]')) {
     if (isHiddenElement(frame)) continue;
     const src = absolute(frame.getAttribute('src'), pageAddress);
     if (src && CANVAS_VIEWER.test(src.pathname)) {
       if (pageFileListed) continue;
-      const file = canvas && src.origin === page.origin && CANVAS_FILE.exec(page.pathname);
-      if (file && file[2] !== 'download') {
+      const file = canvas && src.origin === page.origin && canvasAttachment(page);
+      if (file && file.route !== 'download') {
         add(canvasDownload(page), frame.getAttribute('title'), false, false);
         continue;
       }
     }
-    add(frame.getAttribute('src'), frame.getAttribute('title'), false, true, declaresPdf(frame));
+    add(frame.getAttribute('src'), frame.getAttribute('title'), false, true, isPdfMime(frame.getAttribute('type') ?? ''));
   }
   for (const object of doc.querySelectorAll('object[data]')) {
     if (!isHiddenElement(object)) {
-      add(object.getAttribute('data'), object.getAttribute('title'), false, true, declaresPdf(object));
+      add(object.getAttribute('data'), object.getAttribute('title'), false, true, isPdfMime(object.getAttribute('type') ?? ''));
     }
   }
   for (const media of doc.querySelectorAll('video[src], audio[src], video source[src], audio source[src]')) {

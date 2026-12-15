@@ -1,3 +1,4 @@
+import { hasPdfMagic, isPdfMime } from '../pdf-type.ts';
 import { FILE_EXTENSION, FILE_ROUTE } from './discover.ts';
 
 // Reads one selected embed inside the page (content script), so the request
@@ -26,7 +27,7 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-export type ReadOptions = { pdfOnly?: boolean };
+export type ReadOptions = { pdfOnly?: boolean | 'declared' };
 
 // Require actual HTML document/fragment structure at the start (after optional
 // XML declaration or leading comments) so Markdown/text notes containing literal
@@ -90,10 +91,6 @@ function looksLikeUtf16WithoutBom(bytes: Uint8Array): 'utf-16le' | 'utf-16be' | 
   if (bytes[0] !== 0 && bytes[1] === 0 && bytes[2] !== 0 && bytes[3] === 0) return 'utf-16le';
   if (bytes[0] === 0 && bytes[1] !== 0 && bytes[2] === 0 && bytes[3] !== 0) return 'utf-16be';
   return null;
-}
-
-export function hasPdfMagic(bytes: Uint8Array): boolean {
-  return bytes.length >= 4 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
 }
 
 function hasKnownBinaryMagic(bytes: Uint8Array): boolean {
@@ -205,8 +202,9 @@ export async function readEmbed(address: string, pageOrigin: string, send: typeo
   const fileLink = (FILE_EXTENSION.test(url.pathname) || FILE_ROUTE.test(url.pathname)) && !askedForPage;
   if (fileLink && classified.kind === 'html') return { failureReason: "couldn't download the file" };
   // A link that only looked like a PDF counts as a file only if it is one.
-  const isPdfMime = baseType === 'application/pdf' || baseType === 'text/pdf' || baseType === 'application/x-pdf';
-  if (options.pdfOnly && (!isPdfMime || !hasPdfMagic(bytes))) {
+  const declaredBinary = options.pdfOnly === 'declared' && (baseType === 'application/octet-stream' || baseType === '');
+  const pdfMime = isPdfMime(baseType) || declaredBinary;
+  if (options.pdfOnly && (!pdfMime || !hasPdfMagic(bytes))) {
     return { failureReason: "couldn't download the file" };
   }
   if (classified.kind !== 'html') return { bytesBase64: toBase64(bytes) };

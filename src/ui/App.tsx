@@ -5,7 +5,7 @@
 // under `#/courses/...`, and each page renders its own heading. Ask is under
 // `#/ask/...`; its per-selection state is held here, above every screen,
 // so a waiting question keeps going while the student is elsewhere (rule 6).
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Course, LibraryApi } from "./api.ts";
 import { AskIcon, CoursesIcon, ImportIcon, InboxIcon, ThemeIcon } from "./icons.tsx";
 import type { ImportQueue } from "./import-queue.ts";
@@ -53,6 +53,11 @@ export function App(props: {
   // from then on but not on first load.
   const [moved, setMoved] = useState(false);
   const [courses, setCourses] = useState<Course[]>([]);
+  const courseListRevision = useRef(0);
+  const publishCourses = useCallback((next: Course[]) => {
+    courseListRevision.current++;
+    setCourses(next);
+  }, []);
   const ask = useAsk(api);
 
   useEffect(() => {
@@ -72,12 +77,13 @@ export function App(props: {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  // The course list in the panel. Read again on every move, so a course made
-  // in the inbox or Courses tab shows up. A failed read keeps the list it had.
+  // Refresh after navigation too. A response started before an Inbox or
+  // Courses update must not overwrite the newer list.
   useEffect(() => {
     let live = true;
+    const revision = courseListRevision.current;
     void api.listCourses().then((result) => {
-      if (live && result.kind === "ok") setCourses(result.value);
+      if (live && result.kind === "ok" && revision === courseListRevision.current) setCourses(result.value);
     });
     return () => {
       live = false;
@@ -109,7 +115,7 @@ export function App(props: {
         focusHeading={moved}
         pollMs={props.pollMs}
         today={props.today}
-        onCoursesChanged={(nextCourses) => setCourses(nextCourses)}
+        onCoursesChanged={publishCourses}
       />
     );
   } else {
@@ -119,7 +125,7 @@ export function App(props: {
           {label}
         </h1>
         {screen === "inbox" ? (
-          <Inbox api={api} pollMs={props.pollMs} />
+          <Inbox api={api} pollMs={props.pollMs} onCoursesChanged={publishCourses} />
         ) : (
           <Import api={api} queue={props.queue} pickFiles={props.pickFiles} />
         )}

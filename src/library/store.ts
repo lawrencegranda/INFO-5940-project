@@ -1,7 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { canvasAttachment, canvasSource } from "../canvas-file.ts";
+import { hasPdfMagic } from "../pdf-type.ts";
 import type {
   Course,
   DocumentMetadata,
@@ -1046,6 +1048,37 @@ export function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+// A legacy preview URL might have saved either an HTML page or a PDF.
+// Only a previous PDF from the same Canvas attachment can supply its history.
+function previousCanvasPdf(rows: MemoryRow[], input: SaveInput, dataDir: string): string | undefined {
+  if (!input.canvasAttachment || input.place.kind !== "web" || !hasPdfMagic(input.bytes)) return;
+  const source = URL.parse(input.place.address);
+  const attachment = source && canvasAttachment(source);
+  if (!source || !attachment || canvasSource(source, attachment.id) !== source.href) return;
+  const matches = rows.filter(row => {
+    if (!row.current || !row.placeKey.startsWith("web:")) return false;
+    const saved = URL.parse(row.placeKey.slice(4));
+    return !!saved && saved.origin === source.origin && canvasAttachment(saved)?.id === attachment.id
+      && originalIsPdf(join(dataDir, "originals", row.hash));
+  });
+  // An exact canonical match still takes precedence in classifySave.
+  if (new Set(matches.map(row => row.documentId)).size === 1) return matches[0].placeKey;
+}
+
+function originalIsPdf(path: string): boolean {
+  try {
+    const fd = openSync(path, "r");
+    try {
+      const bytes = Buffer.alloc(4);
+      return readSync(fd, bytes, 0, bytes.length, 0) === bytes.length && hasPdfMagic(bytes);
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return false;
+  }
+}
+
 function saveBytes(
   database: DatabaseSync,
   dataDir: string,
@@ -1067,9 +1100,12 @@ function saveBytes(
   let wroteOriginal = false;
   database.exec("BEGIN IMMEDIATE");
   try {
-    const decision = classifySave(loadRows(database), {
+    const key = placeKey(input.place);
+    const rows = loadRows(database);
+    const decision = classifySave(rows, {
       hash,
-      placeKey: placeKey(input.place),
+      placeKey: key,
+      previousPlaceKey: previousCanvasPdf(rows, input, dataDir),
       day,
       versionId: "",
       documentId: "",

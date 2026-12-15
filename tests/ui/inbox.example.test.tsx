@@ -7,8 +7,12 @@ import type {
   DocumentJob,
   FilingResult,
   LibraryJob,
+  LibraryApi,
   StoredDocument,
 } from "../../src/ui/api.ts";
+import { App } from "../../src/ui/App.tsx";
+import { createImportQueue } from "../../src/ui/import-queue.ts";
+import { createImportMemory, memoryStore } from "../../src/ui/import-memory.ts";
 import { Inbox, type InboxApi } from "../../src/ui/screens/Inbox.tsx";
 
 // Dates this year are shown without the year (Step 12f), so the tests fix
@@ -460,4 +464,31 @@ describe("inbox empty and error states", () => {
     fireEvent.click(screen.getByTestId("inbox-reload-button"));
     expect(await screen.findByTestId("inbox-item-row")).toBeTruthy();
   });
+});
+
+it("shows a course created from the Inbox in the sidebar without navigating", async () => {
+  let inbox = [inboxDocument()];
+  let courses: Course[] = [];
+  const api = stubApi({
+    listInbox: () => ok(inbox),
+    listCourses: () => ok(courses),
+    editMetadata: async (_id, update) => {
+      courses = [update.course!];
+      inbox = [];
+      return ok({
+        documentId: "doc-1", revision: 5, courseId: update.course!.id, title: update.title,
+        folder: update.folder, tags: update.tags, authorityNote: update.authorityNote,
+      });
+    },
+  }) as LibraryApi;
+  const queue = createImportQueue(api, createImportMemory(memoryStore()));
+  window.location.hash = "#/inbox";
+  render(<App api={api} queue={queue} pickFiles={null} />);
+  const nav = screen.getByRole("navigation", { name: "Library" });
+  expect(within(nav).queryByTestId("nav-course-link")).toBeNull();
+  fireEvent.change(await screen.findByTestId("inbox-new-course-input"), { target: { value: "PDF Test Course" } });
+  fireEvent.click(addButton());
+  const link = await within(nav).findByTestId("nav-course-link");
+  expect(link.getAttribute("href")).toBe("#/courses/pdf-test-course");
+  expect(window.location.hash).toBe("#/inbox");
 });

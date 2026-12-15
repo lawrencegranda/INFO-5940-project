@@ -73,14 +73,17 @@ it.each([
   expect(originalAt(embeds[0].address)).toEqual(pdfBytes);
 });
 
-it('records changed Canvas bytes as a version when the page switches to an explicit download link', async () => {
+it.each([
+  '/courses/1/files/42/download?location=syllabus&download_frd=1',
+  '/files/42?wrap=1',
+])('keeps Canvas PDF history from a legacy URL (%s)', async (legacyPath) => {
   const address = 'https://canvas.example.edu/courses/1/assignments/2';
   const pageFor = (link: string) => {
     const html = `<html><body><header class="ic-app-header"></header><a href="${link}">Handout.pdf</a></body></html>`;
     return { address, html, embeds: findEmbeds(parseHTML(html).document as unknown as Document, address) };
   };
   const previews = pageFor('/courses/1/files/42?wrap=1&amp;location=syllabus');
-  const explicit = pageFor('/courses/1/files/42/download');
+  const explicit = pageFor('/files/42/download');
   async function save(capture: typeof previews, bytes: Buffer) {
     const reply = vi.fn<typeof fetch>(async () =>
       new Response(new Uint8Array(bytes), { headers: { 'content-type': 'application/pdf' } }));
@@ -90,10 +93,10 @@ it('records changed Canvas bytes as a version when the page switches to an expli
     return rows[1];
   }
 
-  const legacy = 'https://canvas.example.edu/courses/1/files/42/download?location=syllabus&download_frd=1';
+  const legacy = new URL(legacyPath, address).href;
   const seeded = store.save({
     place: { kind: 'web', address: legacy }, course, bytes: pdfBytes,
-    day: '2026-12-13',
+    day: '2026-12-13', failureReason: null,
   });
   expect(seeded.stored).toBe(true);
   const oldPlace = store.findWebPlace(legacy)!;
@@ -134,7 +137,7 @@ it.each([
   const document = parseHTML(html).document as unknown as Document;
   const embeds = findEmbeds(document, address);
   const reply = vi.fn<typeof fetch>()
-    .mockResolvedValueOnce(new Response(new Uint8Array(pdfBytes), { headers: { 'content-type': 'application/pdf' } }))
+    .mockResolvedValueOnce(new Response(new Uint8Array(pdfBytes), { headers: { 'content-type': 'application/octet-stream' } }))
     .mockResolvedValueOnce(new Response('<html><body>Sign in</body></html>', { headers: { 'content-type': 'text/html' } }));
   const pdfAddress = new URL('/reading', address).href;
   const run = () => saveSelection({ address, html, embeds }, { course, selected: [pdfAddress] },
@@ -251,4 +254,23 @@ it('reports Not saved when an open PDF tab fails to download as a PDF', async ()
   const read = vi.fn(async () => ({ failureReason: 'login wall' as const }));
   const rows = await saveSelection(openPdf, { course, selected: [] }, read, { send });
   expect(rows).toEqual([{ label: 'This page', address: 'https://files.example.edu/uploads/homework-2', outcome: 'Not saved', detail: 'login wall' }]);
+});
+
+it.each([
+  { suffix: '/files/42/download?format=csv', bytes: pdfBytes, incomingFromCanvas: true },
+  { suffix: '/files/42?wrap=1', bytes: Buffer.from('<html>Preview</html>'), incomingFromCanvas: true },
+  { suffix: '/files/42/download?location=syllabus', bytes: pdfBytes, incomingFromCanvas: false },
+])('keeps unrelated prior sources independent from a new PDF (%s)', ({ suffix, bytes, incomingFromCanvas }) => {
+  const origin = 'https://course.example.edu';
+  const base = { course, day: '2026-12-13', failureReason: null };
+  const existing = store.save({ ...base, place: { kind: 'web', address: origin + suffix }, bytes });
+  const result = store.save({
+    ...base,
+    place: { kind: 'web', address: origin + '/files/42/download?download_frd=1' },
+    canvasAttachment: incomingFromCanvas,
+    bytes: Buffer.concat([pdfBytes, Buffer.from('\n% different revision')]),
+  });
+  expect(existing.stored && result.stored).toBe(true);
+  if (!existing.stored || !result.stored) return;
+  expect(result.documentId).not.toBe(existing.documentId);
 });

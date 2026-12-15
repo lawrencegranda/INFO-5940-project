@@ -46,6 +46,7 @@ export type SameDocumentDecision =
 
 export type SaveInput = {
   place: SourcePlace;
+  canvasAttachment?: boolean;
   bytes: Uint8Array;
   course: Course | null;
   failureReason: string | null;

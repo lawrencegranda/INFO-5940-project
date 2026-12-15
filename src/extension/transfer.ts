@@ -3,6 +3,7 @@ import { cleanUrl } from './clean-url.ts';
 
 export interface CaptureSave {
   place: SourcePlace;
+  canvasAttachment?: true;
   bytesBase64?: string;
   course?: Course | null;
   failureReason?: string | null;

@@ -9760,3 +9760,17 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 verification follow-up. Live course results remain pending.
 
 ---
+
+## Live Inbox and Canvas preview feedback
+
+**Timestamp**: 2026-12-15T08:25:30Z
+**User Input**:
+
+1. when creating course from inbox, it does not appear until i click somewhere else
+2. download works, but file preview does not image.png
+3. i tested ed stem announcement, canvas grades, canvas pdf, canvas link, etc. everything else works.
+
+**AI Response**: Traced the missing course to the shared sidebar's navigation-only refresh and wired the Inbox's course reload to it. The Canvas failure record tied a course-scoped file preview to the same attachment ID as the successful download. The popup now coalesces those links and uses the original PDF download. Added regressions for both paths and for the second review's cases: legacy PDF history, query variants that select different files, and declared PDF embeds served as generic binary data.
+**Context**: U-01 live acceptance and follow-up review. The live Ed announcement, Canvas grades, Canvas PDF download and Canvas link outcomes were reported by Lawrence. The revised overlay and Inbox paths have independent synthetic fixtures.
+
+---

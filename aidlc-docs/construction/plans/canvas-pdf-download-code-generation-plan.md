@@ -40,3 +40,10 @@ Lawrence approved continuation of PR #60 against the five-case acceptance checkl
 3. [x] Add local PDF viewer capture using Chrome's file access control and the library's existing local import format. Use a display filename and opaque import identity; do not send the local path to the library.
 4. [x] Build and run the automated suite and an isolated Chromium check through the popup. Record live Canvas and Gradescope cases for Lawrence's manual test on the same build.
 5. [ ] Run independent review on the resulting branch.
+
+### Live feedback
+
+- [x] Coalesce a Canvas course-scoped file preview and its global download link by file ID. Exercise both the overlay with a working download and a preview-only frame in the Chromium smoke.
+- [x] Publish the refreshed course list from Inbox filing to the shared sidebar. Test course creation without leaving Inbox.
+- [x] Guard legacy recapture matching with Canvas capture provenance, attachment URL parameters that do not choose a different file, and the previous PDF signature.
+- [ ] Recheck the revised Canvas overlay and Inbox with the live course build.

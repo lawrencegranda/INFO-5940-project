@@ -1,5 +1,6 @@
 import type { Course } from '../library/domain.ts';
-import { hasPdfMagic, toBase64 } from './embed-fetch.ts';
+import { hasPdfMagic } from '../pdf-type.ts';
+import { toBase64 } from './embed-fetch.ts';
 import type { SaveRow } from './save-flow.ts';
 import { transfer } from './transfer.ts';
 

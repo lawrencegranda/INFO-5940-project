@@ -50,8 +50,8 @@ const canvasHeader = '<header class="ic-app-header">Courses</header>';
   web = await listen((req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
     const remoteFiles = {
-      '/courses/1/files/42/download': 'canvas',
-      '/files/43/download': 'canvas-embed',
+      '/files/42/download': 'canvas',
+      '/courses/1/files/43/download': 'canvas-embed',
       '/submission/123/download': 'gradescope',
     };
     const name = remoteFiles[path];
@@ -61,10 +61,10 @@ const canvasHeader = '<header class="ic-app-header">Courses</header>';
     if (path === '/online-document') return replyPdf(res, originals.online);
     if (path === '/handout.pdf') return replyPdf(res, originals.embed);
     const pages = {
-      '/canvas': canvasHeader + '<a href="/courses/1/files/42">Notes</a><a href="/courses/1/files/42?wrap=1">Notes PDF</a>',
+      '/canvas': canvasHeader + '<a href="/files/42/download?download_frd=1">Download Notes PDF</a><iframe src="/courses/1/files/42/file_preview?annotate=0" width="600" height="400" title="File Preview"></iframe>',
       '/gradescope': '<a href="/submission/123/download">Download graded copy</a>',
       '/embedded': '<embed src="/handout.pdf" type="application/pdf" width="600" height="400">',
-      '/canvas-embedded': canvasHeader + '<iframe src="/files/43?wrap=1" width="600" height="400" title="Notes PDF"></iframe>',
+      '/canvas-embedded': canvasHeader + '<iframe src="/courses/1/files/43/file_preview?annotate=0" width="600" height="400" title="Notes PDF"></iframe>',
     };
     res.writeHead(200, { 'Content-Type': 'text/html' }).end(html(pages[path] ?? 'Preview shell'));
   });
@@ -119,7 +119,7 @@ const canvasHeader = '<header class="ic-app-header">Courses</header>';
 
   const controller = await popupObserver();
   const scenarios = [
-    { name: 'Canvas attachment', bytes: originals.canvas, path: '/canvas', checked: 1, saved: base + '/courses/1/files/42/download?download_frd=1' },
+    { name: 'Canvas attachment', bytes: originals.canvas, path: '/canvas', checked: 1, saved: base + '/files/42/download?download_frd=1' },
     { name: 'Gradescope attachment redirect', bytes: originals.gradescope, path: '/gradescope', checked: 1, saved: base + '/submission/123/download' },
     { name: 'Canvas embed', bytes: originals.canvasEmbed, path: '/canvas-embedded', checked: 1, saved: base + '/files/43/download?download_frd=1' },
     { name: 'Generic embed', bytes: originals.embed, path: '/embedded', checked: 1, saved: base + '/handout.pdf' },
@@ -131,7 +131,7 @@ const canvasHeader = '<header class="ic-app-header">Courses</header>';
     await openToolbar(url);
     await controller.waitForFunction(() => {
       const doc = window.testPopup();
-      return doc && (!doc.querySelector('#save')?.disabled || doc.querySelector('#status')?.classList.contains('error'));
+      return doc && (doc.querySelector('#save')?.disabled === false || doc.querySelector('#status')?.classList.contains('error'));
     }, null, {timeout: 10000});
     const result = await controller.evaluate(({ checked, courseId }) => {
       const doc = window.testPopup();
@@ -158,7 +158,8 @@ const canvasHeader = '<header class="ic-app-header">Courses</header>';
     });
     assert.equal(rows.length, scenario.checked + 1, scenario.name + ' per-item rows ' + status + ' ' + rows.join(' / '));
     assert.ok(rows.every(row => /Saved/.test(row) && !/Not saved|Failed/i.test(row)), scenario.name + ': ' + rows.join(' / '));
-    await controller.evaluate(() => chrome.extension.getViews({type:'popup'})[0].close());
+    await controller.evaluate(() => chrome.extension.getViews({ type: 'popup' })[0].close());
+    await controller.waitForFunction(() => !window.testPopup());
     const place = scenario.saved ? store.findWebPlace(scenario.saved) : null;
     const document = place ? store.getDocument(place.documentId)
       : scenario.saved ? null

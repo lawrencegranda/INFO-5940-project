@@ -797,6 +797,7 @@ async function save(
 ): Promise<void> {
   const body = JSON.parse(await readBody(request)) as {
     place?: SourcePlace;
+    canvasAttachment?: boolean;
     bytesBase64?: string;
     course?: Course | null;
     failureReason?: string | null;
@@ -812,6 +813,7 @@ async function save(
   }
   const result = app.store.save({
     place: body.place,
+    canvasAttachment: body.canvasAttachment === true,
     bytes: decodeBytes(body.bytesBase64 ?? ""),
     course: body.course ?? null,
     failureReason: body.failureReason ?? null,

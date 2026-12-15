@@ -23,8 +23,9 @@ async function sendSave(
   course: Course | null,
   content: { bytesBase64: string } | { failureReason: FailureReason },
   { send, timeoutMs }: Options,
+  canvasAttachment?: true,
 ): Promise<TransferOutcome> {
-  return transfer({ place: { kind: 'web', address }, course, ...content }, send, timeoutMs);
+  return transfer({ canvasAttachment, place: { kind: 'web', address }, course, ...content }, send, timeoutMs);
 }
 
 function failed(error: unknown): string {
@@ -81,7 +82,7 @@ export async function saveSelection(
     } else {
       try {
         const address = embed.downloadAddress ?? embed.address;
-        read = embed.pdfOnly ? await readEmbed(address, { pdfOnly: true }) : await readEmbed(address);
+        read = embed.pdfOnly ? await readEmbed(address, { pdfOnly: embed.pdfOnly }) : await readEmbed(address);
       } catch {
         read = { failureReason: 'cancelled capture' };
       }
@@ -97,7 +98,9 @@ export async function saveSelection(
       continue;
     }
     try {
-      rows.push({ ...base, outcome: await sendSave(embed.address, request.course, read, options), detail: null });
+      const canvasPdf = embed.canvasAttachment && atob(read.bytesBase64.slice(0, 8)).startsWith('%PDF');
+      const source = embed.canvasAttachment && !canvasPdf ? embed.downloadAddress ?? embed.address : embed.address;
+      rows.push({ ...base, outcome: await sendSave(source, request.course, read, options, canvasPdf || undefined), detail: null });
     } catch (error) {
       rows.push({ ...base, outcome: 'Failed', detail: failed(error) });
     }
