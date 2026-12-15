@@ -28,8 +28,17 @@ globalThis.courseCopilotCapture = {
     // A school Canvas address is remembered from an earlier page. Load it
     // before listing files, so this page groups them even without the header.
     await loadCanvasOrigins();
+    // The header is the Canvas signal. Cleaning removes navigation, so record
+    // it from the live page before that happens.
+    const canvasPage = document.querySelector('#global_nav_courses_link, .ic-app-header') !== null;
     // Follow-up Step 6: clean boilerplate/hidden chrome and scrub login tokens.
-    return { address, html: cleanCapturedHtml(document), embeds: findEmbeds(document, address), pageToken: PAGE_TOKEN };
+    return {
+      address,
+      html: cleanCapturedHtml(document),
+      embeds: findEmbeds(document, address),
+      canvasPage,
+      pageToken: PAGE_TOKEN,
+    };
   },
   fetchEmbed(address: string, options?: ReadOptions, expectedToken?: string) {
     if (expectedToken && expectedToken !== PAGE_TOKEN) {

@@ -66,10 +66,10 @@ function readEntries(bytes: Uint8Array, wanted: (name: string) => boolean): Entr
     const member = name(bytes, at + 46, nameLength);
     at += 46 + nameLength + extraLength + commentLength;
 
-    if (!wanted(member)) continue;
-    // Zip64 sizes and data descriptors are not needed by course files; skip
-    // rather than guess at sizes that did not fit in 32 bits.
-    if (compressedSize === 0xffffffff || size === 0xffffffff) continue;
+    // Every member counts, including styles and comments the text readers
+    // inflate later. Zip64 and an unknown method cannot be bounded, so the
+    // file is refused rather than opened.
+    if (compressedSize === 0xffffffff || size === 0xffffffff) return null;
     if (size > MAX_ENTRY_BYTES || total + size > MAX_TOTAL_BYTES) return null;
     if (localOffset + 30 > bytes.length || u32(bytes, localOffset) !== LOCAL_SIGNATURE) return null;
 
@@ -90,11 +90,11 @@ function readEntries(bytes: Uint8Array, wanted: (name: string) => boolean): Entr
         return null;
       }
     } else {
-      continue;
+      return null;
     }
     if (data.length > MAX_ENTRY_BYTES || total + data.length > MAX_TOTAL_BYTES) return null;
     total += data.length;
-    entries.push({ name: member, data });
+    if (wanted(member)) entries.push({ name: member, data });
   }
   return entries;
 }
@@ -286,7 +286,25 @@ function addressCells(xml: string): string {
 
 // ExcelJS rejects a column past XFD and crashes on a self-closing text tag.
 // Those are fixed in the file before it is read. The cell text itself is ExcelJS's.
-function tameXml(xml: string): { xml: string; stripped: boolean } {
+// ExcelJS builds a cell for every column of a merge while it loads. Drop the
+// merge list first. A merge wider than the cell budget is reported as a stop.
+function dropMerges(xml: string): { xml: string; capped: boolean } {
+  let capped = false;
+  const next = xml.replace(/<mergeCells\b[^>]*>[\s\S]*?<\/mergeCells>/gi, (block) => {
+    for (const match of block.matchAll(/\bref=(["'])([A-Z]+)(\d+):([A-Z]+)(\d+)\1/gi)) {
+      const left = columnIndex(match[2]);
+      const right = columnIndex(match[4]);
+      const top = Number(match[3]);
+      const bottom = Number(match[5]);
+      if (left < 0 || right < left || bottom < top) continue;
+      if ((right - left + 1) * (bottom - top + 1) > MAX_CELLS) capped = true;
+    }
+    return "";
+  });
+  return { xml: next, capped };
+}
+
+function tameXml(xml: string): { xml: string; stripped: boolean; capped: boolean } {
   let stripped = false;
   // An empty text run makes ExcelJS drop the cell's address. Drop the run.
   let next = xml.replace(
@@ -305,12 +323,14 @@ function tameXml(xml: string): { xml: string; stripped: boolean } {
     }
     return whole;
   });
-  return { xml: next, stripped };
+  const merges = dropMerges(next);
+  return { xml: merges.xml, stripped, capped: merges.capped };
 }
 
-async function tameWorkbook(bytes: Uint8Array): Promise<{ bytes: Uint8Array; stripped: boolean }> {
+async function tameWorkbook(bytes: Uint8Array): Promise<{ bytes: Uint8Array; stripped: boolean; capped: boolean }> {
   const zip = await JSZip.loadAsync(bytes);
   let stripped = false;
+  let capped = false;
   let changed = false;
   const names = Object.keys(zip.files).filter((name) =>
     name === "xl/sharedStrings.xml" || /^xl\/worksheets\/[^/]+\.xml$/.test(name));
@@ -323,9 +343,10 @@ async function tameWorkbook(bytes: Uint8Array): Promise<{ bytes: Uint8Array; str
     zip.file(name, tamed.xml);
     changed = true;
     stripped = stripped || tamed.stripped;
+    capped = capped || tamed.capped;
   }
-  if (!changed) return { bytes, stripped: false };
-  return { bytes: await zip.generateAsync({ type: "uint8array" }), stripped };
+  if (!changed) return { bytes, stripped: false, capped: false };
+  return { bytes: await zip.generateAsync({ type: "uint8array" }), stripped, capped };
 }
 
 function excelCellText(value: CellValue, shown: string): string {
@@ -445,25 +466,28 @@ function unreadable(): ReaderResult {
   };
 }
 
+// Mammoth's plain-text reader drops a line break inside a paragraph. Turn
+// that break into a new paragraph so the line stays, then read the text once.
+async function withLineBreaks(bytes: Uint8Array): Promise<Uint8Array> {
+  const zip = await JSZip.loadAsync(bytes);
+  const file = zip.file("word/document.xml");
+  if (!file) return bytes;
+  const xml = await file.async("string");
+  const next = xml.replace(/<w:br\b[^>]*\/>/gi, "</w:r></w:p><w:p><w:r>");
+  if (next === xml) return bytes;
+  zip.file("word/document.xml", next);
+  return zip.generateAsync({ type: "uint8array" });
+}
+
 export async function readDocx(bytes: Uint8Array): Promise<ReaderResult> {
   if (bytes.length > MAX_TOTAL_BYTES) return unreadable();
   // Unpack with the size cap before Mammoth inflates the document.
   const members = readEntries(bytes, (entry) => entry === "word/document.xml");
   if (members === null) return unreadable();
   try {
-    const result = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
-    let text = result.value
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/p>/gi, "\n")
-      .replace(/<[^>]+>/g, "")
-      .replace(/&amp;/g, "&")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/\u00a0/g, " ")
-      .replace(/\n{2,}/g, "\n")
-      .trim();
+    const prepared = await withLineBreaks(bytes);
+    const result = await mammoth.extractRawText({ buffer: Buffer.from(prepared) });
+    let text = result.value.replace(/\r\n/g, "\n").replace(/\n{2,}/g, "\n").trim();
     const capped = text.length > MAX_TEXT;
     if (capped) text = text.slice(0, MAX_TEXT);
     return made(text, {
@@ -498,7 +522,11 @@ export async function readXlsx(bytes: Uint8Array): Promise<ReaderResult> {
   try {
     const tamed = await tameWorkbook(bytes);
     const read = await xlsxFromWorkbook(tamed.bytes);
-    return made(read.text, { ...read, skipped: read.skipped || tamed.stripped });
+    return made(read.text, {
+      ...read,
+      skipped: read.skipped || tamed.stripped,
+      capped: read.capped || tamed.capped,
+    });
   } catch {
     return unreadable();
   }

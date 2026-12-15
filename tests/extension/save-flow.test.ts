@@ -265,6 +265,35 @@ it('keeps one Canvas PDF history when the file is opened and when it is linked',
   expect(originalAt(canonical)).toEqual(updated);
 });
 
+it('remembers a school Canvas page after the header is cleaned away', async () => {
+  const origin = 'https://overview.example.edu';
+  const viewer = `${origin}/courses/1/files/88/file_preview`;
+  const canonical = `${origin}/files/88/download?download_frd=1`;
+  try {
+    await saveSelection(
+      {
+        address: `${origin}/courses/1`,
+        html: '<html><body><main><p>Week 1</p></main></body></html>',
+        embeds: [],
+        canvasPage: true,
+      },
+      { course, selected: [] },
+      async () => ({ bytesBase64: Buffer.from('<html>Week 1</html>').toString('base64') }),
+      { send },
+    );
+    const rows = await saveSelection(
+      { address: viewer, html: '', embeds: [], isPdf: true },
+      { course, selected: [] },
+      async () => ({ bytesBase64: Buffer.from(pdfBytes).toString('base64') }),
+      { send },
+    );
+    expect(rows[0].address).toBe(canonical);
+    expect(rows[0].outcome).toBe('Saved');
+  } finally {
+    clearCanvasOriginMemory();
+  }
+});
+
 it('keeps one history when a custom Canvas host is opened after its link', async () => {
   const origin = 'https://learn.example.edu';
   const viewer = `${origin}/courses/1/files/88/file_preview`;

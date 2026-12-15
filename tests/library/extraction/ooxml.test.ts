@@ -60,6 +60,32 @@ function stored(files: Array<[string, string]>, method: 0 | 8 = 0): Uint8Array {
   return out;
 }
 
+function claimUncompressedSize(bytes: Uint8Array, member: string, claimed: number): Uint8Array {
+  const copy = new Uint8Array(bytes);
+  const view = new DataView(copy.buffer);
+  let eocd = -1;
+  for (let at = copy.length - 22; at >= 0; at -= 1) {
+    if (view.getUint32(at, true) === 0x06054b50) {
+      eocd = at;
+      break;
+    }
+  }
+  let at = view.getUint32(eocd + 16, true);
+  const count = view.getUint16(eocd + 10, true);
+  for (let index = 0; index < count; index += 1) {
+    const nameLength = view.getUint16(at + 28, true);
+    const extra = view.getUint16(at + 30, true);
+    const comment = view.getUint16(at + 32, true);
+    const name = new TextDecoder().decode(copy.subarray(at + 46, at + 46 + nameLength));
+    if (name === member) {
+      view.setUint32(at + 24, claimed, true);
+      return copy;
+    }
+    at += 46 + nameLength + extra + comment;
+  }
+  throw new Error(member);
+}
+
 const docx = (body: string) => stored([
   ["[Content_Types].xml",
     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
@@ -93,6 +119,29 @@ describe("Word and PowerPoint reading", () => {
     expect(result.passages.map((passage) => passage.text).join("")).toBe(
       "Assignment 2 is due Friday.\nBring & cite the reading\tChapter 3\nLate work loses 10%.",
     );
+  });
+
+  it("keeps a heading on its own line and decodes an entity once", async () => {
+    const bytes = docx(
+      '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Methods</w:t></w:r></w:p>' +
+      '<w:p><w:r><w:t>Results &lt; 10 and &amp;lt; 10</w:t></w:r></w:p>',
+    );
+    const text = (await readDocx(bytes)).passages.map((passage) => passage.text).join("");
+    expect(text).toBe("Methods\nResults < 10 and &lt; 10");
+  });
+
+  it("refuses a Word file whose extra part claims to be larger than the cap", async () => {
+    const bytes = claimUncompressedSize(stored([
+      ["[Content_Types].xml", "<Types/>"],
+      ["word/document.xml",
+        '<?xml version="1.0"?>' +
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+        "<w:body><w:p><w:r><w:t>Keep</w:t></w:r></w:p></w:body></w:document>"],
+      ["word/styles.xml", "<w:styles/>"],
+    ]), "word/styles.xml", 32 * 1024 * 1024 + 1);
+    const result = await readDocx(bytes);
+    expect(result.status).toBe("failed");
+    expect(result.passages).toEqual([]);
   });
 
   it("orders PowerPoint slides by number, not by archive name", async () => {
@@ -261,6 +310,43 @@ describe("Excel reading", () => {
     expect(text).not.toContain("Drop");
     expect(text).not.toContain("Nope");
     expect(result.reason).toContain("column XFD");
+  });
+
+  it("writes a merged heading once and leaves the covered columns blank", async () => {
+    const bytes = stored([
+      ["xl/workbook.xml",
+        '<workbook><sheets><sheet name="Sparse" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ["xl/_rels/workbook.xml.rels",
+        '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>'],
+      ["xl/worksheets/sheet1.xml",
+        '<worksheet><sheetData><row r="1">' +
+        '<c r="A1" t="inlineStr"><is><t>Heading</t></is></c>' +
+        '<c r="D1" t="inlineStr"><is><t>End</t></is></c></row></sheetData>' +
+        '<mergeCells count="1"><mergeCell ref="A1:C1"/></mergeCells></worksheet>'],
+    ]);
+    const result = await readXlsx(bytes);
+    const text = result.passages.map((passage) => passage.text).join("");
+    expect(result.status).toBe("success");
+    expect(text).toContain("Heading\t\t\tEnd");
+    expect(text).not.toContain("Heading\tHeading");
+  });
+
+  it("does not expand a merge that is too large to lay out", async () => {
+    const bytes = stored([
+      ["xl/workbook.xml",
+        '<workbook><sheets><sheet name="Sparse" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ["xl/_rels/workbook.xml.rels",
+        '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>'],
+      ["xl/worksheets/sheet1.xml",
+        '<worksheet><sheetData><row r="1">' +
+        '<c r="A1" t="inlineStr"><is><t>Keep</t></is></c></row></sheetData>' +
+        '<mergeCells count="1"><mergeCell ref="A1:XFD20000"/></mergeCells></worksheet>'],
+    ]);
+    const result = await readXlsx(bytes);
+    const text = result.passages.map((passage) => passage.text).join("");
+    expect(result.status).toBe("partial");
+    expect(text).toContain("Keep");
+    expect(result.reason).toContain("too large");
   });
 
   it("stops a sparse sheet once the laid-out cells pass the cap", async () => {

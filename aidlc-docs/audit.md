@@ -9909,3 +9909,12 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 follow-up. Lawrence asked to replace the hand-rolled readers, fix the open review findings, test, and get a merge decision.
 
 ---
+
+## Reader-swap review fixes
+
+**Timestamp**: 2026-12-15T13:38:00Z
+**User Input**: "go ahead. fix the stuff and use a better reader. implement, test, then review and lmk if ready to merge"
+**AI Response**: The independent review of the reader swap was not merge-ready. It found two high issues and three medium issues. Every part of a Word or Excel file now counts toward the size cap, including styles and comments the reader opens later. A spreadsheet merge is removed before Excel is loaded, so a huge merge is not built in memory, and a merged heading is written once with the covered columns left blank. A school Canvas page is remembered from the live page, before cleaning removes the header. Word is read as plain text, so a heading stays on its own line and an encoded character is decoded once. Typecheck, 957 tests in 82 files, and both builds passed. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. Another independent review of this fix is required before merge.
+**Context**: U-01 follow-up after the review of the maintained-reader commit returned not merge-ready.
+
+---

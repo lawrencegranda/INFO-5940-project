@@ -5,7 +5,14 @@ import { toBase64, type EmbedRead, type FailureReason, type ReadOptions } from '
 import { transfer, type TransferOutcome } from './transfer.ts';
 
 // What the content script hands the worker at the moment of the click.
-export type PageCapture = { address: string; html: string; embeds: Embed[]; isPdf?: boolean };
+export type PageCapture = {
+  address: string;
+  html: string;
+  embeds: Embed[];
+  isPdf?: boolean;
+  // Set from the live page, before cleaning removes the Canvas header.
+  canvasPage?: boolean;
+};
 
 // `savePage` false leaves the page itself unsaved and saves only the ticked
 // files. Absent or true keeps the page, as every earlier request did.
@@ -47,7 +54,9 @@ function savedCanvasPage(address: string): { address: string; canvasAttachment?:
 
 async function rememberCanvasPage(page: PageCapture): Promise<void> {
   const pageUrl = URL.parse(page.address);
-  if (pageUrl && pageShowsCanvas(page.html)) await rememberCanvasOrigin(pageUrl.origin);
+  if (pageUrl && (page.canvasPage === true || pageShowsCanvas(page.html))) {
+    await rememberCanvasOrigin(pageUrl.origin);
+  }
   for (const embed of page.embeds) {
     if (!embed.canvasAttachment) continue;
     const embedUrl = URL.parse(embed.address);
