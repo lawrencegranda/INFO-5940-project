@@ -10015,3 +10015,11 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 follow-up after the confirmation review of 3f96f37. Node 22 typecheck, 991 tests in 83 files, both builds, and eight Chromium popup checks passed.
 
 ---
+## Review follow-up: label quality, a read deadline, and a page size check
+
+**Timestamp**: 2026-12-16T00:09:00Z
+**User Input**: go a head and fix. then re-review and lmk what else is open. and give me a summary of what changed in this PR. make sure to push and update PR. follow AI-DLC and audit. once all done, give me instructions and start for me test
+**AI Response**: The confirmation review on 231ef05 found four medium and one low finding, with no high or critical one, and confirmed the local-name and cancel-rejection fixes as correct. All five are fixed. A row's label is now chosen by how well it names a file, so an unnamed preview link that falls back to the bare URL segment "42" no longer beats "Syllabus.pdf"; this was reproduced before the change and is tested in both link orders. A site-wide header is no longer treated as a link's own row, so a file name in page chrome cannot name a download; only a Canvas file-preview header counts. The bounded reader now has a per-chunk deadline, so a connection that stays open without sending ends as a stated failure the student can read instead of a popup that never finishes. A page's own HTML now passes the same size budget as a file, so an oversized page is refused in the popup with a plain reason instead of being encoded and failing later as an opaque HTTP 413. The state's Build and Test, remaining-work, and pending lines are marked historical so they no longer read as a finished gate beside an open one. Each new test was run against its reverted fix and confirmed to fail, including the stall case, which hangs without the deadline.
+**Context**: U-01 follow-up after the confirmation review of 231ef05. Node 22 typecheck, 996 tests in 83 files, both builds, and eight Chromium popup checks passed.
+
+---

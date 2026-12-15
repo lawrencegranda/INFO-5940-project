@@ -1,4 +1,5 @@
 import { canvasAttachment, canvasPageAddress, isKnownCanvas, loadCanvasOrigins, pageShowsCanvas, rememberCanvasOrigin } from '../canvas-file.ts';
+import { MAX_CAPTURE_BYTES, TOO_LARGE_REASON } from '../capture-size.ts';
 import type { Course } from '../library/domain.ts';
 import type { Embed } from './discover.ts';
 import { toBase64, type EmbedRead, type FailureReason, type ReadOptions } from './embed-fetch.ts';
@@ -111,11 +112,19 @@ export async function saveSelection(
         rows.push({ label: 'This page', address: saved.address, outcome: 'Failed', detail: failed(error) });
       }
     } else {
-      const html = toBase64(new TextEncoder().encode(page.html));
-      try {
-        rows.push({ label: 'This page', address: page.address, outcome: await sendSave(page.address, request.course, { bytesBase64: html }, options), detail: null });
-      } catch (error) {
-        rows.push({ label: 'This page', address: page.address, outcome: 'Failed', detail: failed(error) });
+      // The page is sent as base64 JSON like a file, so the same budget
+      // applies. A page past it is refused here instead of failing later as an
+      // opaque HTTP 413 with no reason the student can read.
+      const text = new TextEncoder().encode(page.html);
+      if (text.byteLength > MAX_CAPTURE_BYTES) {
+        rows.push({ label: 'This page', address: page.address, outcome: 'Not saved', detail: TOO_LARGE_REASON });
+      } else {
+        const html = toBase64(text);
+        try {
+          rows.push({ label: 'This page', address: page.address, outcome: await sendSave(page.address, request.course, { bytesBase64: html }, options), detail: null });
+        } catch (error) {
+          rows.push({ label: 'This page', address: page.address, outcome: 'Failed', detail: failed(error) });
+        }
       }
     }
   }
@@ -196,6 +205,8 @@ const SHOWN: Record<string, string> = {
   "couldn't download the file": "Couldn't download the file.",
   'blocked embed': 'Blocked embed (a file on another site is not downloaded).',
   'empty file': 'The file is empty.',
+  "The download stopped before the file arrived.": "The download stopped before the file arrived. Try again.",
+  "Too large to save (over 11 MB).": "Too large to save (over 11 MB).",
   'cancelled capture': 'The capture was cancelled.',
   'not selected': 'Not selected.',
 };

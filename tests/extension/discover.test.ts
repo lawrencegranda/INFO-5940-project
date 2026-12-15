@@ -430,6 +430,26 @@ it.each([false, true])('keeps a real name that has no extension (preview first: 
   expect(embeds[0].label).toBe('main');
 });
 
+it.each([false, true])('prefers a real file name over a bare URL segment (unnamed link first: %s)', (previewFirst) => {
+  const links = ['<a href="/courses/1/files/42?wrap=1"></a>', '<a href="/files/42/download?download_frd=1">Syllabus.pdf</a>'];
+  if (previewFirst) links.reverse();
+  const embeds = findEmbeds(canvasDoc(links.join('')), page);
+  expect(embeds).toHaveLength(1);
+  expect(embeds[0].label).toBe('Syllabus.pdf');
+});
+
+it('does not take a file name from an unrelated site header', () => {
+  // A site-wide header can hold a file name that belongs to something else.
+  // Only a file-preview header is the link's own row.
+  const embeds = findEmbeds(doc(`
+    <header class="ic-app-header">
+      <h1>Course home.pdf</h1>
+      <div><a href="/files/42/download?download_frd=1">Download</a></div>
+    </header>
+  `), 'https://course.example/week');
+  expect(embeds.map((embed) => embed.label)).toEqual(['Download']);
+});
+
 it('takes the name from a preview link when the download control says only "Download"', () => {
   const embeds = findEmbeds(canvasDoc(`
     <a href="/files/42/download?download_frd=1">Download</a>

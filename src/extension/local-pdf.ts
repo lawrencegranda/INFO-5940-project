@@ -1,6 +1,6 @@
 import type { Course } from '../library/domain.ts';
 import { hasPdfMagic } from '../pdf-type.ts';
-import { TOO_LARGE_REASON } from '../capture-size.ts';
+import { STALLED_REASON, TOO_LARGE_REASON } from '../capture-size.ts';
 import { readCappedBody } from './bounded-body.ts';
 import { toBase64 } from './embed-fetch.ts';
 import type { SaveRow } from './save-flow.ts';
@@ -38,6 +38,7 @@ export async function saveLocalPdf(
     if (!response.ok) throw new Error('Unreadable file');
     const capped = await readCappedBody(response);
     if ('tooLarge' in capped) return { ...row, outcome: 'Not saved', detail: TOO_LARGE_REASON };
+    if ('stalled' in capped) return { ...row, outcome: 'Not saved', detail: STALLED_REASON };
     bytes = capped.bytes;
   } catch {
     return { ...row, outcome: 'Not saved', detail: 'Could not read the open local PDF. Use Import files in Course Copilot.' };

@@ -16,3 +16,6 @@ export const MAX_CAPTURE_BYTES = 11_000_000;
 // What the popup says when it refuses a file. Says the limit, not the reason,
 // because the student cannot change the transport.
 export const TOO_LARGE_REASON = "Too large to save (over 11 MB).";
+
+// What the popup says when a download stops sending before the file arrives.
+export const STALLED_REASON = "The download stopped before the file arrived.";

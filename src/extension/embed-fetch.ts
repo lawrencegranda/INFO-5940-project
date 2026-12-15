@@ -1,5 +1,5 @@
 import { hasPdfMagic, isPdfMime } from '../pdf-type.ts';
-import { TOO_LARGE_REASON } from '../capture-size.ts';
+import { STALLED_REASON, TOO_LARGE_REASON } from '../capture-size.ts';
 import { readCappedBody } from './bounded-body.ts';
 import { FILE_EXTENSION, FILE_ROUTE } from './discover.ts';
 
@@ -15,7 +15,7 @@ export type MissingReason = 'blocked embed' | 'login wall' | 'empty file' | 'can
 // student sees what the site answered. Lawrence's 2026-12-11 decision on
 // issue #14 adds these to rule 2. "blocked embed" stays for embeds the capture
 // policy skips (a file on another site).
-export type SiteReason = 'file not found' | 'access denied' | `couldn't download the file (HTTP ${number})` | "couldn't download the file" | typeof TOO_LARGE_REASON;
+export type SiteReason = 'file not found' | 'access denied' | `couldn't download the file (HTTP ${number})` | "couldn't download the file" | typeof TOO_LARGE_REASON | typeof STALLED_REASON;
 
 export type FailureReason = MissingReason | SiteReason;
 
@@ -192,6 +192,7 @@ export async function readEmbed(address: string, pageOrigin: string, send: typeo
   // chunks and the read is cancelled at the shared budget.
   const capped = await readCappedBody(response);
   if ('tooLarge' in capped) return { failureReason: TOO_LARGE_REASON };
+  if ('stalled' in capped) return { failureReason: STALLED_REASON };
   const bytes = capped.bytes;
   if (bytes.byteLength === 0) return { failureReason: 'empty file' };
   const contentType = response.headers.get('content-type') ?? '';

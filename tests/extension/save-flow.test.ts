@@ -679,3 +679,15 @@ it('keeps the first recorded file name when a later save finds another', async (
   const document = place && store.getDocument(place.documentId);
   expect(documentName(document!)).toBe('Syllabus.pdf');
 });
+
+it('refuses a page too large to send instead of failing later with no reason', async () => {
+  const address = 'https://course.example/huge';
+  // A page past the shared budget would be encoded and then refused by the
+  // library as an opaque 413, so it is refused here with a plain reason.
+  const html = '<html><body>' + 'x'.repeat(11_500_000) + '</body></html>';
+  const rows = await saveSelection({ address, html, embeds: [] }, { course, selected: [] }, vi.fn(), { send });
+  expect(rows).toEqual([{
+    label: 'This page', address, outcome: 'Not saved', detail: 'Too large to save (over 11 MB).',
+  }]);
+  expect(readEmbed).not.toHaveBeenCalled();
+});

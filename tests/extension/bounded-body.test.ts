@@ -32,11 +32,13 @@ it('stops at the budget when no length is declared', async () => {
 });
 
 it('does not wait for a cancel that never settles', async () => {
-  const chunk = new Uint8Array(MAX_CAPTURE_BYTES + 1);
-  let pulls = 0;
+  const chunk = new Uint8Array(1024 * 1024);
+  let sent = 0;
   const stream = new ReadableStream({
     pull(controller) {
-      pulls += 1;
+      // Far more than the budget; the read must stop long before the end.
+      if (sent > 14) { controller.close(); return; }
+      sent += 1;
       controller.enqueue(chunk);
     },
     // A cancel that never settles must not hold the row open.
@@ -49,5 +51,17 @@ it('does not wait for a cancel that never settles', async () => {
     new Promise((resolve) => setTimeout(() => resolve('hung'), 1000)),
   ]);
   expect(answer).toEqual({ tooLarge: true });
-  expect(pulls).toBe(1);
+  // It stopped at the budget (about 11 chunks), not at the end of the stream.
+  expect(sent).toBeLessThan(14);
+});
+
+it('gives up on a body that stalls without closing', async () => {
+  // A connection that stays open and never sends again.
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array([1, 2, 3]));
+    },
+  });
+  const answer = await readCappedBody(new Response(stream), 50);
+  expect(answer).toEqual({ stalled: true });
 });

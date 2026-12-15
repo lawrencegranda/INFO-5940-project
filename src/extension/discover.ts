@@ -101,7 +101,7 @@ function fileNameCandidate(raw: string | null | undefined): string | null {
 const FULL_FILENAME = /^[^/\\\n]{1,96}\.(?:pdf|docx?|pptx?|xlsx?|txt|csv|md|rtf|odt|odp|ods)$/i;
 
 // The link's own row, so a sibling row's name is never borrowed.
-const OWN_ROW = 'tr, li, .ig-row, [role="row"], header, .file-preview-header';
+const OWN_ROW = 'tr, li, .ig-row, [role="row"], .file-preview-header';
 const SHOW_ELEMENT = 1;
 const NEARBY_LIMIT = 300;
 
@@ -152,6 +152,15 @@ function linkLabel(link: Element, url: URL, text: string | null | undefined): st
   const nearby = nearbyFileName(link);
   if (nearby) return nearby;
   return labelFor(url, text);
+}
+
+// How well a label names a file. A URL segment such as "42" is barely a name,
+// a bare action word is not one, and a real file name is the best there is.
+function labelScore(label: string): number {
+  const name = fileNameCandidate(label);
+  if (name === null) return 0;
+  if (/^\d+$/.test(name)) return 1;
+  return FULL_FILENAME.test(name) ? 3 : 2;
 }
 
 function absolute(raw: string | null, base: string): URL | null {
@@ -232,13 +241,16 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
         const chosen = rank > seen.rank ? { ...embed, label: row.label } : row;
         const other = rank > seen.rank ? row : embed;
         // One of the two links may name the file while the other says only
-        // "Download" or "Preview". Any real name wins whichever link carried
-        // it, and when both name the file the higher-ranked row decides.
-        const named = [embed.label, row.label].filter((label) => fileNameCandidate(label) !== null);
-        const soleName = named.length === 1 ? named[0] : null;
+        // "Download", "Preview", or a bare URL segment such as "42". The best
+        // name wins whichever link carried it, in either order.
+        const embedScore = labelScore(embed.label);
+        const rowScore = labelScore(row.label);
+        const better = embedScore > rowScore ? embed.label
+          : rowScore > embedScore ? row.label
+          : null;
         let merged: Embed = {
           ...chosen,
-          ...(soleName && soleName !== chosen.label ? { label: soleName } : {}),
+          ...(better && better !== chosen.label ? { label: better } : {}),
           ...(row.pdfOnly === 'declared' || embed.pdfOnly === 'declared'
             ? { pdfOnly: 'declared' as const }
             : row.pdfOnly || embed.pdfOnly ? { pdfOnly: true as const } : {}),
