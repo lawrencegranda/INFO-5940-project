@@ -5,6 +5,7 @@ import {
 } from "node:http";
 import { createAsk } from "./ask.ts";
 import { runAskHarness } from "./ask-harness.ts";
+import { SAVE_BODY_MAX_BYTES } from "../capture-size.ts";
 import type { CourseGate } from "./course-gate.ts";
 import type { Course, DocumentMetadata, SourcePlace } from "./domain.ts";
 import type { ModelGateway } from "./gateways/contracts.ts";
@@ -955,7 +956,7 @@ function decodeBytes(value: string): Uint8Array {
 
 function readBody(
   request: IncomingMessage,
-  maxBytes = 16_000_000,
+  maxBytes = SAVE_BODY_MAX_BYTES,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -970,7 +971,7 @@ function readBody(
           new RequestTooLargeError(
             maxBytes === MAX_ASK_BODY_BYTES
               ? "The question request is too large."
-              : "The save is larger than 16 MB.",
+              : "The save is larger than 11 MB.",
           ),
         );
         request.resume();

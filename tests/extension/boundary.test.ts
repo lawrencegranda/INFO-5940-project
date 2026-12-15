@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { fetchCourses, LIBRARY_NOT_RUNNING } from '../../src/extension/library.ts';
 import { isSaveMessage } from '../../src/extension/messages.ts';
+import { MAX_CAPTURE_BYTES, SAVE_BODY_MAX_BYTES } from '../../src/capture-size.ts';
 
 const source = (name: string) => readFileSync(new URL('../../src/extension/' + name, import.meta.url), 'utf8');
 
@@ -213,4 +214,16 @@ it('runs collectPage, background save, and fetchEmbedInPage together across rein
     delete (globalThis as { courseCopilotCapture?: unknown }).courseCopilotCapture;
     vi.unstubAllGlobals();
   }
+});
+
+it('keeps the capture budget inside the library save body limit', () => {
+  // A save travels as base64 JSON, so the file's base64 form plus the small
+  // envelope must fit the library's request body, or a capture is buffered in
+  // the popup and then refused with no useful reason.
+  const encoded = Math.ceil(MAX_CAPTURE_BYTES / 3) * 4;
+  expect(encoded + 2000).toBeLessThan(SAVE_BODY_MAX_BYTES);
+  // The cap is close enough to the transport that it is not just decoration:
+  // the largest file the body could carry is within one doubling.
+  const largestFitting = Math.floor((SAVE_BODY_MAX_BYTES - 2000) / 4) * 3;
+  expect(MAX_CAPTURE_BYTES).toBeGreaterThan(largestFitting / 1.5);
 });

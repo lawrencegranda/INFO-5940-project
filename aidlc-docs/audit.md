@@ -9983,4 +9983,11 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 follow-up after the latest independent review (run on d803b59 with the Claude CLI, since the review tool then in use had reached its usage limit) returned not merge-ready with two medium and seven low findings and no high or critical finding.
 
 ---
+## Review follow-up: one shared size budget and stage wording
 
+**Timestamp**: 2026-12-15T15:30:00Z
+**User Input**: go a head and fix. then re-review and lmk what else is open. and give me a summary of what changed in this PR. make sure to push and update PR. follow AI-DLC and audit. once all done, give me instructions and start for me test
+**AI Response**: The next independent review (GPT-5.6 Sol, read-only clone) found one high, one medium, and one low issue, and no test or typecheck failure. It was right that the 100 MB local cap recorded in the previous entry could never work: a save travels to the library as base64 JSON and the library refuses a save body over 16 MB, so a file between roughly 12 MB and 100 MB would be read in full, then refused, with no useful reason. A single shared budget now defines the limit once: src/capture-size.ts holds the 16 MB body limit, an 11 MB file cap whose base64 form plus the small envelope fits inside it, and one plain wording for the refusal. The library's request-reader default and its "save is larger than" message both use it, the embed reader and the local PDF reader refuse a larger file before buffering it when the server declares a length and again after reading, and a new test asserts the cap fits the body with room for the envelope and is not far below what the body could carry. The capture budget therefore drops to 11 MB from 100 MB, which is the honest limit of this transport. The state's Current Stage line claimed Construction was complete while a live acceptance item was still unchecked; it now says Construction with that one U-01 retest open. The audit's trailing blank line, which made git diff --check warn, is removed.
+**Context**: U-01 follow-up after the review of fb2c5b7 returned not merge-ready for the size-contract and state-wording reasons only.
+
+---
