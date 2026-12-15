@@ -118,6 +118,7 @@ describe("conflicts read", () => {
           courseId: info.id,
           results: [],
           notBuilt: [{ documentId: saved.documentId, versionId: saved.versionId }],
+          factsBuilding: [],
         },
       });
     } finally {

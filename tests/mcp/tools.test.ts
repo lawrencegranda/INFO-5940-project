@@ -92,7 +92,8 @@ it('every course tool needs a courseId', async () => {
 
 it('get_conflicts reads the conflicts route for a known course', async () => {
   expect(await tools().get_conflicts({ courseId: mine.id })).toEqual({
-    ok: true, value: { courseId: mine.id, results: [], notBuilt: expect.any(Array) },
+    ok: true,
+    value: { courseId: mine.id, results: [], notBuilt: expect.any(Array), factsBuilding: [] },
   });
 });
 

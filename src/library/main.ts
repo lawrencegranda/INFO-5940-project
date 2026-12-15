@@ -3,7 +3,7 @@ import { createCourseGate } from "./course-gate.ts";
 import { textExtractor } from "./extraction/extractor.ts";
 import { createJobRunner } from "./jobs.ts";
 import { createOllamaGateway, resolvePreferredOllamaModel } from "./gateways/ollama.ts";
-import { buildFacts } from "./knowledge/build.ts";
+import { trackFactsBuild } from "./knowledge/facts-build-flight.ts";
 import {
   LIBRARY_HOST,
   LIBRARY_PORT,
@@ -24,12 +24,7 @@ const jobs = createJobRunner(
   store,
   textExtractor,
   async (documentId, versionId) => {
-    const built = await buildFacts(store, gateway, documentId, versionId);
-    if (built.status === "refused") {
-      console.error(`Course facts were not saved: ${built.reason}`);
-    } else if ((built.status === "saved" || built.status === "empty") && built.error) {
-      console.error(built.error);
-    }
+    await trackFactsBuild(store, gateway, documentId, versionId);
   },
 );
 

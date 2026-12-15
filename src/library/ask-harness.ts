@@ -16,6 +16,15 @@ import type { EvidenceRef, FetchedPassage } from "./query/contracts.ts";
 import { readDocumentPassages } from "./query/document-passages.ts";
 import { fetchPassages, searchCourse } from "./query/word-search.ts";
 import type { LibraryStore } from "./store.ts";
+import {
+  ASK_ALREADY_READ,
+  ASK_RETRY_BLANK_MAIN,
+  askRetryMissingItem,
+  askRetryMultiCourse,
+  askRetrySourceOnly,
+  askRetryUnsupported,
+  stripHarnessRetrySentences,
+} from "./ask-harness-retry.ts";
 
 const MAX_STEPS = 4;
 const MAX_GATEWAY_PASSAGES = 16;
@@ -465,7 +474,9 @@ export async function runAskHarness(
       const answerIds = Array.isArray(generated.data.passageIds)
         ? generated.data.passageIds.filter((id): id is string => typeof id === "string")
         : [];
-      const answerText = typeof generated.data.text === "string" ? generated.data.text : "";
+      const answerText = stripHarnessRetrySentences(
+        typeof generated.data.text === "string" ? generated.data.text : "",
+      );
       const answerNotes = notesWithoutFactualAnswers(generated.data.notes);
       if (answerIds.length > 0 && answerText.trim() === "") {
         if (step < MAX_STEPS && !blankRetried) {
@@ -473,8 +484,7 @@ export async function runAskHarness(
           transcript.push({
             payload: {
               kind: "error",
-              error:
-                "You returned passageIds with an empty text string. Write a concise grounded answer in text citing those passageIds, or return passageIds: [] with an explanation in notes.",
+              error: ASK_RETRY_BLANK_MAIN,
             },
             docs: [],
           });
@@ -515,7 +525,10 @@ export async function runAskHarness(
       if (namedSource && answerIds.some((id) => seen.get(id)?.documentId !== namedSource.id)) {
         if (step < MAX_STEPS && !sourceRetried) {
           sourceRetried = true;
-          transcript.push({ payload: { kind: "error", error: `Answer this question using only the requested document ${namedSource.id}. Read its passages before answering.` }, docs: [] });
+          transcript.push({
+            payload: { kind: "error", error: askRetrySourceOnly(namedSource.id) },
+            docs: [],
+          });
           continue;
         }
         return appendUnselectedNotice(
@@ -527,7 +540,7 @@ export async function runAskHarness(
         store,
         active,
         input.questionId,
-        { ...generated.data, notes: answerNotes },
+        { ...generated.data, text: answerText, notes: answerNotes },
         seen,
         deliveredIds,
         model,
@@ -552,7 +565,7 @@ export async function runAskHarness(
             transcript.push({
               payload: {
                 kind: "error",
-                error: `None of your cited passages mention ${missingItem}. Search or read files for ${missingItem}; if no file in the selected courses mentions ${missingItem}, do NOT substitute another assignment—return action="answer", text="", passageIds=[], and state in notes that ${missingItem} is not mentioned.`,
+                error: askRetryMissingItem(missingItem),
               },
               docs: [],
             });
@@ -580,7 +593,7 @@ export async function runAskHarness(
             transcript.push({
               payload: {
                 kind: "error",
-                error: `Your answer included factual details (${unsupported.join(", ")}) not found in the cited passages. Cite the exact passage containing those details or remove unsupported claims.`,
+                error: askRetryUnsupported(unsupported.join(", ")),
               },
               docs: [],
             });
@@ -618,7 +631,7 @@ export async function runAskHarness(
                 transcript.push({
                   payload: {
                     kind: "error",
-                    error: `Multiple selected courses (${requiredCourses.join(", ")}) have relevant passages. Cover all matching courses with citations from each course, or explicitly ask in notes which course the user meant.`,
+                    error: askRetryMultiCourse(requiredCourses),
                   },
                   docs: [],
                 });
@@ -666,8 +679,7 @@ export async function runAskHarness(
       transcript.push({
         payload: {
           kind: "error",
-          error:
-            "That exact read was already completed and its results are above. Choose a different read or return action=\"answer\" now.",
+          error: ASK_ALREADY_READ,
         },
         docs: [],
       });
@@ -2120,7 +2132,7 @@ function notesWithoutFactualAnswers(raw: unknown): string[] {
   const negativeDisclaimer = /\b(?:no|not|never|none|neither|nor|missing|unavailable|omitted|unmentioned|doesn't|does not|don't|do not|isn't|is not)\b/i;
   return raw.flatMap((note) => {
     if (typeof note !== "string") return [];
-    const remaining = note.split(/(?<=[.!?\n;])\s+/).filter((line) =>
+    const remaining = stripHarnessRetrySentences(note).split(/(?<=[.!?\n;])\s+/).filter((line) =>
       negativeDisclaimer.test(line)
       || (gradeWeights(line).length === 0 && parsedDeadlineClaims(line).length === 0),
     ).join(" ").trim();

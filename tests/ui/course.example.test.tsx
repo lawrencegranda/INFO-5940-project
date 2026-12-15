@@ -97,11 +97,17 @@ function fact(subject: string, value: string, documentId: string, quote: string,
 }
 
 // The library's own precedence rules, so the stub answers like the route.
-function conflicts(courseId: string, facts: StoredFact[], notBuilt: string[] = []): CourseConflicts {
+function conflicts(
+  courseId: string,
+  facts: StoredFact[],
+  notBuilt: string[] = [],
+  factsBuilding: string[] = [],
+): CourseConflicts {
   return {
     courseId,
     results: precedenceView(courseId, facts),
     notBuilt: notBuilt.map((documentId) => ({ documentId, versionId: "v1" })),
+    factsBuilding,
   };
 }
 
@@ -407,13 +413,25 @@ describe("Courses home (rule 17)", () => {
   it("says files are still being checked for dates", async () => {
     const api = stubApi({
       listCourses: vi.fn(() => ok([HIST])),
-      readConflicts: vi.fn(() => ok(conflicts(HIST.id, [], ["h1"]))),
+      readConflicts: vi.fn(() => ok(conflicts(HIST.id, [], ["h1"], ["h1"]))),
     });
     open(api, { kind: "home" });
     expect((await screen.findByTestId("coming-up-empty")).textContent).toBe(
       "Checking 1 file for deadlines and exam dates.",
     );
     expect(screen.getByTestId("checking-note").textContent).toContain("Still checking 1 file for dates.");
+  });
+
+  it("does not keep checking a file whose facts build has settled", async () => {
+    const api = stubApi({
+      listCourses: vi.fn(() => ok([HIST])),
+      readConflicts: vi.fn(() => ok(conflicts(HIST.id, [], ["h1"]))),
+    });
+    open(api, { kind: "home" });
+    expect((await screen.findByTestId("coming-up-empty")).textContent).toBe(
+      "No deadlines or exam dates in your saved files yet. Saving each course's syllabus usually helps.",
+    );
+    expect(screen.queryByTestId("checking-note")).toBeNull();
   });
 });
 

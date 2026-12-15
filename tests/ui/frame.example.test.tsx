@@ -23,7 +23,7 @@ function stubApi(courses: Course[] = [INFO, HIST]): LibraryApi {
     listCourses: vi.fn(() => ok(courses)),
     listInbox: vi.fn(() => ok<StoredDocument[]>([])),
     listCourseDocuments: vi.fn(() => ok<StoredDocument[]>([])),
-    readConflicts: vi.fn((courseId: string) => ok({ courseId, results: [], notBuilt: [] })),
+    readConflicts: vi.fn((courseId: string) => ok({ courseId, results: [], notBuilt: [], factsBuilding: [] })),
   } as unknown as LibraryApi;
 }
 

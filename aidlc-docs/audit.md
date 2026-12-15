@@ -10063,3 +10063,43 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: Post-merge AI-DLC audit and documentation closeout for PR #60.
 
 ---
+
+## Issue 54 real-site fixes
+
+**Timestamp**: 2026-12-15T21:13:00Z
+**User Input**: "check which ones are easy, and which ones are hard. we want to fix all the important ones + the easy ones."
+**AI Response**: "Fixed the local bugs from issue 54: Gradescope ISO timestamps, a due line under an item title, Ed post dates stored as exam dates, Canvas download names, facts built when an Inbox file is filed, Inbox refresh while open, filing ids that omit hyphens, Ask retry text hidden from notes, skip-to-content lines dropped, and the README Node line. Left the shared-byte two-course schema and Ask's wrong-course citation check unchanged. Typecheck passed and npm test passed, 83 files, 1005 tests."
+**Context**: Issue 54 follow-up on main after f9a5c64. Important local fixes plus the small ones. Schema dedup and citation entailment stay open.
+
+---
+
+## Issue 54 tighten pass (correction)
+
+**Timestamp**: 2026-12-15T22:45:00Z
+**User Input**: "Tighten the issue 54 fixes — Implement the plan as specified, it is attached for your reference. Do NOT edit the plan file itself."
+**AI Response**: Second pass tightened the first uncommitted fixes: subject-sentence exam-date cues with posted disqualified and one-line title lookback; Ask retry strings defined once, stripped from answers, and passed through finish(); metadata returns before background facts builds with per-document locks and factsBuilding on conflicts; shared fileNameCandidate filtering; inbox idle reload respects pollMs and dedupes; Unicode filing keys with segment split; whole-line skip-link removal; ISO calendar-day comment and guards; README Node wording. npm run typecheck and npm test run at completion.
+**Context**: Replaces the over-broad completion claim in the Issue 54 real-site fixes entry above; schema dedup and Ask wrong-course citation remain open.
+
+---
+
+## Issue 54 regression close and pull request
+
+**Timestamp**: 2026-12-15T22:20:00Z
+**User Input**: "make sure to follow AI-DLC and audit/log as necessary.
+
+once done, can you go ahead and push PR to main, and tag Chloe. tell her to review + take over the fixes if possible. She can merge/fix if needed. and also need to retest like in issue #54"
+**AI Response**: "Logged this request, then opened a pull request to main for the Issue 54 fixes and the later regression close. Asked @chloeshixuanwang-bit to review, take over, merge or fix, and retest the real-site checks from issue 54. Same-bytes two-course dedup and Ask wrong-course citation stay open."
+**Context**: Audit append before the branch commit. Construction follow-up, not a new lifecycle stage.
+
+---
+
+## Issue 54 pull request opened
+
+**Timestamp**: 2026-12-15T22:22:00Z
+**User Input**: "make sure to follow AI-DLC and audit/log as necessary.
+
+once done, can you go ahead and push PR to main, and tag Chloe. tell her to review + take over the fixes if possible. She can merge/fix if needed. and also need to retest like in issue #54"
+**AI Response**: "Opened https://github.com/lawrencegranda/INFO-5940-project/pull/63 against main from fix/issue-54-real-site at 16543b9. Requested review from chloeshixuanwang-bit. The pull request asks her to review, take over, merge or fix, and retest the issue 54 real-site checks."
+**Context**: Records the pull request URL after GitHub assigned number 63.
+
+---

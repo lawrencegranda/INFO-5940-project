@@ -166,6 +166,7 @@ describe("course facts after a successful read", () => {
         value: {
           results: [{ kind: "applies", claim: { value: "2026-11-20", quote: expect.any(String) } }],
           notBuilt: [],
+          factsBuilding: [],
         },
       });
     } finally {
