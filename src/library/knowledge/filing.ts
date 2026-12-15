@@ -61,6 +61,39 @@ export function filingPrompt(courses: Course[]): string {
   ].join("\n");
 }
 
+function looseCourseKey(value: string): string {
+  return value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+function matchKeysForAnswer(courseId: string): string[] {
+  const keys = new Set<string>();
+  const full = looseCourseKey(courseId);
+  if (full) keys.add(full);
+  for (const piece of courseId.split(/[:|()]/)) {
+    const key = looseCourseKey(piece);
+    if (key) keys.add(key);
+  }
+  return [...keys];
+}
+
+// Exact id first. Otherwise each segment split on `:`, `|`, or parentheses.
+function courseFromAnswer(courses: Course[], courseId: string): Course | "none" | "many" {
+  const exact = courses.find((each) => each.id === courseId);
+  if (exact) return exact;
+  let found: Course | null = null;
+  for (const wanted of matchKeysForAnswer(courseId)) {
+    const matches = courses.filter(
+      (each) => looseCourseKey(each.id) === wanted || looseCourseKey(each.title) === wanted,
+    );
+    if (matches.length > 1) return "many";
+    if (matches.length === 1) {
+      if (found && found.id !== matches[0].id) return "many";
+      found = matches[0];
+    }
+  }
+  return found ?? "none";
+}
+
 function rejected(reason: string): FilingResult {
   return { status: "rejected", error: `The model's filing suggestion could not be used: ${reason}.` };
 }
@@ -106,9 +139,13 @@ export async function suggestFiling(
     return { status: "no-match" };
   }
   // Rule 29: only a course the student already has. A name from the source
-  // never creates a course.
-  const course = input.courses.find((each) => each.id === courseId);
-  if (!course) {
+  // never creates a course. "COMM2450" and "COMM 2450" are the same course as
+  // id "comm-2450" when exactly one course matches.
+  const course = courseFromAnswer(input.courses, courseId);
+  if (course === "many") {
+    return rejected(`"${courseId}" matches more than one course`);
+  }
+  if (course === "none") {
     return rejected(`"${courseId}" is not one of your courses`);
   }
   const sent = new Set(first.passages.map((passage) => passage.passageId));

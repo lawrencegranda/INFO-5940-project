@@ -174,7 +174,7 @@ describe("remove from a saved file page", () => {
     const api: CoursesApi = {
       listCourses: vi.fn(() => ok([INFO])),
       listCourseDocuments: vi.fn(() => ok(files)),
-      readConflicts: vi.fn(() => ok({ courseId: INFO.id, results: [], notBuilt: [] })),
+      readConflicts: vi.fn(() => ok({ courseId: INFO.id, results: [], notBuilt: [], factsBuilding: [] })),
       searchText: vi.fn(() => ok({ status: "ok", mode: "keyword", items: [] } as never)),
       editMetadata: vi.fn(() => Promise.resolve<ApiResult<never>>({ kind: "error", message: "Not stubbed." })),
       readDocument: vi.fn(() => ok(files[0])),
@@ -211,7 +211,7 @@ describe("remove from a saved file page", () => {
     const api = {
       listCourses: vi.fn(() => ok([INFO])),
       listCourseDocuments: vi.fn(() => ok([])),
-      readConflicts: vi.fn(() => ok({ courseId: INFO.id, results: [], notBuilt: [] })),
+      readConflicts: vi.fn(() => ok({ courseId: INFO.id, results: [], notBuilt: [], factsBuilding: [] })),
       searchText: vi.fn(),
       editMetadata: vi.fn(),
       readDocument: vi.fn(() => ok(doc({ courseId: INFO.id }))),
@@ -232,7 +232,7 @@ describe("remove from a saved file page", () => {
     const api = {
       listCourses: vi.fn(() => ok([INFO])),
       listCourseDocuments: vi.fn(() => ok(files)),
-      readConflicts: vi.fn(() => ok({ courseId: INFO.id, results: [], notBuilt: [] })),
+      readConflicts: vi.fn(() => ok({ courseId: INFO.id, results: [], notBuilt: [], factsBuilding: [] })),
       searchText: vi.fn(),
       editMetadata: vi.fn(),
       readDocument: vi.fn(() => ok(files[0])),
@@ -260,7 +260,7 @@ describe("remove from a saved file page", () => {
     const api = {
       listCourses: vi.fn(() => ok([INFO])),
       listCourseDocuments: vi.fn(() => ok(files)),
-      readConflicts: vi.fn(() => ok({ courseId: INFO.id, results: [], notBuilt: [] })),
+      readConflicts: vi.fn(() => ok({ courseId: INFO.id, results: [], notBuilt: [], factsBuilding: [] })),
       searchText: vi.fn(),
       editMetadata: vi.fn(),
       readDocument: vi.fn(() => ok(files[0])),
@@ -392,7 +392,7 @@ describe("remove from a saved file page", () => {
     const courseApi = {
       listCourses: vi.fn(() => ok([INFO])),
       listCourseDocuments: vi.fn(() => ok(files)),
-      readConflicts: vi.fn(() => ok({ courseId: INFO.id, results: [], notBuilt: [] })),
+      readConflicts: vi.fn(() => ok({ courseId: INFO.id, results: [], notBuilt: [], factsBuilding: [] })),
       searchText: vi.fn(),
       editMetadata: vi.fn(),
       readDocument: vi.fn(() => ok(files[0])),

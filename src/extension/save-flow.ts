@@ -1,7 +1,7 @@
 import { canvasAttachment, canvasPageAddress, isKnownCanvas, loadCanvasOrigins, pageShowsCanvas, rememberCanvasOrigin } from '../canvas-file.ts';
 import { MAX_CAPTURE_BYTES, TOO_LARGE_REASON } from '../capture-size.ts';
 import type { Course } from '../library/domain.ts';
-import type { Embed } from './discover.ts';
+import { FILE_EXTENSION, fileNameCandidate, type Embed } from './discover.ts';
 import { toBase64, type EmbedRead, type FailureReason, type ReadOptions } from './embed-fetch.ts';
 import { transfer, type TransferOutcome } from './transfer.ts';
 
@@ -47,12 +47,17 @@ function failed(error: unknown): string {
 
 // The file name a row shows, when the label really is a name. A page-style
 // label ("Canvas · week 3") is not sent: the library names a page from its
-// address already, and the address is the better source for it.
-const FILE_NAME_LABEL = /\.[\p{L}\p{N}]{1,8}$/u;
+// address already. An action label ("View PDF", "Download") is not a name
+// either. A title with no extension ("Assignment 2") is a name: the Canvas
+// download address has none, so dropping it leaves every file as
+// "Canvas · download".
+const PAGE_LABEL = /^[\p{L}\p{N}.+-]+ · /u;
 
 function sentName(label: string): string | undefined {
-  const name = label.replace(/\s+/g, ' ').trim();
-  return name !== '' && FILE_NAME_LABEL.test(name) ? name : undefined;
+  const name = fileNameCandidate(label);
+  if (!name) return undefined;
+  if (PAGE_LABEL.test(name) && !FILE_EXTENSION.test(name)) return undefined;
+  return name.slice(0, 200);
 }
 // The bytes are still fetched from the open address, which may carry the
 // verifier. The saved place is the one file address every other link uses.

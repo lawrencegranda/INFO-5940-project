@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import { textExtractor } from "../../../src/library/extraction/extractor.ts";
+import type { ModelGateway } from "../../../src/library/gateways/contracts.ts";
+import { createJobRunner } from "../../../src/library/jobs.ts";
+import { buildFacts } from "../../../src/library/knowledge/build.ts";
+import {
+  listFactsBuildInFlight,
+  trackFactsBuild,
+} from "../../../src/library/knowledge/facts-build-flight.ts";
+import { tempStore } from "../helpers.ts";
+
+const info = { id: "info-5940", title: "INFO 5940" };
+const syllabus = "Assignment 2 is due November 20, 2026.\n";
+
+describe("facts build flight", () => {
+  it("lists a build while it runs and clears the lock when it finishes", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/files/syllabus.txt" },
+        bytes: Buffer.from(syllabus),
+        course: info,
+        failureReason: null,
+        day: "2026-12-07",
+      });
+      if (!saved.stored || !saved.jobId) throw new Error("expected a stored file");
+      await createJobRunner(store, textExtractor).schedule(saved.jobId);
+      let during = false;
+      const gateway: ModelGateway = {
+        async generate() {
+          during = listFactsBuildInFlight(info.id).includes(saved.documentId);
+          return { status: "unavailable", reason: "off" };
+        },
+      };
+      await trackFactsBuild(store, gateway, saved.documentId, saved.versionId);
+      expect(during).toBe(true);
+      expect(listFactsBuildInFlight(info.id)).toEqual([]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("clears the lock when the build throws", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/files/syllabus.txt" },
+        bytes: Buffer.from(syllabus),
+        course: info,
+        failureReason: null,
+        day: "2026-12-07",
+      });
+      if (!saved.stored) throw new Error("expected a stored file");
+      store.listCitablePassagesWithRead = () => {
+        throw new Error("read failed");
+      };
+      const gateway: ModelGateway = { async generate() { return { status: "unavailable", reason: "off" }; } };
+      await trackFactsBuild(store, gateway, saved.documentId, saved.versionId);
+      expect(listFactsBuildInFlight(info.id)).toEqual([]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("does not save facts when the course changes before the save", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/files/syllabus.txt" },
+        bytes: Buffer.from(syllabus),
+        course: info,
+        failureReason: null,
+        day: "2026-12-07",
+      });
+      if (!saved.stored || !saved.jobId) throw new Error("expected a stored file");
+      await createJobRunner(store, textExtractor).schedule(saved.jobId);
+      const read = store.getDocument.bind(store);
+      let moved = false;
+      store.getDocument = (id) => {
+        const document = read(id);
+        if (moved && document?.id === saved.documentId) return { ...document, courseId: "elsewhere" };
+        return document;
+      };
+      const gateway: ModelGateway = {
+        async generate() {
+          moved = true;
+          return { status: "ok", data: { facts: [] }, model: "fake" };
+        },
+      };
+      const built = await buildFacts(store, gateway, saved.documentId, saved.versionId);
+      expect(built).toMatchObject({ status: "refused" });
+      expect(store.listFacts(info.id)).toEqual([]);
+    } finally {
+      cleanup();
+    }
+  });
+});

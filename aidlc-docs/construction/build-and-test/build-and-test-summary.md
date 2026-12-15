@@ -10,15 +10,21 @@
 - **Browser, model & site evidence:** Playwright verified desktop and `375px` mobile Ask/Inbox/Courses flows, the eight PDF-capture popup checks, and an isolated port-4319 `gemma3:4b` rebuild that recovered `7` dated facts via `Re-extract` on CS 6850 coursework where the older stored build found `0` (`PR #59`). Before-and-after passage counts for captured Canvas, Ed Discussion, Gradescope, and `cs.cornell.edu` pages are in [`real-site-capture-trial.md`](real-site-capture-trial.md).
 - **Operations:** Out of scope / not started.
 
-## Known Issues Still Open on `main` (Issue #54 re-test, `f9a5c64`, 2026-12-15)
+## Known Issues Still Open on `main` (Issue #54 retests, 2026-12-15)
 
-Chloe re-tested merged `main` at `f9a5c64` on macOS with Node `v22.21.0` and local Ollama `gemma3:4b`. A clean `npm ci`, `npm run typecheck`, `npm run build:ui` and `npm run build:extension` passed, and `npm test` passed 83 files, `996/996` tests. The test library held four real pages saved with the extension (two Canvas pages, Canvas with Gradescope embedded, and an Ed Discussion thread list) and one imported text file. Details are in [Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7744799807). These problems still fail and are not fixed for submission:
+Chloe retested on macOS with Node `v22.21.0` and local Ollama `gemma3:4b`. On PR #63 at `881cb70` (merged as `491d01e`), a clean `npm ci`, `npm run typecheck`, `npm run build:ui` and `npm run build:extension` passed, and `npm test` passed 85 files, `1023/1023` tests. The library held real ENMGT 6020 pages saved with the extension: the Canvas home, syllabus, two assignments, Grades, an announcement, a page, a PDF attachment and its file page, and Ed posts. Details are in [Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7752847063).
 
-1. **Facts aren't built for a document added to a course from the Inbox.** Facts are built only right after a text read, and `src/library/knowledge/build.ts` skips documents with no course. A page saved to the Inbox and added to a course later has no deadlines or conflicts until **Re-extract** is pressed. An imported file saying "The final paper is due December 20, 2026" was still `notBuilt` two minutes after it was added to a course; after Re-extract, the date appeared in Deadlines.
-2. **Post timestamps on an Ed thread list become item dates.** With `gemma3:4b`, the post times and day headers in the Ed list ("3 months ago, Sep 27, 2026, 7:38 PM") were saved as Quiz 1 dates, which made a false `quiz-1:exam-date` conflict (2026-09-25 vs 2026-09-27). Those facts came from the model, not the date rules.
-3. **Ask across all courses can cite the wrong course.** "When was the Innovation Scorecard assignment due?" (an ENMGT 6020 Ed post says "due 10/31") was answered "due December 20, 2026", citing a COMM 2450 file. The citation check passes because the passage was retrieved, but the passage doesn't support the answer.
-4. **Gradescope inside Canvas saves only the Canvas frame.** A Canvas page that embeds Gradescope saved 368 characters of Canvas menu. Opening Gradescope in its own tab works, as the extension README says.
-5. **The Ed page keeps its menu text.** The `<main>` pruning from PR #55 works on Canvas: after Re-extract, the Canvas home starts at "Recent Announcements." The Ed thread list still starts with "Skip to main content."
+**Fixed by PR #63 and confirmed in the retest:** facts are built when an Inbox file is added to a course (no Re-extract needed), ISO timestamps such as `2026-12-18T23:59:00Z` keep their calendar date, a due line under an item title gets that item, Canvas attachments keep their real names, and Ask no longer shows retry instructions.
+
+These still fail and are not fixed for submission:
+
+1. **Most real pages got no dates with `gemma3:4b`, without a warning.** Eight real ENMGT 6020 files stayed `notBuilt` after their builds finished. The model returned year 2023 for dates written without a year ("Nov 2" became `2023-11-02`); the validator correctly rejected them, so the build was empty and saved nothing. A 22-passage page took longer than the gateway's 60-second `timeoutMs` and returned `unavailable`, which `draftFacts` does not report as an error. Lawrence's checks with `qwen3-vl:8b-instruct` did not show this.
+2. **"Available after" can become a deadline.** "Available after Oct 5, 2026" on a Canvas assignment became a deadline that conflicts with its real "Due: Mon Oct 26". PR #63 checks that a model's exam date sits next to its item, but model deadlines are not checked that way.
+3. **Ed thread lists keep almost no text.** Since the `<main>` pruning in PR #55, the Ed discussion list reads only "ENMGT 6020 Discussion / Select a thread". Single Ed posts read normally. A Re-extract that reads nothing keeps the facts from the earlier read, so an old false conflict stays visible.
+4. **Filing suggestions can be wrong on real pages.** An ENMGT 6020 Canvas announcement was suggested for COMM 2450, and the PDF's suggestion was rejected because the model cited a passage it was not sent. Manual filing works.
+5. **Ask across all courses can cite the wrong course.** On `f9a5c64`, an ENMGT 6020 question was answered from a COMM 2450 file; the citation check passes because that passage was retrieved. This is left open on purpose (PR #63).
+6. **Identical bytes saved to two courses are shared.** Reported by Xiaolong; left open on purpose (PR #63).
+7. **Gradescope inside Canvas saves only the Canvas frame.** Opening Gradescope in its own tab is the documented way to save it.
 
 ---
 

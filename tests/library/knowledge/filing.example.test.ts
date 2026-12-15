@@ -70,6 +70,17 @@ describe("filing suggestions", () => {
     });
   });
 
+  it("matches a course when the model omits hyphens or copies the title", async () => {
+    const result = await suggestFiling(
+      input(...syllabus),
+      fakeGateway.ok({ courseId: "CS5110", passageIds: ["0"] }),
+    );
+    expect(result).toMatchObject({
+      status: "suggested",
+      suggestion: { courseId: "cs-5110", title: "CS 5110" },
+    });
+  });
+
   it("rejects a course the student does not have, even one named in the file", async () => {
     const gateway = fakeGateway.ok({ courseId: "INFO 6000", passageIds: ["0"] });
     const result = await suggestFiling(input("INFO 6000 Syllabus\n"), gateway);
@@ -268,5 +279,39 @@ describe("filing suggestion read and route", () => {
       await bare.close();
       cleanup();
     }
+  });
+
+  it("keeps hyphens in course ids and matches each segment after colons", async () => {
+    const commCourses: Course[] = [
+      { id: "comm-2450", title: "COMM 2450" },
+      { id: "info-5940", title: "INFO 5940" },
+    ];
+    const commInput = { itemId: "doc-1", passages: passages("COMM 2450 reading\n"), courses: commCourses };
+    const hyphen = await suggestFiling(
+      commInput,
+      fakeGateway.ok({ courseId: "comm-2450", passageIds: ["0"] }),
+    );
+    expect(hyphen).toMatchObject({ status: "suggested", suggestion: { courseId: "comm-2450" } });
+
+    const segment = await suggestFiling(
+      input(...syllabus),
+      fakeGateway.ok({ courseId: "cs-5110: CS 5110", passageIds: ["0"] }),
+    );
+    expect(segment).toMatchObject({ status: "suggested", suggestion: { courseId: "cs-5110" } });
+  });
+
+  it("rejects an answer that matches more than one course", async () => {
+    const ambiguous: Course[] = [
+      { id: "math-100", title: "MATH 100" },
+      { id: "math100", title: "MATH 100 section 2" },
+    ];
+    const result = await suggestFiling(
+      { itemId: "doc-1", passages: passages("MATH 100 worksheet\n"), courses: ambiguous },
+      fakeGateway.ok({ courseId: "MATH 100", passageIds: ["0"] }),
+    );
+    expect(result).toEqual({
+      status: "rejected",
+      error: 'The model\'s filing suggestion could not be used: "MATH 100" matches more than one course.',
+    });
   });
 });

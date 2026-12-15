@@ -12,6 +12,7 @@ import type { ModelGateway } from "./gateways/contracts.ts";
 import type { JobRunner } from "./jobs.ts";
 import { modelNotConnected } from "./knowledge/build.ts";
 import { readConflicts } from "./knowledge/conflicts.ts";
+import { trackFactsBuild } from "./knowledge/facts-build-flight.ts";
 import { deadlineQuery, readDeadlines } from "./knowledge/deadlines.ts";
 import { readFilingSuggestion } from "./knowledge/filing.ts";
 import { readDocumentPassages } from "./query/document-passages.ts";
@@ -494,6 +495,7 @@ async function editMetadata(
     sendJson(response, 400, { error: parsed.error });
     return;
   }
+  const before = app.store.getDocument(documentId);
   const result = app.store.updateMetadata(documentId, parsed.value);
   if (result.kind === "missing") {
     sendJson(response, 404, { found: false });
@@ -512,6 +514,12 @@ async function editMetadata(
     });
     return;
   }
+  // A file read while it was in the Inbox has no course facts. Filing it is
+  // the moment those facts can be built. A title edit of a filed file is not.
+  const filedCourseId =
+    result.document.courseId && result.document.courseId !== before?.courseId
+      ? result.document.courseId
+      : null;
   sendJson(response, 200, {
     documentId: result.document.id,
     revision: result.document.revision,
@@ -521,6 +529,14 @@ async function editMetadata(
     tags: result.document.tags,
     authorityNote: result.document.authorityNote,
   });
+  if (filedCourseId && result.document.currentVersionId) {
+    void trackFactsBuild(
+      app.store,
+      app.gateway ?? modelNotConnected,
+      result.document.id,
+      result.document.currentVersionId,
+    );
+  }
 }
 
 function parseMetadata(

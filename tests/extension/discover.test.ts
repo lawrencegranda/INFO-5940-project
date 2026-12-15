@@ -2,11 +2,23 @@ import { expect, it, vi } from 'vitest';
 import fc from 'fast-check';
 import { parseHTML } from 'linkedom';
 import { clearCanvasOriginMemory, loadCanvasOrigins, rememberCanvasOrigin } from '../../src/canvas-file.ts';
-import { findEmbeds } from '../../src/extension/discover.ts';
+import { fileNameCandidate, findEmbeds } from '../../src/extension/discover.ts';
 
 const page = 'https://canvas.example.edu/courses/1/pages/week-3?session_id=abc';
 const doc = (body: string) => parseHTML(`<!doctype html><html><body>${body}</body></html>`).document as unknown as Document;
 const canvasDoc = (body: string) => doc('<a id="global_nav_courses_link">Courses</a>' + body);
+
+it('drops format-only labels but keeps real titles', () => {
+  expect(fileNameCandidate('(PDF)')).toBeNull();
+  expect(fileNameCandidate('PDF (185 KB)')).toBeNull();
+  expect(fileNameCandidate('(Syllabus)')).toBe('(Syllabus)');
+  expect(fileNameCandidate('(Lecture 1)')).toBe('(Lecture 1)');
+  expect(fileNameCandidate('here')).toBeNull();
+  expect(fileNameCandidate('this')).toBeNull();
+  expect(fileNameCandidate('Assignment 2')).toBe('Assignment 2');
+  expect(fileNameCandidate('Syllabus (PDF)')).toBe('Syllabus (PDF)');
+  expect(fileNameCandidate('CS5110 · Syllabus.pdf')).toBe('CS5110 · Syllabus.pdf');
+});
 
 it('lists linked and embedded files once, unselected, with readable labels', () => {
   const embeds = findEmbeds(doc(`

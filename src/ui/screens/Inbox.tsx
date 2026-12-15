@@ -49,6 +49,7 @@ export type SuggestionState =
 // While any job is still waiting, the inbox reloads on this interval so a
 // finished read shows without a page reload.
 const POLL_MS = 2000;
+// While the Inbox is open and idle, look for files the extension just saved.
 
 const NEW_COURSE = "__new__";
 
@@ -98,12 +99,35 @@ export function Inbox(props: { api: InboxApi; pollMs?: number; onCoursesChanged?
   const list = useRef<HTMLDivElement>(null);
 
   const reloadId = useRef(0);
+  const lastSnapshot = useRef("");
+  const screenState = useRef(load.state);
+  screenState.current = load.state;
   const reload = useCallback(async () => {
     const id = ++reloadId.current;
     const [inbox, courses] = await Promise.all([api.listInbox(), api.listCourses()]);
     if (!alive.current || id !== reloadId.current) return;
-    if (courses.kind === "ok") onCoursesChanged?.(courses.value);
     if (inbox.kind === "ok") {
+      const snapshot = JSON.stringify({
+        documents: inbox.value.map((document) => ({
+          id: document.id,
+          revision: document.revision,
+          title: document.documentTitle,
+          jobs: document.jobs.map((job) => ({
+            kind: job.kind,
+            status: job.status,
+            message: job.message,
+          })),
+        })),
+        courses:
+          courses.kind === "ok"
+            ? courses.value.map((course) => ({ id: course.id, title: course.title }))
+            : [],
+      });
+      // An unchanged list does not redraw a screen that is already showing it.
+      // A reload that started from loading or an error still has to leave that state.
+      if (snapshot === lastSnapshot.current && screenState.current === "ready") return;
+      lastSnapshot.current = snapshot;
+      if (courses.kind === "ok") onCoursesChanged?.(courses.value);
       setLoad({
         state: "ready",
         documents: inbox.value,
@@ -134,10 +158,18 @@ export function Inbox(props: { api: InboxApi; pollMs?: number; onCoursesChanged?
   );
 
   useEffect(() => {
-    if (!waiting) return;
-    const timer = setTimeout(() => void reload(), pollMs);
-    return () => clearTimeout(timer);
-  }, [waiting, load, reload, pollMs]);
+    if (!waiting || pollMs <= 0) return;
+    const timer = setInterval(() => void reload(), pollMs);
+    return () => clearInterval(timer);
+  }, [waiting, reload, pollMs]);
+
+  // A save from the extension is not in this list yet, so the pending-job
+  // poll above never starts. Refresh while the Inbox stays open.
+  useEffect(() => {
+    if (waiting || load.state !== "ready" || pollMs <= 0) return;
+    const timer = setInterval(() => void reload(), pollMs);
+    return () => clearInterval(timer);
+  }, [waiting, load.state, reload, pollMs]);
 
   const groups = groupDocuments(documents);
   const ordered = groups.flatMap((group) => group.documents);

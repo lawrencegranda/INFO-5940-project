@@ -47,11 +47,12 @@ export async function buildFacts(
   if (!document?.courseId) {
     return { status: "unfiled" };
   }
+  const courseId = document.courseId;
   const version = store.listVersions(documentId).find((each) => each.id === versionId);
   const { textReadId, passages } = store.listCitablePassagesWithRead(versionId);
   const result = await draftFacts(
     {
-      courseId: document.courseId,
+      courseId,
       passages,
       // Decision 7: nothing saved yet says a file came from the instructor.
       role: "unknown",
@@ -73,6 +74,9 @@ export async function buildFacts(
       (result.error === null && result.model !== null && !rejectedAll));
   if (result.facts.length === 0 && !trustworthy) {
     return { status: "empty", rejected: result.rejected, error: result.error, model: result.model };
+  }
+  if (store.getDocument(documentId)?.courseId !== courseId) {
+    return { status: "refused", reason: "The file changed course before its dates were saved." };
   }
   const saved = store.saveFacts(documentId, versionId, result.facts, day, textReadId);
   if (!saved.saved) {

@@ -226,7 +226,7 @@ async function readCourse(api: CoursesApi, course: Course, colour: string): Prom
   if (documents.kind === "not-found" || conflicts.kind === "not-found") return { kind: "not-found" };
   if (documents.kind !== "ok") return { kind: "error", message: problemText(documents) };
   if (conflicts.kind !== "ok") return { kind: "error", message: problemText(conflicts) };
-  const checking = new Set(conflicts.value.notBuilt.map((entry) => entry.documentId));
+  const checking = new Set(conflicts.value.factsBuilding);
   for (const document of documents.value) {
     if (document.jobs.some((job) => job.kind === "text-read" && job.status === "pending")) {
       checking.add(document.id);

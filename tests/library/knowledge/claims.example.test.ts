@@ -214,6 +214,50 @@ describe("course facts with the model", () => {
     ]);
   });
 
+  it("accepts a timestamp when the passage states that calendar day", async () => {
+    const gateway = fakeGateway.ok({
+      facts: [
+        { subject: "Problem Set 1", kind: "deadline", value: "2026-11-17T23:59:00Z", replaces: null, passageId: "0" },
+      ],
+    });
+    const result = await draftFacts(
+      input("Problem Set 1 is due 2026-11-17T23:59:00Z.\n"),
+      gateway,
+    );
+    expect(result.rejected).toEqual([]);
+    expect(result.facts).toEqual([
+      expect.objectContaining({ subject: "problem-set-1:deadline", value: "2026-11-17", origin: "rule" }),
+    ]);
+  });
+
+  it("does not turn a post date beside a quiz title into an exam date", async () => {
+    const gateway = fakeGateway.ok({
+      facts: [
+        { subject: "Quiz 1", kind: "exam-date", value: "2026-09-25", replaces: null, passageId: "0" },
+        { subject: "Quiz 1", kind: "exam-date", value: "2026-09-27", replaces: null, passageId: "0" },
+      ],
+    });
+    const result = await draftFacts(input("Quiz 1. Sep 25. Sep 27."), gateway);
+    expect(result.facts).toEqual([]);
+    expect(result.rejected.map((entry) => entry.reason)).toEqual([
+      "The date 2026-09-25 is not tied to an exam in passage 0.",
+      "The date 2026-09-27 is not tied to an exam in passage 0.",
+    ]);
+  });
+
+  it("keeps a quiz date when the same sentence says it is due", async () => {
+    const gateway = fakeGateway.ok({
+      facts: [
+        { subject: "Quiz 1", kind: "deadline", value: "2026-09-25", replaces: null, passageId: "0" },
+      ],
+    });
+    const result = await draftFacts(input("Quiz 1 is due Sep 25.\n"), gateway);
+    expect(result.rejected).toEqual([]);
+    expect(result.facts).toEqual([
+      expect.objectContaining({ subject: "quiz-1:exam-date", value: "2026-09-25" }),
+    ]);
+  });
+
   it("rejects a model fact whose date is not in its passage and keeps the rest", async () => {
     // A wrong but well-formed answer that depends on the request.
     const gateway = fakeGateway.ok((req) => ({
@@ -357,6 +401,18 @@ describe("date formats and item names the rule path reads (fix/date-extraction)"
     expect(findDates("Due 11/2/2026.", 2026)).toEqual(["2026-11-02"]);
     // A bare fraction is not a date.
     expect(findDates("Worth 11/2 of the grade.", 2026)).toEqual([]);
+    // A Gradescope due time is the calendar day, not a failed match.
+    expect(findDates("Due 2026-11-17T23:59:00Z.", 2026)).toEqual(["2026-11-17"]);
+    expect(findDates("Due 2026-11-17T23:59:00.000Z.", 2026)).toEqual(["2026-11-17"]);
+  });
+
+  it("reads a due line that follows the item's title", () => {
+    expect(facts("Assignment 2\nDue Oct 1 by 11:59pm\n")).toEqual([
+      { subject: "assignment-2:deadline", value: "2026-10-01" },
+    ]);
+    expect(facts("Assignment 2\nAssignment 3 is due Oct 8.\n")).toEqual([
+      { subject: "assignment-3:deadline", value: "2026-10-08" },
+    ]);
   });
 
   it("keeps a month abbreviation with a period inside its sentence", () => {
@@ -447,5 +503,123 @@ describe("date formats and item names the rule path reads (fix/date-extraction)"
 
   it("still gives no fact when two dates both follow a due word", () => {
     expect(facts("Homework 3 is due Oct 5 and Homework 4 is due Oct 12.\n")).toEqual([]);
+  });
+
+  it("borrows a title for a pure due fragment and a short move line", () => {
+    expect(ruleFacts(input("Assignment 2:\nDue Oct 1 by 11:59pm\n"))).toEqual([
+      expect.objectContaining({ subject: "assignment-2:deadline", value: "2026-10-01" }),
+    ]);
+    expect(ruleFacts(input("Assignment 2 (due Oct 1)\nMoved to Oct 8\n"))).toEqual([
+      expect.objectContaining({ subject: "assignment-2:deadline", value: "2026-10-08" }),
+    ]);
+    expect(ruleFacts(input("Assignment 2\nRescheduled to Oct 8\n"))).toEqual([
+      expect.objectContaining({ subject: "assignment-2:deadline", value: "2026-10-08" }),
+    ]);
+    expect(ruleFacts(input("Assignment 2\nChanged to Oct 8\n"))).toEqual([
+      expect.objectContaining({ subject: "assignment-2:deadline", value: "2026-10-08" }),
+    ]);
+    expect(ruleFacts(input("The exam was moved to Oct 8\n"))).toEqual([]);
+    expect(ruleFacts(input("See Assignment 2 for details\nDue Oct 1\n"))).toEqual([]);
+    expect(ruleFacts(input("Assignment 2\nThe reading is due Oct 1.\n"))).toEqual([]);
+    expect(ruleFacts(input("Due Oct 1\nDue Oct 8\n"))).toEqual([]);
+  });
+});
+
+describe("exam-date grounding", () => {
+  it("ties each exam in one sentence to its own date", async () => {
+    const gateway = fakeGateway.ok({
+      facts: [
+        { subject: "Midterm", kind: "exam-date", value: "2026-10-22", replaces: null, passageId: "0" },
+        { subject: "Final exam", kind: "exam-date", value: "2026-12-17", replaces: null, passageId: "0" },
+      ],
+    });
+    const result = await draftFacts(
+      input("The midterm is held on October 22 and the final exam is on December 17."),
+      gateway,
+    );
+    expect(result.rejected).toEqual([]);
+    expect(result.facts.map((fact) => [fact.subject, fact.value])).toEqual([
+      ["midterm:exam-date", "2026-10-22"],
+      ["final-exam:exam-date", "2026-12-17"],
+    ]);
+    const swapped = await draftFacts(
+      input("Midterm due October 22 and final exam due December 17."),
+      fakeGateway.ok({
+        facts: [
+          { subject: "Midterm", kind: "exam-date", value: "2026-12-17", replaces: null, passageId: "0" },
+        ],
+      }),
+    );
+    expect(swapped.facts).toEqual([]);
+    expect(swapped.rejected[0]?.reason).toContain("not tied to an exam");
+  });
+
+  it("rejects posted metadata and quiz lines with no scheduling cue", async () => {
+    const gateway = fakeGateway.ok({
+      facts: [{ subject: "Quiz 1", kind: "exam-date", value: "2026-09-25", replaces: null, passageId: "0" }],
+    });
+    const posted = await draftFacts(input("Quiz 1: posted Sep 25."), gateway);
+    expect(posted.facts).toEqual([]);
+    expect(posted.rejected[0]?.reason).toContain("not tied to an exam");
+
+    const noCue = await draftFacts(
+      input("Quiz 1 Sep 25."),
+      fakeGateway.ok({
+        facts: [{ subject: "Quiz 1", kind: "exam-date", value: "2026-09-25", replaces: null, passageId: "0" }],
+      }),
+    );
+    expect(noCue.facts).toEqual([]);
+  });
+
+  it("accepts a colon cue but not a time like 11:59", async () => {
+    const gateway = fakeGateway.ok({
+      facts: [{ subject: "Final exam", kind: "exam-date", value: "2026-12-17", replaces: null, passageId: "0" }],
+    });
+    const colon = await draftFacts(input("Final exam: December 17, 2:00 PM."), gateway);
+    expect(colon.facts).toEqual([
+      expect.objectContaining({ subject: "final-exam:exam-date", value: "2026-12-17" }),
+    ]);
+    const paren = await draftFacts(
+      input("Midterm (October 22)."),
+      fakeGateway.ok({
+        facts: [{ subject: "Midterm", kind: "exam-date", value: "2026-10-22", replaces: null, passageId: "0" }],
+      }),
+    );
+    expect(paren.facts).toEqual([
+      expect.objectContaining({ subject: "midterm:exam-date", value: "2026-10-22" }),
+    ]);
+    const dashed = await draftFacts(
+      input("Midterm — October 22."),
+      fakeGateway.ok({
+        facts: [{ subject: "Midterm", kind: "exam-date", value: "2026-10-22", replaces: null, passageId: "0" }],
+      }),
+    );
+    expect(dashed.facts).toEqual([
+      expect.objectContaining({ subject: "midterm:exam-date", value: "2026-10-22" }),
+    ]);
+    const piped = await draftFacts(
+      input("Final Exam | December 17."),
+      fakeGateway.ok({
+        facts: [{ subject: "Final Exam", kind: "exam-date", value: "2026-12-17", replaces: null, passageId: "0" }],
+      }),
+    );
+    expect(piped.facts).toEqual([
+      expect.objectContaining({ subject: "final-exam:exam-date", value: "2026-12-17" }),
+    ]);
+    const separated = await draftFacts(input("Final Exam\nDecember 17."), gateway);
+    expect(separated.facts).toEqual([]);
+    const updated = await draftFacts(
+      input("Quiz 1 updated to Sep 25."),
+      fakeGateway.ok({
+        facts: [{ subject: "Quiz 1", kind: "exam-date", value: "2026-09-25", replaces: null, passageId: "0" }],
+      }),
+    );
+    expect(updated.facts).toEqual([
+      expect.objectContaining({ subject: "quiz-1:exam-date", value: "2026-09-25" }),
+    ]);
+  });
+
+  it("keeps the calendar day from a timestamp without shifting timezones", () => {
+    expect(findDates("2026-11-18T04:59:00Z", 2026)).toEqual(["2026-11-18"]);
   });
 });

@@ -250,8 +250,55 @@ describe("inbox text status", () => {
         "Ready to search",
       ),
     );
+    await waitFor(() => expect(calls).toBeGreaterThan(2));
+  });
+
+  it("keeps asking while a job stays pending", async () => {
+    let calls = 0;
+    const api = stubApi({
+      listInbox: vi.fn(() => {
+        calls += 1;
+        return ok([inboxDocument({ jobs: [job({ status: "pending" })] })]);
+      }),
+    });
+    render(<Inbox api={api} pollMs={10} />);
+    expect((await screen.findByTestId("inbox-job-text-read-status-text")).textContent).toBe(
+      "Waiting",
+    );
+    await waitFor(() => expect(calls).toBeGreaterThanOrEqual(3));
+  });
+
+  it("leaves the loading state when Try again sees the same inbox", async () => {
+    let fail = false;
+    const api = stubApi({
+      listInbox: vi.fn(() => {
+        if (fail) {
+          return Promise.resolve({ kind: "error" as const, message: "The library is not answering." });
+        }
+        return ok([inboxDocument()]);
+      }),
+    });
+    render(<Inbox api={api} pollMs={15} />);
+    await screen.findByTestId("inbox-list-region");
+    fail = true;
+    expect(await screen.findByText("The library is not answering.")).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByTestId("inbox-reload-button"));
+    expect(await screen.findByTestId("inbox-list-region")).toBeTruthy();
+  });
+
+  it("does not idle-reload when pollMs is zero", async () => {
+    let calls = 0;
+    const api = stubApi({
+      listInbox: vi.fn(() => {
+        calls += 1;
+        return ok([inboxDocument()]);
+      }),
+    });
+    render(<Inbox api={api} pollMs={0} />);
+    await screen.findByTestId("inbox-list-region");
     const settled = calls;
-    await new Promise((done) => setTimeout(done, 50));
+    await new Promise((done) => setTimeout(done, 80));
     expect(calls).toBe(settled);
   });
 });
