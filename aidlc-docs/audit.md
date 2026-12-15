@@ -10063,3 +10063,69 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: Post-merge AI-DLC audit and documentation closeout for PR #60.
 
 ---
+
+## Issue #54 — Chloe's status check and decision to do the checks herself
+
+**Timestamp**: 2026-12-15T11:30:00Z (approximate; exact time not recorded)
+**User Input**: "anything i need to do now"
+**AI Response**: Reported that Construction is merged into `main` (PR #53), that Issue #54 asks every teammate to test `main` on real course sites and run a zero-context rubric audit before Wed Dec 16 11:59 PM EST, and that PR #55 changes Chloe's extraction module and has no reviewer.
+**Context**: Issue #54 final submission checks.
+
+---
+
+## Issue #54 — follow-up questions
+
+**Timestamp**: 2026-12-15T11:35:00Z (approximate; exact time not recorded)
+**User Input**: "do i have ro do that? or is that closed alr" / "ok ill do issue 54" / "do not do it" / "Leave it" / "have i been assign a part of the demo/presentation video to work on" / "i need to complete issue 54 right?"
+**AI Response**: Confirmed Issue #54 and PR #55 were open. After "ok ill do issue 54", started a fresh-setup run; Chloe stopped it ("do not do it") and kept the temporary copy ("Leave it"). Reported that PR #49 assigns no video parts to Chloe on GitHub. Confirmed Issue #54 is required of every teammate.
+**Context**: Issue #54 scoping.
+
+---
+
+## Issue #54 — checks started
+
+**Timestamp**: 2026-12-15T11:50:00Z (approximate; exact time not recorded)
+**User Input**: "yes do it"
+**AI Response**: Started the zero-context rubric audit in a separate Claude Code session given only the Issue #54 prompt, read-only. Set up a clean copy of `main` (`b9fbe6a`) with Node `v22.21.0`, built the UI and extension, started the library, and asked Chloe to load the extension in Chrome and save real pages.
+**Context**: Issue #54 fresh setup and unbiased audit.
+
+---
+
+## Issue #54 — real-site saves
+
+**Timestamp**: 2026-12-15T12:30:00Z (approximate; exact time not recorded)
+**User Input**: "how to turn on developer mode" / "Canvas, Gradescope and Ed pages
+
+
+does it have to be the same course" / "ok ive saved"
+**AI Response**: Explained loading the unpacked extension and that pages may come from different courses. Chloe saved two Canvas pages, Canvas with Gradescope embedded, and an Ed Discussion thread list to the Inbox. Checked text reads, Inbox filing suggestions, Courses, Deadlines, Conflicts, Ask with the model on and unavailable, and the read-only MCP server (9 tools), then drafted results for Issue #54.
+**Context**: Issue #54 real-site test (README trial on a laptop where the product was not already set up).
+
+---
+
+## Issue #54 — results posted
+
+**Timestamp**: 2026-12-15T17:48:01Z
+**User Input**: "Yes, post it"
+**AI Response**: Posted the real-site results and the audit findings on Issue #54 (comment 7744351066). Afterwards found the clean copy was `b9fbe6a`, 72 commits behind `main` (before PRs #55–#61).
+**Context**: Issue #54 comment.
+
+---
+
+## Issue #54 — re-test on current `main` and correction
+
+**Timestamp**: 2026-12-15T18:03:45Z
+**User Input**: "Yes, re-test and correct" / "Yes, post it"
+**AI Response**: Re-tested `f9a5c64`: clean `npm ci`, typecheck, both builds, and `npm test` 83 files / 996 of 996 passed. Canvas menu text (fixed by #55) and filing were fixed. Still failing: Inbox-filed documents get no facts until Re-extract, Ed post timestamps became a false Quiz 1 conflict, and Ask across all courses cited the wrong course. Posted the correction on Issue #54 (comment 7744799807).
+**Context**: Issue #54 correction.
+
+---
+
+## Issue #54 — fixes stopped; known bugs recorded instead
+
+**Timestamp**: 2026-12-15T18:13:23Z
+**User Input**: "Yes, fix both" / "do i need to do it" / "according to the rubric" / "Record them as known bugs"
+**AI Response**: Created branch `chloe/issue54-fixes` and traced the Ed conflict to model facts from `gemma3:4b` (not the date rules). Stopped before any code change after checking `course-materials/final-project.md`: the checklist requires Build and Test to report what still fails and the README to be fixed where the setup failed; it doesn't require these bugs fixed. Added "Known Issues Still Open on `main`" to `build-and-test-summary.md` (five items) and changed `README.md` from "Node.js 22+" to Node `22.21` or newer, because Node `22.14` has no FTS5.
+**Context**: Issue #54 follow-up; Build and Test summary and README setup fix.
+
+---

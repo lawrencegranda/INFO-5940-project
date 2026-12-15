@@ -10,6 +10,16 @@
 - **Browser, model & site evidence:** Playwright verified desktop and `375px` mobile Ask/Inbox/Courses flows, the eight PDF-capture popup checks, and an isolated port-4319 `gemma3:4b` rebuild that recovered `7` dated facts via `Re-extract` on CS 6850 coursework where the older stored build found `0` (`PR #59`). Before-and-after passage counts for captured Canvas, Ed Discussion, Gradescope, and `cs.cornell.edu` pages are in [`real-site-capture-trial.md`](real-site-capture-trial.md).
 - **Operations:** Out of scope / not started.
 
+## Known Issues Still Open on `main` (Issue #54 re-test, `f9a5c64`, 2026-12-15)
+
+Chloe re-tested merged `main` at `f9a5c64` on macOS with Node `v22.21.0` and local Ollama `gemma3:4b`. A clean `npm ci`, `npm run typecheck`, `npm run build:ui` and `npm run build:extension` passed, and `npm test` passed 83 files, `996/996` tests. The test library held four real pages saved with the extension (two Canvas pages, Canvas with Gradescope embedded, and an Ed Discussion thread list) and one imported text file. Details are in [Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7744799807). These problems still fail and are not fixed for submission:
+
+1. **Facts aren't built for a document added to a course from the Inbox.** Facts are built only right after a text read, and `src/library/knowledge/build.ts` skips documents with no course. A page saved to the Inbox and added to a course later has no deadlines or conflicts until **Re-extract** is pressed. An imported file saying "The final paper is due December 20, 2026" was still `notBuilt` two minutes after it was added to a course; after Re-extract, the date appeared in Deadlines.
+2. **Post timestamps on an Ed thread list become item dates.** With `gemma3:4b`, the post times and day headers in the Ed list ("3 months ago, Sep 27, 2026, 7:38 PM") were saved as Quiz 1 dates, which made a false `quiz-1:exam-date` conflict (2026-09-25 vs 2026-09-27). Those facts came from the model, not the date rules.
+3. **Ask across all courses can cite the wrong course.** "When was the Innovation Scorecard assignment due?" (an ENMGT 6020 Ed post says "due 10/31") was answered "due December 20, 2026", citing a COMM 2450 file. The citation check passes because the passage was retrieved, but the passage doesn't support the answer.
+4. **Gradescope inside Canvas saves only the Canvas frame.** A Canvas page that embeds Gradescope saved 368 characters of Canvas menu. Opening Gradescope in its own tab works, as the extension README says.
+5. **The Ed page keeps its menu text.** The `<main>` pruning from PR #55 works on Canvas: after Re-extract, the Canvas home starts at "Recent Announcements." The Ed thread list still starts with "Skip to main content."
+
 ---
 
 ## Historical & Milestone Runs
