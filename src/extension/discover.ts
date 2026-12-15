@@ -1,4 +1,4 @@
-import { canvasAttachment, canvasSource, hasAlternateBody } from '../canvas-file.ts';
+import { canvasAttachment, canvasSource, hasAlternateBody, isCanvasHost } from '../canvas-file.ts';
 import { isPdfMime } from '../pdf-type.ts';
 import { cleanUrl } from './clean-url.ts';
 
@@ -163,7 +163,7 @@ function labelFor(url: URL, text: string | null | undefined): string {
 export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
   const page = new URL(pageAddress);
   const pageKey = cleanUrl(pageAddress);
-  const canvas = /(^|\.)instructure\.com$/i.test(page.hostname)
+  const canvas = isCanvasHost(page)
     || doc.querySelector('#global_nav_courses_link, .ic-app-header') !== null;
   const found = new Map<string, Embed>();
   // For a numbered file, which row it has and whether that row is the download.

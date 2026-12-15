@@ -4,11 +4,13 @@ const CANVAS_FILE = /^(?:\/courses\/\d+)?\/files\/(\d+)(?:\/(download|preview|fi
 // Any other query, including a new tracking parameter, still names that file.
 const ALTERNATE_BODY = new Set(['format']);
 
-// Canvas's own hosts, including a school domain such as canvas.cornell.edu.
-// A PDF tab has no page header, so the host is the check that a lookalike
-// path on another site is not treated as Canvas.
+// Instructure's own hosts, plus Cornell's Canvas address. A PDF tab has no
+// page header, so a host that only starts with "canvas." is not enough: two
+// different files there would be saved as one. Any other school address
+// counts after a Canvas page on it has been saved.
 export function isCanvasHost(url: URL): boolean {
-  return /(^|\.)instructure\.com$/i.test(url.hostname) || /^canvas\./i.test(url.hostname);
+  const host = url.hostname.toLowerCase();
+  return /(^|\.)instructure\.com$/i.test(host) || host === "canvas.cornell.edu";
 }
 
 // A school can put Canvas on its own host, such as learn.example.edu.

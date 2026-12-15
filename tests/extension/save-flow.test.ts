@@ -222,7 +222,7 @@ it('does not join a Canvas Word file to an earlier spreadsheet or plain zip', as
 });
 
 it('keeps one Canvas PDF history when the file is opened and when it is linked', async () => {
-  const origin = 'https://canvas.example.edu';
+  const origin = 'https://canvas.cornell.edu';
   const viewer = `${origin}/courses/1/files/88/file_preview`;
   const canonical = `${origin}/files/88/download?download_frd=1`;
   const pageAddress = `${origin}/courses/1/assignments/2`;
@@ -328,6 +328,25 @@ it('keeps that custom-host history after the worker restarts', async () => {
     clearCanvasOriginMemory();
     vi.unstubAllGlobals();
   }
+});
+
+it('keeps two files apart on a host that only starts with canvas', async () => {
+  async function saveTab(address: string, bytes: Buffer) {
+    const read = vi.fn(async () => ({ bytesBase64: Buffer.from(bytes).toString('base64') }));
+    const rows = await saveSelection(
+      { address, html: '', embeds: [], isPdf: true },
+      { course, selected: [] },
+      read,
+      { send },
+    );
+    expect(rows[0].address).toBe(address);
+    return rows[0];
+  }
+  const preview = 'https://canvas.unverified.example/courses/1/files/88/file_preview';
+  const download = 'https://canvas.unverified.example/files/88/download?download_frd=1';
+  expect((await saveTab(preview, pdfBytes)).outcome).toBe('Saved');
+  expect((await saveTab(download, Buffer.concat([pdfBytes, Buffer.from('\n% other')]))).outcome).toBe('Saved');
+  expect(store.findWebPlace(preview)?.documentId).not.toBe(store.findWebPlace(download)?.documentId);
 });
 
 it('does not treat a lookalike file path on another site as one Canvas file', async () => {

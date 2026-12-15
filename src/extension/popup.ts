@@ -309,6 +309,8 @@ async function main(): Promise<void> {
       $('saved-before').hidden = true;
       // The local PDF is the page here; there is nothing else to untick.
       $('page-toggle').hidden = true;
+      $<HTMLInputElement>('save-page').checked = true;
+      updateSaveLabel();
       renderEmbeds([]);
       return;
     }

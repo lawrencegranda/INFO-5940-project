@@ -312,6 +312,28 @@ describe("Excel reading", () => {
     expect(result.passages.map((passage) => passage.text).join("")).toContain("Kept");
   });
 
+  it("skips an empty text run instead of reading the markup after it", async () => {
+    const inline = oneSheet(
+      '<row r="1"><c t="inlineStr"><is><r><t/></r><r><t>Week one</t></r></is></c></row>',
+    );
+    const shared = stored([
+      ["xl/sharedStrings.xml", '<sst><si><r><t/></r><r><t>Week one</t></r></si></sst>'],
+      ["xl/workbook.xml",
+        '<workbook><sheets><sheet name="Quiz" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ["xl/_rels/workbook.xml.rels",
+        '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>'],
+      ["xl/worksheets/sheet1.xml",
+        '<worksheet><sheetData><row r="1"><c t="s"><v>0</v></c></row></sheetData></worksheet>'],
+    ]);
+    for (const bytes of [inline, shared]) {
+      const result = await readXlsx(bytes);
+      const text = result.passages.map((passage) => passage.text).join("");
+      expect(result.status).toBe("success");
+      expect(text).toContain("Week one");
+      expect(text).not.toContain("<t>");
+    }
+  });
+
   it("keeps an unaddressed cell after column Z", async () => {
     const bytes = oneSheet(
       '<row r="1"><c r="Z1" t="inlineStr"><is><t>Zed</t></is></c>' +

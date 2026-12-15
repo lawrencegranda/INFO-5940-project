@@ -247,7 +247,9 @@ function attribute(tag: string, name: string): string | null {
 
 function tagTexts(xml: string): string {
   let text = "";
-  for (const match of xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)) text += decodeXml(match[1]);
+  for (const match of xml.matchAll(/<t(?:\s[^>]*)?\/>|<t(?:\s[^>/]*)?>([\s\S]*?)<\/t>/g)) {
+    if (match[1] !== undefined) text += decodeXml(match[1]);
+  }
   return text;
 }
 

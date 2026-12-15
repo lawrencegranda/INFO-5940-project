@@ -290,14 +290,14 @@ describe('extension popup presentation and save controls', () => {
   it('looks up an opened Canvas PDF by the same address it is saved under', async () => {
     mocks.fetchSavedBefore.mockResolvedValue({ documentId: 'd1', courseId: course.id, lastConfirmed: '2026-12-13', copies: 1 });
     mocks.collectPage.mockResolvedValue({
-      address: 'https://canvas.example.edu/courses/1/files/88/file_preview',
+      address: 'https://canvas.cornell.edu/courses/1/files/88/file_preview',
       html: '',
       embeds: [],
       isPdf: true,
     });
     await import('../../src/extension/popup.ts');
     await vi.waitFor(() => expect(mocks.fetchSavedBefore).toHaveBeenCalledWith(
-      'https://canvas.example.edu/files/88/download?download_frd=1',
+      'https://canvas.cornell.edu/files/88/download?download_frd=1',
     ));
   });
 
@@ -378,6 +378,24 @@ describe('extension popup presentation and save controls', () => {
       selected: [],
     });
   });
+});
+
+it('keeps Save available when a web tab becomes a local PDF after This page was unticked', async () => {
+  await open([file]);
+  boxes()[0].click();
+  el<HTMLInputElement>('save-page').click();
+  expect(save().disabled).toBe(false);
+  get.mockResolvedValue({ id: 12, url: 'file:///fixtures/Notes.pdf' });
+  sendMessage.mockResolvedValueOnce({
+    ok: false,
+    pageChanged: true,
+    error: 'The page changed. Review the current page before saving.',
+  } satisfies SaveReply);
+  save().click();
+  await vi.waitFor(() => expect(el('page-title').textContent).toBe('Notes.pdf'));
+  expect(el('page-toggle').hidden).toBe(true);
+  expect(el<HTMLInputElement>('save-page').checked).toBe(true);
+  expect(save().disabled).toBe(false);
 });
 
 it('shows the page tick again when a local PDF tab becomes a web page', async () => {
