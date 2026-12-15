@@ -8,7 +8,7 @@ export type Embed = {
   address: string;
   label: string;
   downloadAddress?: string;
-  // Other download links for the same file. Tried only if the first is denied.
+  // Other routes for the same file, in order of preference.
   downloadAddresses?: string[];
   canvasAttachment?: true;
   // 'file': can be fetched and saved. 'media': audio or video, listed but not
@@ -169,7 +169,7 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
     || doc.querySelector('#global_nav_courses_link, .ic-app-header') !== null;
   const found = new Map<string, Embed>();
   // For a numbered file, which row it has and whether that row is the download.
-  const numbered = new Map<string, { key: string; rank: number }>();
+  const numbered = new Map<string, { key: string; rank: number; routes: Map<string, number> }>();
   const add = (raw: string | null, text: string | null | undefined, media: boolean, framed: boolean, declaredPdf = false, source?: Element) => {
     const url = absolute(raw, pageAddress);
     if (!url) return;
@@ -209,6 +209,11 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
     if (fileId) {
       const rank = download ? 2 : wrapped ? 1 : 0;
       const seen = numbered.get(fileId);
+      const routes = seen?.routes ?? new Map<string, number>();
+      if (canvasFile) {
+        routes.set(request, Math.max(rank, routes.get(request) ?? -1));
+        if (!routes.has(url.href)) routes.set(url.href, rank - 3);
+      }
       if (seen) {
         const row = found.get(seen.key)!;
         const chosen = rank > seen.rank ? { ...embed, label: row.label } : row;
@@ -222,7 +227,7 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
         };
         // Two download links for one file. Keep the row, and keep the other
         // link for when the first one is denied.
-        if (rank === 2 && seen.rank === 2) {
+        if (!canvasFile && rank === 2 && seen.rank === 2) {
           const extra = other.downloadAddress ?? other.address;
           const primary = merged.downloadAddress ?? merged.address;
           const already = merged.downloadAddresses ?? [];
@@ -231,10 +236,10 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
           }
         }
         found.set(seen.key, merged);
-        numbered.set(fileId, { key: seen.key, rank: Math.max(seen.rank, rank) });
+        numbered.set(fileId, { key: seen.key, rank: Math.max(seen.rank, rank), routes });
         return;
       }
-      numbered.set(fileId, { key, rank });
+      numbered.set(fileId, { key, rank, routes });
       if (download) embed.label = withoutDownload(embed.label);
     }
     found.set(key, embed);
@@ -268,6 +273,15 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
   }
   for (const media of doc.querySelectorAll('video[src], audio[src], video source[src], audio source[src]')) {
     if (!isHiddenElement(media)) add(media.getAttribute('src'), media.getAttribute('title'), true, false);
+  }
+  for (const { key, routes } of numbered.values()) {
+    if (routes.size < 2) continue;
+    const row = found.get(key)!;
+    const primary = row.downloadAddress ?? row.address;
+    row.downloadAddresses = [...routes]
+      .sort((a, b) => b[1] - a[1])
+      .map(([address]) => address)
+      .filter((address) => address !== primary);
   }
   return [...found.values()];
 }

@@ -27,7 +27,7 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-export type ReadOptions = { pdfOnly?: boolean | 'declared' };
+export type ReadOptions = { pdfOnly?: boolean | 'declared'; fileOnly?: boolean };
 
 // Require actual HTML document/fragment structure at the start (after optional
 // XML declaration or leading comments) so Markdown/text notes containing literal
@@ -199,7 +199,7 @@ export async function readEmbed(address: string, pageOrigin: string, send: typeo
   if (classified.kind === 'html' && response.redirected && !askedForPage) return { failureReason: 'login wall' };
   // A file link that answers with an HTML page (Canvas's preview page) is not
   // the file, so nothing is saved in its place (Step 8 finding).
-  const fileLink = (FILE_EXTENSION.test(url.pathname) || FILE_ROUTE.test(url.pathname)) && !askedForPage;
+  const fileLink = options.fileOnly || ((FILE_EXTENSION.test(url.pathname) || FILE_ROUTE.test(url.pathname)) && !askedForPage);
   if (fileLink && classified.kind === 'html') return { failureReason: "couldn't download the file" };
   // A link that only looked like a PDF counts as a file only if it is one.
   const declaredBinary = options.pdfOnly === 'declared' && (baseType === 'application/octet-stream' || baseType === '');

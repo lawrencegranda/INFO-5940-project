@@ -320,6 +320,19 @@ describe("Excel reading", () => {
     expect(result.reason).toContain("column XFD");
   });
 
+  it("keeps spaced row and cell addresses and applies the column limit", async () => {
+    const bytes = oneSheet(
+      '<row r = "4"><c r = "A4" t="inlineStr"><is><t>Left</t></is></c>' +
+      `<c r = 'C4' t="inlineStr"><is><t>Right</t></is></c>` +
+      '<c r = "XFE4" t="inlineStr"><is><t>Outside Excel</t></is></c></row>' +
+      '<row><c t="inlineStr"><is><t>Next</t></is></c></row>',
+    );
+    const result = await readXlsx(bytes);
+    expect(result.status).toBe("success");
+    expect(result.passages.map((passage) => passage.text).join("")).toContain("Left\t\tRight\nNext");
+    expect(result.reason).toContain("column XFD");
+  });
+
   it("numbers rows that do not name their own place", async () => {
     const sheet = (rows: string) => stored([
       ["xl/workbook.xml",

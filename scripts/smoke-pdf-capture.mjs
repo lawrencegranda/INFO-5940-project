@@ -18,6 +18,7 @@ const withMarker = (label) => Buffer.concat([pdf, Buffer.from(`\n% ${label}\n`)]
 const originals = {
   canvas: withMarker('canvas'),
   canvasEmbed: withMarker('canvas embed'),
+  canvasFallback: withMarker('canvas preview fallback'),
   gradescope: withMarker('gradescope'),
   embed: withMarker('embed'),
   online: withMarker('online'),
@@ -58,10 +59,15 @@ const canvasHeader = '<header class="ic-app-header">Courses</header>';
     if (name) {
       return res.writeHead(302, { Location: `http://${host}:${fileHost.address().port}/files/${name}` }).end();
     }
+    if (path === '/files/45/download' || path === '/courses/1/files/45/download') {
+      return res.writeHead(403).end();
+    }
+    if (path === '/courses/1/files/45/file_preview') return replyPdf(res, originals.canvasFallback);
     if (path === '/online-document') return replyPdf(res, originals.online);
     if (path === '/handout.pdf') return replyPdf(res, originals.embed);
     const pages = {
       '/canvas': canvasHeader + '<a href="/files/42/download?download_frd=1">Download Notes PDF</a><iframe src="/courses/1/files/42/file_preview?annotate=0" width="600" height="400" title="File Preview"></iframe>',
+      '/canvas-fallback': canvasHeader + '<a href="/files/45/download">Download Notes PDF</a><a href="/courses/1/files/45/file_preview">Notes PDF</a>',
       '/gradescope': '<a href="/submission/123/download">Download graded copy</a>',
       '/embedded': '<embed src="/handout.pdf" type="application/pdf" width="600" height="400">',
       '/canvas-embedded': canvasHeader + '<iframe src="/courses/1/files/43/file_preview?annotate=0" width="600" height="400" title="Notes PDF"></iframe>',
@@ -120,6 +126,7 @@ const canvasHeader = '<header class="ic-app-header">Courses</header>';
   const controller = await popupObserver();
   const scenarios = [
     { name: 'Canvas attachment', bytes: originals.canvas, path: '/canvas', checked: 1, saved: base + '/files/42/download?download_frd=1' },
+    { name: 'Canvas preview fallback after denied downloads', bytes: originals.canvasFallback, path: '/canvas-fallback', checked: 1, saved: base + '/files/45/download?download_frd=1' },
     { name: 'Gradescope attachment redirect', bytes: originals.gradescope, path: '/gradescope', checked: 1, saved: base + '/submission/123/download' },
     { name: 'Canvas embed', bytes: originals.canvasEmbed, path: '/canvas-embedded', checked: 1, saved: base + '/files/43/download?download_frd=1' },
     { name: 'Generic embed', bytes: originals.embed, path: '/embedded', checked: 1, saved: base + '/handout.pdf' },

@@ -33,10 +33,10 @@ export async function fetchEmbedInPage(
   const target = documentId ? { tabId, documentIds: [documentId] } : { tabId };
   const [first] = await chrome.scripting.executeScript({
     target,
-    func: (targetUrl: string, pdfOnly: boolean | 'declared', token: string) =>
-      globalThis.courseCopilotCapture?.fetchEmbed(targetUrl, { pdfOnly }, token || undefined)
+    func: (targetUrl: string, readOptions: ReadOptions, token: string) =>
+      globalThis.courseCopilotCapture?.fetchEmbed(targetUrl, readOptions, token || undefined)
       ?? Promise.resolve({ failureReason: 'cancelled capture' as const }),
-    args: [address, options.pdfOnly ?? false, expectedToken ?? ''],
+    args: [address, options, expectedToken ?? ''],
   });
   if (!first?.result) throw new Error('The page closed before the file was read.');
   return first.result;

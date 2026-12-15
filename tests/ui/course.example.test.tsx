@@ -1164,6 +1164,17 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
     expect(readDocumentPassages).toHaveBeenCalledTimes(40);
   });
 
+  it("shows why an Office reading stopped before producing text", async () => {
+    const reason = "Reading stopped because the sheet is too large to lay out.";
+    openDocument(stubApi({
+      readOriginal: vi.fn(() => ok(docxBytes())),
+      readDocumentPassages: vi.fn(() => ok({
+        items: [], totalPassages: 0, nextOffset: null, textReadId: "read-1", reason,
+      })),
+    }));
+    expect(await screen.findByText(`This is a Word document. ${reason} Download it to open it.`)).toBeTruthy();
+  });
+
   it("shows an older copy once that copy's reading finishes", async () => {
     let olderReady = false;
     const readHistory = vi.fn(async () => ok([

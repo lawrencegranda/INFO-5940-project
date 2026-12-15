@@ -152,9 +152,9 @@ it('lists a preview link and a download icon for the same file as one row that f
     <a href="/courses/1/files/44?wrap=1">Reading.pdf</a>
   `), page);
   expect(embeds).toEqual([
-    { address: 'https://canvas.example.edu/files/42/download?download_frd=1', downloadAddress: 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1', label: 'Milestone.pdf', kind: 'file', canvasAttachment: true },
-    { address: 'https://canvas.example.edu/files/43/download?download_frd=1', downloadAddress: 'https://canvas.example.edu/courses/1/files/43/download?download_frd=1', label: 'Syllabus.pdf', kind: 'file', canvasAttachment: true },
-    { address: 'https://canvas.example.edu/files/44/download?download_frd=1', downloadAddress: 'https://canvas.example.edu/courses/1/files/44/download?download_frd=1', label: 'Reading.pdf', kind: 'file', canvasAttachment: true },
+    { address: 'https://canvas.example.edu/files/42/download?download_frd=1', downloadAddress: 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1', downloadAddresses: ['https://canvas.example.edu/courses/1/files/42?wrap=1'], label: 'Milestone.pdf', kind: 'file', canvasAttachment: true },
+    { address: 'https://canvas.example.edu/files/43/download?download_frd=1', downloadAddress: 'https://canvas.example.edu/courses/1/files/43/download?download_frd=1', downloadAddresses: ['https://canvas.example.edu/courses/1/files/43/download?location=syllabus&download_frd=1', 'https://canvas.example.edu/courses/1/files/43?wrap=1&location=syllabus'], label: 'Syllabus.pdf', kind: 'file', canvasAttachment: true },
+    { address: 'https://canvas.example.edu/files/44/download?download_frd=1', downloadAddress: 'https://canvas.example.edu/courses/1/files/44/download?download_frd=1', downloadAddresses: ['https://canvas.example.edu/courses/1/files/44?wrap=1'], label: 'Reading.pdf', kind: 'file', canvasAttachment: true },
   ]);
 });
 
@@ -180,10 +180,11 @@ it('uses Canvas’s download route for only the visible same-origin course-file 
   `), page);
   expect(embeds).toEqual([
     { address: 'https://canvas.example.edu/files/42/download?download_frd=1',
-      downloadAddress: 'https://canvas.example.edu/courses/1/files/42/download?location=syllabus&download_frd=1', label: 'Syllabus.pdf', kind: 'file', canvasAttachment: true },
-    { address: 'https://canvas.example.edu/files/44/download?download_frd=1', label: 'Another file route', kind: 'file', canvasAttachment: true },
+      downloadAddress: 'https://canvas.example.edu/courses/1/files/42/download?location=syllabus&download_frd=1',
+      downloadAddresses: ['https://canvas.example.edu/courses/1/files/42?wrap=1&location=syllabus'], label: 'Syllabus.pdf', kind: 'file', canvasAttachment: true },
+    { address: 'https://canvas.example.edu/files/44/download?download_frd=1', downloadAddresses: ['https://canvas.example.edu/files/44?wrap=1'], label: 'Another file route', kind: 'file', canvasAttachment: true },
     { address: 'https://other.example/courses/1/files/45?wrap=1', label: 'Other site', kind: 'blocked' },
-    { address: 'https://canvas.example.edu/files/43/download?download_frd=1', downloadAddress: 'https://canvas.example.edu/courses/1/files/43/download?download_frd=1', label: 'Existing embed', kind: 'file', canvasAttachment: true },
+    { address: 'https://canvas.example.edu/files/43/download?download_frd=1', downloadAddress: 'https://canvas.example.edu/courses/1/files/43/download?download_frd=1', downloadAddresses: ['https://canvas.example.edu/courses/1/files/43?wrap=1'], label: 'Existing embed', kind: 'file', canvasAttachment: true },
     { address: 'https://canvas.example.edu/docs/handout.pdf', label: 'handout.pdf', kind: 'file', pdfOnly: 'declared' },
     { address: 'https://canvas.example.edu/docs/reference.pdf', label: 'reference.pdf', kind: 'file', pdfOnly: 'declared' },
   ]);
@@ -264,7 +265,7 @@ it('skips hidden links and hidden containers so they cannot supply download URLs
     <div aria-hidden="true"><a href="/courses/1/files/100/download">Aria hidden.pdf</a></div>
   `), page);
   expect(embeds).toEqual([
-    { address: 'https://canvas.example.edu/files/42/download?download_frd=1', downloadAddress: 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1', label: 'Visible.pdf', kind: 'file', canvasAttachment: true },
+    { address: 'https://canvas.example.edu/files/42/download?download_frd=1', downloadAddress: 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1', downloadAddresses: ['https://canvas.example.edu/courses/1/files/42?wrap=1'], label: 'Visible.pdf', kind: 'file', canvasAttachment: true },
   ]);
 });
 
@@ -349,6 +350,11 @@ it.each([true, false])('keeps the wrapped download regardless of preview order (
   expect(embeds).toEqual([{
     address: 'https://canvas.example.edu/files/42/download?download_frd=1',
     downloadAddress: 'https://canvas.example.edu/courses/1/files/42/download?verifier=visible&download_frd=1',
+    downloadAddresses: [
+      'https://canvas.example.edu/courses/1/files/42/download?download_frd=1',
+      'https://canvas.example.edu/courses/1/files/42?wrap=1&verifier=visible',
+      'https://canvas.example.edu/courses/1/files/42',
+    ],
     label: 'Notes', kind: 'file', canvasAttachment: true,
   }]);
 });
@@ -373,11 +379,18 @@ it('offers one download for a Canvas overlay preview and the global link to that
   expect(embeds).toEqual([
     {
       address: 'https://canvas.example.edu/files/42/download?download_frd=1',
+      downloadAddresses: [
+        'https://canvas.example.edu/courses/1/files/42/download?location=syllabus&download_frd=1',
+        'https://canvas.example.edu/courses/1/files/42/file_preview?annotate=0&location=syllabus',
+      ],
       label: 'syllabus.pdf', kind: 'file', canvasAttachment: true,
     },
     {
       address: 'https://canvas.example.edu/files/43/download?download_frd=1',
       downloadAddress: 'https://canvas.example.edu/courses/1/files/43/download?download_frd=1',
+      downloadAddresses: [
+        'https://canvas.example.edu/courses/1/files/43/file_preview?annotate=0',
+      ],
       label: 'Other PDF', kind: 'file', canvasAttachment: true,
     },
   ]);

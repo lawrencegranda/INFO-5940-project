@@ -350,7 +350,7 @@ type Reading =
   | { state: "idle" }
   | { state: "loading" }
   | { state: "ready"; text: string; note: string | null }
-  | { state: "none" };
+  | { state: "none"; note?: string };
 
 // More pages than any course file holds at the passage limit; a run of
 // repeats here would mean the library never advanced, so stop and say so.
@@ -552,13 +552,13 @@ export function CourseDocument(props: {
       }
       const text = parts.join("");
       if (!live) return;
-      if (text.trim() === "") {
-        setReading(textReadStatus === "pending" ? { state: "loading" } : { state: "none" });
-        return;
-      }
       const note = [reason, truncated ? READING_LIMIT_NOTE : null]
         .filter((part): part is string => part !== null && part !== "")
         .join(" ");
+      if (text.trim() === "") {
+        setReading(textReadStatus === "pending" ? { state: "loading" } : { state: "none", note });
+        return;
+      }
       setReading({ state: "ready", text, note: note === "" ? null : note });
     })();
     return () => {
@@ -1482,7 +1482,9 @@ function OriginalViewer(props: {
     if (props.reading.state !== "ready") {
       return (
         <ViewerNone title="This file can't be shown here" testId="document-original-office">
-          {`This is a ${type}. No text could be read from it. Download it to open it.`}
+          {props.reading.state === "none" && props.reading.note
+            ? `This is a ${type}. ${props.reading.note} Download it to open it.`
+            : `This is a ${type}. No text could be read from it. Download it to open it.`}
         </ViewerNone>
       );
     }

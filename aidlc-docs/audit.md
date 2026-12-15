@@ -9936,3 +9936,41 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 follow-up. The review after the second reader-swap fix returned not merge-ready.
 
 ---
+
+## Review count and next step
+
+**Timestamp**: 2026-12-15T13:46:12.820Z
+
+**User Input**:
+
+> what should we do? how many reviews have we done? why so many?
+
+**AI Response**: Reported 11 independent reviews in the existing record and proposed fixing the two remaining findings before one more independent review.
+
+---
+
+## PR #60 final follow-up and test handoff request
+
+**Timestamp**: 2026-12-15T13:49:02.534Z
+
+**User Input**:
+
+> go a head and fix. then re-review and lmk what else is open.
+>
+> and give me a summary of what changed in this PR. make sure to push and update PR.
+>
+> follow AI-DLC and audit.
+>
+> once all done, give me instructions and start for me test
+
+**Context**: Resume U-01 post-integration Code Generation and Build and Test on the existing PR branch. Retain the checked-in capture policy and lifecycle gates. Fix fallback selection and valid Excel attribute spacing, plus the two lower-priority feedback items. Verify locally, push, independently review, and hand off the local build. The PR had no GitHub comments, submitted reviews, or review threads at intake. The optional Security and Resiliency extensions remain disabled, and the course rubric and approved partial property testing still apply.
+
+---
+
+## PR #60 follow-up implementation and local verification
+
+**Timestamp**: 2026-12-15T13:52:57Z
+
+**AI Response**: Canvas keeps one row and one history for the file, with ranked download routes followed by the original preview. A preview that serves HTML is refused. Excel accepts valid whitespace around row, cell, and merge references, while the column bounds still apply. The file page shows the extraction reason when it has zero text, and Office archive validation no longer retains unused parts. Updated the existing U-01 plan and state. Typecheck, 965 tests in 82 files, both builds and eight Chromium popup checks passed under Node 22, including a denied-download fallback checked against the original PDF bytes and searchable text. Live Canvas and Gradescope acceptance remains open.
+
+---

@@ -46,4 +46,11 @@ Lawrence approved continuation of PR #60 against the five-case acceptance checkl
 - [x] Coalesce a Canvas course-scoped file preview and its global download link by file ID. Exercise both the overlay with a working download and a preview-only frame in the Chromium smoke.
 - [x] Publish the refreshed course list from Inbox filing to the shared sidebar. Test course creation without leaving Inbox.
 - [x] Guard legacy recapture matching with Canvas capture provenance, attachment URL parameters that do not choose a different file, and the previous PDF signature.
-- [ ] Recheck the revised Canvas overlay and Inbox with the live course build.
+- [x] Recheck the revised Canvas overlay and Inbox with the live course build. Lawrence confirmed the fixes on the earlier test build.
+
+### Final review follow-up
+
+1. [x] Retain the original Canvas preview as a fallback behind download links. Check that the fallback saves the original PDF bytes and rejects an HTML viewer shell.
+2. [x] Accept legal spacing around Excel reference attributes and keep the existing bounds. Preserve the reason for an empty reading copy and release unused archive members during preflight.
+3. [x] Run typecheck, all tests, both builds, and the Chromium popup smoke. The added fallback check passes through the same save and indexing path as the original attachment.
+4. [ ] Record the independent review and complete live acceptance of the original Canvas syllabus, Assignment 2, and a Gradescope attachment on the handoff build.

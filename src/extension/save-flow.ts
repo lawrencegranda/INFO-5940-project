@@ -126,10 +126,24 @@ export async function saveSelection(
     } else {
       try {
         const candidates = [embed.downloadAddress ?? embed.address, ...(embed.downloadAddresses ?? [])];
+        const readOptions = embed.canvasAttachment
+          ? { fileOnly: true, ...(embed.pdfOnly ? { pdfOnly: embed.pdfOnly } : {}) }
+          : embed.pdfOnly ? { pdfOnly: embed.pdfOnly } : undefined;
+        let firstFailure: EmbedRead | undefined;
         read = { failureReason: 'cancelled capture' };
         for (const address of candidates) {
-          read = embed.pdfOnly ? await readEmbed(address, { pdfOnly: embed.pdfOnly }) : await readEmbed(address);
-          if (!('failureReason' in read) || read.failureReason !== 'access denied') break;
+          const attempt = readOptions ? await readEmbed(address, readOptions) : await readEmbed(address);
+          if (!('failureReason' in attempt) || attempt.failureReason === 'cancelled capture' ||
+            attempt.failureReason === 'blocked embed') {
+            read = attempt;
+            break;
+          }
+          firstFailure ??= attempt;
+          read = firstFailure;
+          if (!embed.canvasAttachment && attempt.failureReason !== 'access denied') {
+            read = attempt;
+            break;
+          }
         }
       } catch {
         read = { failureReason: 'cancelled capture' };

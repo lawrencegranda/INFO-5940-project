@@ -284,6 +284,39 @@ it('tries the next download link when the first one is denied', async () => {
   expect(read).toHaveBeenCalledTimes(2);
 });
 
+it.each([false, true])('tries the original Canvas preview after denied downloads (preview first: %s)', async (previewFirst) => {
+  const pageAddress = 'https://canvas.example.edu/courses/1/pages/week-3';
+  const origin = new URL(pageAddress).origin;
+  const preview = '/courses/1/files/42/file_preview?verifier=ok';
+  const download = '/files/42/download';
+  const links = [preview, download];
+  if (!previewFirst) links.reverse();
+  const html = '<a id="global_nav_courses_link"></a>' +
+    links.map((path) => `<a href="${path}">Syllabus.pdf</a>`).join('');
+  const embeds = findEmbeds(parseHTML(html).document as unknown as Document, pageAddress);
+  const responses = vi.fn<typeof fetch>(async (address) => String(address) === origin + preview
+    ? new Response(new Uint8Array(pdfBytes), { headers: { 'content-type': 'application/pdf' } })
+    : new Response(null, { status: 403 }));
+  const save = () => saveSelection(
+    { address: pageAddress, html, embeds },
+    { course, selected: [embeds[0].address], savePage: false },
+    (address, options) => fetchEmbed(address, origin, responses, options),
+    { send },
+  );
+  expect(embeds).toHaveLength(1);
+  expect((await save())[0].outcome).toBe('Saved');
+  expect(responses.mock.calls.map(([url]) => url)).toEqual([
+    origin + download, origin + '/courses/1/files/42/download?verifier=ok&download_frd=1', origin + preview,
+  ]);
+  expect(originalAt(embeds[0].address)).toEqual(pdfBytes);
+
+  responses.mockImplementation(async (address) => String(address) === origin + preview
+    ? new Response('<html><body>Preview shell</body></html>', { headers: { 'content-type': 'text/html' } })
+    : new Response(null, { status: 403 }));
+  expect((await save())[0]).toMatchObject({ outcome: 'Not saved', detail: 'access denied' });
+  expect(originalAt(embeds[0].address)).toEqual(pdfBytes);
+});
+
 it('remembers a school Canvas page after the header is cleaned away', async () => {
   const origin = 'https://overview.example.edu';
   const viewer = `${origin}/courses/1/files/88/file_preview`;

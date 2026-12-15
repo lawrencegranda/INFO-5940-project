@@ -85,7 +85,7 @@ function readEntries(bytes: Uint8Array, wanted: (name: string) => boolean): Entr
       data = body;
     } else if (method === 8) {
       try {
-        data = new Uint8Array(inflateRawSync(body, { maxOutputLength: MAX_ENTRY_BYTES }));
+        data = inflateRawSync(body, { maxOutputLength: MAX_ENTRY_BYTES });
       } catch {
         return null;
       }
@@ -267,14 +267,14 @@ function columnLetters(index: number): string {
 function addressCells(xml: string): string {
   let nextRow = 1;
   return xml.replace(/<row\b([^>]*)>([\s\S]*?)<\/row>/gi, (_row, attrs: string, inner: string) => {
-    const rowMatch = /\br=(["'])(\d+)\1/.exec(attrs);
+    const rowMatch = /\sr\s*=\s*(["'])(\d+)\1/.exec(attrs);
     const rowNumber = rowMatch ? Number(rowMatch[2]) : nextRow;
     const row = String(rowNumber);
     nextRow = rowNumber + 1;
     const rowAttrs = rowMatch ? attrs : `${attrs} r="${row}"`;
     let col = 0;
     const cells = inner.replace(/<c\b([^>]*?)(\/?)>/gi, (tag, cellAttrs: string, slash: string) => {
-      const ref = /\br=(["'])([A-Za-z]+)(\d+)\1/.exec(cellAttrs);
+      const ref = /\sr\s*=\s*(["'])([A-Za-z]+)(\d+)\1/.exec(cellAttrs);
       if (ref) {
         const at = columnIndex(ref[2]);
         if (at >= 0) col = at + 1;
@@ -295,7 +295,7 @@ function addressCells(xml: string): string {
 function dropMerges(xml: string): { xml: string; capped: boolean } {
   let capped = false;
   const next = xml.replace(/<mergeCells\b[^>]*>[\s\S]*?<\/mergeCells>/gi, (block) => {
-    for (const match of block.matchAll(/\bref=(["'])([A-Z]+)(\d+):([A-Z]+)(\d+)\1/gi)) {
+    for (const match of block.matchAll(/\sref\s*=\s*(["'])([A-Z]+)(\d+):([A-Z]+)(\d+)\1/gi)) {
       const left = columnIndex(match[2]);
       const right = columnIndex(match[4]);
       const top = Number(match[3]);
@@ -318,7 +318,7 @@ function tameXml(xml: string): { xml: string; stripped: boolean; capped: boolean
   next = next.replace(/<t(\s[^>]*)?\/>/gi, "<t$1></t>");
   next = addressCells(next);
   next = next.replace(/<c\b[^>]*\/>|<c\b[^>]*>[\s\S]*?<\/c>/gi, (whole) => {
-    const ref = /\br=(["'])([A-Z]+)\d+\1/i.exec(whole);
+    const ref = /\sr\s*=\s*(["'])([A-Z]+)\d+\1/i.exec(whole.slice(0, whole.indexOf(">")));
     if (!ref) return whole;
     const at = columnIndex(ref[2]);
     if (at < 0 || at >= EXCEL_COLUMNS) {
@@ -486,8 +486,7 @@ async function withLineBreaks(bytes: Uint8Array): Promise<Uint8Array> {
 export async function readDocx(bytes: Uint8Array): Promise<ReaderResult> {
   if (bytes.length > MAX_TOTAL_BYTES) return unreadable();
   // Unpack with the size cap before Mammoth inflates the document.
-  const members = readEntries(bytes, (entry) => entry === "word/document.xml");
-  if (members === null) return unreadable();
+  if (readEntries(bytes, () => false) === null) return unreadable();
   try {
     const prepared = await withLineBreaks(bytes);
     const result = await mammoth.extractRawText({ buffer: Buffer.from(prepared) });
@@ -516,13 +515,7 @@ export async function readPptx(bytes: Uint8Array): Promise<ReaderResult> {
 
 export async function readXlsx(bytes: Uint8Array): Promise<ReaderResult> {
   if (bytes.length > MAX_TOTAL_BYTES) return unreadable();
-  const members = readEntries(bytes, (member) =>
-    member === "xl/workbook.xml" ||
-    member === "xl/_rels/workbook.xml.rels" ||
-    member === "xl/sharedStrings.xml" ||
-    /^xl\/worksheets\/[^/]+\.xml$/.test(member)
-  );
-  if (members === null) return unreadable();
+  if (readEntries(bytes, () => false) === null) return unreadable();
   try {
     const tamed = await tameWorkbook(bytes);
     const read = await xlsxFromWorkbook(tamed.bytes);
