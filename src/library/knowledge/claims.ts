@@ -51,13 +51,15 @@ const MONTH_NAME =
 const DAY_MONTH =
   "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may(?=\\s*(?:,?\\s*20\\d{2}\\b|[.,;:!?)\\n]|at\\s+\\d|$))|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?!\\w)";
 
-// ISO; month first ("Sep. 16", "November 2nd, 2026"); day first ("23 Nov",
-// "2nd of November 2026"); and month/day/year with an explicit year
-// ("11/2/2026", "11/2/26"). A bare "11/2" stays out: it is as often a fraction
-// or a section number as a date.
+// ISO, including a time ("2026-11-17T23:59:00Z" is kept as "2026-11-17"); month
+// first ("Sep. 16", "November 2nd, 2026"); day first ("23 Nov", "2nd of
+// November 2026"); and month/day/year with an explicit year ("11/2/2026",
+// "11/2/26"). A bare "11/2" stays out: it is as often a fraction or a section
+// number as a date. Timestamps store the calendar day written in the source,
+// not the instant in a course timezone.
 const DATE_PATTERN = new RegExp(
   [
-    String.raw`\b(20\d{2})-(\d{2})-(\d{2})\b`,
+    String.raw`\b(20\d{2})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?\b`,
     String.raw`\b${MONTH_NAME}\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(20\d{2})\b)?`,
     String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${DAY_MONTH}\.?(?:,?\s+(20\d{2})\b)?`,
     String.raw`\b(\d{1,2})/(\d{1,2})/(20\d{2}|\d{2})\b`,
@@ -239,6 +241,105 @@ function itemName(sentence: string): string | null {
   return subjectName(`${modifier}${named[2]}${number}`);
 }
 
+// "posted", "replied", and "last activity" are thread metadata. Bare "updated"
+// is too, but "updated to" is a reschedule.
+const POST_METADATA = /\b(?:posted|replied|last\s+activity)\b|\bupdated\b(?!\s+to\b)/i;
+
+const EXAM_DATE_CUE =
+  /\b(?:due|deadline|held|scheduled|rescheduled|postponed|extended|moved|updated\s+to)\b/i;
+
+// A colon that introduces a label, not the colon inside a time such as 11:59.
+function hasLabelColon(span: string): boolean {
+  for (const match of span.matchAll(/:/g)) {
+    const at = match.index ?? 0;
+    const before = span.slice(Math.max(0, at - 3), at);
+    const after = span.slice(at + 1, at + 8);
+    if (/\d\s*$/.test(before) && /^\s*\d/.test(after)) continue;
+    return true;
+  }
+  return false;
+}
+
+// The cue has to sit between this subject and this date. A clock later in the
+// sentence does not cancel a label colon, and a previous line is not a cue.
+function pairCue(between: string): boolean {
+  if (EXAM_DATE_CUE.test(between)) return true;
+  if (/\bon\b/i.test(between)) return true;
+  if (hasLabelColon(between)) return true;
+  return /[()—–|]/.test(between) || /\s-\s/.test(between);
+}
+
+function leadingItemOnLine(line: string, titleOnly: boolean): string | null {
+  const trimmed = line.trim();
+  for (const pattern of [ORDINAL_ITEM, NUMBERED_ITEM, NAMED_ITEM]) {
+    const anchored = new RegExp(`^${pattern.source}`, pattern.flags);
+    const match = anchored.exec(trimmed);
+    if (!match) continue;
+    const name = itemName(match[0]);
+    if (!name) continue;
+    if (!titleOnly) return name;
+    const rest = trimmed.slice(match[0].length).trim();
+    if (rest === "" || /^[\s:.,;!?-]+$/u.test(rest)) return name;
+  }
+  return null;
+}
+
+function itemAtLineStart(line: string): string | null {
+  return leadingItemOnLine(line, true);
+}
+
+function nearestSubjectBeforeDate(
+  sentence: string,
+  dateIndex: number,
+): { name: string; index: number } | null {
+  const spans: Array<{ index: number; name: string }> = [];
+  for (const pattern of [ORDINAL_ITEM, NUMBERED_ITEM, NAMED_ITEM]) {
+    const flags = pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`;
+    for (const match of sentence.matchAll(new RegExp(pattern.source, flags))) {
+      const index = match.index ?? 0;
+      const name = itemName(match[0]);
+      if (name) spans.push({ index, name });
+    }
+  }
+  spans.sort((left, right) => left.index - right.index);
+  let chosen: { name: string; index: number } | null = null;
+  for (const span of spans) {
+    if (span.index > dateIndex) break;
+    chosen = span;
+  }
+  return chosen;
+}
+
+function examDateInPassage(
+  passage: string,
+  subjectKey: string,
+  iso: string,
+  year: number,
+): boolean {
+  for (const sentence of sentences(passage)) {
+    if (POST_METADATA.test(sentence)) continue;
+    const dates = sentenceDates(sentence, year).filter((entry) => !entry.ruledOut);
+    for (const entry of dates) {
+      if (entry.date !== iso) continue;
+      const subject = nearestSubjectBeforeDate(sentence, entry.index);
+      if (!subject || subject.name !== subjectKey) continue;
+      if (pairCue(sentence.slice(subject.index, entry.index))) return true;
+    }
+  }
+  return false;
+}
+
+function isPureDueFragment(line: string): boolean {
+  const trimmed = line.trim();
+  return /^(?:due|deadline)\b/i.test(trimmed) && itemName(trimmed) === null;
+}
+
+function isChangeOnlyLine(line: string): boolean {
+  const trimmed = line.trim();
+  return /^(?:moved|extended|changed|rescheduled|postponed)\s+to\b/i.test(trimmed) &&
+    itemName(trimmed) === null;
+}
+
 // How far back a due word may sit and still belong to the date after it.
 const DUE_WINDOW = 45;
 
@@ -309,13 +410,32 @@ export function ruleFacts(input: FactsInput): FactDraft[] {
   const year = Number(input.capturedAt.slice(0, 4));
   const facts: FactDraft[] = [];
   input.passages.forEach((passage, index) => {
-    for (const sentence of sentences(passage.text)) {
-      if (!DATE_WORDS.test(sentence)) continue;
-      const name = itemName(sentence);
-      if (!name) continue;
+    const parts = sentences(passage.text);
+    let lastFact: FactDraft | null = null;
+    for (let sentenceIndex = 0; sentenceIndex < parts.length; sentenceIndex += 1) {
+      const sentence = parts[sentenceIndex];
+      if (!DATE_WORDS.test(sentence)) {
+        lastFact = null;
+        continue;
+      }
+      const previous = sentenceIndex > 0 ? parts[sentenceIndex - 1] : "";
+      let name = itemName(sentence);
+      if (!name && isPureDueFragment(sentence)) {
+        name = itemAtLineStart(previous);
+      }
+      if (!name && isChangeOnlyLine(sentence)) {
+        name = leadingItemOnLine(previous, false);
+      }
+      if (!name) {
+        lastFact = null;
+        continue;
+      }
       const dates = sentenceDates(sentence, year);
       const remaining = dates.filter((date) => !date.ruledOut);
-      if (remaining.length === 0) continue;
+      if (remaining.length === 0) {
+        lastFact = null;
+        continue;
+      }
       const change = CHANGE_WORDS.test(sentence);
       // Without a change word, take the one date a due word sits closest
       // before ("handed out on Sep. 2 and due on Sep. 16"). Two dates that
@@ -331,7 +451,10 @@ export function ruleFacts(input: FactsInput): FactDraft[] {
                 );
                 return due.length === 1 ? due[0].date : null;
               })();
-      if (!value) continue;
+      if (!value) {
+        lastFact = null;
+        continue;
+      }
       const fact: FactDraft = {
         subject: `${name}:${dateKind(name)}`,
         value,
@@ -342,7 +465,14 @@ export function ruleFacts(input: FactsInput): FactDraft[] {
       };
       // "moved from November 20 to November 22": the first date is replaced.
       if (change && dates[0].date !== value) fact.replaces = dates[0].date;
+      // An unknown-role fact is not retired by `replaces`, so a following
+      // change line drops the date it supersedes instead of leaving a conflict.
+      if (isChangeOnlyLine(sentence) && lastFact?.subject === fact.subject) {
+        const at = facts.lastIndexOf(lastFact);
+        if (at >= 0) facts.splice(at, 1);
+      }
       facts.push(fact);
+      lastFact = fact;
     }
   });
   return unique(facts);
@@ -444,6 +574,11 @@ function checkModelFact(
     if (!date) return { reason: `"${raw.value}" is not a date.` };
     if (!inPassage.includes(date)) {
       return { reason: `The date ${date} is not in passage ${index}.` };
+    }
+    if (kind === "exam-date" && !examDateInPassage(passage, name, date, year)) {
+      return {
+        reason: `The date ${date} is not tied to an exam in passage ${index}.`,
+      };
     }
     value = date;
     if (raw.replaces) {

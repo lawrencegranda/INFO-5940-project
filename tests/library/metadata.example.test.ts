@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createCourseGate } from "../../src/library/course-gate.ts";
+import { textExtractor } from "../../src/library/extraction/extractor.ts";
+import { fakeGateway } from "../../src/library/gateways/fake.ts";
 import {
   createJobRunner,
   extractionNotConnected,
@@ -107,6 +109,60 @@ describe("metadata edits", () => {
         createCourseGate(store).readDocument("info-5940", saved.documentId),
       ).toEqual({ found: false });
     } finally {
+      cleanup();
+    }
+  });
+
+  it("builds course facts when an Inbox file is filed", async () => {
+    const { store, cleanup } = tempStore();
+    const server = await startLibraryServer(
+      {
+        store,
+        gate: createCourseGate(store),
+        jobs: createJobRunner(store, extractionNotConnected),
+        gateway: fakeGateway.unavailable(),
+      },
+      0,
+    );
+    try {
+      const saved = store.save({
+        place: { kind: "web", address: "https://canvas.example.edu/files/inbox-deadline.html" },
+        bytes: Buffer.from(
+          "<!doctype html><html><body><p>Homework 3 is due December 11, 2026.</p></body></html>",
+        ),
+        course: null,
+        failureReason: null,
+        day: "2026-12-07",
+      });
+      if (!saved.stored || !saved.jobId) throw new Error("expected a stored file");
+      await createJobRunner(store, textExtractor).schedule(saved.jobId);
+      expect(store.listFacts("info-5940")).toEqual([]);
+      const response = await fetch(
+        `http://127.0.0.1:${server.port}/documents/${saved.documentId}/metadata`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            expectedRevision: 1,
+            title: "",
+            folder: "",
+            tags: [],
+            authorityNote: "",
+            course: { id: "info-5940", title: "INFO 5940" },
+          }),
+        },
+      );
+      expect(response.status).toBe(200);
+      await vi.waitFor(
+        () => {
+          expect(store.listFacts("info-5940")).toEqual([
+            expect.objectContaining({ subject: "homework-3:deadline", value: "2026-12-11" }),
+          ]);
+        },
+        { timeout: 5000 },
+      );
+    } finally {
+      await server.close();
       cleanup();
     }
   });

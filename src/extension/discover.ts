@@ -81,18 +81,32 @@ function withoutDownload(label: string): string {
 
 // Link text that names the action, not the file ("Download", "View PDF").
 // A row shows the file's name, so such text is replaced by a better source.
-const ACTION_LABEL = /^(?:click here|download(?: (?:all|file|document|pdf))?|open(?: (?:file|document|pdf))?|preview(?: (?:file|document|pdf))?|view(?: (?:file|pdf|document))?|show(?: (?:file|pdf|document))?|file|document|pdf|link)$/i;
+const ACTION_LABEL = /^(?:click here|here|this|link here|this link|download(?: (?:all|file|document|pdf))?|open(?: (?:file|document|pdf))?|preview(?: (?:file|document|pdf))?|view(?: (?:file|pdf|document))?|show(?: (?:file|pdf|document))?|file|document|pdf|link)$/i;
 
 function cleanLabel(value: string | null | undefined): string {
   return (value ?? '').replace(/\s+/g, ' ').trim();
 }
 
-// A usable name: not empty, not an action word, and without a leading
-// "Download " when the link pairs that word with the name.
-function fileNameCandidate(raw: string | null | undefined): string | null {
+const FORMAT_TOKEN = /^(?:pdf|docx?|pptx?|xlsx?|txt|csv|md|rtf|odt|odp|ods|png|jpe?g)$/i;
+const SIZE_TOKEN = /^[\d.]+\s*(?:kb|mb|gb|b)$/i;
+
+function isFormatOrSizeRemnant(name: string): boolean {
+  const trimmed = name.trim();
+  const inner = trimmed.replace(/^\((.*)\)$/u, "$1").trim();
+  if (FORMAT_TOKEN.test(trimmed) || SIZE_TOKEN.test(trimmed)) return true;
+  if (trimmed.startsWith("(") && trimmed.endsWith(")") && (FORMAT_TOKEN.test(inner) || SIZE_TOKEN.test(inner))) {
+    return true;
+  }
+  return /^pdf\s*\(\s*[\d.]+\s*(?:kb|mb|gb|b)\s*\)$/i.test(trimmed);
+}
+
+// A usable name: not empty, not an action word, not only a format or size,
+// and without a leading "Download " when the link pairs that word with the name.
+export function fileNameCandidate(raw: string | null | undefined): string | null {
   const cleaned = cleanLabel(raw);
   if (!cleaned) return null;
   const name = withoutDownload(cleaned);
+  if (isFormatOrSizeRemnant(name)) return null;
   return ACTION_LABEL.test(name) ? null : name.slice(0, 120);
 }
 

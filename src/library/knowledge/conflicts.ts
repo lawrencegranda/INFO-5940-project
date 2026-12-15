@@ -4,6 +4,7 @@
 
 import type { CourseRead } from "../course-gate.ts";
 import type { LibraryStore, StoredFact } from "../store.ts";
+import { listFactsBuildInFlight } from "./facts-build-flight.ts";
 import { precedenceView, type PrecedenceResult } from "./precedence.ts";
 
 export type CourseConflicts = {
@@ -15,6 +16,8 @@ export type CourseConflicts = {
   // An empty results list with documents here means "not checked yet", not
   // "no conflicts". A missing summary does not put a document here.
   notBuilt: Array<{ documentId: string; versionId: string }>;
+  // Documents whose facts build started after filing and has not finished.
+  factsBuilding: string[];
 };
 
 export function readConflicts(
@@ -33,6 +36,7 @@ export function readConflicts(
         .listKnowledgeToRebuild(courseId)
         .filter((rebuild) => rebuild.facts)
         .map(({ documentId, versionId }) => ({ documentId, versionId })),
+      factsBuilding: listFactsBuildInFlight(courseId),
     },
   };
 }

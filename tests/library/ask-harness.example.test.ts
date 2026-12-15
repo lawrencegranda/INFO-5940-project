@@ -86,6 +86,54 @@ describe("Ask harness", () => {
     }
   });
 
+  it("strips a retry instruction the model copies into answer text", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const { documentId, passageId } = await filed(store, info, "The draft is due Monday.");
+      const result = await runAskHarness(store, script([
+        { action: "passages", courseId: info.id, documentId },
+        {
+          action: "answer",
+          text: "Cover all matching courses with citations from each course, or explicitly ask in notes which course the user meant. The draft is due Monday.",
+          passageIds: [passageId],
+          notes: [],
+        },
+      ]), { questionId: "q-text", text: "What is due?", courses: [info.id] });
+      expect(result).toMatchObject({
+        status: "answer",
+        text: "The draft is due Monday.",
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("hides a retry instruction the model copies into notes", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const { documentId, passageId } = await filed(store, info, "The draft is due Monday.");
+      const result = await runAskHarness(store, script([
+        { action: "passages", courseId: info.id, documentId },
+        {
+          action: "answer",
+          text: "The draft is due Monday.",
+          passageIds: [passageId],
+          notes: [
+            "Cover all matching courses with citations from each course, or explicitly ask in notes which course the user meant.",
+            "Start with the draft.",
+          ],
+        },
+      ]), { questionId: "q-note", text: "What is due?", courses: [info.id] });
+      expect(result).toMatchObject({
+        status: "answer",
+        text: "The draft is due Monday.",
+        notes: ["Start with the draft."],
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
   it("does not read a course that is not selected", async () => {
     const { store, cleanup } = tempStore();
     try {

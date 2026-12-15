@@ -154,6 +154,28 @@ describe("HTML reader", () => {
     expect(result.passages[0].text).toBe("Project Write-Up\nNov 23 at 6:00PM Dec 15 at 2:30PM");
   });
 
+  it("keeps prose that merely starts like a skip link", async () => {
+    const html = `<!doctype html><html><body><main>
+      <p>Skip to main content is a common accessibility pattern.</p>
+      <p>Week 3 notes.</p>
+    </main></body></html>`;
+    const result = await readHtml(encode(html));
+    expect(result.status).toBe("success");
+    expect(result.passages[0].text).toContain("Skip to main content is a common accessibility pattern.");
+  });
+
+  it("drops a skip-to-content link inside the saved page", async () => {
+    const html = `<!doctype html><html><body><main>
+      <a href="#main">Skip to main content</a>
+      <h1>Week 3</h1>
+      <p>Bring the notes.</p>
+    </main></body></html>`;
+    const result = await readHtml(encode(html));
+    expect(result.status).toBe("success");
+    expect(result.passages[0].text.startsWith("Week 3")).toBe(true);
+    expect(result.passages[0].text.toLowerCase()).not.toContain("skip to");
+  });
+
   it("falls back to the full body when main is empty", async () => {
     const html = `<!doctype html><html><body><main></main><p>Standalone syllabus notice</p></body></html>`;
     const result = await readHtml(encode(html));

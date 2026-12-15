@@ -129,11 +129,16 @@ function collect(node: DomNode, out: string[], embeds: string[]): void {
   if (block) out.push("\n");
 }
 
+// Ed and Canvas put this link first. It is an ordinary anchor, so it is not
+// navigation and it is not marked hidden. It is not part of the page.
+const SKIP_LINE =
+  /^(?:skip to (?:the )?(?:main )?content)\s*[:\s-]*[.!?]?\s*$/i;
+
 function tidy(raw: string): string {
   return raw
     .split("\n")
     .map((line) => line.replace(/ {2,}/g, " ").trim())
-    .filter((line) => line !== "")
+    .filter((line) => line !== "" && !SKIP_LINE.test(line))
     .join("\n");
 }
 
