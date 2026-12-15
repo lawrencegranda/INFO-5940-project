@@ -14,10 +14,12 @@ After every rebuild, click the reload button on the extension's card in `chrome:
 
 Open the popup on a page (including an open PDF tab in Chrome). If the page is already in the library, the popup says when you saved it and where. Choose a course, or "Inbox (choose a course later)" to send the save to the library inbox. Tick any files you want saved; all start unticked. Click Save. Each item gets its own row: saved, saved a new copy, already saved with nothing changed, nothing stored, not saved with the reason, or failed after two tries (non-retryable 4xx errors such as HTTP 413 fail immediately without retrying). On direct PDF tabs (`application/pdf`), the extension fetches and uploads the PDF bytes directly rather than Chrome's empty viewer wrapper.
 
+For a local PDF opened in Chrome, open the extension's **Details** under `chrome://extensions` and turn on **Allow access to file URLs**. Open the PDF in a normal Chrome tab, then choose a course and click **Save**. Course Copilot imports the PDF as a local file and keeps its filename without recording the full path. If file access is unavailable, use **Import files** in the library.
+
 Which links are listed as files:
 
 - Links ending in a document extension (`.pdf`, `.docx`, `.pptx`, `.xlsx`, `.txt`, `.csv`, `.md`, `.rtf`, OpenDocument) and LMS file routes such as Canvas's `/files/N`.
-- A Canvas file's name link (its preview page) and its download icon are one row; the save fetches the download, so the real file is stored.
+- On Canvas, a course file's preview and download link share one saved address. The extension prefers a visible download link and can use Canvas's download route for a preview or a supported course-file embed.
 - A same-site link with no extension whose text says "PDF" or whose path has a `/pdf/` part (for example "View PDF" on arXiv). It is saved only if the download really is a PDF; otherwise the row says "Not saved: Couldn't download the file."
 - Visible frames and embeds. Hidden frames (such as Canvas's message frame) are not listed, nor are frames with no size on the page, under `aria-hidden`, or blank. A name never decides this. Canvas's document viewer frame is not listed when the page's own file is already listed by its download link. Images are not listed. Audio and video are listed as not supported.
 - A file on another site is listed as a blocked embed and is not downloaded.
@@ -34,6 +36,16 @@ Reasons shown for a file that was not saved: "File not found." (404), "Sign in t
 | A public page (arXiv) | Yes | Yes ("View PDF") | Yes |
 
 On 2026-12-14 (PR #55), re-extraction against saved HTML originals confirmed `<main>` boilerplate pruning stripped navigation/sidebars on Canvas, Gradescope, and Ed Discussion while plain pages without `<main>` (`cs.cornell.edu`) fell back to full body unchanged (`aidlc-docs/construction/build-and-test/real-site-capture-trial.md`); direct PDF tab capture in `capture.ts` still awaits a live unpacked Chrome check.
+
+## PDF capture smoke test
+
+Run this with port 4310 free. The test starts its own library and Chromium profile, drives the extension popup, then removes both. It checks the PDF's exact bytes, course filing, and searchable text. The LMS pages and file-host redirect use local fixtures.
+
+```sh
+npx playwright install chromium
+npm run build:extension
+npm run smoke:pdf-capture
+```
 
 ## Known limits
 

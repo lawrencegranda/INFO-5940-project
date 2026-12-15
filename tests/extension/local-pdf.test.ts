@@ -1,0 +1,41 @@
+import { expect, it, vi } from 'vitest';
+import { localPdf, saveLocalPdf } from '../../src/extension/local-pdf.ts';
+
+const address = 'file:///fixtures/private/Week%201.pdf';
+const file = localPdf(address)!;
+const course = { id: 'testing', title: 'Testing' };
+const pdf = () => new Response('%PDF-1.4\nfixture');
+
+it('only recognizes paths to a local PDF and ignores the viewer fragment', () => {
+  expect(localPdf(address + '#page=2')).toEqual({ address, name: 'Week 1.pdf' });
+  expect(localPdf('file://remote.example/Notes.pdf')).toBeNull();
+  expect(localPdf('file:///fixtures/Notes.txt')).toBeNull();
+  expect(localPdf('https://course.example/Notes.pdf')).toBeNull();
+});
+
+it('sends PDF bytes through local import with a stable opaque identity and filename', async () => {
+  const read = vi.fn<typeof fetch>(async () => pdf());
+  const send = vi.fn<typeof fetch>(async () => Response.json({ stored: true }));
+  for (const fragment of ['#page=1', '#page=2']) {
+    const row = await saveLocalPdf(localPdf(address + fragment)!, course, async () => true, read, send);
+    expect(row.outcome).toBe('Saved');
+  }
+  expect(read).toHaveBeenCalledWith(address, { credentials: 'omit', redirect: 'error' });
+  const bodies = send.mock.calls.map(([, options]) => String(options?.body));
+  expect(bodies[0]).toBe(bodies[1]);
+  expect(bodies[0]).not.toContain('private');
+  expect(JSON.parse(bodies[0])).toEqual({
+    course,
+    place: { kind: 'local', displayName: 'Week 1.pdf', importIdentity: expect.stringMatching(/^browser-pdf:[0-9a-f]{64}$/) },
+    bytesBase64: Buffer.from('%PDF-1.4\nfixture').toString('base64'),
+  });
+});
+
+it('stores nothing when the PDF tab navigates during the read or a file is not a PDF', async () => {
+  const send = vi.fn<typeof fetch>();
+  const navigated = await saveLocalPdf(file, course, async () => false, async () => pdf(), send);
+  expect(navigated.detail).toBe('cancelled capture');
+  const wrongType = await saveLocalPdf(file, course, async () => true, async () => new Response('not PDF'), send);
+  expect(wrongType.outcome).toBe('Not saved');
+  expect(send).not.toHaveBeenCalled();
+});

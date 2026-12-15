@@ -57,7 +57,7 @@ it.each([
   ['assignment', '/courses/1/assignments/2', '/courses/1/files/42?wrap=1'],
 ])('saves original PDF bytes from the Canvas %s attachment', async (_name, path, href) => {
   const address = 'https://canvas.example.edu' + path;
-  const html = `<!doctype html><html><body><a href="${href}">Handout.pdf</a></body></html>`;
+  const html = `<!doctype html><html><body><a id="global_nav_courses_link">Courses</a><a href="${href}">Handout.pdf</a></body></html>`;
   const document = parseHTML(html).document as unknown as Document;
   const embeds = findEmbeds(document, address);
   const reply = vi.fn<typeof fetch>(async input => new URL(String(input)).pathname.endsWith('/download')
@@ -70,6 +70,50 @@ it.each([
   expect(rows.map(row => row.outcome)).toEqual(['Saved', 'Saved']);
   expect(originalAt(address).toString()).toBe(html);
   expect(originalAt(embeds[0].address)).toEqual(pdfBytes);
+});
+
+it('records changed Canvas bytes as a version when the page switches to an explicit download link', async () => {
+  const address = 'https://canvas.example.edu/courses/1/assignments/2';
+  const pageFor = (link: string) => {
+    const html = `<html><body><header class="ic-app-header"></header><a href="${link}">Handout.pdf</a></body></html>`;
+    return { address, html, embeds: findEmbeds(parseHTML(html).document as unknown as Document, address) };
+  };
+  const previews = pageFor('/courses/1/files/42?wrap=1&amp;location=syllabus');
+  const explicit = pageFor('/courses/1/files/42/download');
+  async function save(capture: typeof previews, bytes: Buffer) {
+    const reply = vi.fn<typeof fetch>(async () =>
+      new Response(new Uint8Array(bytes), { headers: { 'content-type': 'application/pdf' } }));
+    const rows = await saveSelection(capture, { course, selected: [capture.embeds[0].address] },
+      (file, options) => fetchEmbed(file, new URL(address).origin, reply, options), { send });
+    expect(reply).toHaveBeenCalledWith(capture.embeds[0].downloadAddress ?? capture.embeds[0].address, expect.anything());
+    return rows[1];
+  }
+
+  expect((await save(previews, pdfBytes)).outcome).toBe('Saved');
+  const place = store.findWebPlace(previews.embeds[0].address)!;
+  const firstVersion = store.getDocument(place.documentId)!.currentVersionId!;
+  const updated = Buffer.concat([pdfBytes, Buffer.from('\n% updated')]);
+  expect((await save(explicit, updated)).outcome).toBe('Saved a new copy');
+  expect(store.findWebPlace(explicit.embeds[0].address)?.documentId).toBe(place.documentId);
+  expect(originalAt(explicit.embeds[0].address)).toEqual(updated);
+  expect(Buffer.from(store.openBytes(firstVersion)!)).toEqual(pdfBytes);
+});
+
+it('saves a selected Gradescope attachment when its download redirects to the file host', async () => {
+  const address = 'https://www.gradescope.com/courses/2/assignments/3/submissions/4';
+  const html = '<html><body><a href="/submissions/4/download">Download graded copy</a></body></html>';
+  const embeds = findEmbeds(parseHTML(html).document as unknown as Document, address);
+  const response = new Response(new Uint8Array(pdfBytes), { headers: { 'content-type': 'application/pdf' } });
+  Object.defineProperties(response, {
+    url: { value: 'https://files.example.edu/graded-copy' },
+    redirected: { value: true },
+  });
+  const reply = vi.fn<typeof fetch>(async () => response);
+  const file = 'https://www.gradescope.com/submissions/4/download';
+  const rows = await saveSelection({ address, html, embeds }, { course, selected: [file] },
+    (url, options) => fetchEmbed(url, new URL(address).origin, reply, options), { send });
+  expect(rows.map(row => [row.address, row.outcome])).toEqual([[address, 'Saved'], [file, 'Saved']]);
+  expect(originalAt(file)).toEqual(pdfBytes);
 });
 
 it('preserves the original bytes of a PDF embedded in a page', async () => {

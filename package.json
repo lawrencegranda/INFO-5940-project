@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "smoke:gateway": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/smoke-model-gateway.ts",
-    "smoke:knowledge": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/smoke-knowledge.ts"
+    "smoke:knowledge": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/smoke-knowledge.ts",
+    "smoke:pdf-capture": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/smoke-pdf-capture.mjs"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
@@ -21,6 +22,7 @@
     "esbuild": "^0.28.2",
     "fast-check": "^4.5.3",
     "happy-dom": "^21.0.4",
+    "playwright": "^1.60.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },

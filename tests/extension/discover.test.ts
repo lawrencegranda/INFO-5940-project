@@ -5,6 +5,7 @@ import { findEmbeds } from '../../src/extension/discover.ts';
 
 const page = 'https://canvas.example.edu/courses/1/pages/week-3?session_id=abc';
 const doc = (body: string) => parseHTML(`<!doctype html><html><body>${body}</body></html>`).document as unknown as Document;
+const canvasDoc = (body: string) => doc('<a id="global_nav_courses_link">Courses</a>' + body);
 
 it('lists linked and embedded files once, unselected, with readable labels', () => {
   const embeds = findEmbeds(doc(`
@@ -104,7 +105,7 @@ it('keeps the document viewer frame when the page offers no download of its file
 // preview and its download icon is the file, two URLs for one file; and
 // Canvas adds a hidden post_message_forwarding frame. Synthetic markup only.
 it('lists a preview link and a download icon for the same file as one row that fetches the download', () => {
-  const embeds = findEmbeds(doc(`
+  const embeds = findEmbeds(canvasDoc(`
     <a class="inline_disabled preview_in_overlay" href="/courses/1/files/42?wrap=1">Milestone.pdf</a>
     <a class="file_download_btn" href="/courses/1/files/42/download?download_frd=1">Download Milestone.pdf</a>
     <a href="/courses/1/files/43/download?download_frd=1">Download</a>
@@ -119,7 +120,7 @@ it('lists a preview link and a download icon for the same file as one row that f
 });
 
 it('uses Canvas’s download route for only the visible same-origin course-file link', () => {
-  const embeds = findEmbeds(doc(`
+  const embeds = findEmbeds(canvasDoc(`
     <a href="/courses/1/files/42?wrap=1&amp;location=syllabus">Syllabus.pdf</a>
     <iframe src="/courses/1/files/43?wrap=1" title="Existing embed"></iframe>
     <embed src="/docs/handout.pdf" type="application/pdf">
@@ -128,10 +129,11 @@ it('uses Canvas’s download route for only the visible same-origin course-file 
     <a href="https://other.example/courses/1/files/45?wrap=1">Other site</a>
   `), page);
   expect(embeds).toEqual([
-    { address: 'https://canvas.example.edu/courses/1/files/42/download?location=syllabus&download_frd=1', label: 'Syllabus.pdf', kind: 'file' },
+    { address: 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1',
+      downloadAddress: 'https://canvas.example.edu/courses/1/files/42/download?location=syllabus&download_frd=1', label: 'Syllabus.pdf', kind: 'file' },
     { address: 'https://canvas.example.edu/files/44?wrap=1', label: 'Another file route', kind: 'file' },
     { address: 'https://other.example/courses/1/files/45?wrap=1', label: 'Other site', kind: 'blocked' },
-    { address: 'https://canvas.example.edu/courses/1/files/43?wrap=1', label: 'Existing embed', kind: 'file' },
+    { address: 'https://canvas.example.edu/courses/1/files/43/download?download_frd=1', label: 'Existing embed', kind: 'file' },
     { address: 'https://canvas.example.edu/docs/handout.pdf', label: 'handout.pdf', kind: 'file' },
     { address: 'https://canvas.example.edu/docs/reference.pdf', label: 'reference.pdf', kind: 'file' },
   ]);
@@ -147,8 +149,9 @@ it('keeps the origin, course, file and verifier when resolving Canvas preview li
   console.log(`Canvas download property seed ${seed}`);
   fc.assert(fc.property(courseFile, ({ courseId, fileId, verifier }) => {
     const path = `/courses/${courseId}/files/${fileId}`;
-    const [embed] = findEmbeds(doc(`<a href="${path}?wrap=1&amp;verifier=${verifier}">Reading.pdf</a>`), page);
-    const download = new URL(embed.address);
+    const [embed] = findEmbeds(canvasDoc(`<a href="${path}?wrap=1&amp;verifier=${verifier}">Reading.pdf</a>`), page);
+    expect(embed.address).toBe(new URL(`${path}/download?download_frd=1`, page).href);
+    const download = new URL(embed.downloadAddress!);
     expect(download.origin).toBe(new URL(page).origin);
     expect(download.pathname).toBe(`${path}/download`);
     expect(download.searchParams.get('verifier')).toBe(verifier);
@@ -204,7 +207,7 @@ it('a link already known to be a file is not marked PDF-only', () => {
 });
 
 it('skips hidden links and hidden containers so they cannot supply download URLs', () => {
-  const embeds = findEmbeds(doc(`
+  const embeds = findEmbeds(canvasDoc(`
     <a href="/courses/1/files/42?wrap=1">Visible.pdf</a>
     <a hidden href="/courses/1/files/42/download?verifier=hidden">Download Visible.pdf</a>
     <div style="display: none"><a href="/courses/1/files/99/download">Hidden container.pdf</a></div>
@@ -213,4 +216,34 @@ it('skips hidden links and hidden containers so they cannot supply download URLs
   expect(embeds).toEqual([
     { address: 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1', label: 'Visible.pdf', kind: 'file' },
   ]);
+});
+
+it('leaves course-file URLs alone on a generic site', () => {
+  const [embed] = findEmbeds(doc('<a href="/courses/1/files/42?wrap=1">PDF</a>'), 'https://course.example.edu/');
+  expect(embed).toEqual({ address: 'https://course.example.edu/courses/1/files/42?wrap=1', label: 'PDF', kind: 'file' });
+});
+
+it.each([true, false])('keeps the wrapped download regardless of preview order (%s)', wrappedFirst => {
+  const links = [
+    '<a href="/courses/1/files/42">Notes</a>',
+    '<a href="/courses/1/files/42?wrap=1&amp;verifier=visible">Notes</a>',
+  ];
+  if (wrappedFirst) links.reverse();
+  const embeds = findEmbeds(canvasDoc(links.join('') +
+    '<embed src="/courses/1/files/42/download?download_frd=1" hidden>'), page);
+  expect(embeds).toEqual([{
+    address: 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1',
+    downloadAddress: 'https://canvas.example.edu/courses/1/files/42/download?verifier=visible&download_frd=1',
+    label: 'Notes', kind: 'file',
+  }]);
+});
+
+it('resolves a Canvas file page viewer without using its session URL', () => {
+  const page = 'https://canvas.example.edu/courses/1/files/42';
+  const embeds = findEmbeds(canvasDoc(
+    '<iframe src="/api/v1/canvadoc_session?blob=viewer-session" title="Syllabus"></iframe>'
+  ), page);
+  expect(embeds).toEqual([{
+    address: page + '/download?download_frd=1', label: 'Syllabus', kind: 'file',
+  }]);
 });

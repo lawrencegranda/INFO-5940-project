@@ -9723,3 +9723,32 @@ Finally, PR #50 is now merged into `construction/01-functional-design` (`11de6a2
 **Context**: Post-integration Build and Test follow-up on Issue #54.
 
 ---
+
+## Issue #54 PDF capture report
+
+**Timestamp**: 2026-12-14T21:27:55Z
+**Source**: [Issue #54 comment](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7714466449)
+
+I tested the latest `main` (`036a758`) on my Mac.
+
+- **Canvas pages.** The course homepage (syllabus view), assignment pages, an announcement, and the Grades page all saved and extracted successfully.
+- **Canvas PDF attachments failed.** I checked the syllabus PDF and Assignment 2 in the extension and clicked **Save page and 1 file**. Both Canvas pages showed **Saved**, but both attachments showed **Couldn't download the file**. The local log shows three failed attempts across the two files. Both selected URLs used the Canvas preview route (`/courses/…/files/…?wrap=1`). We reproduced the same error when that route returns HTML. The live response and capture from a standalone PDF tab still need verification.
+- **Gradescope and Ed.** The Gradescope course page saved, but I couldn't find deadlines in the extracted text. Two Ed Discussion threads saved and extracted successfully. Ed attachment capture is still unverified.
+- **Local checks.** With Node 22.23.3, install, typecheck, and both builds succeeded, and all 874 tests passed. MCP listed nine read-only tools and `list_courses` worked. With test material, Ask returned a cited answer with Ollama running and returned the matching passage when Ollama was simulated offline.
+- **Two other findings.** The Inbox filing smoke check twice returned the course ID plus its title, so the app rejected the suggestion and manual filing was still available. A clean `npm install` also rewrote the tracked lockfile with npm 10.9.9.
+
+---
+
+## PR #60 continuation approval
+
+**Timestamp**: 2026-12-15T08:05:16Z
+**User Input**:
+
+go ahead and take over the branch, and fix/continue
+
+once done with the code, lmk so I can run and test myself (give me the instructions / start it yourself). I can test on parallel with the independent review
+
+**AI Response**: Continued the existing PR branch. Added coverage for Canvas and Gradescope attachments, Canvas and generic embeds, and online and local PDF tabs. Canvas capture uses one stable source address per course file and preserves the visible download request when supplied. Browser-local imports preserve the filename and exact PDF bytes. Added an isolated Chromium popup test with byte and search assertions, and prepared the build for Lawrence's live retest.
+**Context**: U-01 capture follow-up under FR-02 through FR-04 and US-01/US-03. Synthetic fixtures passed for all five requested paths. The original syllabus and assignment files still need their live retest.
+
+---

@@ -5,6 +5,7 @@ import { cleanUrl } from './clean-url.ts';
 export type Embed = {
   address: string;
   label: string;
+  downloadAddress?: string;
   // 'file': can be fetched and saved. 'media': audio or video, listed but not
   // supported in this build. 'blocked': on another site, so the browser will
   // not hand the bytes to this page; listed with its reason.
@@ -26,7 +27,17 @@ const PDF_SEGMENT = /(^|\/)pdf(\/|$)/i;
 // A numbered LMS file: its preview (/files/N) and its download
 // (/files/N/download) are two links to one file.
 const NUMBERED_FILE = /^(.*\/files\/\d+)(\/download)?$/;
-const CANVAS_COURSE_FILE = /^\/courses\/\d+\/files\/\d+$/;
+const CANVAS_COURSE_FILE = /^(\/courses\/\d+\/files\/\d+)(?:\/(download|preview))?$/;
+
+function canvasDownload(url: URL): string {
+  const request = new URL(url);
+  if (!request.pathname.endsWith('/download')) {
+    request.pathname = request.pathname.replace(/\/preview$/, '') + '/download';
+    request.searchParams.delete('wrap');
+    request.searchParams.set('download_frd', '1');
+  }
+  return request.href;
+}
 
 // A frame the student cannot see (such as Canvas's post_message_forwarding)
 // is page plumbing, not something to save. Only what the page shows decides
@@ -84,9 +95,11 @@ function labelFor(url: URL, text: string | null | undefined): string {
 export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
   const page = new URL(pageAddress);
   const pageKey = cleanUrl(pageAddress);
+  const canvas = /(^|\.)instructure\.com$/i.test(page.hostname)
+    || doc.querySelector('#global_nav_courses_link, .ic-app-header') !== null;
   const found = new Map<string, Embed>();
   // For a numbered file, which row it has and whether that row is the download.
-  const numbered = new Map<string, { key: string; download: boolean }>();
+  const numbered = new Map<string, { key: string; rank: number }>();
   const add = (raw: string | null, text: string | null | undefined, media: boolean, framed: boolean) => {
     const url = absolute(raw, pageAddress);
     if (!url) return;
@@ -94,27 +107,39 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
     const looksLikeFile = FILE_EXTENSION.test(url.pathname) || FILE_ROUTE.test(url.pathname);
     const mightBePdf = !media && !framed && !looksLikeFile && url.origin === page.origin
       && (PDF_SEGMENT.test(url.pathname) || PDF_TEXT.test(text ?? ''));
-    if (!media && !framed && !looksLikeFile && !mightBePdf) return;
-    const address = url.href;
-    const key = cleanUrl(address);
-    if (key === pageKey || found.has(key)) return;
+    if (!media && !framed && !looksLikeFile && !mightBePdf && !(canvas && CANVAS_COURSE_FILE.test(url.pathname))) return;
     const kind: Embed['kind'] = media ? 'media' : url.origin === page.origin ? 'file' : 'blocked';
-    const embed: Embed = { address, label: labelFor(url, text), kind, ...(mightBePdf ? { pdfOnly: true as const } : {}) };
-    const match = !media && !framed && kind === 'file' ? NUMBERED_FILE.exec(url.pathname) : null;
+    const canvasFile = canvas && kind === 'file' ? CANVAS_COURSE_FILE.exec(url.pathname) : null;
+    const match = canvasFile ?? (!media && !framed && kind === 'file' ? NUMBERED_FILE.exec(url.pathname) : null);
+    const wrapped = canvasFile && url.searchParams.get('wrap') === '1';
+    const download = match?.[2] === '/download' || match?.[2] === 'download';
+    // Canvas's course/file IDs identify the source. Its download query and
+    // verifier belong to the network request, never to the saved identity.
+    const normalized = canvasFile && match
+      ? url.origin + match[1] + '/download?download_frd=1'
+      : undefined;
+    const address = normalized ?? url.href;
+    const request = canvasFile ? canvasDownload(url) : url.href;
+    const downloadAddress = request !== address ? request : undefined;
+    const key = cleanUrl(address);
+    if (key === pageKey || cleanUrl(url.href) === pageKey || (!normalized && found.has(key))) return;
+    const embed: Embed = {
+      address, label: labelFor(url, text), kind,
+      ...(downloadAddress ? { downloadAddress } : {}),
+      ...(mightBePdf ? { pdfOnly: true as const } : {}),
+    };
     if (match) {
       const fileId = url.origin + match[1];
-      const download = Boolean(match[2]);
+      const rank = download ? 2 : wrapped ? 1 : 0;
       const seen = numbered.get(fileId);
       if (seen) {
-        // One row per file: fetch the download (the file itself, not the HTML
-        // preview) and keep the preview link's name, which is the file name.
         const row = found.get(seen.key)!;
-        if (download && !seen.download) found.set(seen.key, { ...row, address });
-        if (!download && seen.download) found.set(seen.key, { ...row, label: embed.label });
-        numbered.set(fileId, { key: seen.key, download: seen.download || download });
+        if (rank > seen.rank) found.set(seen.key, { ...embed, label: row.label });
+        if (!framed && !download && seen.rank === 2) found.set(seen.key, { ...row, label: embed.label });
+        numbered.set(fileId, { key: seen.key, rank: Math.max(seen.rank, rank) });
         return;
       }
-      numbered.set(fileId, { key, download });
+      numbered.set(fileId, { key, rank });
       if (download) embed.label = withoutDownload(embed.label);
     }
     found.set(key, embed);
@@ -123,24 +148,19 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
     if (isHiddenElement(link)) continue;
     add(link.getAttribute('href'), link.textContent, false, false);
   }
-  // Canvas sometimes exposes only a wrapped preview as an anchor. Give
-  // explicit download links priority, then resolve the remaining previews.
-  for (const { key, download } of numbered.values()) {
-    if (download) continue;
-    const embed = found.get(key)!;
-    const url = new URL(embed.address);
-    if (!CANVAS_COURSE_FILE.test(url.pathname) || url.searchParams.get('wrap') !== '1') continue;
-    url.pathname += '/download';
-    url.searchParams.delete('wrap');
-    url.searchParams.set('download_frd', '1');
-    found.set(key, { ...embed, address: url.href });
-  }
   const pageFile = NUMBERED_FILE.exec(page.pathname);
   const pageFileListed = pageFile !== null && numbered.has(page.origin + pageFile[1]);
   for (const frame of doc.querySelectorAll('iframe[src], embed[src]')) {
     if (isHiddenElement(frame)) continue;
     const src = absolute(frame.getAttribute('src'), pageAddress);
-    if (src && pageFileListed && CANVAS_VIEWER.test(src.pathname)) continue;
+    if (src?.origin === page.origin && CANVAS_VIEWER.test(src.pathname)) {
+      if (pageFileListed) continue;
+      const file = canvas && CANVAS_COURSE_FILE.exec(page.pathname);
+      if (file && file[2] !== 'download') {
+        add(canvasDownload(page), frame.getAttribute('title'), false, false);
+        continue;
+      }
+    }
     add(frame.getAttribute('src'), frame.getAttribute('title'), false, true);
   }
   for (const object of doc.querySelectorAll('object[data]')) {

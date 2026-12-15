@@ -30,3 +30,13 @@ B) Request a change to the plan.
 X) Other (describe after the answer marker).
 
 [Answer]: A (Iris replied `go`.)
+
+## Reviewer follow-up and five-case PDF acceptance
+
+Lawrence approved continuation of PR #60 against the five-case acceptance checklist. This continues FR-02 through FR-04 and US-01/US-03.
+
+1. [x] Correct Canvas link selection, retain an explicit download link when available, keep one source identity for an attachment, and preserve working links on generic course pages.
+2. [x] Exercise Gradescope attachment downloads, embedded PDFs and online PDF viewer tabs through the existing capture path. Verify original bytes and independent page/file outcomes.
+3. [x] Add local PDF viewer capture using Chrome's file access control and the library's existing local import format. Use a display filename and opaque import identity; do not send the local path to the library.
+4. [x] Build and run the automated suite and an isolated Chromium check through the popup. Record live Canvas and Gradescope cases for Lawrence's manual test on the same build.
+5. [ ] Run independent review on the resulting branch.

@@ -80,7 +80,8 @@ export async function saveSelection(
       read = { failureReason: 'blocked embed' };
     } else {
       try {
-        read = embed.pdfOnly ? await readEmbed(embed.address, { pdfOnly: true }) : await readEmbed(embed.address);
+        const address = embed.downloadAddress ?? embed.address;
+        read = embed.pdfOnly ? await readEmbed(address, { pdfOnly: true }) : await readEmbed(address);
       } catch {
         read = { failureReason: 'cancelled capture' };
       }

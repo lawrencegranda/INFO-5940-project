@@ -10,6 +10,7 @@ import { fetchCourses, fetchSavedBefore, LIBRARY_ORIGIN } from './library.ts';
 import type { SaveMessage, SaveReply } from './messages.ts';
 import { collectPage } from './page.ts';
 import { describeRow, type SaveRow } from './save-flow.ts';
+import { FILE_ACCESS_MESSAGE, localPdf } from './local-pdf.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -280,6 +281,22 @@ async function main(): Promise<void> {
   let pageToken: string | undefined;
   let documentId: string | undefined;
   const loadPage = async () => {
+    const tab = await chrome.tabs.get(tabId);
+    if (tab.url?.startsWith('file://')) {
+      if (!await chrome.extension.isAllowedFileSchemeAccess()) throw new Error(FILE_ACCESS_MESSAGE);
+      const file = localPdf(tab.url);
+      if (!file) throw new Error('Open a local PDF to save it, or use Import files in Course Copilot.');
+      pageAddress = file.address;
+      pageToken = undefined;
+      documentId = undefined;
+      const title = $('page-title');
+      title.textContent = file.name;
+      title.title = file.name;
+      title.hidden = false;
+      $('saved-before').hidden = true;
+      renderEmbeds([]);
+      return;
+    }
     const page = await collectPage(tabId);
     pageAddress = page.address;
     pageToken = (page as { pageToken?: string }).pageToken;

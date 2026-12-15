@@ -5,11 +5,11 @@ import { isSaveMessage } from '../../src/extension/messages.ts';
 
 const source = (name: string) => readFileSync(new URL('../../src/extension/' + name, import.meta.url), 'utf8');
 
-it('the manifest asks only for activeTab, scripting and the local library', () => {
+it('the manifest limits web access to activeTab and the local library, plus Chrome-controlled file access', () => {
   const manifest = JSON.parse(source('manifest.json'));
   expect(manifest.manifest_version).toBe(3);
   expect(manifest.permissions).toEqual(['activeTab', 'scripting']);
-  expect(manifest.host_permissions).toEqual(['http://127.0.0.1:4310/*']);
+  expect(manifest.host_permissions).toEqual(['http://127.0.0.1:4310/*', 'file:///*']);
   expect(manifest).not.toHaveProperty('content_scripts');
   expect(manifest).not.toHaveProperty('optional_permissions');
 });

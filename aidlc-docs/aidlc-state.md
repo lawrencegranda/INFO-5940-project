@@ -128,3 +128,6 @@ Technical inputs contain proposed version ranges, the six-tool course scope, a q
 - [x] **Code Generation Part 1 approval** — Iris approved the [Canvas attachment download plan](construction/plans/canvas-pdf-download-code-generation-plan.md) and requested coverage for opened and embedded PDFs.
 - [x] **Code Generation and local verification** — Added the Canvas preview fallback. Typecheck, both builds, 879 tests and four isolated Chromium capture checks passed.
 - [x] **Live PDF download check** — Iris reported successful browser PDF downloads. Individual retest results for the original two files were not specified.
+
+- [x] **Five-path PDF capture follow-up** — Local verification passed for Canvas and Gradescope attachment fixtures, Canvas and generic PDF embeds, and online and local PDF viewer tabs. The Chromium popup smoke test checks stored bytes and search.
+- [ ] **Follow-up independent review and live acceptance** — Review the revised PR and check the original Canvas syllabus and Assignment 2 attachments, plus the Gradescope attached-PDF flow, on the handoff build.

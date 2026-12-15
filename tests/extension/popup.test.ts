@@ -21,6 +21,8 @@ const media: Embed = { address: 'https://course.example/video', label: 'Lecture 
 const blocked: Embed = { address: 'https://another.example/file.pdf', label: 'Other site', kind: 'blocked' };
 const sendMessage = vi.fn();
 const query = vi.fn();
+const get = vi.fn();
+const fileAccess = vi.fn();
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const save = () => el<HTMLButtonElement>('save');
 const picker = () => el<HTMLSelectElement>('course');
@@ -47,9 +49,11 @@ beforeEach(() => {
   // The page's own script tag is left out; each test imports popup.ts itself.
   document.body.innerHTML = html.split('<body>')[1].split('</body>')[0].replace(/<script[^>]*><\/script>/g, '');
   query.mockResolvedValue([{ id: 12 }]);
+  get.mockResolvedValue({ id: 12, url: 'https://course.example/' });
+  fileAccess.mockResolvedValue(true);
   mocks.fetchCourses.mockResolvedValue([course]);
   mocks.fetchSavedBefore.mockResolvedValue(null);
-  vi.stubGlobal('chrome', { tabs: { query }, runtime: { sendMessage } });
+  vi.stubGlobal('chrome', { tabs: { query, get }, extension: { isAllowedFileSchemeAccess: fileAccess }, runtime: { sendMessage } });
 });
 
 afterEach(() => {
@@ -329,4 +333,25 @@ describe('extension popup presentation and save controls', () => {
       selected: [],
     });
   });
+});
+
+it('shows only the filename and saves a local PDF viewer tab without injecting a script', async () => {
+  get.mockResolvedValue({ id: 12, url: 'file:///fixtures/private/Week%201.pdf#page=2' });
+  await import('../../src/extension/popup.ts');
+  await vi.waitFor(() => expect(save().disabled).toBe(false));
+  expect(mocks.collectPage).not.toHaveBeenCalled();
+  expect(el('page-title').textContent).toBe('Week 1.pdf');
+  await saveWith([]);
+  expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({
+    pageAddress: 'file:///fixtures/private/Week%201.pdf', selected: [],
+  }));
+});
+
+it('explains how to enable file access when Chrome blocks it', async () => {
+  get.mockResolvedValue({ id: 12, url: 'file:///fixtures/Notes.pdf' });
+  fileAccess.mockResolvedValue(false);
+  await import('../../src/extension/popup.ts');
+  await vi.waitFor(() => expect(status()).toContain('Allow access to file URLs'));
+  expect(save().disabled).toBe(true);
+  expect(mocks.collectPage).not.toHaveBeenCalled();
 });
