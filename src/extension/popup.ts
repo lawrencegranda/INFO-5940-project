@@ -153,10 +153,20 @@ function chosenFiles(): HTMLInputElement[] {
   return [...document.querySelectorAll<HTMLInputElement>('#embeds input:checked')];
 }
 
+function pageChosen(): boolean {
+  return $<HTMLInputElement>('save-page').checked;
+}
+
+// The label says what will be saved. With the page unticked, files alone are
+// saved, and with nothing ticked there is nothing to save at all.
 function updateSaveLabel(): void {
   const count = chosenFiles().length;
-  $('save-label').textContent = count === 0 ? 'Save page'
-    : `Save page and ${count} ${count === 1 ? 'file' : 'files'}`;
+  const page = pageChosen();
+  const files = `${count} ${count === 1 ? 'file' : 'files'}`;
+  $<HTMLButtonElement>('save').disabled = !page && count === 0;
+  if (!page && count === 0) $('save-label').textContent = 'Nothing to save';
+  else if (!page) $('save-label').textContent = `Save ${files}`;
+  else $('save-label').textContent = count === 0 ? 'Save page' : `Save page and ${files}`;
 }
 
 // Text remains the source of truth; these icons are only visual cues.
@@ -268,6 +278,7 @@ function setBusy(busy: boolean): void {
   $('save-controls').setAttribute('aria-busy', String(busy));
   $<HTMLSelectElement>('course').disabled = busy;
   $<HTMLButtonElement>('save').disabled = busy;
+  $<HTMLInputElement>('save-page').disabled = busy;
   for (const box of document.querySelectorAll<HTMLInputElement>('#embeds input')) box.disabled = busy;
   if (busy) $('save-label').textContent = 'Saving…';
   else updateSaveLabel();
@@ -294,6 +305,8 @@ async function main(): Promise<void> {
       title.title = file.name;
       title.hidden = false;
       $('saved-before').hidden = true;
+      // The local PDF is the page here; there is nothing else to untick.
+      $('page-toggle').hidden = true;
       renderEmbeds([]);
       return;
     }
@@ -327,6 +340,7 @@ async function main(): Promise<void> {
   }
   setBusy(false);
   show('');
+  $('save-page').addEventListener('change', updateSaveLabel);
   save.addEventListener('click', async () => {
     if (save.disabled) return;
     const chosen = $<HTMLSelectElement>('course').value;
@@ -338,6 +352,7 @@ async function main(): Promise<void> {
       ...(pageToken ? { pageToken } : {}),
       ...(documentId ? { documentId } : {}),
       course,
+      savePage: pageChosen(),
       selected: chosenFiles().map((box) => box.value),
     };
     setBusy(true);

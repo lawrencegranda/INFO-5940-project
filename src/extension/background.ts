@@ -28,7 +28,7 @@ async function handleSave(message: SaveMessage): Promise<SaveReply> {
     }
     const rows = await saveSelection(
       page,
-      { course: message.course, selected: message.selected },
+      { course: message.course, savePage: message.savePage, selected: message.selected },
       (address, options) => fetchEmbedInPage(message.tabId, address, options, page.pageToken, page.documentId),
     );
     return { ok: true, rows };

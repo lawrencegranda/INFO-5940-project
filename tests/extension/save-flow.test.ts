@@ -168,6 +168,20 @@ it('saves the page and each selected file as separate rows, into the chosen cour
   expect(saved).toEqual([]);
 });
 
+it('saves only the ticked files when saving this page is turned off', async () => {
+  const rows = await saveSelection(page, { course, selected: [page.embeds[0].address], savePage: false }, readEmbed, { send });
+  expect(rows.map((r) => [r.label, r.outcome])).toEqual([
+    ['Syllabus', 'Saved'],
+    ['Old quiz', 'Not saved'],
+    ['Locked file', 'Not saved'],
+    ['Handout', 'Not saved'],
+    ['Lecture video', 'Not supported'],
+  ]);
+  // The page itself never reached the library.
+  expect(store.findWebPlace(page.address)).toBeNull();
+  expect(store.findWebPlace(page.embeds[0].address)).not.toBeNull();
+});
+
 it('stores the page HTML under the cleaned address, so a token or fragment does not make a second document', async () => {
   await saveSelection({ ...page, embeds: [] }, { course: null, selected: [] }, readEmbed, { send });
   const revised = { address: 'https://canvas.example.edu/courses/1/pages/week-3#reading', html: '<html><body>Week 3, revised</body></html>', embeds: [] };

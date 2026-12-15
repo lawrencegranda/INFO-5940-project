@@ -110,12 +110,42 @@ describe('extension popup presentation and save controls', () => {
     expect(el('save-label').textContent).toBe('Save page and 1 file');
     await saveWith([row('This page', 'Saved'), row(file.label, 'Saved'), row(blocked.label, 'Not saved', 'not selected'), row(media.label, 'Not supported', 'Audio and video are not supported in this build.')]);
     expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
-      type: 'course-copilot/save', tabId: 12, pageAddress: 'https://course.example/', course, selected: [file.address],
+      type: 'course-copilot/save', tabId: 12, pageAddress: 'https://course.example/', course, savePage: true, selected: [file.address],
     });
     // Only what the student chose is reported, and the library link opens the course.
     expect(resultRows().map(item => item.textContent)).toEqual(['This pageSaved', 'Lecture notes.pdfSaved']);
     expect(el<HTMLAnchorElement>('open-library').hidden).toBe(false);
     expect(el<HTMLAnchorElement>('open-library').href).toBe('http://127.0.0.1:4310/#/courses/info-5940');
+  });
+
+  it('ticks This page by default, and turning it off leaves nothing to save', async () => {
+    await open([]);
+    const pageBox = el<HTMLInputElement>('save-page');
+    expect(pageBox.checked).toBe(true);
+    expect(el('page-toggle').textContent).toContain('This page');
+    expect(el('save-label').textContent).toBe('Save page');
+    pageBox.click();
+    expect(pageBox.checked).toBe(false);
+    expect(save().disabled).toBe(true);
+    expect(el('save-label').textContent).toBe('Nothing to save');
+    save().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(sendMessage).not.toHaveBeenCalled();
+    pageBox.click();
+    expect(save().disabled).toBe(false);
+    expect(el('save-label').textContent).toBe('Save page');
+  });
+
+  it('saves only the ticked files when This page is turned off', async () => {
+    await open([file, media]);
+    picker().value = course.id;
+    boxes()[0].click();
+    el<HTMLInputElement>('save-page').click();
+    expect(el('save-label').textContent).toBe('Save 1 file');
+    await saveWith([row(file.label, 'Saved')]);
+    expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
+      type: 'course-copilot/save', tabId: 12, pageAddress: 'https://course.example/', course, savePage: false, selected: [file.address],
+    });
+    expect(resultRows().map(item => item.textContent)).toEqual(['Lecture notes.pdfSaved']);
   });
 
   it('allows a page-only unfiled save with zero courses or files, and shows no empty file section', async () => {
@@ -128,7 +158,7 @@ describe('extension popup presentation and save controls', () => {
     expect(status()).toBe('');
     await saveWith([row('This page', 'Saved')]);
     expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
-      type: 'course-copilot/save', tabId: 12, pageAddress: 'https://course.example/', course: null, selected: [],
+      type: 'course-copilot/save', tabId: 12, pageAddress: 'https://course.example/', course: null, savePage: true, selected: [],
     });
     expect(status()).toBe('Saved. The library is reading it now.');
     expect(el<HTMLAnchorElement>('open-library').href).toBe('http://127.0.0.1:4310/#/inbox');
@@ -330,6 +360,7 @@ describe('extension popup presentation and save controls', () => {
       tabId: 12,
       pageAddress: 'https://course.example/next-page',
       course: null,
+      savePage: true,
       selected: [],
     });
   });

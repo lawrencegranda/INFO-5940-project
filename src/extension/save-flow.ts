@@ -6,7 +6,9 @@ import { transfer, type TransferOutcome } from './transfer.ts';
 // What the content script hands the worker at the moment of the click.
 export type PageCapture = { address: string; html: string; embeds: Embed[]; isPdf?: boolean };
 
-export type SaveRequest = { course: Course | null; selected: string[] };
+// `savePage` false leaves the page itself unsaved and saves only the ticked
+// files. Absent or true keeps the page, as every earlier request did.
+export type SaveRequest = { course: Course | null; savePage?: boolean; selected: string[] };
 
 // One row per item (business rule 2): the wrapper page, then each embed.
 export type SaveRow = {
@@ -41,28 +43,32 @@ export async function saveSelection(
   options: Options = {},
 ): Promise<SaveRow[]> {
   const rows: SaveRow[] = [];
-  if (page.isPdf) {
-    try {
-      const read = await readEmbed(page.address, { pdfOnly: true });
-      if ('failureReason' in read) {
-        try {
-          await sendSave(page.address, request.course, read, options);
-        } catch {
-          // The row already shows why there are no bytes.
+  // The popup's "This page" tick. Off means the page is neither read nor
+  // sent; only the ticked files are saved below.
+  if (request.savePage !== false) {
+    if (page.isPdf) {
+      try {
+        const read = await readEmbed(page.address, { pdfOnly: true });
+        if ('failureReason' in read) {
+          try {
+            await sendSave(page.address, request.course, read, options);
+          } catch {
+            // The row already shows why there are no bytes.
+          }
+          rows.push({ label: 'This page', address: page.address, outcome: 'Not saved', detail: read.failureReason });
+        } else {
+          rows.push({ label: 'This page', address: page.address, outcome: await sendSave(page.address, request.course, read, options), detail: null });
         }
-        rows.push({ label: 'This page', address: page.address, outcome: 'Not saved', detail: read.failureReason });
-      } else {
-        rows.push({ label: 'This page', address: page.address, outcome: await sendSave(page.address, request.course, read, options), detail: null });
+      } catch (error) {
+        rows.push({ label: 'This page', address: page.address, outcome: 'Failed', detail: failed(error) });
       }
-    } catch (error) {
-      rows.push({ label: 'This page', address: page.address, outcome: 'Failed', detail: failed(error) });
-    }
-  } else {
-    const html = toBase64(new TextEncoder().encode(page.html));
-    try {
-      rows.push({ label: 'This page', address: page.address, outcome: await sendSave(page.address, request.course, { bytesBase64: html }, options), detail: null });
-    } catch (error) {
-      rows.push({ label: 'This page', address: page.address, outcome: 'Failed', detail: failed(error) });
+    } else {
+      const html = toBase64(new TextEncoder().encode(page.html));
+      try {
+        rows.push({ label: 'This page', address: page.address, outcome: await sendSave(page.address, request.course, { bytesBase64: html }, options), detail: null });
+      } catch (error) {
+        rows.push({ label: 'This page', address: page.address, outcome: 'Failed', detail: failed(error) });
+      }
     }
   }
   const selected = new Set(request.selected);

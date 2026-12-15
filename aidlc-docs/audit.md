@@ -9810,3 +9810,12 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 follow-up after Word and PowerPoint support.
 
 ---
+
+## Popup: save this page or only the chosen files
+
+**Timestamp**: 2026-12-15T08:43:23Z
+**User Input**: also, wnat that on the extension, allow not ot download the page (maybe also attachments). add a checkbox (on by default) with "This Page" and if off, do not download this page (if nothing else, should not be able to download)
+**AI Response**: Added a "This page" checkbox to the popup, ticked by default and hidden for local file tabs, which already are the page. With it off the worker skips reading and sending the page entirely and saves only the ticked files. The Save button reads "Save page", "Save page and N files", or "Save N files", and is disabled with "Nothing to save" when neither is chosen. The message contract now carries savePage, and a missing savePage still means true for older senders. Added 3 tests; typecheck, 916 tests in 81 files, and the extension build pass.
+**Context**: U-01 popup follow-up; extension build only, library unchanged.
+
+---

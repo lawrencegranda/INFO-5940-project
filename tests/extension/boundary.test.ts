@@ -37,10 +37,10 @@ it('lists courses from the library and says plainly when it is not running', asy
 });
 
 it('the worker accepts only a well-formed save request', () => {
-  const good = { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/page', course: { id: 'c1', title: 'C' }, selected: ['https://a.example/x.pdf'] };
+  const good = { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/page', course: { id: 'c1', title: 'C' }, savePage: true, selected: ['https://a.example/x.pdf'] };
   expect(isSaveMessage(good)).toBe(true);
   expect(isSaveMessage({ ...good, course: null })).toBe(true);
-  for (const bad of [null, {}, { ...good, type: 'other' }, { ...good, tabId: '3' }, { ...good, pageAddress: '' }, { ...good, pageAddress: undefined }, { ...good, selected: [1] }, { ...good, course: { id: 1 } }]) {
+  for (const bad of [null, {}, { ...good, type: 'other' }, { ...good, tabId: '3' }, { ...good, pageAddress: '' }, { ...good, pageAddress: undefined }, { ...good, selected: [1] }, { ...good, course: { id: 1 } }, { ...good, savePage: 'yes' }, { ...good, savePage: undefined }]) {
     expect(isSaveMessage(bad)).toBe(false);
   }
 });
@@ -67,7 +67,7 @@ it('rejects a save when the active tab navigated after the popup opened', async 
     expect(listener).toBeTypeOf('function');
     const reply = await new Promise((resolve) => {
       const handled = listener!(
-        { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/old-page', course: null, selected: [] },
+        { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/old-page', course: null, savePage: true, selected: [] },
         {},
         resolve,
       );
@@ -106,7 +106,7 @@ it('rejects a save after a same-URL reload when pageToken changed', async () => 
     await import('../../src/extension/background.ts');
     const reply = await new Promise((resolve) => {
       listener!(
-        { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/same', pageToken: 'old-doc-token', course: null, selected: [] },
+        { type: 'course-copilot/save', tabId: 3, pageAddress: 'https://a.example/same', pageToken: 'old-doc-token', course: null, savePage: true, selected: [] },
         {},
         resolve,
       );
@@ -194,6 +194,7 @@ it('runs collectPage, background save, and fetchEmbedInPage together across rein
           pageToken: collected.pageToken,
           documentId: collected.documentId,
           course: { id: 'info-5940', title: 'INFO 5940' },
+          savePage: true,
           selected: [fileUrl],
         },
         {},
