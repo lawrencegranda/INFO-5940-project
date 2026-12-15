@@ -355,3 +355,12 @@ it('explains how to enable file access when Chrome blocks it', async () => {
   expect(save().disabled).toBe(true);
   expect(mocks.collectPage).not.toHaveBeenCalled();
 });
+
+it('offers local import guidance if Chrome withholds the tab URL and denies injection', async () => {
+  get.mockResolvedValue({ id: 12 });
+  fileAccess.mockResolvedValue(false);
+  mocks.collectPage.mockRejectedValue(new Error('Cannot access this tab.'));
+  await import('../../src/extension/popup.ts');
+  await vi.waitFor(() => expect(status()).toContain('Allow access to file URLs'));
+  expect(save().disabled).toBe(true);
+});

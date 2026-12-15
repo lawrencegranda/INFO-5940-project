@@ -27,7 +27,7 @@ const PDF_SEGMENT = /(^|\/)pdf(\/|$)/i;
 // A numbered LMS file: its preview (/files/N) and its download
 // (/files/N/download) are two links to one file.
 const NUMBERED_FILE = /^(.*\/files\/\d+)(\/download)?$/;
-const CANVAS_COURSE_FILE = /^(\/courses\/\d+\/files\/\d+)(?:\/(download|preview))?$/;
+const CANVAS_FILE = /^((?:\/courses\/\d+)?\/files\/\d+)(?:\/(download|preview))?$/;
 
 function canvasDownload(url: URL): string {
   const request = new URL(url);
@@ -92,6 +92,11 @@ function labelFor(url: URL, text: string | null | undefined): string {
   }
 }
 
+function declaresPdf(element: Element): boolean {
+  const type = element.getAttribute('type')?.split(';', 1)[0]?.trim().toLowerCase();
+  return type === 'application/pdf' || type === 'application/x-pdf' || type === 'text/pdf';
+}
+
 export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
   const page = new URL(pageAddress);
   const pageKey = cleanUrl(pageAddress);
@@ -100,16 +105,16 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
   const found = new Map<string, Embed>();
   // For a numbered file, which row it has and whether that row is the download.
   const numbered = new Map<string, { key: string; rank: number }>();
-  const add = (raw: string | null, text: string | null | undefined, media: boolean, framed: boolean) => {
+  const add = (raw: string | null, text: string | null | undefined, media: boolean, framed: boolean, declaredPdf = false) => {
     const url = absolute(raw, pageAddress);
     if (!url) return;
     url.hash = '';
     const looksLikeFile = FILE_EXTENSION.test(url.pathname) || FILE_ROUTE.test(url.pathname);
     const mightBePdf = !media && !framed && !looksLikeFile && url.origin === page.origin
       && (PDF_SEGMENT.test(url.pathname) || PDF_TEXT.test(text ?? ''));
-    if (!media && !framed && !looksLikeFile && !mightBePdf && !(canvas && CANVAS_COURSE_FILE.test(url.pathname))) return;
+    if (!media && !framed && !looksLikeFile && !mightBePdf && !(canvas && CANVAS_FILE.test(url.pathname))) return;
     const kind: Embed['kind'] = media ? 'media' : url.origin === page.origin ? 'file' : 'blocked';
-    const canvasFile = canvas && kind === 'file' ? CANVAS_COURSE_FILE.exec(url.pathname) : null;
+    const canvasFile = canvas && kind === 'file' ? CANVAS_FILE.exec(url.pathname) : null;
     const match = canvasFile ?? (!media && !framed && kind === 'file' ? NUMBERED_FILE.exec(url.pathname) : null);
     const wrapped = canvasFile && url.searchParams.get('wrap') === '1';
     const download = match?.[2] === '/download' || match?.[2] === 'download';
@@ -122,11 +127,16 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
     const request = canvasFile ? canvasDownload(url) : url.href;
     const downloadAddress = request !== address ? request : undefined;
     const key = cleanUrl(address);
-    if (key === pageKey || cleanUrl(url.href) === pageKey || (!normalized && found.has(key))) return;
+    if (key === pageKey || cleanUrl(url.href) === pageKey) return;
+    const duplicate = found.get(key);
+    if (!normalized && duplicate) {
+      if (declaredPdf && duplicate.kind === 'file') found.set(key, { ...duplicate, pdfOnly: true });
+      return;
+    }
     const embed: Embed = {
       address, label: labelFor(url, text), kind,
       ...(downloadAddress ? { downloadAddress } : {}),
-      ...(mightBePdf ? { pdfOnly: true as const } : {}),
+      ...(mightBePdf || declaredPdf ? { pdfOnly: true as const } : {}),
     };
     if (match) {
       const fileId = url.origin + match[1];
@@ -134,8 +144,12 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
       const seen = numbered.get(fileId);
       if (seen) {
         const row = found.get(seen.key)!;
-        if (rank > seen.rank) found.set(seen.key, { ...embed, label: row.label });
-        if (!framed && !download && seen.rank === 2) found.set(seen.key, { ...row, label: embed.label });
+        const chosen = rank > seen.rank ? { ...embed, label: row.label } : row;
+        found.set(seen.key, {
+          ...chosen,
+          ...(!framed && !download && seen.rank === 2 ? { label: embed.label } : {}),
+          ...(row.pdfOnly || embed.pdfOnly ? { pdfOnly: true as const } : {}),
+        });
         numbered.set(fileId, { key: seen.key, rank: Math.max(seen.rank, rank) });
         return;
       }
@@ -153,18 +167,20 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
   for (const frame of doc.querySelectorAll('iframe[src], embed[src]')) {
     if (isHiddenElement(frame)) continue;
     const src = absolute(frame.getAttribute('src'), pageAddress);
-    if (src?.origin === page.origin && CANVAS_VIEWER.test(src.pathname)) {
+    if (src && CANVAS_VIEWER.test(src.pathname)) {
       if (pageFileListed) continue;
-      const file = canvas && CANVAS_COURSE_FILE.exec(page.pathname);
+      const file = canvas && src.origin === page.origin && CANVAS_FILE.exec(page.pathname);
       if (file && file[2] !== 'download') {
         add(canvasDownload(page), frame.getAttribute('title'), false, false);
         continue;
       }
     }
-    add(frame.getAttribute('src'), frame.getAttribute('title'), false, true);
+    add(frame.getAttribute('src'), frame.getAttribute('title'), false, true, declaresPdf(frame));
   }
   for (const object of doc.querySelectorAll('object[data]')) {
-    if (!isHiddenElement(object)) add(object.getAttribute('data'), object.getAttribute('title'), false, true);
+    if (!isHiddenElement(object)) {
+      add(object.getAttribute('data'), object.getAttribute('title'), false, true, declaresPdf(object));
+    }
   }
   for (const media of doc.querySelectorAll('video[src], audio[src], video source[src], audio source[src]')) {
     if (!isHiddenElement(media)) add(media.getAttribute('src'), media.getAttribute('title'), true, false);

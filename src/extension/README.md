@@ -14,7 +14,7 @@ After every rebuild, click the reload button on the extension's card in `chrome:
 
 Open the popup on a page (including an open PDF tab in Chrome). If the page is already in the library, the popup says when you saved it and where. Choose a course, or "Inbox (choose a course later)" to send the save to the library inbox. Tick any files you want saved; all start unticked. Click Save. Each item gets its own row: saved, saved a new copy, already saved with nothing changed, nothing stored, not saved with the reason, or failed after two tries (non-retryable 4xx errors such as HTTP 413 fail immediately without retrying). On direct PDF tabs (`application/pdf`), the extension fetches and uploads the PDF bytes directly rather than Chrome's empty viewer wrapper.
 
-For a local PDF opened in Chrome, open the extension's **Details** under `chrome://extensions` and turn on **Allow access to file URLs**. Open the PDF in a normal Chrome tab, then choose a course and click **Save**. Course Copilot imports the PDF as a local file and keeps its filename without recording the full path. If file access is unavailable, use **Import files** in the library.
+For a local PDF opened in Chrome, open the extension's **Details** under `chrome://extensions` and turn on **Allow access to file URLs** if it is off. Chromium normally enables it when an extension is loaded unpacked. Open the PDF in a normal Chrome tab, then choose a course and click **Save**. Course Copilot imports the PDF as a local file and keeps its filename without recording the full path. If file access is unavailable, use **Import files** in the library.
 
 Which links are listed as files:
 
@@ -39,7 +39,7 @@ On 2026-12-14 (PR #55), re-extraction against saved HTML originals confirmed `<m
 
 ## PDF capture smoke test
 
-Run this with port 4310 free. The test starts its own library and Chromium profile, drives the extension popup, then removes both. It checks the PDF's exact bytes, course filing, and searchable text. The LMS pages and file-host redirect use local fixtures.
+The test starts its own library on a temporary port, opens the extension through Chromium’s toolbar action, then removes the test library and browser profile. It checks the PDF’s exact bytes, course filing, searchable text, and the behavior when Chrome file access is disabled. The LMS pages and file-host redirect use local fixtures.
 
 ```sh
 npx playwright install chromium

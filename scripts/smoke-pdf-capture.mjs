@@ -17,6 +17,7 @@ const pdf = await readFile(resolve('tests/library/extraction/fixtures/syllabus.p
 const withMarker = (label) => Buffer.concat([pdf, Buffer.from(`\n% ${label}\n`)]);
 const originals = {
   canvas: withMarker('canvas'),
+  canvasEmbed: withMarker('canvas embed'),
   gradescope: withMarker('gradescope'),
   embed: withMarker('embed'),
   online: withMarker('online'),
@@ -41,14 +42,20 @@ let fileHost;
 let web;
 let browser;
 try {
-  library = await startLibraryServer({ store, gate: createCourseGate(store), jobs }, 4310, host);
+  library = await startLibraryServer({ store, gate: createCourseGate(store), jobs }, 0, host);
   fileHost = await listen((req, res) =>
-    replyPdf(res, req.url === '/files/canvas' ? originals.canvas : originals.gradescope));
+    replyPdf(res, req.url === '/files/canvas' ? originals.canvas
+      : req.url === '/files/canvas-embed' ? originals.canvasEmbed : originals.gradescope));
 const canvasHeader = '<header class="ic-app-header">Courses</header>';
   web = await listen((req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
-    if (path === '/courses/1/files/42/download' || path === '/submission/123/download') {
-      const name = path.startsWith('/courses/') ? 'canvas' : 'gradescope';
+    const remoteFiles = {
+      '/courses/1/files/42/download': 'canvas',
+      '/files/43/download': 'canvas-embed',
+      '/submission/123/download': 'gradescope',
+    };
+    const name = remoteFiles[path];
+    if (name) {
       return res.writeHead(302, { Location: `http://${host}:${fileHost.address().port}/files/${name}` }).end();
     }
     if (path === '/online-document') return replyPdf(res, originals.online);
@@ -57,45 +64,71 @@ const canvasHeader = '<header class="ic-app-header">Courses</header>';
       '/canvas': canvasHeader + '<a href="/courses/1/files/42">Notes</a><a href="/courses/1/files/42?wrap=1">Notes PDF</a>',
       '/gradescope': '<a href="/submission/123/download">Download graded copy</a>',
       '/embedded': '<embed src="/handout.pdf" type="application/pdf" width="600" height="400">',
-      '/canvas-embedded': canvasHeader + '<iframe src="/courses/1/files/42?wrap=1" width="600" height="400" title="Notes PDF"></iframe>',
+      '/canvas-embedded': canvasHeader + '<iframe src="/files/43?wrap=1" width="600" height="400" title="Notes PDF"></iframe>',
     };
     res.writeHead(200, { 'Content-Type': 'text/html' }).end(html(pages[path] ?? 'Preview shell'));
   });
-  const base = `http://127.0.0.1:${web.address().port}`;
+  const base = `http://localhost:${web.address().port}`;
   const ext = join(dir, 'extension');
   await cp(resolve('dist/extension'), ext, { recursive: true });
-  const manifest = JSON.parse(await readFile(join(ext, 'manifest.json'), 'utf8'));
-  // Tabs are driven by automation, so grant the fixture origin the permission a
-  // toolbar click normally supplies. The local-file permission is unmodified.
-  manifest.host_permissions.push('http://127.0.0.1/*');
-  await writeFile(join(ext, 'manifest.json'), JSON.stringify(manifest));
+  // The smoke library uses an ephemeral port so it can run alongside a real
+  // library. Keep the production permission set and substitute only its port.
+  for (const name of ['manifest.json', 'background.js', 'popup.js']) {
+    const file = join(ext, name);
+    const contents = await readFile(file, 'utf8');
+    await writeFile(file, contents.replaceAll('127.0.0.1:4310', `127.0.0.1:${library.port}`));
+  }
 
-  browser = await chromium.launchPersistentContext(join(dir, 'profile'), {
+  // The pipe-controlled browser session can trigger the extension's actual
+  // toolbar action. A programmatic popup does not grant activeTab.
+  browser = await chromium.launch({
     channel: 'chromium', headless: true,
-    args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
+    ignoreDefaultArgs: ['--disable-extensions'],
+    args: ['--enable-automation', '--remote-debugging-port=0', '--enable-unsafe-extension-debugging',
+      `--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
   });
-  const worker = browser.serviceWorkers()[0] ?? await browser.waitForEvent('serviceworker');
+  const session = await browser.newBrowserCDPSession();
+  const { arguments: launchArgs } = await session.send('Browser.getBrowserCommandLine');
+  const profile = launchArgs.find(arg => arg.startsWith('--user-data-dir=')).slice('--user-data-dir='.length);
+  await session.send('Target.createTarget', { url: 'about:blank' });
+  const [debugPort] = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n');
+  const debugging = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
+  const context = debugging.contexts()[0];
+  const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
   const extUrl = worker.url().split('/').slice(0, 3).join('/');
   assert.equal(await worker.evaluate(() => chrome.extension.isAllowedFileSchemeAccess()), true);
-  const page = browser.pages()[0];
-  const controller = await browser.newPage();
-  await controller.goto(extUrl + '/popup.html');
-  await controller.evaluate(() => {
-    window.testPopup = () => chrome.extension.getViews({type:'popup'})[0]?.document;
-  });
+  const page = context.pages()[0];
+  const id = new URL(extUrl).hostname;
+  async function popupObserver() {
+    const observer = await context.newPage();
+    await observer.goto(extUrl + '/popup.html');
+    await observer.evaluate(() => {
+      window.testPopup = () => chrome.extension.getViews({ type: 'popup' })[0]?.document;
+    });
+    return observer;
+  }
+
+  async function openToolbar(url) {
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 10000 });
+    await page.bringToFront();
+    const { targetInfos } = await session.send('Target.getTargets', { filter: [{ type: 'tab', exclude: false }] });
+    const target = targetInfos.find(tab => tab.url === url);
+    assert.ok(target, 'Could not find the fixture tab');
+    await session.send('Extensions.triggerAction', { id, targetId: target.targetId });
+  }
+
+  const controller = await popupObserver();
   const scenarios = [
     { name: 'Canvas attachment', bytes: originals.canvas, path: '/canvas', checked: 1, saved: base + '/courses/1/files/42/download?download_frd=1' },
     { name: 'Gradescope attachment redirect', bytes: originals.gradescope, path: '/gradescope', checked: 1, saved: base + '/submission/123/download' },
-    { name: 'Canvas embed', bytes: originals.canvas, path: '/canvas-embedded', checked: 1, saved: base + '/courses/1/files/42/download?download_frd=1' },
+    { name: 'Canvas embed', bytes: originals.canvasEmbed, path: '/canvas-embedded', checked: 1, saved: base + '/files/43/download?download_frd=1' },
     { name: 'Generic embed', bytes: originals.embed, path: '/embedded', checked: 1, saved: base + '/handout.pdf' },
     { name: 'Open online PDF', bytes: originals.online, path: '/online-document', checked: 0, saved: base + '/online-document' },
     { name: 'Open local PDF', bytes: originals.local, url: pathToFileURL(local).href, checked: 0 },
   ];
   for (const scenario of scenarios) {
     const url = scenario.url ?? base + scenario.path;
-    await page.goto(url, {waitUntil:'domcontentloaded',timeout:10000});
-    await page.bringToFront();
-    await worker.evaluate(async () => chrome.action.openPopup());
+    await openToolbar(url);
     await controller.waitForFunction(() => {
       const doc = window.testPopup();
       return doc && (!doc.querySelector('#save')?.disabled || doc.querySelector('#status')?.classList.contains('error'));
@@ -124,7 +157,7 @@ const canvasHeader = '<header class="ic-app-header">Courses</header>';
       };
     });
     assert.equal(rows.length, scenario.checked + 1, scenario.name + ' per-item rows ' + status + ' ' + rows.join(' / '));
-    assert.ok(rows.every(row => /Saved|Already saved/.test(row) && !/Not saved|Failed/i.test(row)), scenario.name + ': ' + rows.join(' / '));
+    assert.ok(rows.every(row => /Saved/.test(row) && !/Not saved|Failed/i.test(row)), scenario.name + ': ' + rows.join(' / '));
     await controller.evaluate(() => chrome.extension.getViews({type:'popup'})[0].close());
     const place = scenario.saved ? store.findWebPlace(scenario.saved) : null;
     const document = place ? store.getDocument(place.documentId)
@@ -140,6 +173,20 @@ const canvasHeader = '<header class="ic-app-header">Courses</header>';
       scenario.name + ' searchable text');
     console.log(`PASS ${scenario.name}`);
   }
+
+  const settings = await context.newPage();
+  await settings.goto('chrome://extensions/?id=' + id);
+  const allowFiles = settings.locator('#allow-on-file-urls');
+  assert.equal(await allowFiles.getAttribute('checked'), '');
+  await allowFiles.locator('cr-toggle').click();
+  await settings.locator('#allow-on-file-urls:not([checked])').waitFor();
+  const afterPermissionChange = await popupObserver();
+  assert.equal(await afterPermissionChange.evaluate(() => chrome.extension.isAllowedFileSchemeAccess()), false);
+  await openToolbar(pathToFileURL(local).href);
+  await afterPermissionChange.waitForFunction(() =>
+    window.testPopup()?.querySelector('#status')?.textContent.includes('Allow access to file URLs'));
+  assert.equal(await afterPermissionChange.evaluate(() => window.testPopup().querySelector('#save').disabled), true);
+  console.log('PASS Local PDF with Chrome file access disabled');
 } finally {
   await browser?.close();
   await library?.close();

@@ -55,6 +55,7 @@ function originalAt(address: string) {
 it.each([
   ['syllabus', '/courses/1', '/courses/1/files/42?location=syllabus&amp;wrap=1'],
   ['assignment', '/courses/1/assignments/2', '/courses/1/files/42?wrap=1'],
+  ['top-level file', '/courses/1/pages/week-1', '/files/42?wrap=1'],
 ])('saves original PDF bytes from the Canvas %s attachment', async (_name, path, href) => {
   const address = 'https://canvas.example.edu' + path;
   const html = `<!doctype html><html><body><a id="global_nav_courses_link">Courses</a><a href="${href}">Handout.pdf</a></body></html>`;
@@ -89,13 +90,21 @@ it('records changed Canvas bytes as a version when the page switches to an expli
     return rows[1];
   }
 
-  expect((await save(previews, pdfBytes)).outcome).toBe('Saved');
-  const place = store.findWebPlace(previews.embeds[0].address)!;
-  const firstVersion = store.getDocument(place.documentId)!.currentVersionId!;
+  const legacy = 'https://canvas.example.edu/courses/1/files/42/download?location=syllabus&download_frd=1';
+  const seeded = store.save({
+    place: { kind: 'web', address: legacy }, course, bytes: pdfBytes,
+    day: '2026-12-13',
+  });
+  expect(seeded.stored).toBe(true);
+  const oldPlace = store.findWebPlace(legacy)!;
+  const firstVersion = store.getDocument(oldPlace.documentId)!.currentVersionId!;
   const updated = Buffer.concat([pdfBytes, Buffer.from('\n% updated')]);
-  expect((await save(explicit, updated)).outcome).toBe('Saved a new copy');
-  expect(store.findWebPlace(explicit.embeds[0].address)?.documentId).toBe(place.documentId);
-  expect(originalAt(explicit.embeds[0].address)).toEqual(updated);
+  expect((await save(previews, updated)).outcome).toBe('Saved a new copy');
+  expect(store.findWebPlace(previews.embeds[0].address)?.documentId).toBe(oldPlace.documentId);
+  const third = Buffer.concat([updated, Buffer.from('\n% updated again')]);
+  expect((await save(explicit, third)).outcome).toBe('Saved a new copy');
+  expect(store.findWebPlace(explicit.embeds[0].address)?.documentId).toBe(oldPlace.documentId);
+  expect(originalAt(explicit.embeds[0].address)).toEqual(third);
   expect(Buffer.from(store.openBytes(firstVersion)!)).toEqual(pdfBytes);
 });
 
@@ -116,17 +125,25 @@ it('saves a selected Gradescope attachment when its download redirects to the fi
   expect(originalAt(file)).toEqual(pdfBytes);
 });
 
-it('preserves the original bytes of a PDF embedded in a page', async () => {
+it.each([
+  ['<embed src="/reading" type="application/pdf">'],
+  ['<object data="/reading" type="application/pdf"></object>'],
+])('saves an extensionless declared PDF embed, but rejects an HTML page on recapture (%s)', async (markup) => {
   const address = 'https://course.example.edu/week-3';
-  const html = '<html><body><embed src="/notes.pdf" type="application/pdf"></body></html>';
+  const html = `<html><body>${markup}</body></html>`;
   const document = parseHTML(html).document as unknown as Document;
   const embeds = findEmbeds(document, address);
-  const reply = vi.fn<typeof fetch>(async () =>
-    new Response(new Uint8Array(pdfBytes), { headers: { 'content-type': 'application/pdf' } }));
-  const pdfAddress = new URL('/notes.pdf', address).href;
-  const rows = await saveSelection({ address, html, embeds }, { course, selected: [pdfAddress] },
+  const reply = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(new Response(new Uint8Array(pdfBytes), { headers: { 'content-type': 'application/pdf' } }))
+    .mockResolvedValueOnce(new Response('<html><body>Sign in</body></html>', { headers: { 'content-type': 'text/html' } }));
+  const pdfAddress = new URL('/reading', address).href;
+  const run = () => saveSelection({ address, html, embeds }, { course, selected: [pdfAddress] },
     (file, options) => fetchEmbed(file, new URL(address).origin, reply, options), { send });
+  const rows = await run();
   expect(rows.map(row => [row.address, row.outcome])).toEqual([[address, 'Saved'], [pdfAddress, 'Saved']]);
+  expect(originalAt(pdfAddress)).toEqual(pdfBytes);
+  const recapture = await run();
+  expect(recapture[1]).toMatchObject({ address: pdfAddress, outcome: 'Not saved', detail: "couldn't download the file" });
   expect(originalAt(pdfAddress)).toEqual(pdfBytes);
 });
 

@@ -9752,3 +9752,11 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 capture follow-up under FR-02 through FR-04 and US-01/US-03. Synthetic fixtures passed for all five requested paths. The original syllabus and assignment files still need their live retest.
 
 ---
+
+## PR #60 independent review and PDF capture corrections
+
+**Timestamp**: 2026-12-15T08:17:36Z
+**AI Response**: The independent CLI review of `ba19eff` found legacy Canvas source aliases could split version history, top-level Canvas previews could still return HTML, PDF embeds could save HTML, Chrome could hide a local URL when access is disabled, and the fixture smoke test reused an earlier save and granted fixture host access. The follow-up resolves old download-only addresses to the existing document, handles top-level Canvas downloads, requires PDF bytes for declared embeds, shows local import guidance on denied file access, and uses fresh synthetic sources with a browser toolbar action. The permanent smoke runs alongside the local test library.
+**Context**: U-01 verification follow-up. Live course results remain pending.
+
+---

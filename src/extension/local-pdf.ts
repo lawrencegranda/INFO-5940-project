@@ -4,7 +4,7 @@ import type { SaveRow } from './save-flow.ts';
 import { transfer } from './transfer.ts';
 
 export const FILE_ACCESS_MESSAGE =
-  'Turn on “Allow access to file URLs” in the extension’s Chrome settings, or use Import files in Course Copilot.';
+  'To save a local PDF, turn on “Allow access to file URLs” in the extension’s Chrome settings, or use Import files in Course Copilot.';
 
 export function localPdf(address: string | undefined): { address: string; name: string } | null {
   if (!address?.startsWith('file://')) return null;

@@ -131,11 +131,11 @@ it('uses Canvas’s download route for only the visible same-origin course-file 
   expect(embeds).toEqual([
     { address: 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1',
       downloadAddress: 'https://canvas.example.edu/courses/1/files/42/download?location=syllabus&download_frd=1', label: 'Syllabus.pdf', kind: 'file' },
-    { address: 'https://canvas.example.edu/files/44?wrap=1', label: 'Another file route', kind: 'file' },
+    { address: 'https://canvas.example.edu/files/44/download?download_frd=1', label: 'Another file route', kind: 'file' },
     { address: 'https://other.example/courses/1/files/45?wrap=1', label: 'Other site', kind: 'blocked' },
     { address: 'https://canvas.example.edu/courses/1/files/43/download?download_frd=1', label: 'Existing embed', kind: 'file' },
-    { address: 'https://canvas.example.edu/docs/handout.pdf', label: 'handout.pdf', kind: 'file' },
-    { address: 'https://canvas.example.edu/docs/reference.pdf', label: 'reference.pdf', kind: 'file' },
+    { address: 'https://canvas.example.edu/docs/handout.pdf', label: 'handout.pdf', kind: 'file', pdfOnly: true },
+    { address: 'https://canvas.example.edu/docs/reference.pdf', label: 'reference.pdf', kind: 'file', pdfOnly: true },
   ]);
 });
 

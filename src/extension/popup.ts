@@ -297,7 +297,12 @@ async function main(): Promise<void> {
       renderEmbeds([]);
       return;
     }
-    const page = await collectPage(tabId);
+    const page = await collectPage(tabId).catch(async (error: unknown) => {
+      if (!tab.url && !await chrome.extension.isAllowedFileSchemeAccess()) {
+        throw new Error('Chrome could not read this tab. ' + FILE_ACCESS_MESSAGE);
+      }
+      throw error;
+    });
     pageAddress = page.address;
     pageToken = (page as { pageToken?: string }).pageToken;
     documentId = (page as { documentId?: string }).documentId;

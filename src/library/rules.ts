@@ -17,6 +17,13 @@ export type SaveClassification =
   | { kind: "new-version"; documentId: string }
   | { kind: "new-document" };
 
+// New Canvas captures use one URL per download endpoint. A file saved by
+// an older extension can still have presentation parameters in its address.
+// Match only the same download path, never the corresponding HTML preview.
+function legacyCanvasDownloadKey(key: string): string | undefined {
+  return /^(web:https?:\/\/[^/?#]+\/(?:courses\/\d+\/)?files\/\d+\/download)\?download_frd=1$/.exec(key)?.[1];
+}
+
 export function classifySave(
   rows: MemoryRow[],
   incoming: IncomingSave,
@@ -29,7 +36,9 @@ export function classifySave(
       versionId: sameBytes.versionId,
     };
   }
-  const samePlace = rows.find((row) => row.placeKey === incoming.placeKey);
+  const legacyKey = legacyCanvasDownloadKey(incoming.placeKey);
+  const samePlace = rows.find((row) => row.placeKey === incoming.placeKey)
+    ?? (legacyKey ? rows.find((row) => row.placeKey.split('?', 1)[0] === legacyKey) : undefined);
   if (samePlace) {
     return { kind: "new-version", documentId: samePlace.documentId };
   }
