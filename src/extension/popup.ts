@@ -326,7 +326,10 @@ async function main(): Promise<void> {
     title.textContent = pageTitle(page.html, page.address);
     title.title = page.address;
     title.hidden = false;
+    $('page-toggle').hidden = false;
+    $<HTMLInputElement>('save-page').checked = true;
     renderEmbeds(page.embeds);
+    updateSaveLabel();
     void showSavedBefore(pageIsPdf ? canvasPageAddress(page.address) : page.address, courses);
   };
   try {

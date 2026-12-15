@@ -264,6 +264,31 @@ it('keeps one Canvas PDF history when the file is opened and when it is linked',
   expect(originalAt(canonical)).toEqual(updated);
 });
 
+it('keeps one history when a custom Canvas host is opened after its link', async () => {
+  const origin = 'https://learn.example.edu';
+  const viewer = `${origin}/courses/1/files/88/file_preview`;
+  const canonical = `${origin}/files/88/download?download_frd=1`;
+  const pageAddress = `${origin}/courses/1/assignments/2`;
+  const html = '<html><body><header class="ic-app-header"></header><a href="/courses/1/files/88/download">Syllabus.pdf</a></body></html>';
+  const linked = { address: pageAddress, html, embeds: findEmbeds(parseHTML(html).document as unknown as Document, pageAddress) };
+  const updated = Buffer.concat([pdfBytes, Buffer.from('\n% updated')]);
+  const reply = vi.fn<typeof fetch>(async () => new Response(new Uint8Array(pdfBytes), { headers: { 'content-type': 'application/pdf' } }));
+  const linkRows = await saveSelection(linked, { course, selected: [linked.embeds[0].address] },
+    (file, options) => fetchEmbed(file, new URL(pageAddress).origin, reply, options), { send });
+  expect(linkRows[1].address).toBe(canonical);
+  const read = vi.fn(async () => ({ bytesBase64: Buffer.from(updated).toString('base64') }));
+  const tabRows = await saveSelection(
+    { address: viewer, html: '', embeds: [], isPdf: true },
+    { course, selected: [] },
+    read,
+    { send },
+  );
+  expect(tabRows[0].outcome).toBe('Saved a new copy');
+  expect(tabRows[0].address).toBe(canonical);
+  expect(store.findWebPlace(canonical)?.documentId).toBe(store.findWebPlace(linked.embeds[0].address)?.documentId);
+  expect(originalAt(canonical)).toEqual(updated);
+});
+
 it('does not treat a lookalike file path on another site as one Canvas file', async () => {
   async function saveTab(address: string, bytes: Buffer) {
     const read = vi.fn(async () => ({ bytesBase64: Buffer.from(bytes).toString('base64') }));

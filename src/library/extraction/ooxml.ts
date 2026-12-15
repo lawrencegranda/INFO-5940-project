@@ -235,9 +235,13 @@ type SheetBudget = {
 };
 
 function attribute(tag: string, name: string): string | null {
-  const pattern = new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*=\\s*"([^"]*)"`, "i");
+  const pattern = new RegExp(
+    `\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`,
+    "i",
+  );
   const match = pattern.exec(tag);
-  return match ? decodeXml(match[1]) : null;
+  const value = match?.[1] ?? match?.[2];
+  return value === undefined ? null : decodeXml(value);
 }
 
 function tagTexts(xml: string): string {

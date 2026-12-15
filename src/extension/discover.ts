@@ -46,14 +46,18 @@ function canvasDownload(url: URL): string {
 // this, never the item's name: a coding class's files may not look like files
 // (follow-up plan Step 4). The size check needs a real layout engine, so it
 // runs only where the browser offers checkVisibility().
-function isHiddenElement(element: Element): boolean {
+function isMarkedHidden(element: Element): boolean {
   if (element.hasAttribute('hidden')) return true;
   if (element.closest('[hidden], [aria-hidden="true"]')) return true;
   for (let cur: Element | null = element; cur; cur = cur.parentElement) {
     const style = (cur.getAttribute('style') ?? '').toLowerCase().replace(/\s+/g, '');
     if (/(^|;)display:none/.test(style) || /(^|;)visibility:hidden/.test(style)) return true;
   }
-  if (element.getAttribute('width') === '0' || element.getAttribute('height') === '0') return true;
+  return element.getAttribute('width') === '0' || element.getAttribute('height') === '0';
+}
+
+function isHiddenElement(element: Element): boolean {
+  if (isMarkedHidden(element)) return true;
   const shown = element as Element & { checkVisibility?: () => boolean };
   if (typeof shown.checkVisibility === 'function') {
     if (!shown.checkVisibility()) return true;
@@ -100,6 +104,7 @@ function nearbyFileName(link: Element): string | null {
     let seen = 0;
     for (const element of container.querySelectorAll('*')) {
       if (element === link || link.contains(element) || element.contains(link)) continue;
+      if (isMarkedHidden(element)) continue;
       if ((seen += 1) > 300) break;
       if (element.children.length > 0) continue;
       const name = fileNameCandidate(element.textContent);

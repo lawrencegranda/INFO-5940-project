@@ -1,3 +1,4 @@
+import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { detectFormat } from "../../../src/library/extraction/detect.ts";
 import { readDocx, readPptx, readXlsx } from "../../../src/library/extraction/ooxml.ts";
@@ -5,21 +6,22 @@ import { readDocx, readPptx, readXlsx } from "../../../src/library/extraction/oo
 // A ZIP with stored (uncompressed) members, enough for the reader's central
 // directory and local header walk. Course files use deflate; the reader runs
 // the same size and offset checks either way, and inflate is Node's own.
-function stored(files: Array<[string, string]>): Uint8Array {
+function stored(files: Array<[string, string]>, method: 0 | 8 = 0): Uint8Array {
   const encode = (text: string) => new TextEncoder().encode(text);
   const locals: Uint8Array[] = [];
   const central: Uint8Array[] = [];
   let offset = 0;
   for (const [name, body] of files) {
     const nameBytes = encode(name);
-    const data = encode(body);
+    const raw = encode(body);
+    const data = method === 8 ? deflateRawSync(raw) : raw;
     const local = new Uint8Array(30 + nameBytes.length + data.length);
     const view = new DataView(local.buffer);
     view.setUint32(0, 0x04034b50, true);
     view.setUint16(4, 20, true);
-    view.setUint16(8, 0, true); // stored
+    view.setUint16(8, method, true);
     view.setUint32(18, data.length, true);
-    view.setUint32(22, data.length, true);
+    view.setUint32(22, raw.length, true);
     view.setUint16(26, nameBytes.length, true);
     local.set(nameBytes, 30);
     local.set(data, 30 + nameBytes.length);
@@ -30,9 +32,9 @@ function stored(files: Array<[string, string]>): Uint8Array {
     centralView.setUint32(0, 0x02014b50, true);
     centralView.setUint16(4, 20, true);
     centralView.setUint16(6, 20, true);
-    centralView.setUint16(10, 0, true);
+    centralView.setUint16(10, method, true);
     centralView.setUint32(20, data.length, true);
-    centralView.setUint32(24, data.length, true);
+    centralView.setUint32(24, raw.length, true);
     centralView.setUint16(28, nameBytes.length, true);
     centralView.setUint32(42, offset, true);
     header.set(nameBytes, 46);
@@ -285,6 +287,20 @@ describe("Excel reading", () => {
     expect(result.reason).toContain("too large to lay out");
     expect(text).not.toContain(huge);
     expect(text).not.toContain("Quiz");
+  });
+
+  it("reads a deflated sheet that quotes its attributes with single quotes", async () => {
+    const bytes = stored([
+      ["xl/workbook.xml",
+        "<workbook><sheets><sheet name='Quiz' sheetId='1' r:id='rId1'/></sheets></workbook>"],
+      ["xl/_rels/workbook.xml.rels",
+        "<Relationships><Relationship Id='rId1' Target='worksheets/sheet1.xml'/></Relationships>"],
+      ["xl/worksheets/sheet1.xml",
+        "<worksheet><sheetData><row r='1'><c r='A1' t='inlineStr'><is><t>Kept</t></is></c></row></sheetData></worksheet>"],
+    ], 8);
+    const result = await readXlsx(bytes);
+    expect(result.status).toBe("success");
+    expect(result.passages.map((passage) => passage.text).join("")).toContain("Kept");
   });
 
   it("leaves out a cell that comes back to an earlier column", async () => {

@@ -380,6 +380,28 @@ describe('extension popup presentation and save controls', () => {
   });
 });
 
+it('shows the page tick again when a local PDF tab becomes a web page', async () => {
+  get.mockResolvedValueOnce({ id: 12, url: 'file:///fixtures/Notes.pdf' });
+  await import('../../src/extension/popup.ts');
+  await vi.waitFor(() => expect(save().disabled).toBe(false));
+  expect(el('page-toggle').hidden).toBe(true);
+  el<HTMLInputElement>('save-page').checked = false;
+  get.mockResolvedValue({ id: 12, url: 'https://course.example/week' });
+  mocks.collectPage.mockResolvedValue({
+    address: 'https://course.example/week',
+    html: '<title>Week</title>',
+    embeds: [],
+  });
+  sendMessage.mockResolvedValueOnce({
+    ok: false,
+    pageChanged: true,
+    error: 'The page changed. Review the current page before saving.',
+  } satisfies SaveReply);
+  save().click();
+  await vi.waitFor(() => expect(el('page-toggle').hidden).toBe(false));
+  expect(el<HTMLInputElement>('save-page').checked).toBe(true);
+});
+
 it('shows only the filename and saves a local PDF viewer tab without injecting a script', async () => {
   get.mockResolvedValue({ id: 12, url: 'file:///fixtures/private/Week%201.pdf#page=2' });
   await import('../../src/extension/popup.ts');

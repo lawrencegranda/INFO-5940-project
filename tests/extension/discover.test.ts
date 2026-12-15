@@ -271,6 +271,17 @@ it('keeps a Canvas file when the link has an extra query, and leaves a format ex
   ]);
 });
 
+it('uses the visible file name when a hidden one sits beside the link', () => {
+  const [embed] = findEmbeds(doc(`
+    <div>
+      <span hidden>Old.pdf</span>
+      <a href="/files/42/download">Download</a>
+      <span>Current.pdf</span>
+    </div>
+  `), 'https://course.example/week');
+  expect(embed.label).toBe('Current.pdf');
+});
+
 it('keeps two exports of one Canvas file as two rows', () => {
   const embeds = findEmbeds(doc(`
     <header class="ic-app-header"></header>

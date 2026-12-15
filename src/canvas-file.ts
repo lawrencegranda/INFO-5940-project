@@ -11,6 +11,23 @@ export function isCanvasHost(url: URL): boolean {
   return /(^|\.)instructure\.com$/i.test(url.hostname) || /^canvas\./i.test(url.hostname);
 }
 
+// A school can put Canvas on its own host, such as learn.example.edu.
+// A PDF tab has no page header, so that host counts only after a real Canvas
+// page on it has already been saved.
+const verifiedCanvasOrigins = new Set<string>();
+
+export function rememberCanvasOrigin(origin: string): void {
+  verifiedCanvasOrigins.add(origin);
+}
+
+export function isKnownCanvas(url: URL): boolean {
+  return isCanvasHost(url) || verifiedCanvasOrigins.has(url.origin);
+}
+
+export function pageShowsCanvas(html: string): boolean {
+  return /id=["']global_nav_courses_link["']|class=["'][^"']*\bic-app-header\b/.test(html);
+}
+
 export function hasAlternateBody(url: URL): boolean {
   return [...url.searchParams.keys()].some((key) => ALTERNATE_BODY.has(key.toLowerCase()));
 }
@@ -24,7 +41,7 @@ export function canvasAttachment(url: URL): { id: string; route?: string } | nul
 // The address a Canvas PDF tab is saved under. Other pages keep their own URL.
 export function canvasPageAddress(address: string): string {
   const url = URL.parse(address);
-  const file = url && isCanvasHost(url) ? canvasAttachment(url) : null;
+  const file = url && isKnownCanvas(url) ? canvasAttachment(url) : null;
   if (!url || !file) return address;
   return canvasSource(url, file.id);
 }
