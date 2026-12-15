@@ -10007,3 +10007,11 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 follow-up after the confirmation review of 2b8f61e, with no high-severity finding remaining.
 
 ---
+## Review follow-up: cancel safety and the last name edges
+
+**Timestamp**: 2026-12-16T00:02:00Z
+**User Input**: go a head and fix. then re-review and lmk what else is open. and give me a summary of what changed in this PR. make sure to push and update PR. follow AI-DLC and audit. once all done, give me instructions and start for me test
+**AI Response**: The confirmation review on 3f96f37 found three findings and no high or critical one, and confirmed four of the seven earlier fixes as correct. All three are fixed. A local file's own name now counts as a recorded name, so a document saved first from Canvas and later imported locally is named from the import instead of keeping "Canvas · download". A name without an extension, such as "main", now wins over a bare "Download" in either link order, because the merge uses the same name test as the rest of discovery rather than requiring an extension. The bounded reader cancels without awaiting the cancel, so a cancel that never settles cannot hold the row; it also cancels a body it refuses on a declared length and releases the lock on every path. New tests cover a declared oversize body that is never read, a chunked oversize body, a cancel that never settles, the extensionless name in both orders, and a mixed web and local name; each was run against the reverted fix and confirmed to fail. A further independent review of this fix is required before merge.
+**Context**: U-01 follow-up after the confirmation review of 3f96f37. Node 22 typecheck, 991 tests in 83 files, both builds, and eight Chromium popup checks passed.
+
+---

@@ -232,9 +232,9 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
         const chosen = rank > seen.rank ? { ...embed, label: row.label } : row;
         const other = rank > seen.rank ? row : embed;
         // One of the two links may name the file while the other says only
-        // "Download" or "Preview". The real name wins whichever link carried
+        // "Download" or "Preview". Any real name wins whichever link carried
         // it, and when both name the file the higher-ranked row decides.
-        const named = [embed.label, row.label].filter((label) => FULL_FILENAME.test(label));
+        const named = [embed.label, row.label].filter((label) => fileNameCandidate(label) !== null);
         const soleName = named.length === 1 ? named[0] : null;
         let merged: Embed = {
           ...chosen,

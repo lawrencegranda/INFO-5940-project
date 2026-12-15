@@ -277,8 +277,11 @@ export function documentName(document: {
   const title = document.documentTitle.trim();
   if (title !== "") return title;
   // A newer save can record the real name on a later place, so any stored name
-  // beats guessing from a legacy address such as Canvas's "/download".
-  const recorded = document.places?.map((place) => place.name?.trim() ?? "").find((name) => name !== "");
+  // beats guessing from a legacy address such as Canvas's "/download". A
+  // local place's label is the file name the import was given.
+  const recorded = document.places
+    ?.map((place) => (place.name ?? (place.kind === "local" ? place.label : "")).trim())
+    .find((name) => name !== "");
   if (recorded) return recorded;
   const place = document.places?.[0];
   const name = place ? placeName(place).trim() : "";

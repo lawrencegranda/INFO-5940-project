@@ -11,9 +11,28 @@ export type CappedRead =
   | { bytes: Uint8Array }
   | { tooLarge: true };
 
+// Cancelling tells the browser to stop sending. It is never awaited: a cancel
+// that does not settle must not hold the row, and its rejection is not the
+// student's problem.
+function cancelQuietly(reader: ReadableStreamDefaultReader<Uint8Array>): void {
+  try {
+    void reader.cancel().catch(() => {});
+  } catch {
+    // The stream is already gone.
+  }
+}
+
 export async function readCappedBody(response: Response): Promise<CappedRead> {
   const declared = Number(response.headers.get('content-length') ?? '');
-  if (Number.isFinite(declared) && declared > MAX_CAPTURE_BYTES) return { tooLarge: true };
+  if (Number.isFinite(declared) && declared > MAX_CAPTURE_BYTES) {
+    // The body is not read, so it is cancelled rather than left open.
+    if (response.body) {
+      const reader = response.body.getReader();
+      cancelQuietly(reader);
+      reader.releaseLock?.();
+    }
+    return { tooLarge: true };
+  }
   if (!response.body) {
     const bytes = new Uint8Array(await response.arrayBuffer());
     return bytes.byteLength > MAX_CAPTURE_BYTES ? { tooLarge: true } : { bytes };
@@ -21,6 +40,7 @@ export async function readCappedBody(response: Response): Promise<CappedRead> {
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
+  let lockReleased = false;
   try {
     for (;;) {
       const { done, value } = await reader.read();
@@ -29,13 +49,20 @@ export async function readCappedBody(response: Response): Promise<CappedRead> {
       size += value.byteLength;
       // One chunk past the budget is enough to know the file does not fit.
       if (size > MAX_CAPTURE_BYTES) {
-        await reader.cancel().catch(() => {});
+        cancelQuietly(reader);
         return { tooLarge: true };
       }
       chunks.push(value);
     }
   } finally {
-    reader.releaseLock?.();
+    if (!lockReleased) {
+      lockReleased = true;
+      try {
+        reader.releaseLock();
+      } catch {
+        // A cancelled reader releases its lock on its own.
+      }
+    }
   }
   const bytes = new Uint8Array(size);
   let offset = 0;

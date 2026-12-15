@@ -597,3 +597,16 @@ describe("document names", () => {
     expect(documentName({ documentTitle: "My notes", places: [] })).toBe("My notes");
   });
 });
+
+describe("document names from mixed places", () => {
+  const canvas = "https://canvas.example.edu/files/42/download?download_frd=1";
+  it("uses a local file's own name over an older Canvas address", () => {
+    expect(documentName({
+      documentTitle: "",
+      places: [
+        { kind: "web", label: canvas },
+        { kind: "local", label: "Week 1 notes.pdf" },
+      ],
+    })).toBe("Week 1 notes.pdf");
+  });
+});
