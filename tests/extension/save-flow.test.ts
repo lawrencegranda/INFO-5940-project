@@ -111,6 +111,59 @@ it.each([
   expect(Buffer.from(store.openBytes(firstVersion)!)).toEqual(pdfBytes);
 });
 
+it('keeps one history for a Canvas Office file saved from two links', async () => {
+  const address = 'https://canvas.example.edu/courses/1/assignments/2';
+  const pageFor = (link: string) => {
+    const html = `<html><body><header class="ic-app-header"></header><a href="${link}">Handout.docx</a></body></html>`;
+    return { address, html, embeds: findEmbeds(parseHTML(html).document as unknown as Document, address) };
+  };
+  const courseLink = pageFor('/courses/1/files/42/download?download_frd=1');
+  const globalLink = pageFor('/files/42/download');
+  const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
+  const legacy = 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1';
+  const seeded = store.save({
+    place: { kind: 'web', address: legacy }, course, bytes: zip,
+    day: '2026-12-13', failureReason: null,
+  });
+  expect(seeded.stored).toBe(true);
+  const oldPlace = store.findWebPlace(legacy)!;
+  async function save(capture: typeof courseLink, bytes: Buffer) {
+    const reply = vi.fn<typeof fetch>(async () => new Response(new Uint8Array(bytes), {
+      headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+    }));
+    const rows = await saveSelection(capture, { course, selected: [capture.embeds[0].address] },
+      (file, options) => fetchEmbed(file, new URL(address).origin, reply, options), { send });
+    expect(reply).toHaveBeenCalledWith(capture.embeds[0].downloadAddress ?? capture.embeds[0].address, expect.anything());
+    return rows[1];
+  }
+  const updated = Buffer.concat([zip, Buffer.from('v2')]);
+  expect((await save(courseLink, updated)).outcome).toBe('Saved a new copy');
+  expect(store.findWebPlace(courseLink.embeds[0].address)?.documentId).toBe(oldPlace.documentId);
+  const third = Buffer.concat([updated, Buffer.from('v3')]);
+  expect((await save(globalLink, third)).outcome).toBe('Saved a new copy');
+  expect(store.findWebPlace(globalLink.embeds[0].address)?.documentId).toBe(oldPlace.documentId);
+  expect(originalAt(globalLink.embeds[0].address)).toEqual(third);
+});
+
+it('does not attach a Canvas Office file to an older PDF from another link', async () => {
+  const address = 'https://canvas.example.edu/courses/1/assignments/2';
+  const html = '<html><body><header class="ic-app-header"></header><a href="/files/77/download">Notes.docx</a></body></html>';
+  const capture = { address, html, embeds: findEmbeds(parseHTML(html).document as unknown as Document, address) };
+  const legacy = 'https://canvas.example.edu/courses/1/files/77?wrap=1';
+  const seeded = store.save({
+    place: { kind: 'web', address: legacy }, course, bytes: pdfBytes,
+    day: '2026-12-13', failureReason: null,
+  });
+  expect(seeded.stored).toBe(true);
+  const reply = vi.fn<typeof fetch>(async () => new Response(Uint8Array.from([0x50, 0x4b, 0x03, 0x04, 1]), {
+    headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+  }));
+  const rows = await saveSelection(capture, { course, selected: [capture.embeds[0].address] },
+    (file, options) => fetchEmbed(file, new URL(address).origin, reply, options), { send });
+  expect(rows[1].outcome).toBe('Saved');
+  expect(store.findWebPlace(capture.embeds[0].address)?.documentId).not.toBe(store.findWebPlace(legacy)?.documentId);
+});
+
 it('saves a selected Gradescope attachment when its download redirects to the file host', async () => {
   const address = 'https://www.gradescope.com/courses/2/assignments/3/submissions/4';
   const html = '<html><body><a href="/submissions/4/download">Download graded copy</a></body></html>';

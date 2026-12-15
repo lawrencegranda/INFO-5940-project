@@ -256,6 +256,21 @@ it('skips hidden links and hidden containers so they cannot supply download URLs
   ]);
 });
 
+it('keeps a Canvas file when the link has an extra query, and leaves a format export alone', () => {
+  const embeds = findEmbeds(canvasDoc(`
+    <a href="/courses/1/files/42/download?download_frd=1&amp;cb=99">Notes.docx</a>
+    <a href="/courses/1/files/43/download?format=csv">Notes.csv</a>
+  `), page);
+  expect(embeds).toEqual([
+    {
+      address: 'https://canvas.example.edu/files/42/download?download_frd=1',
+      downloadAddress: 'https://canvas.example.edu/courses/1/files/42/download?download_frd=1&cb=99',
+      label: 'Notes.docx', kind: 'file', canvasAttachment: true,
+    },
+    { address: 'https://canvas.example.edu/courses/1/files/43/download?format=csv', label: 'Notes.csv', kind: 'file' },
+  ]);
+});
+
 it('leaves course-file URLs alone on a generic site', () => {
   const [embed] = findEmbeds(doc('<a href="/courses/1/files/42?wrap=1">PDF</a>'), 'https://course.example.edu/');
   expect(embed).toEqual({ address: 'https://course.example.edu/courses/1/files/42?wrap=1', label: 'PDF', kind: 'file' });

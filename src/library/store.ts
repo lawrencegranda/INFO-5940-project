@@ -1048,35 +1048,54 @@ export function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-// A legacy preview URL might have saved either an HTML page or a PDF.
-// Only a previous PDF from the same Canvas attachment can supply its history.
-function previousCanvasPdf(rows: MemoryRow[], input: SaveInput, dataDir: string): string | undefined {
-  if (!input.canvasAttachment || input.place.kind !== "web" || !hasPdfMagic(input.bytes)) return;
+function hasZipMagic(bytes: Uint8Array): boolean {
+  return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+}
+
+// A legacy preview URL might have saved an HTML page, a PDF, or an Office file.
+// Only a previous file of the same kind, for the same Canvas attachment, can
+// supply its history. A CSV export and a preview page stay separate.
+function previousCanvasFile(rows: MemoryRow[], input: SaveInput, dataDir: string): string | undefined {
+  if (!input.canvasAttachment || input.place.kind !== "web") return;
   const source = URL.parse(input.place.address);
   const attachment = source && canvasAttachment(source);
   if (!source || !attachment || canvasSource(source, attachment.id) !== source.href) return;
+  const wantPdf = hasPdfMagic(input.bytes);
+  const wantZip = !wantPdf && hasZipMagic(input.bytes);
+  if (!wantPdf && !wantZip) return;
   const matches = rows.filter(row => {
     if (!row.current || !row.placeKey.startsWith("web:")) return false;
     const saved = URL.parse(row.placeKey.slice(4));
-    return !!saved && saved.origin === source.origin && canvasAttachment(saved)?.id === attachment.id
-      && originalIsPdf(join(dataDir, "originals", row.hash));
+    if (!saved || saved.origin !== source.origin || canvasAttachment(saved)?.id !== attachment.id) return false;
+    const path = join(dataDir, "originals", row.hash);
+    return wantPdf ? originalIsPdf(path) : originalIsZip(path);
   });
   // An exact canonical match still takes precedence in classifySave.
   if (new Set(matches.map(row => row.documentId)).size === 1) return matches[0].placeKey;
 }
 
-function originalIsPdf(path: string): boolean {
+function originalMagic(path: string): Buffer | undefined {
   try {
     const fd = openSync(path, "r");
     try {
       const bytes = Buffer.alloc(4);
-      return readSync(fd, bytes, 0, bytes.length, 0) === bytes.length && hasPdfMagic(bytes);
+      return readSync(fd, bytes, 0, bytes.length, 0) === bytes.length ? bytes : undefined;
     } finally {
       closeSync(fd);
     }
   } catch {
-    return false;
+    return undefined;
   }
+}
+
+function originalIsPdf(path: string): boolean {
+  const magic = originalMagic(path);
+  return !!magic && hasPdfMagic(magic);
+}
+
+function originalIsZip(path: string): boolean {
+  const magic = originalMagic(path);
+  return !!magic && hasZipMagic(magic);
 }
 
 function saveBytes(
@@ -1105,7 +1124,7 @@ function saveBytes(
     const decision = classifySave(rows, {
       hash,
       placeKey: key,
-      previousPlaceKey: previousCanvasPdf(rows, input, dataDir),
+      previousPlaceKey: previousCanvasFile(rows, input, dataDir),
       day,
       versionId: "",
       documentId: "",

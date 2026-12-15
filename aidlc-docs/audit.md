@@ -9828,3 +9828,13 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 popup follow-up after the This page toggle.
 
 ---
+
+## Popup border and Canvas file history
+
+**Timestamp**: 2026-12-15T09:14:00Z
+**User Input**: 1. for Ui, for the this page, i do not like the border.
+2. fix the review findings, then reivew yourself
+**AI Response**: Removed the border around This page and kept the 18px checkbox and 14px label. Canvas Word, PowerPoint, and Excel files now save under one file identity, so a later save from another link adds a version instead of a second document. A PDF is no longer classified from the first few characters of the download. An extra query on a Canvas link still names that file, while a format export such as CSV stays separate. An older PDF is not joined to a later Office file. Self-review of the diff, typecheck, 919 tests in 81 files, and the extension build passed. Already-split documents stay split, and an old binary .doc file still does not join across two different links.
+**Context**: U-01 follow-up after the independent review of PR #60 returned not merge-ready.
+
+---

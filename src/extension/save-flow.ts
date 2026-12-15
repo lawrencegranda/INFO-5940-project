@@ -104,9 +104,14 @@ export async function saveSelection(
       continue;
     }
     try {
-      const canvasPdf = embed.canvasAttachment && atob(read.bytesBase64.slice(0, 8)).startsWith('%PDF');
-      const source = embed.canvasAttachment && !canvasPdf ? embed.downloadAddress ?? embed.address : embed.address;
-      rows.push({ ...base, outcome: await sendSave(source, request.course, read, options, canvasPdf || undefined), detail: null });
+      // The saved identity is the canonical file address. The download link
+      // above is only how the bytes are fetched. A prefix check must not move
+      // a Canvas file onto a second address.
+      rows.push({
+        ...base,
+        outcome: await sendSave(embed.address, request.course, read, options, embed.canvasAttachment ? true : undefined),
+        detail: null,
+      });
     } catch (error) {
       rows.push({ ...base, outcome: 'Failed', detail: failed(error) });
     }

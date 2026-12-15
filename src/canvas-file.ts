@@ -1,10 +1,12 @@
 // Canvas uses one attachment ID across the site, including course previews.
 const CANVAS_FILE = /^(?:\/courses\/\d+)?\/files\/(\d+)(?:\/(download|preview|file_preview))?$/;
-const PRESENTATION = new Set(['wrap', 'annotate', 'location', 'download_frd', 'verifier', 'module_item_id', 'inline', 'download']);
+// These choose a different body for the same file id, such as a CSV export.
+// Any other query, including a new tracking parameter, still names that file.
+const ALTERNATE_BODY = new Set(['format']);
 
 export function canvasAttachment(url: URL): { id: string; route?: string } | null {
   const match = CANVAS_FILE.exec(url.pathname);
-  if (!match || [...url.searchParams.keys()].some(key => !PRESENTATION.has(key))) return null;
+  if (!match || [...url.searchParams.keys()].some(key => ALTERNATE_BODY.has(key.toLowerCase()))) return null;
   return { id: match[1], route: match[2] };
 }
 
