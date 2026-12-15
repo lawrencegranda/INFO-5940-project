@@ -1,6 +1,7 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import fc from 'fast-check';
 import { parseHTML } from 'linkedom';
+import { clearCanvasOriginMemory, loadCanvasOrigins, rememberCanvasOrigin } from '../../src/canvas-file.ts';
 import { findEmbeds } from '../../src/extension/discover.ts';
 
 const page = 'https://canvas.example.edu/courses/1/pages/week-3?session_id=abc';
@@ -280,6 +281,33 @@ it('uses the visible file name when a hidden one sits beside the link', () => {
     </div>
   `), 'https://course.example/week');
   expect(embed.label).toBe('Current.pdf');
+});
+
+it('groups one file on a remembered school Canvas address even without the header', async () => {
+  const bag: Record<string, unknown> = {};
+  vi.stubGlobal('chrome', {
+    storage: {
+      local: {
+        get: async (key: string) => ({ [key]: bag[key] }),
+        set: async (items: Record<string, unknown>) => { Object.assign(bag, items); },
+      },
+    },
+  });
+  try {
+    const origin = 'https://learn.example.edu';
+    await rememberCanvasOrigin(origin);
+    clearCanvasOriginMemory();
+    await loadCanvasOrigins();
+    const embeds = findEmbeds(doc(`
+      <a href="/courses/1/files/42/download">Notes.docx</a>
+      <a href="/files/42/preview">Notes.docx</a>
+    `), `${origin}/courses/1/pages/week`);
+    expect(embeds).toHaveLength(1);
+    expect(embeds[0].address).toBe(`${origin}/files/42/download?download_frd=1`);
+  } finally {
+    clearCanvasOriginMemory();
+    vi.unstubAllGlobals();
+  }
 });
 
 it('keeps two exports of one Canvas file as two rows', () => {

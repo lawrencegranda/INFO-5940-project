@@ -61,8 +61,14 @@ function stored(files: Array<[string, string]>, method: 0 | 8 = 0): Uint8Array {
 }
 
 const docx = (body: string) => stored([
-  ["[Content_Types].xml", "<Types/>"],
-  ["word/document.xml", `<?xml version="1.0"?><w:document><w:body>${body}</w:body></w:document>`],
+  ["[Content_Types].xml",
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    "</Types>"],
+  ["word/document.xml",
+    '<?xml version="1.0"?>' +
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    `<w:body>${body}</w:body></w:document>`],
 ]);
 
 describe("Word and PowerPoint reading", () => {
@@ -183,6 +189,24 @@ describe("Excel reading", () => {
       '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Quiz 4</t></is></c>' +
       '<c r="B1" t="b"><v>1</v></c></row></sheetData></worksheet>'],
   ]);
+
+  it("keeps an empty shared-string slot so later cells stay in place", async () => {
+    const bytes = stored([
+      ["xl/workbook.xml",
+        '<workbook><sheets><sheet name="Quiz" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ["xl/_rels/workbook.xml.rels",
+        '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>'],
+      ["xl/sharedStrings.xml",
+        "<sst><si/><si><t>Second</t></si><si><t>Third</t></si></sst>"],
+      ["xl/worksheets/sheet1.xml",
+        '<worksheet><sheetData><row r="1">' +
+        '<c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c>' +
+        "</row></sheetData></worksheet>"],
+    ]);
+    const text = (await readXlsx(bytes)).passages.map((passage) => passage.text).join("");
+    expect(text).toContain("\tSecond\tThird");
+    expect(text.startsWith("Second")).toBe(false);
+  });
 
   it("reads shared and inline strings with each cell under its column", async () => {
     const result = await readXlsx(xlsx);
@@ -347,16 +371,15 @@ describe("Excel reading", () => {
     expect(result.reason ?? "").not.toContain("column XFD");
   });
 
-  it("leaves out a cell that comes back to an earlier column", async () => {
+  it("puts cells in column order when the file lists them backwards", async () => {
     const bytes = oneSheet(
       '<row r="1"><c r="B1" t="inlineStr"><is><t>Keep</t></is></c>' +
-      '<c r="A1" t="inlineStr"><is><t>Hidden</t></is></c></row>',
+      '<c r="A1" t="inlineStr"><is><t>Left</t></is></c></row>',
     );
     const result = await readXlsx(bytes);
     const text = result.passages.map((passage) => passage.text).join("");
-    expect(text).toContain("Keep");
-    expect(text).not.toContain("Hidden");
-    expect(result.reason).toContain("out-of-order");
+    expect(result.status).toBe("success");
+    expect(text).toContain("Left\tKeep");
   });
 });
 

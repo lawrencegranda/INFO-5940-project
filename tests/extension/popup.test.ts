@@ -301,6 +301,27 @@ describe('extension popup presentation and save controls', () => {
     ));
   });
 
+  it('does not keep the previous page on a local PDF when that lookup is slow', async () => {
+    let resolveFirst!: (value: { documentId: string; courseId: string; lastConfirmed: string; copies: number }) => void;
+    mocks.fetchSavedBefore.mockImplementationOnce(
+      () => new Promise((resolve) => { resolveFirst = resolve; }),
+    );
+    await open([]);
+    get.mockResolvedValue({ id: 12, url: 'file:///fixtures/Notes.pdf' });
+    sendMessage.mockResolvedValueOnce({
+      ok: false,
+      pageChanged: true,
+      error: 'The page changed. Review the current page before saving.',
+    } satisfies SaveReply);
+    save().click();
+    await vi.waitFor(() => expect(el('page-title').textContent).toBe('Notes.pdf'));
+    resolveFirst({ documentId: 'd1', courseId: course.id, lastConfirmed: '2026-12-13', copies: 1 });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(el('saved-before').hidden).toBe(true);
+    expect(el('saved-before').textContent).toBe('');
+  });
+
   it('says nothing about earlier saves when the page is new or the library cannot tell', async () => {
     await open([file]);
     expect(mocks.fetchSavedBefore).toHaveBeenCalledTimes(1);

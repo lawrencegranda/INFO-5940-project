@@ -1,4 +1,4 @@
-import { canvasAttachment, canvasSource, hasAlternateBody, isCanvasHost } from '../canvas-file.ts';
+import { canvasAttachment, canvasSource, hasAlternateBody, isKnownCanvas } from '../canvas-file.ts';
 import { isPdfMime } from '../pdf-type.ts';
 import { cleanUrl } from './clean-url.ts';
 
@@ -163,7 +163,7 @@ function labelFor(url: URL, text: string | null | undefined): string {
 export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
   const page = new URL(pageAddress);
   const pageKey = cleanUrl(pageAddress);
-  const canvas = isCanvasHost(page)
+  const canvas = isKnownCanvas(page)
     || doc.querySelector('#global_nav_courses_link, .ic-app-header') !== null;
   const found = new Map<string, Embed>();
   // For a numbered file, which row it has and whether that row is the download.

@@ -9900,3 +9900,12 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 follow-up. The review after the sixth merge-fix commit returned not merge-ready.
 
 ---
+
+## Maintained Word and Excel readers
+
+**Timestamp**: 2026-12-15T13:32:00Z
+**User Input**: "go ahead. fix the stuff and use a better reader. implement, test, then review and lmk if ready to merge"
+**AI Response**: Word is now read with Mammoth and Excel with ExcelJS. Slides stay with the existing reader and its text cap. Before Excel is read, an empty text run is removed, a cell past column XFD is left out, and a cell with no address is given the next column, so the library can open the file. An empty shared-string slot keeps later cells in their columns. A remembered school Canvas page lists one file once, even without the Canvas header. Switching to a local PDF drops a slow lookup from the previous page, so that page's save line cannot appear on the PDF. Cells listed backwards are kept in column order. Typecheck, 952 tests in 82 files, and both builds passed. Already-split documents stay split, and an old binary .doc file still does not join across two different links. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. An independent review of this change is required before merge.
+**Context**: U-01 follow-up. Lawrence asked to replace the hand-rolled readers, fix the open review findings, test, and get a merge decision.
+
+---

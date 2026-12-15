@@ -254,6 +254,13 @@ function renderRows(reply: SaveReply, course: Course | null): void {
 
 let savedLookupId = 0;
 
+function dismissSavedBefore(): void {
+  savedLookupId += 1;
+  const line = $('saved-before');
+  line.textContent = '';
+  line.hidden = true;
+}
+
 async function showSavedBefore(address: string, courses: Course[]): Promise<void> {
   const lookupId = ++savedLookupId;
   const line = $('saved-before');
@@ -306,7 +313,7 @@ async function main(): Promise<void> {
       title.textContent = file.name;
       title.title = file.name;
       title.hidden = false;
-      $('saved-before').hidden = true;
+      dismissSavedBefore();
       // The local PDF is the page here; there is nothing else to untick.
       $('page-toggle').hidden = true;
       $<HTMLInputElement>('save-page').checked = true;

@@ -1,7 +1,11 @@
-// Word and PowerPoint readers. Both formats are ZIP archives of XML; this
-// module unpacks only the members that hold text, in memory, with hard size
-// limits so a crafted file cannot exhaust memory. Nothing leaves the machine.
+// Office readers. Word uses Mammoth and Excel uses ExcelJS, so odd markup is
+// their problem. PowerPoint stays here. Every file is unpacked with a size
+// cap first, so a crafted archive cannot exhaust memory. Nothing leaves the machine.
+import exceljs from "exceljs";
+import JSZip from "jszip";
+import mammoth from "mammoth";
 import { inflateRawSync } from "node:zlib";
+import type { CellValue } from "exceljs";
 import { splitPassages } from "./passages.ts";
 import type { ReaderResult } from "./types.ts";
 
@@ -134,21 +138,6 @@ function paragraphText(xml: string): string {
   return text.replace(/[ \t]+\n/g, "\n").trim();
 }
 
-function docxText(members: Entry[]): string {
-  const body = members.find((entry) => entry.name === "word/document.xml");
-  if (!body) return "";
-  let xml = new TextDecoder("utf-8").decode(body.data);
-  // Keep paragraph boundaries; a cell ends a line and a row separates lines.
-  xml = xml.replace(/<\/w:tc>/g, "\t").replace(/<\/w:tr>/g, "\n");
-  const paragraphs = xml.split(/<\/w:p>/);
-  const lines: string[] = [];
-  for (const paragraph of paragraphs) {
-    const text = paragraphText(paragraph);
-    if (text !== "") lines.push(text);
-  }
-  return lines.join("\n");
-}
-
 function slideNumber(name: string): number {
   const match = /^ppt\/slides\/slide(\d+)\.xml$/.exec(name);
   return match ? Number(match[1]) : 0;
@@ -245,18 +234,6 @@ function attribute(tag: string, name: string): string | null {
   return value === undefined ? null : decodeXml(value);
 }
 
-function tagTexts(xml: string): string {
-  let text = "";
-  for (const match of xml.matchAll(/<t(?:\s[^>]*)?\/>|<t(?:\s[^>/]*)?>([\s\S]*?)<\/t>/g)) {
-    if (match[1] !== undefined) text += decodeXml(match[1]);
-  }
-  return text;
-}
-
-function sharedStrings(xml: string): string[] {
-  return [...xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((match) => tagTexts(match[1]));
-}
-
 // "worksheets/sheet1.xml" as seen from xl/, or an absolute part name.
 function partPath(target: string, base = "xl"): string {
   if (target.startsWith("/")) return target.slice(1);
@@ -268,120 +245,161 @@ function partPath(target: string, base = "xl"): string {
   return parts.join("/");
 }
 
-function columnIndex(reference: string): number {
-  const letters = /^[A-Z]+/i.exec(reference)?.[0]?.toUpperCase() ?? "";
-  // XFD is three letters. Anything longer is past Excel's last column.
-  if (letters.length === 0 || letters.length > 3) return -1;
+function columnIndex(letters: string): number {
+  const name = letters.toUpperCase();
+  if (name.length === 0 || name.length > 3) return -1;
   let index = 0;
-  for (const letter of letters) index = index * 26 + (letter.charCodeAt(0) - 64);
+  for (const letter of name) index = index * 26 + (letter.charCodeAt(0) - 64);
   return index - 1;
 }
 
-type Sheet = { name: string; path: string | null };
-
-function workbookSheets(members: Entry[]): Sheet[] {
-  const workbook = members.find((entry) => entry.name === "xl/workbook.xml");
-  const rels = members.find((entry) => entry.name === "xl/_rels/workbook.xml.rels");
-  const targets = new Map<string, string>();
-  if (rels) {
-    const xml = new TextDecoder("utf-8").decode(rels.data);
-    for (const match of xml.matchAll(/<Relationship\b[^>]*>/g)) {
-      const id = attribute(match[0], "Id");
-      const target = attribute(match[0], "Target");
-      if (id && target) targets.set(id, partPath(target));
-    }
+function columnLetters(index: number): string {
+  let n = index + 1;
+  let letters = "";
+  while (n > 0) {
+    letters = String.fromCharCode(65 + ((n - 1) % 26)) + letters;
+    n = Math.floor((n - 1) / 26);
   }
-  const sheets: Sheet[] = [];
-  if (workbook) {
-    const xml = new TextDecoder("utf-8").decode(workbook.data);
-    for (const match of xml.matchAll(/<sheet\b[^>]*>/g)) {
-      const name = attribute(match[0], "name") ?? "Sheet";
-      const id = attribute(match[0], "r:id");
-      sheets.push({ name, path: id ? (targets.get(id) ?? null) : null });
-    }
-  }
-  if (sheets.length > 0) return sheets;
-  // No usable workbook index: fall back to every worksheet in name order.
-  return members
-    .filter((entry) => /^xl\/worksheets\/sheet\d+\.xml$/.test(entry.name))
-    .sort((left, right) => left.name.localeCompare(right.name))
-    .map((entry) => ({ name: entry.name.replace(/^.*\/|\.xml$/g, ""), path: entry.name }));
+  return letters;
 }
 
-function cellText(attributes: string, inner: string, shared: string[]): string {
-  const type = attribute(attributes, "t") ?? "";
-  if (type === "inlineStr") return tagTexts(inner);
-  const value = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(inner)?.[1];
-  if (value === undefined) return "";
-  if (type === "s") return shared[Number(value)] ?? "";
-  if (type === "b") return value === "1" ? "TRUE" : "FALSE";
-  return decodeXml(value);
+// The first cell in a row sometimes has no address. ExcelJS needs one.
+function addressCells(xml: string): string {
+  return xml.replace(/<row\b([^>]*)>([\s\S]*?)<\/row>/gi, (_row, attrs: string, inner: string) => {
+    const rowMatch = /\br=(["'])(\d+)\1/.exec(attrs);
+    const row = rowMatch?.[2] ?? "1";
+    let col = 0;
+    const cells = inner.replace(/<c\b([^>]*?)(\/?)>/gi, (tag, cellAttrs: string, slash: string) => {
+      const ref = /\br=(["'])([A-Za-z]+)(\d+)\1/.exec(cellAttrs);
+      if (ref) {
+        const at = columnIndex(ref[2]);
+        if (at >= 0) col = at + 1;
+        return tag;
+      }
+      const addressed = `<c r="${columnLetters(col)}${row}"${cellAttrs}${slash}>`;
+      col += 1;
+      return addressed;
+    });
+    return `<row${attrs}>${cells}</row>`;
+  });
 }
 
-function sheetRows(xml: string, shared: string[], budget: SheetBudget): string[] {
-  const lines: string[] = [];
-  for (const row of xml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
-    const values: string[] = [];
-    let stop = false;
-    for (const cell of row[1].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-      if ((budget.cells += 1) > MAX_CELLS) {
-        budget.capped = true;
-        stop = true;
-        break;
-      }
-      const reference = attribute(cell[1], "r");
-      const text = cellText(cell[1], cell[2] ?? "", shared);
-      // A cell with no address continues the row. A letter past Z is not a
-      // column, so the position already kept is the address.
-      const at = reference === null ? values.length : columnIndex(reference);
-      if (at < 0 || at >= EXCEL_COLUMNS) {
-        budget.skipped = true;
-        continue;
-      }
-      // A cell to the left of one already kept would shrink the budget if its
-      // gap were subtracted. Leave it out instead of refunding that space.
-      if (at < values.length) {
-        budget.reordered = true;
-        continue;
-      }
-      const gap = at - values.length;
-      // Count the gap and the cell text before either is kept. A shared
-      // string longer than the budget never becomes part of the reading copy.
-      if (budget.laidOut + gap + 1 > MAX_LAID_OUT || budget.chars + gap + text.length > MAX_TEXT) {
-        budget.capped = true;
-        stop = true;
-        break;
-      }
-      while (values.length < at) values.push("");
-      values[at] = text;
-      budget.laidOut += gap + 1;
-      budget.chars += gap + text.length;
+// ExcelJS rejects a column past XFD and crashes on a self-closing text tag.
+// Those are fixed in the file before it is read. The cell text itself is ExcelJS's.
+function tameXml(xml: string): { xml: string; stripped: boolean } {
+  let stripped = false;
+  // An empty text run makes ExcelJS drop the cell's address. Drop the run.
+  let next = xml.replace(
+    /<r\b[^>]*>(?:\s*<rPr\b[^>]*>[\s\S]*?<\/rPr>)?\s*<t(\s[^>]*)?(?:\/>|>\s*<\/t>)\s*<\/r>/gi,
+    "",
+  );
+  next = next.replace(/<t(\s[^>]*)?\/>/gi, "<t$1></t>");
+  next = addressCells(next);
+  next = next.replace(/<c\b[^>]*\/>|<c\b[^>]*>[\s\S]*?<\/c>/gi, (whole) => {
+    const ref = /\br=(["'])([A-Z]+)\d+\1/i.exec(whole);
+    if (!ref) return whole;
+    const at = columnIndex(ref[2]);
+    if (at < 0 || at >= EXCEL_COLUMNS) {
+      stripped = true;
+      return "";
     }
-    while (values.length > 0 && values[values.length - 1] === "") values.pop();
-    if (values.length > 0) lines.push(values.join("\t"));
-    if (stop) break;
-  }
-  return lines;
+    return whole;
+  });
+  return { xml: next, stripped };
 }
 
-function xlsxText(members: Entry[]): {
+async function tameWorkbook(bytes: Uint8Array): Promise<{ bytes: Uint8Array; stripped: boolean }> {
+  const zip = await JSZip.loadAsync(bytes);
+  let stripped = false;
+  let changed = false;
+  const names = Object.keys(zip.files).filter((name) =>
+    name === "xl/sharedStrings.xml" || /^xl\/worksheets\/[^/]+\.xml$/.test(name));
+  for (const name of names) {
+    const file = zip.file(name);
+    if (!file) continue;
+    const xml = await file.async("string");
+    const tamed = tameXml(xml);
+    if (tamed.xml === xml) continue;
+    zip.file(name, tamed.xml);
+    changed = true;
+    stripped = stripped || tamed.stripped;
+  }
+  if (!changed) return { bytes, stripped: false };
+  return { bytes: await zip.generateAsync({ type: "uint8array" }), stripped };
+}
+
+function excelCellText(value: CellValue, shown: string): string {
+  if (value == null) return "";
+  if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
+  if (typeof value === "number" || typeof value === "string") return String(value);
+  if (value instanceof Date) return shown || value.toISOString();
+  if (typeof value === "object") {
+    if ("richText" in value && Array.isArray(value.richText)) {
+      return value.richText.map((part) => part.text ?? "").join("");
+    }
+    if ("result" in value && value.result != null && typeof value.result !== "object") {
+      return String(value.result);
+    }
+    if ("text" in value && typeof value.text === "string") return value.text;
+  }
+  return shown;
+}
+
+function placeCell(
+  values: string[],
+  at: number,
+  text: string,
+  budget: SheetBudget,
+): boolean {
+  if (at < 0 || at >= EXCEL_COLUMNS) {
+    budget.skipped = true;
+    return false;
+  }
+  if (at < values.length) {
+    budget.reordered = true;
+    return false;
+  }
+  const gap = at - values.length;
+  if (budget.laidOut + gap + 1 > MAX_LAID_OUT || budget.chars + gap + text.length > MAX_TEXT) {
+    budget.capped = true;
+    return true;
+  }
+  while (values.length < at) values.push("");
+  values[at] = text;
+  budget.laidOut += gap + 1;
+  budget.chars += gap + text.length;
+  return false;
+}
+
+async function xlsxFromWorkbook(bytes: Uint8Array): Promise<{
   text: string; capped: boolean; skipped: boolean; reordered: boolean;
-} {
-  const sharedEntry = members.find((entry) => entry.name === "xl/sharedStrings.xml");
-  const shared = sharedEntry
-    ? sharedStrings(new TextDecoder("utf-8").decode(sharedEntry.data))
-    : [];
+}> {
+  const workbook = new exceljs.Workbook();
+  await workbook.xlsx.load(Buffer.from(bytes) as unknown as Parameters<typeof workbook.xlsx.load>[0]);
   const sections: string[] = [];
   const budget: SheetBudget = {
     cells: 0, laidOut: 0, chars: 0, capped: false, skipped: false, reordered: false,
   };
-  for (const sheet of workbookSheets(members)) {
+  for (const sheet of workbook.worksheets) {
     if (budget.capped) break;
-    const entry = sheet.path ? members.find((member) => member.name === sheet.path) : undefined;
-    if (!entry) continue;
-    const lines = sheetRows(new TextDecoder("utf-8").decode(entry.data), shared, budget);
-    if (lines.length === 0) continue;
-    sections.push(`${sheet.name}\n${lines.join("\n")}`);
+    const lines: string[] = [];
+    sheet.eachRow({ includeEmpty: false }, (row) => {
+      if (budget.capped) return;
+      const values: string[] = [];
+      let stop = false;
+      row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+        if (stop || budget.capped) return;
+        if ((budget.cells += 1) > MAX_CELLS) {
+          budget.capped = true;
+          stop = true;
+          return;
+        }
+        if (placeCell(values, colNumber - 1, excelCellText(cell.value, cell.text), budget)) stop = true;
+      });
+      while (values.length > 0 && values[values.length - 1] === "") values.pop();
+      if (values.length > 0) lines.push(values.join("\t"));
+    });
+    if (lines.length > 0) sections.push(`${sheet.name}\n${lines.join("\n")}`);
   }
   return {
     text: sections.join("\n\n"),
@@ -393,12 +411,14 @@ function xlsxText(members: Entry[]): {
 
 function made(
   text: string,
-  note: { capped?: boolean; skipped?: boolean; reordered?: boolean } = {},
+  note: { capped?: boolean; skipped?: boolean; reordered?: boolean; limitNote?: string } = {},
 ): ReaderResult {
   const notes: string[] = [];
   if (note.skipped) notes.push("A cell past column XFD was left out.");
   if (note.reordered) notes.push("A repeated or out-of-order cell was left out.");
-  if (note.capped) notes.push("Reading stopped because the sheet is too large to lay out.");
+  if (note.capped) {
+    notes.push(note.limitNote ?? "Reading stopped because the sheet is too large to lay out.");
+  }
   const reason = notes.length > 0 ? notes.join(" ") : null;
   if (text.trim() === "") {
     return {
@@ -426,8 +446,33 @@ function unreadable(): ReaderResult {
 }
 
 export async function readDocx(bytes: Uint8Array): Promise<ReaderResult> {
+  if (bytes.length > MAX_TOTAL_BYTES) return unreadable();
+  // Unpack with the size cap before Mammoth inflates the document.
   const members = readEntries(bytes, (entry) => entry === "word/document.xml");
-  return members === null ? unreadable() : made(docxText(members));
+  if (members === null) return unreadable();
+  try {
+    const result = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
+    let text = result.value
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/p>/gi, "\n")
+      .replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/\u00a0/g, " ")
+      .replace(/\n{2,}/g, "\n")
+      .trim();
+    const capped = text.length > MAX_TEXT;
+    if (capped) text = text.slice(0, MAX_TEXT);
+    return made(text, {
+      capped,
+      limitNote: "Reading stopped because the document is too long to keep.",
+    });
+  } catch {
+    return unreadable();
+  }
 }
 
 export async function readPptx(bytes: Uint8Array): Promise<ReaderResult> {
@@ -442,6 +487,7 @@ export async function readPptx(bytes: Uint8Array): Promise<ReaderResult> {
 }
 
 export async function readXlsx(bytes: Uint8Array): Promise<ReaderResult> {
+  if (bytes.length > MAX_TOTAL_BYTES) return unreadable();
   const members = readEntries(bytes, (member) =>
     member === "xl/workbook.xml" ||
     member === "xl/_rels/workbook.xml.rels" ||
@@ -449,6 +495,11 @@ export async function readXlsx(bytes: Uint8Array): Promise<ReaderResult> {
     /^xl\/worksheets\/[^/]+\.xml$/.test(member)
   );
   if (members === null) return unreadable();
-  const read = xlsxText(members);
-  return made(read.text, read);
+  try {
+    const tamed = await tameWorkbook(bytes);
+    const read = await xlsxFromWorkbook(tamed.bytes);
+    return made(read.text, { ...read, skipped: read.skipped || tamed.stripped });
+  } catch {
+    return unreadable();
+  }
 }
