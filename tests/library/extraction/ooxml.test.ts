@@ -94,6 +94,23 @@ describe("Word and PowerPoint reading", () => {
     expect(text).toContain("Slide 1\nWeek 2");
   });
 
+  it("follows the presentation order when it differs from the file names", async () => {
+    const slide = (text: string) =>
+      `<p:sld><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>${text}</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`;
+    const bytes = stored([
+      ["ppt/presentation.xml",
+        '<p:presentation><p:sldIdLst><p:sldId r:id="rId2"/><p:sldId r:id="rId1"/></p:sldIdLst></p:presentation>'],
+      ["ppt/_rels/presentation.xml.rels",
+        '<Relationships><Relationship Id="rId1" Target="slides/slide1.xml"/>' +
+        '<Relationship Id="rId2" Target="slides/slide2.xml"/></Relationships>'],
+      ["ppt/slides/slide1.xml", slide("Second")],
+      ["ppt/slides/slide2.xml", slide("First")],
+    ]);
+    const text = (await readPptx(bytes)).passages.map((passage) => passage.text).join("");
+    expect(text.indexOf("First")).toBeLessThan(text.indexOf("Second"));
+    expect(text).toContain("Slide 1\nFirst");
+  });
+
   it("fails plainly when the archive is damaged", async () => {
     const bytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
     expect(await readDocx(bytes)).toEqual({
@@ -201,6 +218,51 @@ describe("Excel reading", () => {
     expect(text).toContain("ROW12");
     expect(text).not.toContain("ROW13");
   });
+
+  it("shares the cell budget across sheets", async () => {
+    const rows = (label: string, count: number) => Array.from({ length: count }, (_, index) => {
+      const n = index + 1;
+      return `<row r="${n}"><c r="XFD${n}" t="inlineStr"><is><t>${label}${n}</t></is></c></row>`;
+    }).join("");
+    const bytes = stored([
+      ["xl/workbook.xml",
+        '<workbook><sheets><sheet name="One" sheetId="1" r:id="rId1"/>' +
+        '<sheet name="Two" sheetId="2" r:id="rId2"/></sheets></workbook>'],
+      ["xl/_rels/workbook.xml.rels",
+        '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/>' +
+        '<Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>'],
+      ["xl/worksheets/sheet1.xml", `<worksheet><sheetData>${rows("S1-", 7)}</sheetData></worksheet>`],
+      ["xl/worksheets/sheet2.xml", `<worksheet><sheetData>${rows("S2-", 7)}</sheetData></worksheet>`],
+    ]);
+    const result = await readXlsx(bytes);
+    const text = result.passages.map((passage) => passage.text).join("");
+    expect(result.status).toBe("partial");
+    expect(text).toContain("S1-7");
+    expect(text).toContain("S2-5");
+    expect(text).not.toContain("S2-6");
+  });
+
+  it("does not keep a cell whose text is past the reading budget", async () => {
+    const huge = "A".repeat(1_000_001);
+    const bytes = stored([
+      ["xl/workbook.xml",
+        '<workbook><sheets><sheet name="Huge" sheetId="1" r:id="rId1"/>' +
+        '<sheet name="Next" sheetId="2" r:id="rId2"/></sheets></workbook>'],
+      ["xl/_rels/workbook.xml.rels",
+        '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/>' +
+        '<Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>'],
+      ["xl/worksheets/sheet1.xml",
+        `<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>${huge}</t></is></c></row></sheetData></worksheet>`],
+      ["xl/worksheets/sheet2.xml",
+        '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Quiz</t></is></c></row></sheetData></worksheet>'],
+    ]);
+    const result = await readXlsx(bytes);
+    const text = result.passages.map((passage) => passage.text).join("");
+    expect(result.status).toBe("partial");
+    expect(result.reason).toContain("too large to lay out");
+    expect(text).not.toContain(huge);
+    expect(text).not.toContain("Quiz");
+  });
 });
 
 describe("Word and PowerPoint detection", () => {
@@ -215,6 +277,10 @@ describe("Word and PowerPoint detection", () => {
 
   it("keeps an unrelated ZIP under the broad label", () => {
     expect(detectFormat(stored([["photos/pic.txt", "hello"]]))).toEqual({
+      format: "unsupported",
+      kind: "ZIP archive (including Word, PowerPoint, and Excel files)",
+    });
+    expect(detectFormat(stored([["readme.txt", "see word/document.xml"]]))).toEqual({
       format: "unsupported",
       kind: "ZIP archive (including Word, PowerPoint, and Excel files)",
     });

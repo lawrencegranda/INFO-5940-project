@@ -169,6 +169,13 @@ export type SelectedRead = {
   passages: ReadPassage[];
 };
 
+// A version's reading copy. A partial read is shown here and named in
+// `reason`. Ask keeps using selectedRead, which stays on a full success.
+export type VersionRead = SelectedRead & {
+  reason: string | null;
+  status: "success" | "partial";
+};
+
 export type PassageRef = {
   documentId: string;
   versionId: string;
@@ -273,7 +280,7 @@ export type LibraryStore = {
   selectedRead(documentId: string): SelectedRead | null;
   // One version's successful read. A textReadId pins the page to that read
   // so a later page cannot switch to a newer extraction mid-way.
-  versionRead(documentId: string, versionId: string, textReadId?: string): SelectedRead | null;
+  versionRead(documentId: string, versionId: string, textReadId?: string): VersionRead | null;
   // One passage of a successful read, only when the whole
   // document/version/read/passage chain matches; otherwise null.
   findPassage(ref: PassageRef): ReadPassage | null;
@@ -2001,26 +2008,43 @@ function versionReadRow(
   documentId: string,
   versionId: string,
   textReadId?: string,
-): SelectedRead | null {
+): VersionRead | null {
   const owned = database
     .prepare("SELECT id FROM versions WHERE id = ? AND document_id = ?")
     .get(versionId, documentId) as { id: string } | undefined;
   if (!owned) return null;
+  const pinned = textReadId
+    ? database
+        .prepare(
+          `SELECT id, reason, status FROM text_reads
+           WHERE id = ? AND version_id = ? AND status IN ('success', 'partial')`,
+        )
+        .get(textReadId, versionId) as { id: string; reason: string | null; status: "success" | "partial" } | undefined
+    : undefined;
   if (textReadId) {
-    const pinned = database
-      .prepare(
-        `SELECT id FROM text_reads WHERE id = ? AND version_id = ? AND status = 'success'`,
-      )
-      .get(textReadId, versionId) as { id: string } | undefined;
-    return pinned ? passagesForRead(database, documentId, versionId, pinned.id) : null;
+    return pinned
+      ? { ...passagesForRead(database, documentId, versionId, pinned.id), reason: pinned.reason, status: pinned.status }
+      : null;
   }
+  // A later partial must not hide an earlier full success. A partial is used
+  // only when this version has no successful read.
   const latest = database
     .prepare(
-      `SELECT id FROM text_reads WHERE version_id = ? AND status = 'success'
+      `SELECT id, reason, status FROM text_reads
+       WHERE version_id = ? AND status = 'success'
        ORDER BY created_on DESC, rowid DESC LIMIT 1`,
     )
-    .get(versionId) as { id: string } | undefined;
-  return latest ? passagesForRead(database, documentId, versionId, latest.id) : null;
+    .get(versionId) as { id: string; reason: string | null; status: "success" | "partial" } | undefined;
+  const chosen = latest ?? database
+    .prepare(
+      `SELECT id, reason, status FROM text_reads
+       WHERE version_id = ? AND status = 'partial'
+       ORDER BY created_on DESC, rowid DESC LIMIT 1`,
+    )
+    .get(versionId) as { id: string; reason: string | null; status: "success" | "partial" } | undefined;
+  return chosen
+    ? { ...passagesForRead(database, documentId, versionId, chosen.id), reason: chosen.reason, status: chosen.status }
+    : null;
 }
 
 // A retained successful read stays fetchable by its original reference, even

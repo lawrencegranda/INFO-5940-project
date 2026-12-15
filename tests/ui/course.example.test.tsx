@@ -167,7 +167,7 @@ function stubApi(overrides: Partial<CoursesApi> = {}): CoursesApi {
     mergeDocument: vi.fn(() => ok({ merged: true as const, documentId: "doc-1" })),
     dismissNotice: vi.fn(() => ok({ dismissed: true })),
     readDocumentPassages: vi.fn(async () =>
-      ok({ items: [], totalPassages: 0, nextOffset: null, textReadId: null }),
+      ok({ items: [], totalPassages: 0, nextOffset: null, textReadId: null, reason: null }),
     ),
     ...overrides,
   };
@@ -1076,10 +1076,12 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
 
   function docxBytes(): Uint8Array {
     const name = new TextEncoder().encode("word/document.xml");
-    const bytes = new Uint8Array(4 + name.length);
-    bytes.set([0x50, 0x4b, 0x03, 0x04]);
-    bytes.set(name, 4);
-    return bytes;
+    const local = new Uint8Array(30 + name.length);
+    const view = new DataView(local.buffer);
+    view.setUint32(0, 0x04034b50, true);
+    view.setUint16(26, name.length, true);
+    local.set(name, 30);
+    return local;
   }
 
   it("shows each saved copy's own reading text", async () => {
@@ -1090,6 +1092,7 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
           totalPassages: 1,
           nextOffset: null,
           textReadId: versionId ?? "current",
+          reason: null,
         }),
     );
     openDocument(stubApi({
@@ -1115,8 +1118,8 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
     );
     const readDocumentPassages = vi.fn(async () =>
       ready
-        ? ok({ items: [{ quote: "Ready text." }], totalPassages: 1, nextOffset: null, textReadId: "read-1" })
-        : ok({ items: [], totalPassages: 0, nextOffset: null, textReadId: null }),
+        ? ok({ items: [{ quote: "Ready text." }], totalPassages: 1, nextOffset: null, textReadId: "read-1", reason: null })
+        : ok({ items: [], totalPassages: 0, nextOffset: null, textReadId: null, reason: null }),
     );
     open(
       stubApi({
@@ -1130,6 +1133,30 @@ describe("saved file page (rules 5, 8, 9, 22)", () => {
     expect(await screen.findByText("Loading the reading copy…")).toBeTruthy();
     ready = true;
     expect((await screen.findByTestId("document-original-office-text")).textContent).toBe("Ready text.");
+  });
+
+  it("says when the reading copy stops early", async () => {
+    const readDocumentPassages = vi.fn(async (_course: string, _document: string, offset: number) =>
+      ok({
+        items: [{ quote: `P${offset}.` }],
+        totalPassages: 100,
+        nextOffset: offset + 1,
+        textReadId: "read-1",
+        reason: offset === 0 ? "Reading stopped because the sheet is too large to lay out." : null,
+      }),
+    );
+    openDocument(stubApi({
+      readOriginal: vi.fn(() => ok(docxBytes())),
+      readDocumentPassages,
+    }));
+    const text = await screen.findByTestId("document-original-office-text");
+    expect(text.textContent).toContain("P0.");
+    expect(text.textContent).toContain("P39.");
+    expect(text.textContent).not.toContain("P40.");
+    const note = screen.getByTestId("document-original-office-limit").textContent ?? "";
+    expect(note).toContain("too large to lay out");
+    expect(note).toContain("stops after the first part");
+    expect(readDocumentPassages).toHaveBeenCalledTimes(40);
   });
 
   it("shows all saved copies and fewer again with the same button (rule 20)", async () => {

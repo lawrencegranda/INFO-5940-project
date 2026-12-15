@@ -201,6 +201,7 @@ it('does not join a Canvas Word file to an earlier spreadsheet or plain zip', as
   for (const earlier of [
     storedMember("xl/workbook.xml", "<workbook/>"),
     storedMember("photos/pic.txt", "hello"),
+    storedMember("readme.txt", "see word/document.xml"),
   ]) {
     const seeded = store.save({
       place: { kind: 'web', address: legacy }, course, bytes: earlier,
@@ -261,6 +262,25 @@ it('keeps one Canvas PDF history when the file is opened and when it is linked',
   expect((await saveTab(updated)).outcome).toBe('Saved a new copy');
   expect(store.findWebPlace(canonical)?.documentId).toBe(store.findWebPlace(linked.embeds[0].address)?.documentId);
   expect(originalAt(canonical)).toEqual(updated);
+});
+
+it('does not treat a lookalike file path on another site as one Canvas file', async () => {
+  async function saveTab(address: string, bytes: Buffer) {
+    const read = vi.fn(async () => ({ bytesBase64: Buffer.from(bytes).toString('base64') }));
+    const rows = await saveSelection(
+      { address, html: '', embeds: [], isPdf: true },
+      { course, selected: [] },
+      read,
+      { send },
+    );
+    expect(rows[0].address).toBe(address);
+    return rows[0];
+  }
+  const first = 'https://school.example.edu/courses/1/files/88/file_preview';
+  const second = 'https://school.example.edu/courses/2/files/88/file_preview';
+  expect((await saveTab(first, pdfBytes)).outcome).toBe('Saved');
+  expect((await saveTab(second, Buffer.concat([pdfBytes, Buffer.from('\n% other')]))).outcome).toBe('Saved');
+  expect(store.findWebPlace(first)?.documentId).not.toBe(store.findWebPlace(second)?.documentId);
 });
 
 it('saves a selected Gradescope attachment when its download redirects to the file host', async () => {

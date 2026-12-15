@@ -153,10 +153,37 @@ function slideNumber(name: string): number {
   return match ? Number(match[1]) : 0;
 }
 
+function presentationOrder(members: Entry[]): string[] | null {
+  const presentation = members.find((entry) => entry.name === "ppt/presentation.xml");
+  const rels = members.find((entry) => entry.name === "ppt/_rels/presentation.xml.rels");
+  if (!presentation || !rels) return null;
+  const targets = new Map<string, string>();
+  const relXml = new TextDecoder("utf-8").decode(rels.data);
+  for (const match of relXml.matchAll(/<Relationship\b[^>]*>/g)) {
+    const id = attribute(match[0], "Id");
+    const target = attribute(match[0], "Target");
+    if (id && target) targets.set(id, partPath(target, "ppt"));
+  }
+  const xml = new TextDecoder("utf-8").decode(presentation.data);
+  const order: string[] = [];
+  for (const match of xml.matchAll(/<p:sldId\b[^>]*>/g)) {
+    const id = attribute(match[0], "r:id");
+    const path = id ? targets.get(id) : undefined;
+    if (path) order.push(path);
+  }
+  return order.length > 0 ? order : null;
+}
+
 function pptxText(members: Entry[]): string {
-  const slides = members
-    .filter((entry) => slideNumber(entry.name) > 0)
-    .sort((left, right) => slideNumber(left.name) - slideNumber(right.name));
+  const order = presentationOrder(members);
+  const slides = order
+    ? order.flatMap((path) => {
+        const entry = members.find((member) => member.name === path);
+        return entry ? [entry] : [];
+      })
+    : members
+        .filter((entry) => slideNumber(entry.name) > 0)
+        .sort((left, right) => slideNumber(left.name) - slideNumber(right.name));
   const sections: string[] = [];
   for (const [index, slide] of slides.entries()) {
     const xml = new TextDecoder("utf-8").decode(slide.data);
@@ -176,11 +203,21 @@ function pptxText(members: Entry[]): string {
 // points into it. Cells keep their column position, and rows their order, so
 // the reading copy looks like the sheet with tab-separated columns.
 // A sparse sheet names a far column and leaves the gap empty. Those gaps are
-// counted too: Excel stops at column XFD, and the laid-out cells stop at the
-// same budget as the XML cells, so a few far references cannot fill memory.
+// counted too, across every sheet: Excel stops at column XFD, and the laid-out
+// cells and their text share one budget, so a few far references or a repeated
+// long string cannot fill memory.
 const MAX_CELLS = 200_000;
 const MAX_LAID_OUT = 200_000;
+const MAX_TEXT = 1_000_000;
 const EXCEL_COLUMNS = 16384;
+
+type SheetBudget = {
+  cells: number;
+  laidOut: number;
+  chars: number;
+  capped: boolean;
+  skipped: boolean;
+};
 
 function attribute(tag: string, name: string): string | null {
   const pattern = new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*=\\s*"([^"]*)"`, "i");
@@ -199,9 +236,9 @@ function sharedStrings(xml: string): string[] {
 }
 
 // "worksheets/sheet1.xml" as seen from xl/, or an absolute part name.
-function partPath(target: string): string {
+function partPath(target: string, base = "xl"): string {
   if (target.startsWith("/")) return target.slice(1);
-  const parts = ["xl"];
+  const parts = base.split("/").filter((piece) => piece !== "");
   for (const piece of target.split("/")) {
     if (piece === "..") parts.pop();
     else if (piece !== "." && piece !== "") parts.push(piece);
@@ -259,18 +296,14 @@ function cellText(attributes: string, inner: string, shared: string[]): string {
   return decodeXml(value);
 }
 
-function sheetRows(xml: string, shared: string[]): { lines: string[]; capped: boolean; skipped: boolean } {
+function sheetRows(xml: string, shared: string[], budget: SheetBudget): string[] {
   const lines: string[] = [];
-  let cells = 0;
-  let laidOut = 0;
-  let capped = false;
-  let skipped = false;
   for (const row of xml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
     const values: string[] = [];
     let stop = false;
     for (const cell of row[1].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-      if ((cells += 1) > MAX_CELLS) {
-        capped = true;
+      if ((budget.cells += 1) > MAX_CELLS) {
+        budget.capped = true;
         stop = true;
         break;
       }
@@ -278,24 +311,27 @@ function sheetRows(xml: string, shared: string[]): { lines: string[]; capped: bo
       const text = cellText(cell[1], cell[2] ?? "", shared);
       const at = columnIndex(reference);
       if (at < 0 || at >= EXCEL_COLUMNS) {
-        skipped = true;
+        budget.skipped = true;
         continue;
       }
       const gap = at - values.length;
-      if (laidOut + gap + 1 > MAX_LAID_OUT) {
-        capped = true;
+      // Count the gap and the cell text before either is kept. A shared
+      // string longer than the budget never becomes part of the reading copy.
+      if (budget.laidOut + gap + 1 > MAX_LAID_OUT || budget.chars + gap + text.length > MAX_TEXT) {
+        budget.capped = true;
         stop = true;
         break;
       }
       while (values.length < at) values.push("");
       values[at] = text;
-      laidOut += gap + 1;
+      budget.laidOut += gap + 1;
+      budget.chars += gap + text.length;
     }
     while (values.length > 0 && values[values.length - 1] === "") values.pop();
     if (values.length > 0) lines.push(values.join("\t"));
     if (stop) break;
   }
-  return { lines, capped, skipped };
+  return lines;
 }
 
 function xlsxText(members: Entry[]): { text: string; capped: boolean; skipped: boolean } {
@@ -304,18 +340,16 @@ function xlsxText(members: Entry[]): { text: string; capped: boolean; skipped: b
     ? sharedStrings(new TextDecoder("utf-8").decode(sharedEntry.data))
     : [];
   const sections: string[] = [];
-  let capped = false;
-  let skipped = false;
+  const budget: SheetBudget = { cells: 0, laidOut: 0, chars: 0, capped: false, skipped: false };
   for (const sheet of workbookSheets(members)) {
+    if (budget.capped) break;
     const entry = sheet.path ? members.find((member) => member.name === sheet.path) : undefined;
     if (!entry) continue;
-    const rows = sheetRows(new TextDecoder("utf-8").decode(entry.data), shared);
-    capped = capped || rows.capped;
-    skipped = skipped || rows.skipped;
-    if (rows.lines.length === 0) continue;
-    sections.push(`${sheet.name}\n${rows.lines.join("\n")}`);
+    const lines = sheetRows(new TextDecoder("utf-8").decode(entry.data), shared, budget);
+    if (lines.length === 0) continue;
+    sections.push(`${sheet.name}\n${lines.join("\n")}`);
   }
-  return { text: sections.join("\n\n"), capped, skipped };
+  return { text: sections.join("\n\n"), capped: budget.capped, skipped: budget.skipped };
 }
 
 function made(text: string, note: { capped?: boolean; skipped?: boolean } = {}): ReaderResult {
@@ -354,7 +388,11 @@ export async function readDocx(bytes: Uint8Array): Promise<ReaderResult> {
 }
 
 export async function readPptx(bytes: Uint8Array): Promise<ReaderResult> {
-  const members = readEntries(bytes, (entry) => /^ppt\/slides\/slide\d+\.xml$/.test(entry));
+  const members = readEntries(bytes, (entry) =>
+    entry === "ppt/presentation.xml" ||
+    entry === "ppt/_rels/presentation.xml.rels" ||
+    /^ppt\/slides\/slide\d+\.xml$/.test(entry)
+  );
   return members === null ? unreadable() : made(pptxText(members));
 }
 

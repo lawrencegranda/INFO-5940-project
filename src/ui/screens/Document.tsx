@@ -349,12 +349,13 @@ type Original =
 type Reading =
   | { state: "idle" }
   | { state: "loading" }
-  | { state: "ready"; text: string }
+  | { state: "ready"; text: string; note: string | null }
   | { state: "none" };
 
 // More pages than any course file holds at the passage limit; a run of
-// repeats here would mean the library never advanced, so stop.
+// repeats here would mean the library never advanced, so stop and say so.
 const READING_PAGE_LIMIT = 40;
+const READING_LIMIT_NOTE = "This reading copy stops after the first part. Download the original to see the rest.";
 
 const VERSION_PREVIEW = 5;
 
@@ -521,6 +522,8 @@ export function CourseDocument(props: {
       const parts: string[] = [];
       let offset = 0;
       let pinned: string | undefined;
+      let reason: string | null = null;
+      let truncated = false;
       for (let pageIndex = 0; pageIndex < READING_PAGE_LIMIT; pageIndex += 1) {
         const result = await api.readDocumentPassages(
           courseId,
@@ -539,9 +542,12 @@ export function CourseDocument(props: {
           return;
         }
         pinned = pinned ?? result.value.textReadId ?? undefined;
+        reason = reason ?? result.value.reason;
         for (const item of result.value.items) parts.push(item.quote);
-        if (result.value.nextOffset === null || result.value.nextOffset <= offset) break;
-        offset = result.value.nextOffset;
+        const next = result.value.nextOffset;
+        if (next === null || next <= offset) break;
+        if (pageIndex === READING_PAGE_LIMIT - 1) truncated = true;
+        offset = next;
       }
       const text = parts.join("");
       if (!live) return;
@@ -549,7 +555,10 @@ export function CourseDocument(props: {
         setReading(textReadStatus === "pending" ? { state: "loading" } : { state: "none" });
         return;
       }
-      setReading({ state: "ready", text });
+      const note = [reason, truncated ? READING_LIMIT_NOTE : null]
+        .filter((part): part is string => part !== null && part !== "")
+        .join(" ");
+      setReading({ state: "ready", text, note: note === "" ? null : note });
     })();
     return () => {
       live = false;
@@ -1482,6 +1491,9 @@ function OriginalViewer(props: {
           Reading copy of the {type.toLowerCase()}. Download the original to see its
           layout.
         </p>
+        {props.reading.note ? (
+          <p className="muted" data-testid="document-original-office-limit">{props.reading.note}</p>
+        ) : null}
         <pre
           className="viewer viewer-text"
           tabIndex={0}

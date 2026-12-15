@@ -1,4 +1,4 @@
-import { canvasAttachment, canvasSource } from '../canvas-file.ts';
+import { canvasAttachment, canvasSource, isCanvasHost } from '../canvas-file.ts';
 import type { Course } from '../library/domain.ts';
 import type { Embed } from './discover.ts';
 import { toBase64, type EmbedRead, type FailureReason, type ReadOptions } from './embed-fetch.ts';
@@ -40,7 +40,7 @@ function failed(error: unknown): string {
 // verifier. The saved place is the one file address every other link uses.
 function savedCanvasPage(address: string): { address: string; canvasAttachment?: true } {
   const url = URL.parse(address);
-  const file = url && canvasAttachment(url);
+  const file = url && isCanvasHost(url) ? canvasAttachment(url) : null;
   if (!url || !file) return { address };
   return { address: canvasSource(url, file.id), canvasAttachment: true };
 }

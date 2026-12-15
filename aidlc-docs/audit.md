@@ -9847,3 +9847,11 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 follow-up. Lawrence accepted the two remaining limits and asked for a last review, an audit entry, and a merge decision.
 
 ---
+
+## Follow-up review of the merge fixes
+
+**Timestamp**: 2026-12-15T12:05:00Z
+**AI Response**: The follow-up independent review was not merge-ready. It found two high issues and four medium issues. An opened PDF is now treated as Canvas only on a Canvas host, so two lookalike links on another site stay separate. Excel uses one cell and text budget for the whole workbook and checks it before keeping a cell. A partial reading copy is shown on the file page, with the reason, and Ask still uses only a full success. The page says when the reading copy stops after its page limit. Slides follow the order in the presentation, not the file names. A ZIP is Word, Excel, or PowerPoint only when that name is a real archive member. Typecheck, 933 tests in 82 files, and both builds passed. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. Another independent review of this fix is required before merge.
+**Context**: U-01 follow-up after the review of the first merge-fix commit returned not merge-ready.
+
+---

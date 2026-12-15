@@ -53,6 +53,30 @@ it("reads the selected version and keeps a later page on that same text read", (
   expect(latest.found && latest.value.items.map((item) => item.quote)).toEqual(["Newer handout."]);
 });
 
+it("shows a partial reading copy without letting Ask use it as the full text", () => {
+  const opened = tempStore();
+  cleanup = opened.cleanup;
+  const saved = opened.store.save({
+    place, course, bytes: Buffer.from("PK\u0003\u0004partial"), failureReason: null, day,
+  });
+  if (!saved.stored) throw new Error("save failed");
+  opened.store.recordExtraction(saved.versionId, {
+    status: "partial",
+    text: "Kept rows.",
+    reason: "Reading stopped because the sheet is too large to lay out.",
+    passages: [{ text: "Kept rows.", location: { kind: "page", page: 1 } }],
+  }, day);
+  const viewed = readDocumentPassages(opened.store, course.id, saved.documentId, { versionId: saved.versionId });
+  const ask = readDocumentPassages(opened.store, course.id, saved.documentId);
+  expect(viewed.found && viewed.value.items.map((item) => item.quote)).toEqual(["Kept rows."]);
+  expect(viewed.found && viewed.value.reason).toContain("too large");
+  expect(ask.found && ask.value.items).toEqual([]);
+
+  opened.store.recordExtraction(saved.versionId, words("Full sheet."), day);
+  const after = readDocumentPassages(opened.store, course.id, saved.documentId, { versionId: saved.versionId });
+  expect(after.found && after.value.items.map((item) => item.quote)).toEqual(["Full sheet."]);
+});
+
 it("returns no text while the selected version has not been read yet", () => {
   const opened = tempStore();
   cleanup = opened.cleanup;

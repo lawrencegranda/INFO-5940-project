@@ -350,6 +350,7 @@ export function createLibraryApi(base = "", fetcher: typeof fetch = fetch) {
         totalPassages: number;
         nextOffset: number | null;
         textReadId: string | null;
+        reason: string | null;
       }>(paths.documentPassages(courseId, documentId, offset, versionId, textReadId), undefined, found);
     },
     // Step 7. Deadlines, exam dates, and exam places for one course, with

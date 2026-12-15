@@ -4,6 +4,13 @@ const CANVAS_FILE = /^(?:\/courses\/\d+)?\/files\/(\d+)(?:\/(download|preview|fi
 // Any other query, including a new tracking parameter, still names that file.
 const ALTERNATE_BODY = new Set(['format']);
 
+// Canvas's own hosts, including a school domain such as canvas.cornell.edu.
+// A PDF tab has no page header, so the host is the check that a lookalike
+// path on another site is not treated as Canvas.
+export function isCanvasHost(url: URL): boolean {
+  return /(^|\.)instructure\.com$/i.test(url.hostname) || /^canvas\./i.test(url.hostname);
+}
+
 export function canvasAttachment(url: URL): { id: string; route?: string } | null {
   const match = CANVAS_FILE.exec(url.pathname);
   if (!match || [...url.searchParams.keys()].some(key => ALTERNATE_BODY.has(key.toLowerCase()))) return null;

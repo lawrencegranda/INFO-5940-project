@@ -52,19 +52,37 @@ const OFFICE_MARKERS: Array<[OfficeFormat, string]> = [
   ["xlsx", "xl/workbook.xml"],
 ];
 
-function containsAscii(bytes: Uint8Array, text: string): boolean {
-  const needle = ascii(text);
-  const first = needle[0];
-  for (let start = 0; start + needle.length <= bytes.length; start += 1) {
-    if (bytes[start] !== first) continue;
-    if (needle.every((value, index) => bytes[start + index] === value)) return true;
+const LOCAL_SIGNATURE = 0x04034b50;
+const CENTRAL_SIGNATURE = 0x02014b50;
+
+function u16(bytes: Uint8Array, offset: number): number {
+  return bytes[offset] | (bytes[offset + 1] << 8);
+}
+
+function u32(bytes: Uint8Array, offset: number): number {
+  return (
+    (bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24)) >>> 0
+  );
+}
+
+// The marker counts only when it is a ZIP member name. A note inside a file
+// that happens to mention word/document.xml is not a Word file.
+function isZipMemberName(bytes: Uint8Array, start: number, length: number): boolean {
+  if (start >= 30 && u32(bytes, start - 30) === LOCAL_SIGNATURE && u16(bytes, start - 4) === length) {
+    return true;
   }
-  return false;
+  return start >= 46 && u32(bytes, start - 46) === CENTRAL_SIGNATURE && u16(bytes, start - 18) === length;
 }
 
 export function detectOffice(bytes: Uint8Array): OfficeFormat | null {
   for (const [format, marker] of OFFICE_MARKERS) {
-    if (containsAscii(bytes, marker)) return format;
+    const needle = ascii(marker);
+    const first = needle[0];
+    for (let start = 0; start + needle.length <= bytes.length; start += 1) {
+      if (bytes[start] !== first) continue;
+      if (!needle.every((value, index) => bytes[start + index] === value)) continue;
+      if (isZipMemberName(bytes, start, needle.length)) return format;
+    }
   }
   return null;
 }
