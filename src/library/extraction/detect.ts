@@ -1,4 +1,5 @@
 import type { Detection } from "./types.ts";
+import { hasPdfMagic } from "../../pdf-type.ts";
 
 // Picks a reader from the leading bytes. The file name is never consulted.
 const SNIFF_LENGTH = 1024;
@@ -139,19 +140,10 @@ export function isBinaryByte(value: number): boolean {
   );
 }
 
-function hasPdfHeader(sample: Uint8Array): boolean {
-  // Readers accept a PDF header anywhere in the first kilobyte.
-  const marker = ascii("%PDF-");
-  for (let offset = 0; offset + marker.length <= sample.length; offset += 1) {
-    if (startsWith(sample, marker, offset)) return true;
-  }
-  return false;
-}
-
 export function detectFormat(bytes: Uint8Array): Detection {
   const sample = bytes.subarray(0, SNIFF_LENGTH);
 
-  if (hasPdfHeader(sample)) return { format: "pdf" };
+  if (hasPdfMagic(sample)) return { format: "pdf" };
 
   const known = UNSUPPORTED_SIGNATURES.find((signature) => signature.matches(sample));
   if (known) return { format: "unsupported", kind: known.kind };

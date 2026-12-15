@@ -77,6 +77,9 @@ export type StoredDocument = {
 export type DocumentPlace = {
   kind: "web" | "local";
   label: string;
+  // The name the student saw, when the source had one (a Canvas link often
+  // says only "download", which is not a file name).
+  name?: string;
 };
 
 export type DocumentJob = {
@@ -1107,12 +1110,15 @@ function previousCanvasFile(rows: MemoryRow[], input: SaveInput, dataDir: string
   if (new Set(matches.map(row => row.documentId)).size === 1) return matches[0].placeKey;
 }
 
+// The PDF header can sit behind a byte-order mark or a few leading bytes, so
+// the opening window, not just four bytes, is read.
 function originalMagic(path: string): Buffer | undefined {
   try {
     const fd = openSync(path, "r");
     try {
-      const bytes = Buffer.alloc(4);
-      return readSync(fd, bytes, 0, bytes.length, 0) === bytes.length ? bytes : undefined;
+      const bytes = Buffer.alloc(1024);
+      const read = readSync(fd, bytes, 0, bytes.length, 0);
+      return read > 0 ? bytes.subarray(0, read) : undefined;
     } finally {
       closeSync(fd);
     }
@@ -1565,8 +1571,8 @@ function attachPlace(
     .get(parts.kind, parts.identity) as { id: string; document_id: string } | undefined;
   if (existing) {
     database
-      .prepare("UPDATE places SET document_id = ?, last_confirmed = ? WHERE id = ?")
-      .run(documentId, day, existing.id);
+      .prepare("UPDATE places SET document_id = ?, last_confirmed = ?, display_name = COALESCE(?, display_name) WHERE id = ?")
+      .run(documentId, day, parts.displayName, existing.id);
     if (existing.document_id === documentId) return false;
     advanceDocumentRevision(database, existing.document_id);
     return true;
@@ -1635,7 +1641,8 @@ function placeParts(place: SourcePlace): {
   displayName: string | null;
 } {
   if (place.kind === "web") {
-    return { kind: "web", identity: place.address, displayName: null };
+    const name = place.displayName?.trim() ?? "";
+    return { kind: "web", identity: place.address, displayName: name === "" ? null : name.slice(0, 200) };
   }
   return {
     kind: "local",
@@ -1713,7 +1720,9 @@ function documentPlaces(
     displayName: string | null;
   }>;
   return rows.flatMap((row): DocumentPlace[] => {
-    if (row.kind === "web") return [{ kind: "web", label: row.identity }];
+    if (row.kind === "web") {
+      return [{ kind: "web", label: row.identity, ...(row.displayName ? { name: row.displayName } : {}) }];
+    }
     if (row.kind === "local" && row.displayName && row.displayName.trim() !== "") {
       return [{ kind: "local", label: row.displayName }];
     }

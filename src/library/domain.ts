@@ -6,6 +6,10 @@ export type Course = {
 export type WebPlace = {
   kind: "web";
   address: string;
+  // The name the student saw, such as "Syllabus.pdf". A web address alone often
+  // has no file name in it (Canvas ends in "/download"), so the library keeps
+  // the name beside the identity instead of guessing one from the URL.
+  displayName?: string;
 };
 
 export type LocalPlace = {

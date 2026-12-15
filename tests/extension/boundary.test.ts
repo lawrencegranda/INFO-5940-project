@@ -137,7 +137,7 @@ it('runs collectPage, background save, and fetchEmbedInPage together across rein
   );
   const fetchMock = vi.fn().mockImplementation(async (href: string) => {
     if (href === fileUrl) {
-      const res = new Response(new Uint8Array([37, 80, 68, 70]), {
+      const res = new Response(new Uint8Array([37, 80, 68, 70, 45]), {
         status: 200,
         headers: { 'content-type': 'application/pdf' },
       });

@@ -233,7 +233,9 @@ function pathWords(segment: string): string {
   return decoded.replace(/[-_+]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
-export function placeName(place: { kind: string; label: string }): string {
+export function placeName(place: { kind: string; label: string; name?: string }): string {
+  const named = place.name?.trim() ?? "";
+  if (named !== "") return named;
   if (place.kind !== "web") return place.label;
   let url: URL;
   try {

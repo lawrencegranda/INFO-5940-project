@@ -47,3 +47,10 @@ it('refuses a local PDF that is too large to send', async () => {
   expect(row).toMatchObject({ outcome: 'Not saved', detail: 'Too large to save (over 11 MB).' });
   expect(send).not.toHaveBeenCalled();
 });
+
+it('accepts a PDF whose header sits behind leading bytes, as the reader does', async () => {
+  const send = vi.fn<typeof fetch>(async () => Response.json({ stored: true }));
+  const withBom = new Uint8Array([0xef, 0xbb, 0xbf, ...Buffer.from('%PDF-1.7\nfixture')]);
+  const row = await saveLocalPdf(file, course, async () => true, async () => new Response(withBom), send);
+  expect(row.outcome).toBe('Saved');
+});

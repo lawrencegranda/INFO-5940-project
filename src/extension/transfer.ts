@@ -64,7 +64,7 @@ export async function transfer(
   timeoutMs: number = ATTEMPT_TIMEOUT_MS,
 ): Promise<TransferOutcome> {
   const place = save.place.kind === 'web'
-    ? { kind: 'web', address: cleanUrl(save.place.address) }
+    ? { ...save.place, address: cleanUrl(save.place.address) }
     : save.place;
   const body = JSON.stringify({ ...save, place });
   for (let tries = 1; ; tries++) {

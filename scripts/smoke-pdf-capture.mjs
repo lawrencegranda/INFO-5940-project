@@ -66,7 +66,7 @@ const canvasHeader = '<header class="ic-app-header">Courses</header>';
     if (path === '/online-document') return replyPdf(res, originals.online);
     if (path === '/handout.pdf') return replyPdf(res, originals.embed);
     const pages = {
-      '/canvas': canvasHeader + '<a href="/files/42/download?download_frd=1">Download Notes PDF</a><iframe src="/courses/1/files/42/file_preview?annotate=0" width="600" height="400" title="File Preview"></iframe>',
+      '/canvas': canvasHeader + '<a href="/files/42/download?download_frd=1">Syllabus.pdf</a><iframe src="/courses/1/files/42/file_preview?annotate=0" width="600" height="400" title="File Preview"></iframe>',
       '/canvas-fallback': canvasHeader + '<a href="/files/45/download">Download Notes PDF</a><a href="/courses/1/files/45/file_preview">Notes PDF</a>',
       '/gradescope': '<a href="/submission/123/download">Download graded copy</a>',
       '/embedded': '<embed src="/handout.pdf" type="application/pdf" width="600" height="400">',
@@ -125,7 +125,7 @@ const canvasHeader = '<header class="ic-app-header">Courses</header>';
 
   const controller = await popupObserver();
   const scenarios = [
-    { name: 'Canvas attachment', bytes: originals.canvas, path: '/canvas', checked: 1, saved: base + '/files/42/download?download_frd=1' },
+    { name: 'Canvas attachment', bytes: originals.canvas, path: '/canvas', checked: 1, saved: base + '/files/42/download?download_frd=1', fileName: 'Syllabus.pdf' },
     { name: 'Canvas preview fallback after denied downloads', bytes: originals.canvasFallback, path: '/canvas-fallback', checked: 1, saved: base + '/files/45/download?download_frd=1' },
     { name: 'Gradescope attachment redirect', bytes: originals.gradescope, path: '/gradescope', checked: 1, saved: base + '/submission/123/download' },
     { name: 'Canvas embed', bytes: originals.canvasEmbed, path: '/canvas-embedded', checked: 1, saved: base + '/files/43/download?download_frd=1' },
@@ -173,6 +173,11 @@ const canvasHeader = '<header class="ic-app-header">Courses</header>';
       : store.listCourseDocuments(course.id).find(doc => doc.places.some(place => place.kind === 'local'));
     assert.ok(document, scenario.name + ' document');
     assert.equal(document.courseId, course.id);
+    if (scenario.fileName) {
+      // A Canvas /download address holds no file name, so the name the popup
+      // showed is the only way the library can list the file by name.
+      assert.equal(document.places[0]?.name, scenario.fileName, scenario.name + ' file name');
+    }
     assert.deepEqual(store.openBytes(document.currentVersionId), scenario.bytes, scenario.name + ' exact bytes');
     for (let attempt = 0; attempt < 50 && !store.searchableText(document.id); attempt++) {
       await delay(100);

@@ -8,6 +8,7 @@ import { canvasPageAddress, clearCanvasOriginMemory } from '../../src/canvas-fil
 import { findEmbeds } from '../../src/extension/discover.ts';
 import { readEmbed as fetchEmbed } from '../../src/extension/embed-fetch.ts';
 import { describeRow, saveSelection, type PageCapture } from '../../src/extension/save-flow.ts';
+import { documentName } from '../../src/ui/view.ts';
 import { tempStore } from '../library/helpers.ts';
 
 const course = { id: 'info-0000', title: 'Synthetic Course' };
@@ -625,4 +626,36 @@ it.each([
   expect(existing.stored && result.stored).toBe(true);
   if (!existing.stored || !result.stored) return;
   expect(result.documentId).not.toBe(existing.documentId);
+});
+
+it('keeps the file name the popup showed, not just the download address', async () => {
+  const address = 'https://canvas.example.edu/courses/1/pages/week-3';
+  const html = '<html><body><a id="global_nav_courses_link">Courses</a>' +
+    '<a href="/files/42/download?download_frd=1">Syllabus.pdf</a></body></html>';
+  const embeds = findEmbeds(parseHTML(html).document as unknown as Document, address);
+  const read = vi.fn(async () => ({ bytesBase64: Buffer.from(pdfBytes).toString('base64') }));
+  const rows = await saveSelection({ address, html, embeds }, {
+    course, savePage: false, selected: [embeds[0].address],
+  }, read, { send });
+  expect(rows[0].outcome).toBe('Saved');
+  // The saved address is a Canvas /download route, which has no file name in
+  // it. Without the name the library can only call the file "Canvas · download".
+  const place = store.findWebPlace(embeds[0].address);
+  const document = place && store.getDocument(place.documentId);
+  expect(document?.places[0]).toMatchObject({ name: 'Syllabus.pdf' });
+  expect(documentName(document!)).toBe('Syllabus.pdf');
+});
+
+it('does not send a page-style label as a file name', async () => {
+  const address = 'https://canvas.example.edu/courses/1/pages/week-3';
+  const html = '<html><body><a id="global_nav_courses_link">Courses</a>' +
+    '<a href="/files/43/download?download_frd=1">View PDF</a></body></html>';
+  const embeds = findEmbeds(parseHTML(html).document as unknown as Document, address);
+  const read = vi.fn(async () => ({ bytesBase64: Buffer.from(pdfBytes).toString('base64') }));
+  await saveSelection({ address, html, embeds }, {
+    course, savePage: false, selected: [embeds[0].address],
+  }, read, { send });
+  const place = store.findWebPlace(embeds[0].address);
+  const document = place && store.getDocument(place.documentId);
+  expect(document?.places[0]?.name).toBeUndefined();
 });

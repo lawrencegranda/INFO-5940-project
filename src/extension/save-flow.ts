@@ -34,15 +34,25 @@ async function sendSave(
   content: { bytesBase64: string } | { failureReason: FailureReason },
   { send, timeoutMs }: Options,
   canvasAttachment?: true,
+  name?: string,
 ): Promise<TransferOutcome> {
-  return transfer({ canvasAttachment, place: { kind: 'web', address }, course, ...content }, send, timeoutMs);
+  const place = { kind: 'web' as const, address, ...(name ? { displayName: name } : {}) };
+  return transfer({ canvasAttachment, place, course, ...content }, send, timeoutMs);
 }
 
 function failed(error: unknown): string {
   return error instanceof Error ? error.message : 'The save did not reach the library.';
 }
 
-// A PDF tab has no page header, so the Canvas file path is the signal.
+// The file name a row shows, when the label really is a name. A page-style
+// label ("Canvas · week 3") is not sent: the library names a page from its
+// address already, and the address is the better source for it.
+const FILE_NAME_LABEL = /\.[\p{L}\p{N}]{1,8}$/u;
+
+function sentName(label: string): string | undefined {
+  const name = label.replace(/\s+/g, ' ').trim();
+  return name !== '' && FILE_NAME_LABEL.test(name) ? name : undefined;
+}
 // The bytes are still fetched from the open address, which may carry the
 // verifier. The saved place is the one file address every other link uses.
 function savedCanvasPage(address: string): { address: string; canvasAttachment?: true } {
@@ -165,7 +175,9 @@ export async function saveSelection(
       // a Canvas file onto a second address.
       rows.push({
         ...base,
-        outcome: await sendSave(embed.address, request.course, read, options, embed.canvasAttachment ? true : undefined),
+        outcome: await sendSave(embed.address, request.course, read, options,
+          embed.canvasAttachment ? true : undefined,
+          sentName(embed.label)),
         detail: null,
       });
     } catch (error) {
