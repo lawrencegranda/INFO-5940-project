@@ -9927,3 +9927,12 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 follow-up after the review of the archive and Canvas-page fixes returned not merge-ready.
 
 ---
+
+## Latest reader-swap review is not a merge
+
+**Timestamp**: 2026-12-15T13:45:00Z
+**User Input**: "go ahead. fix the stuff and use a better reader. implement, test, then review and lmk if ready to merge"
+**AI Response**: The latest independent review of the pushed branch was not merge-ready. It found one high issue and one medium issue, and this entry does not fix them. A Canvas preview link is dropped when the page also has a download link, so a denied download has nothing left to try. A spreadsheet address with a space around it, such as r = "A1", is reported as a damaged file. Typecheck, 961 tests in 82 files, and both builds had passed on the commit under review. The live check of the original Canvas syllabus, Assignment 2, and Gradescope PDF remains open. The branch is not ready to merge.
+**Context**: U-01 follow-up. The review after the second reader-swap fix returned not merge-ready.
+
+---
