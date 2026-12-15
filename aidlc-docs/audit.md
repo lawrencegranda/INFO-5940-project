@@ -9774,3 +9774,12 @@ once done with the code, lmk so I can run and test myself (give me the instructi
 **Context**: U-01 live acceptance and follow-up review. The live Ed announcement, Canvas grades, Canvas PDF download and Canvas link outcomes were reported by Lawrence. The revised overlay and Inbox paths have independent synthetic fixtures.
 
 ---
+
+## UI review: file rows name the file, not the action
+
+**Timestamp**: 2026-12-15T08:30:40Z
+**User Input**: also, for UI/UX, is it possible to have the sidebar put the name of the file (not Download)?
+**AI Response**: The popup row label came directly from the link's visible text, so Canvas's download icon row read "Download". Discovery now resolves a name from the link's text, then its title, accessible name, download attribute, image alt text, and finally the URL's last segment when it carries a file extension. Action-only labels ("Download", "View PDF", "Open file") are never used when a real name exists, and no name is invented when none is available. Added three discovery regressions; typecheck, all 901 tests in 80 files, and the extension build pass.
+**Context**: U-01 UI/UX follow-up after live acceptance. Saved places store the resolved label, so documents saved after this build inherit the file name.
+
+---

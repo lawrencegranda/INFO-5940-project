@@ -27,6 +27,30 @@ it('lists linked and embedded files once, unselected, with readable labels', () 
   ]);
 });
 
+// UI review: a row shows the file's name, never the link's action. Canvas's
+// download icon says only "Download"; the name comes from the link's own
+// title, accessible name, download attribute, image alt, or the URL.
+it('names a "Download" link after its file, not its action', () => {
+  const embeds = findEmbeds(doc(`
+    <a href="/courses/1/files/42/download" title="Syllabus.pdf">Download</a>
+    <a href="/courses/1/files/43/download" aria-label="Rubric.docx"><img alt="file icon"></a>
+    <a href="/courses/1/docs/handout.pdf">Download</a>
+    <a href="/notes/week3.pdf">View PDF</a>
+    <a href="/courses/1/files/44/download">Download</a>
+  `), page);
+  expect(embeds.map((embed) => embed.label)).toEqual([
+    'Syllabus.pdf', 'Rubric.docx', 'handout.pdf', 'week3.pdf', 'Download',
+  ]);
+});
+
+it('keeps a real name that already says something', () => {
+  const embeds = findEmbeds(doc(`
+    <a href="/courses/1/files/42/download" title="Other.pdf">9_22 Feedback.pdf</a>
+    <a href="/courses/1/files/43/download">Download rubric.docx</a>
+  `), page);
+  expect(embeds.map((embed) => embed.label)).toEqual(['9_22 Feedback.pdf', 'rubric.docx']);
+});
+
 it('marks files on another site as blocked and audio or video as media', () => {
   const embeds = findEmbeds(doc(`
     <a href="https://cdn.other.example/handout.pdf">Handout</a>

@@ -73,6 +73,45 @@ function withoutDownload(label: string): string {
   return label.replace(/^download\s+/i, '').trim() || label;
 }
 
+// Link text that names the action, not the file ("Download", "View PDF").
+// A row shows the file's name, so such text is replaced by a better source.
+const ACTION_LABEL = /^(?:click here|download(?: (?:all|file|document|pdf))?|open(?: (?:file|document|pdf))?|preview(?: (?:file|document|pdf))?|view(?: (?:file|pdf|document))?|show(?: (?:file|pdf|document))?|file|document|pdf|link)$/i;
+
+function cleanLabel(value: string | null | undefined): string {
+  return (value ?? '').replace(/\s+/g, ' ').trim();
+}
+
+// A usable name: not empty, not an action word, and without a leading
+// "Download " when the link pairs that word with the name.
+function fileNameCandidate(raw: string | null | undefined): string | null {
+  const cleaned = cleanLabel(raw);
+  if (!cleaned) return null;
+  const name = withoutDownload(cleaned);
+  return ACTION_LABEL.test(name) ? null : name.slice(0, 120);
+}
+
+// The name is often not the link's own text. Canvas's download icon says only
+// "Download" while the file's name sits in the link's title, its accessible
+// name, a browser download name, an image's alt text, or the URL itself.
+function linkLabel(link: Element, url: URL, text: string | null | undefined): string {
+  const named = fileNameCandidate(text);
+  if (named) return named;
+  for (const attribute of ['title', 'aria-label', 'download']) {
+    const value = fileNameCandidate(link.getAttribute(attribute));
+    if (value) return value;
+  }
+  for (const image of link.querySelectorAll('img[alt]')) {
+    const value = fileNameCandidate(image.getAttribute('alt'));
+    if (value) return value;
+  }
+  // A URL names the file only when its last segment has a file extension;
+  // /files/42/download has none, and "download" is not a name.
+  const last = url.pathname.split('/').filter(Boolean).pop() ?? '';
+  const fromUrl = FILE_EXTENSION.test(last) ? fileNameCandidate(labelFor(url, '')) : null;
+  if (fromUrl) return fromUrl;
+  return labelFor(url, text);
+}
+
 function absolute(raw: string | null, base: string): URL | null {
   if (!raw) return null;
   try {
@@ -102,7 +141,7 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
   const found = new Map<string, Embed>();
   // For a numbered file, which row it has and whether that row is the download.
   const numbered = new Map<string, { key: string; rank: number }>();
-  const add = (raw: string | null, text: string | null | undefined, media: boolean, framed: boolean, declaredPdf = false) => {
+  const add = (raw: string | null, text: string | null | undefined, media: boolean, framed: boolean, declaredPdf = false, source?: Element) => {
     const url = absolute(raw, pageAddress);
     if (!url) return;
     url.hash = '';
@@ -129,7 +168,7 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
       return;
     }
     const embed: Embed = {
-      address, label: labelFor(url, text), kind,
+      address, label: source ? linkLabel(source, url, text) : labelFor(url, text), kind,
       ...(downloadAddress ? { downloadAddress } : {}),
       ...(canvasFile ? { canvasAttachment: true as const } : {}),
       ...(declaredPdf ? { pdfOnly: 'declared' as const } : mightBePdf ? { pdfOnly: true as const } : {}),
@@ -158,7 +197,7 @@ export function findEmbeds(doc: Document, pageAddress: string): Embed[] {
   };
   for (const link of doc.querySelectorAll('a[href]')) {
     if (isHiddenElement(link)) continue;
-    add(link.getAttribute('href'), link.textContent, false, false);
+    add(link.getAttribute('href'), link.textContent, false, false, false, link);
   }
   const canvasPageFile = canvas ? canvasAttachment(page) : null;
   const pageFile = NUMBERED_FILE.exec(page.pathname);
