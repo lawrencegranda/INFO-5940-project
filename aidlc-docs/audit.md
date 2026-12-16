@@ -10496,3 +10496,12 @@ does it have to be the same course" / "ok ive saved"
 **Context**: Submission readiness pass. Review finding, fixed before merge. The earlier claim that every site was corrected is corrected here, not edited in place.
 
 ---
+
+## Accuracy pass: the method-level filter claim and the six-tool list
+
+**Timestamp**: 2026-12-16T17:30:07Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The review of the accuracy branch found that a section-top as-built note does not cover a line that names the shipped operation directly. `services.md` step 3 states that `search_course` applies course/topic/source/date/version filters to lexical and semantic candidates, and `search_course` does not: the shipped request is `{ courseId, query, limit? }`. That step now carries its own inline note saying the tool applies course scope and a limit only and is keyword-only. The same review noted that `application-design.md` lists six expected MCP tools, so that sentence now names the three that shipped beyond it."
+**Context**: Submission readiness pass. Review finding, fixed before merge.
+
+---
