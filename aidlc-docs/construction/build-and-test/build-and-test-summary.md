@@ -23,6 +23,16 @@ These are not fixed for submission. Each was reproduced after the date work merg
 7. **Gradescope inside Canvas saves only the Canvas frame.** Opening Gradescope in its own tab is the documented way to save it.
 8. **Two tests time out under heavy host load.** `ask-harness` and `remove.property` fail a 5 s timeout when the machine is busy, pass in isolation, and fail the same way on earlier commits. Not a product defect.
 
+## README setup trial on a fresh laptop (2026-12-15)
+
+The checklist asks that a teammate follow the README on a laptop where the product was not already set up, and that the README be fixed where the steps failed. Chloe did this, and her two runs are the record.
+
+- **First run** on `main` at `b9fbe6a`, Node `v22.21.0`, local Ollama `gemma3:4b`: a clean copy, `npm install`, `npm start`, `npm run build:extension`, then the extension loaded unpacked. Typecheck and both builds passed. She saved four real pages with the extension and filed them into two courses.
+- **Second run** on the Issue 54 branch at `881cb70`, same Node and model: a clean `npm ci`, typecheck, both builds, and `npm test` at 85 files and 1023/1023. See [Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7752847063).
+- **What it changed in the README:** the Node requirement. Her default Node `22.14` has no FTS5, so text search failed, and the README said only "Node.js 22+". It now states `22.21+`, names the tested versions, and explains the FTS5 limit.
+
+The steps that worked as written, and the product behaviour she found on real pages, are in the known-issues section above rather than repeated here.
+
 ---
 
 ## Historical & Milestone Runs

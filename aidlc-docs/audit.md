@@ -10249,3 +10249,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Submission readiness pass before the December 16 deadline. The remaining gaps are the video (PR #49, still a draft) and the Canvas peer evaluation, both outside the repository.
 
 ---
+
+## README setup trial recorded for the checklist
+
+**Timestamp**: 2026-12-16T16:48:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The checklist requires a teammate to follow the README on a laptop where the product was not already set up, and main recorded no such trial. Added Chloe's two runs to Build and Test with the setup steps, what passed, and the one fix they produced: the Node minimum moving to 22.21+ because 22.14 has no FTS5 for text search. Her product findings stay in the known-issues section."
+**Context**: Submission readiness pass. Her account is on Issue #54 and was read rather than inferred.
+
+---
