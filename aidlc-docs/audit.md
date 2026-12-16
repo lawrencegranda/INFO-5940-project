@@ -10505,3 +10505,12 @@ does it have to be the same course" / "ok ive saved"
 **Context**: Submission readiness pass. Review finding, fixed before merge.
 
 ---
+
+## Accuracy pass: the remaining Inception records that name retrieval filters
+
+**Timestamp**: 2026-12-16T17:31:50Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Rather than fix the two files a review named, I swept every tracked Markdown file for statements that search applies source, date, topic or version filters, or that hybrid semantic retrieval shipped, and listed the ones with no as-built note. That found five beyond the application-design layer: the requirements verification questions, the decision register, the execution plan, the unit-of-work plan and the step 2 approval record. Each is an approved Inception record, so none is rewritten; each now carries a short dated note saying retrieval shipped as keyword FTS5 scoped to one course with a result limit, and that the semantic half and those filters were not built. Two construction documents also match the search but are left alone because they already say so plainly: the model-search plan states that it delivers keyword search and does not implement a persistent vector index, and the model-search summary states keyword search only with US-19/FR-12 hybrid retrieval left open."
+**Context**: Submission readiness pass. Review finding, fixed before merge. This replaces guesswork with a repo-wide sweep.
+
+---

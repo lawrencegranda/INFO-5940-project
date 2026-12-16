@@ -3,6 +3,8 @@
 > **Status:** All 43 answers resolved and locked against `decision-register.md` and the eight follow-up clarifications in `requirements-clarification-questions.md`. Original user responses are preserved verbatim alongside the canonical `[Answer]:` selection for each. Requirements Analysis was approved on 2026-11-19T19:26:39Z.
 > **Methodology:** AI-DLC v1.0.1; INFO 5940 course extension applies.
 
+> **As built (2026-12-16).** This is the approved Inception record and is not rewritten. Where it names retrieval filters (course/topic/source/date/version) or hybrid lexical plus semantic search, the shipped product has **keyword (SQLite FTS5) search scoped to one course with a result limit**: `SearchRequest` is `{ courseId, query, limit? }`. The semantic path and those filters were **not built**, so any statement that search applies them describes the plan, not the product.
+
 ## How to respond
 
 Each question has a canonical `[Answer]:` letter (or X plus custom explanation). The original free-form answer is preserved separately under **Original user response (verbatim)**, and the final reconciled selection is recorded in `decision-register.md`.
