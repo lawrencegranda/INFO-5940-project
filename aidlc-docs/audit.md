@@ -10285,3 +10285,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Submission readiness pass. Correcting my own earlier wording, not new work.
 
 ---
+
+## Submission readiness: historical run headings nested under the dated section
+
+**Timestamp**: 2026-12-16T17:52:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Reading the Build and Test summary the way an instructor would, the current snapshot and known issues are at the top, but the 2026-12-05 library-slice record used top-level headings. Its 'Overall status' block states 'Whole product: Not built, so not tested', which read as the document's own conclusion about the submitted product. Every dated run is now a subsection of 'Historical & Milestone Runs', that section states that its 'not built' and 'not tested' lines belong to their own date and scope, and the Dec 5 blocks carry their dates in the heading. The state file's Risk line now also records the current `main` result at `5320f38` rather than ending at PR #60."
+**Context**: Submission readiness pass. Structure and labels only; no historical result was changed. This edit was lost once when the checkout was reset from under it and is recorded here at the time it was redone.
+
+---

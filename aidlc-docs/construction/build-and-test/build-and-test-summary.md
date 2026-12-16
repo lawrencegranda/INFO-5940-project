@@ -37,13 +37,15 @@ The steps that worked as written, and the product behaviour she found on real pa
 
 ## Historical & Milestone Runs
 
+These are dated records of individual runs. Several describe a slice of the product rather than the whole product, so statements such as "not built" or "not tested" refer to the scope named in that section's `Scope` line and to that date, not to the current build. For the current state, use the sections above this heading.
+
 ### Initial U-01 Library Slice, 2026-12-05
 
 **Run:** 2026-12-05, local time 16:54, on this laptop.
 **Scope:** The U-01 library slice in the working tree. The other modules are not built. This is not a full-product Build and Test.
 **Operations:** Not started.
 
-## Build status
+#### Build status (2026-12-05)
 
 - **Tools:** Node.js 22.23.3, npm 10.9.9, TypeScript `tsc --noEmit`, Vitest 4.0.15.
 - **Typecheck:** `npm run typecheck` exited 0 and printed nothing.
@@ -52,9 +54,9 @@ The steps that worked as written, and the product behaviour she found on real pa
 - **Warning seen:** `ExperimentalWarning: SQLite is an experimental feature`.
 - **Source location:** Local working tree. Not in remote commit `5fda531`.
 
-## Test execution summary
+#### Test execution summary (2026-12-05)
 
-### Unit tests
+#### Unit tests
 
 - **Total counted by Vitest:** 23
 - **Passed:** 21
@@ -63,18 +65,18 @@ The steps that worked as written, and the product behaviour she found on real pa
 - **Coverage:** Not measured
 - **Status:** Pass, with two deferred todo tests
 
-### Integration tests
+#### Integration tests
 
 - **Scenarios run:** 2, inside `tests/library/server.example.test.ts`
 - **Passed:** 2
 - **Failed:** 0
 - **Status:** Pass for the library HTTP path. Extension, screens, extraction, model, and the coding-assistant connection were not run.
 
-### Performance tests
+#### Performance tests
 
 - **Status:** Not applicable. No numeric target exists.
 
-### Additional tests
+#### Additional tests
 
 - **Contract tests:** Not applicable. One local process.
 - **Security tests:** Not run. The security baseline is disabled.
@@ -82,25 +84,25 @@ The steps that worked as written, and the product behaviour she found on real pa
 - **Property tests:** Included in the 21 passed tests. Seed `20261205`.
 - **Deferred:** `tests/library/thresholds.later.test.ts` stays todo until X and Y are measured.
 
-## Overall status
+#### Overall status (2026-12-05)
 
 - **Library slice tests:** Pass
 - **Whole product:** Not built, so not tested
 - **Operations:** Not started
 - **Ready for Operations:** No
 
-## Local live check
+#### Local live check (2026-12-05)
 
 On 2026-12-05 the library was started on `http://127.0.0.1:4310` and then stopped. A save returned 201 and stored the bytes. Course listing returned INFO 5940. A read for another course returned 404 `{ "found": false }`. The background job finished as failed with `Text extraction is not connected yet.` The temporary files were deleted.
 
 A live save from Canvas, Gradescope, or Ed was not run. The Chrome extension is not built.
 
-## INFO 5940 checklist at this gate
+#### INFO 5940 checklist at this gate
 
 - The summary above is this run, including the SQLite warning and the two todo tests.
 - README setup on a fresh laptop, the video, and the peer evaluation are later submission items. They were not part of this run.
 
-## Deadline read, 2026-12-12
+### Deadline read, 2026-12-12
 
 **Scope:** `GET /deadlines` on `lawrence/deadlines`. Not a full-product Build and Test. Xiaolong's keyword fallback and Safi's MCP tools for this issue are not in this run.
 
@@ -112,7 +114,7 @@ A live save from Canvas, Gradescope, or Ed was not run. The Chrome extension is 
 - **Performance, security, and end-to-end:** Not run. The security baseline stays off.
 - **Ready for Operations:** No. Operations has not started.
 
-## Ask buddy (Mochi), 2026-12-13
+### Ask buddy (Mochi), 2026-12-13
 
 **Scope:** Mochi on `iris/ask-buddy` at `383d93d` (PR 47, stacked on PR 32). Not a full-product Build and Test, and not the shared run for the integrated submission candidate.
 
@@ -123,7 +125,7 @@ A live save from Canvas, Gradescope, or Ed was not run. The Chrome extension is 
 - **Not run:** reduced motion in a browser; a real local-model answer; performance, security and end-to-end beyond the above. The security baseline stays off.
 - **Ready for Operations:** No. Operations has not started.
 
-## Integrated Build and Test, 2026-12-14
+### Integrated Build and Test, 2026-12-14
 
 **Scope:** Integrated submission candidate on `construction/01-functional-design` (`92d2cd8`, including PR #32, PR #47 Mochi, PR #48/#51 audit catch-ups, PR #50 Ask hardening, and PR #52 flaky-remove-test fix).
 
@@ -136,7 +138,7 @@ A live save from Canvas, Gradescope, or Ed was not run. The Chrome extension is 
 - **Live Browser UI (Playwright Chromium against `http://127.0.0.1:4310`):** Verified Inbox (`#/inbox`), Course deadlines & saved files (`#/courses/info-5940`), desktop Ask (`#/ask` with live `qwen3-vl:8b-instruct` grounded answer, Mochi Ask buddy, and cited source), and `375px` mobile Ask layout.
 - **Operations:** Out of scope / not started.
 
-## Post-Integration Follow-Ups on `main` (PRs #55–#59), 2026-12-14
+### Post-Integration Follow-Ups on `main` (PRs #55–#59), 2026-12-14
 
 **Scope:** `main` at `d1ed000` after merging PR #55 (`ef17f04`, open PDF tab capture & `<main>` HTML pruning), PR #56 (`b8b2c7f`, bulk empty course creation modal), PR #57 (`0b3f84c`, `Past` deadlines tab), PR #58 (`ef3c3eb`, deduplicated same-document warning & manual `Merge…` / `Dismiss` modal), and PR #59 (`d1ed000`, expanded date/item parsing, untrustworthy empty-build preservation, and `Re-extract`).
 
@@ -151,7 +153,7 @@ A live save from Canvas, Gradescope, or Ed was not run. The Chrome extension is 
   - Full-team manual verification across real coursework on **Canvas**, **Ed Discussion**, **Gradescope**, and general course websites.
 - **Operations:** Out of scope / not started.
 
-## Post-Integration Canvas Attachment Follow-Up on `main` (PR #60), 2026-12-15
+### Post-Integration Canvas Attachment Follow-Up on `main` (PR #60), 2026-12-15
 
 **Scope:** Merged `main` at `bb29e83` (merge commit of [PR #60](https://github.com/lawrencegranda/INFO-5940-project/pull/60), `codex/canvas-pdf-download`; reviewed head `f89f1c9`, audit closeout `bea0353`).
 
