@@ -21,11 +21,11 @@ These are not fixed for submission. Each was reproduced after the date work merg
 5. **Ask across all courses can cite the wrong course.** The claim check verifies that a cited passage was retrieved, not that it answers the question asked. Left open on purpose in PR #63.
 6. **Identical bytes saved to two courses are shared.** Version storage and course membership are one row set, so a change at one address appears under the other. Left open on purpose in PR #63.
 7. **Gradescope inside Canvas saves only the Canvas frame.** Opening Gradescope in its own tab is the documented way to save it.
-8. **A few tests are sensitive to host load.** `ask-harness` and `remove.property` fail a 5 s timeout when the machine is busy, and `course.example.test.tsx` can miss the matching-files dialog while it is still showing "Finding matching files…". All of them pass in isolation and pass on repeated full runs on an idle machine, and they fail the same way on earlier commits. Not a product defect, but a full `npm test` on a loaded laptop can report one or two of them as failed.
+8. **A few tests are sensitive to host load.** `ask-harness` and `remove.property` fail a 5 s timeout when the machine is busy, and `course.example.test.tsx` can miss the matching-files dialog while it is still showing "Finding matching files…". Chloe measured the same effect at its worst: eight failures across five files in a run that took over five minutes instead of 58 s, with those five files passing 72/72 on their own. Every one of them passes in isolation and on repeated full runs on an idle machine, and they fail the same way on earlier commits. Not a product defect, but a full `npm test` on a loaded laptop can report several of them as failed.
 
-## README setup trial on a fresh laptop (2026-12-15)
+## README setup trial from a clean copy (2026-12-15)
 
-The checklist asks that a teammate follow the README on a laptop where the product was not already set up, and that the README be fixed where the steps failed. Chloe did this, and her two runs are the record.
+The checklist asks that a teammate follow the README where the product was not already set up, and that the README be fixed where the steps failed. Chloe did this from a clean copy of the repository. Her machine already had Node and Ollama installed, so the trial covers the repository steps rather than installing those tools from nothing.
 
 - **First run** on `main` at `b9fbe6a`, Node `v22.21.0`, local Ollama `gemma3:4b`: a clean copy, `npm install`, `npm start`, `npm run build:extension`, then the extension loaded unpacked. Typecheck and both builds passed. She saved four real pages with the extension and filed them into two courses.
 - **Second run** on the Issue 54 branch at `881cb70`, same Node and model: a clean `npm ci`, typecheck, both builds, and `npm test` at 85 files and 1023/1023. See [Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54#issuecomment-7752847063).

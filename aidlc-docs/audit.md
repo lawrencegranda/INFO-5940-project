@@ -10276,3 +10276,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Submission readiness pass. Recorded rather than suppressed, and not claimed as fixed.
 
 ---
+
+## Submission readiness: README trial wording corrected against Chloe's account
+
+**Timestamp**: 2026-12-16T17:22:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Checked my own trial section against Chloe's three Issue #54 comments rather than against my memory of them. Two things were overstated: the trial was a clean copy of the repository on her existing machine, where Node and Ollama were already installed, so it was not a laptop set up from nothing; and her worst load run had eight failures across five files in a run that took over five minutes instead of 58 s, with those five files passing 72/72 alone. The section now states the first, and known-issue 8 carries the measured figure instead of only naming three tests."
+**Context**: Submission readiness pass. Correcting my own earlier wording, not new work.
+
+---
