@@ -10330,3 +10330,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Submission readiness pass. Review response. The audit stays append-only; the earlier entries are not rewritten.
 
 ---
+
+## Submission readiness: the nine-tools scoping claim corrected
+
+**Timestamp**: 2026-12-16T18:40:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Checked my own as-built note against `src/mcp/tools.ts` and `src/mcp/README.md` rather than trusting the wording I wrote a few minutes earlier. The note said the rule that every tool except `list_courses` requires a `courseId` holds for all nine. It does not: `get_deadlines` and `list_course_documents` take an optional `courses` list and can span courses, which the MCP README already states as 'No (optional `courses` list)'. The note now says the courseId rule describes the original six only, and that the no-mutation rule and membership checks on exact references are what carry over to all nine."
+**Context**: Submission readiness pass. Correcting my own overclaim before merge.
+
+---

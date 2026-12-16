@@ -57,7 +57,7 @@ Local indexed retrieval combines exact/full-text queries, semantic embeddings, c
 
 The six tools established in [Application Design](../aidlc-docs/inception/application-design/component-methods.md) are:
 
-> **As built (2026-12-16):** nine read-only tools shipped, not six. The list below is the original six; in addition the server exposes `get_deadlines`, `list_course_documents` and `read_document_passages`. The rules stated after this list — course scoping on everything except `list_courses`, course-membership checks on exact references, and no library mutation through MCP — hold for all nine.
+> **As built (2026-12-16):** nine read-only tools shipped, not six. The list below is the original six; in addition the server exposes `get_deadlines`, `list_course_documents` and `read_document_passages`. Two of those three can span courses: they take an optional `courses` list, so the "every tool except `list_courses` requires `courseId`" rule below describes the original six only. The no-mutation rule and the course-membership checks on exact references hold for all nine.
 
 - `list_courses` — available local courses; the only unscoped tool.
 - `search_course` — course-scoped compact ranked previews with pinned references, snippets, source/capture/version information, processing status and conflict markers.
