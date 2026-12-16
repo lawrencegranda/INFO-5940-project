@@ -8,7 +8,7 @@
 
 **Baseline:** Requirements approved at `485c52531f004b1e184fb595abe771cfbcd17003`, plus the November 23 amendments for Ask + local MCP and phased delivery. Hosted Jev, scan/image OCR, advanced math/diagram recognition and audio/video extraction/transcription remain planned for post-MVP work. The earlier no-chat boundary is superseded for focused local course Ask. Coverage is FR-01–FR-16 and NFR-01–NFR-07.
 
-> **As built (2026-12-16).** This catalog is the approved Inception record and is not rewritten. Construction completed through Build and Test and merged on `main`. One MVP clause is narrower in the shipped product: **US-19 retrieval is keyword search only** (SQLite FTS5 with course, source, date and version filters). The semantic/vector path named in US-19 was not built, and semantic duplicate scoring was removed in PR #45; the paraphrase-success criterion under US-19 is therefore not met and is not claimed. The local MCP exposes nine read-only tools. Current verified results are in [`build-and-test-summary.md`](../../construction/build-and-test/build-and-test-summary.md).
+> **As built (2026-12-16).** This catalog is the approved Inception record and is not rewritten. Construction completed through Build and Test and merged on `main`. One MVP clause is narrower in the shipped product: **US-19 retrieval is keyword search only**, scoped to one course with a result limit (SQLite FTS5). The semantic/vector path named in US-19 was not built, the source, date, topic and version filters were not built, and semantic duplicate scoring was removed in PR #45; the paraphrase-success and filter criteria under US-19 are therefore not met and not claimed. The local MCP exposes nine read-only tools. Current verified results are in [`build-and-test-summary.md`](../../construction/build-and-test/build-and-test-summary.md).
 
 **Persona:** [P-01: Maya, a student managing several courses](personas.md). Context C is **Capture and organize**; context R is **Retrieve and verify**. These are contexts of one person, not separate account types. Maya is a synthetic scenario persona, not a research participant.
 
@@ -293,7 +293,7 @@ As a student, I want lexical and semantic retrieval with course/topic and eviden
 
 **Future evidence:** MVP: labeled exact/paraphrase queries, overlapping two-course fixtures, filter controls and local model/embedding-unavailable fallback. Actual semantic integration is tested rather than inferred from keyword success. Hosted Jev reranking has separate post-MVP acceptance.
 
-> **As built (2026-12-16):** only the keyword path shipped. Exact-phrase queries and the filters are met; the paraphrase criterion and the embedding-unavailable fallback are not, because there is no vector index.
+> **As built (2026-12-16):** only the keyword path shipped. Exact-phrase queries scoped to one course are met; the filters, the paraphrase criterion and the embedding-unavailable fallback are not, because there is no vector index and search takes only a course, a query and a limit.
 
 ### US-20 — Inspect compact search previews before fetching
 

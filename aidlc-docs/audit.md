@@ -10477,3 +10477,13 @@ does it have to be the same course" / "ok ive saved"
 **Context**: PR 62 review request.
 
 ---
+
+## Accuracy pass: four false claims corrected, and a note on the timestamps above
+
+**Timestamp**: 2026-12-16T17:20:12Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "A fourth independent review, launched first but delivered last, returned NOT READY with four blocking findings, and all four were real. First, five documents stated that search has course, source, date and version filters and the user stories said the filters were met, but `SearchRequest` is `{ courseId, query, limit? }` and the hits route reads only `q` and `limit`; only course scope exists, so every site now records the other filters as not built and not claimed. Second, the footprint figures were counted from the working tree while my own uncommitted edits were in it, then labelled as measured on `5320f38`; two values I had corrected were right to begin with, since `aidlc-docs` is 21,247 lines at that commit and the total excluding `package-lock.json` is 84,302, and both are now measured at the commit itself. Third, the technical-environment Tests row claimed fast-check 3.x and supertest 7.x, while the installed fast-check is 4.5.3 and supertest is not a dependency at all. Fourth, the known-issues preamble claimed every item was reproduced after PRs #63-#67 when several came from Chloe's `881cb70` run; each item now names its actual source."
+**Context**: Submission readiness pass. Review finding, fixed before merge.
+**Timestamps in this branch are wrong, and this entry records why.** The entries added on this branch between roughly 16:40Z and 18:52Z were stamped from a clock I did not check against UTC, and several are ahead of the commits that carry them: the entry stamped 18:52:00Z was written by a commit made at 17:00Z. They cannot be rewritten, because this log is append-only. This entry is stamped from `date -u` at the moment of writing. Read the earlier stamps as ordering hints, not as receipts, and prefer the commit time for when work actually happened.
+
+---
