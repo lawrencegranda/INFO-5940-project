@@ -10164,3 +10164,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Second review round of pull request 67. Plan rewritten to the reduced scope, recording the withdrawal and why.
 
 ---
+
+## Posted-date guard: a sentence break ends the link
+
+**Timestamp**: 2026-12-16T13:37:00Z
+**User Input**: "re-run the reviews, and tell me if ready for merge."
+**AI Response**: "An interrupted review named a defect and I reproduced it: dateIsPosted refused the date in 'Essay deadline was extended 2 days ago. Nov 13 is the new deadline.', so a real deadline was rejected and a stored fact would have been deleted on rebuild. The guard now ends at a sentence break, so a date stated in a following sentence is a deadline, while 'Posted 2 days ago on Oct 27' and the Ed post timestamp are still refused. Added a test for the sentence-break case. Verification: typecheck, 1046 tests in 86 files."
+**Context**: Closing the remaining review finding on pull request 67 before re-review.
+
+---

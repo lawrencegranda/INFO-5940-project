@@ -871,6 +871,27 @@ describe("late dates and post timestamps are not deadlines", () => {
     }
   });
 
+  it("keeps a deadline stated in a sentence after a past change", async () => {
+    // A sentence break ends the link to the relative phrase, so the date that
+    // follows is a deadline. Without that, "extended 2 days ago. Nov 13 is the
+    // new deadline" was refused as a post time and the stored fact deleted.
+    const pages: Array<[string, string]> = [
+      ["Essay deadline was extended 2 days ago. Nov 13 is the new deadline.\n", "Essay"],
+      ["Updated 2 months ago. Essay is due Nov 13, 2026.\n", "Essay"],
+      ["Yesterday the take-home deadline changed to Nov 13, 2026.\n", "Take-home"],
+    ];
+    for (const [page, subject] of pages) {
+      const result = await draftFacts(
+        input(page),
+        fakeGateway.ok({ facts: [deadlineFor(subject, "2026-11-13")] }),
+      );
+      for (const rejected of result.rejected) {
+        expect(String(rejected.reason)).not.toContain("post or submission time");
+      }
+      expect(result.facts.filter((fact) => fact.value === "2026-11-13").length).toBeGreaterThan(0);
+    }
+  });
+
   it("tells the model that a late date is not the deadline", () => {
     expect(FACT_PROMPT).toContain('"late date"');
     expect(FACT_PROMPT).toContain("not the deadline");

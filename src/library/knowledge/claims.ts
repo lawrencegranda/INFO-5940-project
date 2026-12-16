@@ -661,7 +661,8 @@ function dateIsLate(text: string, dateIndex: number): boolean {
 //
 // The date must follow the phrase directly, with no words in between, so
 // "updated 1 month ago: the essay deadline is Nov 13" keeps Nov 13. Only
-// spacing and punctuation may sit between them.
+// spacing and punctuation may sit between them, and a sentence break ends the
+// link: "extended 2 days ago. Nov 13 is the new deadline" states a deadline.
 function dateIsPosted(text: string, dateIndex: number): boolean {
   const lineStart = text.lastIndexOf("\n", Math.max(0, dateIndex - 1)) + 1;
   const before = text.slice(lineStart, dateIndex);
@@ -672,7 +673,9 @@ function dateIsPosted(text: string, dateIndex: number): boolean {
     phraseEnd = (match.index ?? 0) + match[0].length;
   }
   if (phraseEnd < 0) return false;
-  return !/[a-z]/i.test(before.slice(phraseEnd));
+  const gap = before.slice(phraseEnd);
+  if (/[a-z]/i.test(gap)) return false;
+  return !/[.!?]\s/.test(gap);
 }
 
 function subjectAppears(passage: string, subject: string): boolean {
