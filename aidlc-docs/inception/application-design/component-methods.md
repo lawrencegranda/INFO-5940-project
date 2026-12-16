@@ -10,7 +10,7 @@
 
 Detailed business algorithms, schema migrations, source normalization rules, confidence thresholds, worker limits, OCR/STT packages and index scoring remain for later Functional/NFR Design. Method names identify responsibilities; concrete module packaging remains for Units Generation.
 
-> **As built (2026-12-16).** This is the approved Inception design record and is not rewritten. One thing it describes is narrower in the shipped product: retrieval is **keyword** (SQLite FTS5) scoped to one course with a result limit. `SearchRequest` is `{ courseId, query, limit? }`. The semantic/vector path and the course/topic, **source, date and version filters** named below were **not built**, so any statement that search applies them, or that semantic acceptance is satisfied, is a design intention rather than a description of the product.
+> **As built (2026-12-16).** This is the approved Inception design record and is not rewritten. One thing it describes is narrower in the shipped product: retrieval is **keyword** (SQLite FTS5) scoped to one course with a result limit. `SearchRequest` is `{ courseId, query, limit? }`. The semantic/vector path and the course/topic, **source, date and version filters** named below were **not built**, so any statement that search applies them, or that semantic acceptance is satisfied, is a design intention rather than a description of the product. The local MCP exposes **nine** read-only tools, not six; the three added are `get_deadlines`, `list_course_documents` and `read_document_passages`.
 
 ## Delivery status of retained contracts
 

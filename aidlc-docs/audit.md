@@ -10523,3 +10523,12 @@ does it have to be the same course" / "ok ive saved"
 **Context**: Submission readiness pass. The video was the last unmet checklist item and is now recorded.
 
 ---
+
+## Accuracy pass: narrowing the timestamp caveat, the plan note, and the tool count
+
+**Timestamp**: 2026-12-16T17:39:29Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Three consistency items from a review, all small. First, the caveat entry above says the mis-stamped entries between 16:40Z and 18:52Z were added on this branch, which is not right: those were written on the earlier documentation branch and reached main through PR #68, so from this branch they are pre-existing history. The entries this branch adds are stamped 17:20, 17:27, 17:30, 17:31 and 17:37, all UTC, and each matches the commit that carries it. The caveat still stands for the file as a whole; it just should not be read as accusing this branch. Second, the application design plan was the one Inception plan without an as-built note, while its two sibling plans had one; it now carries one that names the C-11 row it qualifies. Third, several Inception documents and the state file still said six MCP tools. The design documents are covered by extending their existing banner to name the nine that shipped, and the state file's retained-catalog line now says six as scoped in Inception and nine shipped."
+**Context**: Submission readiness pass. Review follow-ups before merge.
+
+---
