@@ -10164,3 +10164,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Review of the item label branch before merge. The Quiz3 kind flip is kept as a recorded known limit with a test that pins it.
 
 ---
+
+## Item label: locked migration message
+
+**Timestamp**: 2026-12-16T12:58:00Z
+**User Input**: "Perform any necessary follow-up actions in response to the subagent completion above."
+**AI Response**: "The review's HIGH, MEDIUM, and LOW findings were already addressed in be8fb60 and re-probed here: a page about Homework 10 refuses the subject Homework 1, the A1 shorthand still reads as Assignment 1, and a Lab4 excerpt is the single sentence. Added one small follow-up the review suggested: a locked library during the label migration now reports what to do, instead of failing later at the first read of the new column."
+**Context**: Closing out the independent review of pull request 66. Verification: typecheck, 1044 tests in 86 files.
+
+---
