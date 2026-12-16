@@ -10568,3 +10568,27 @@ does it have to be the same course" / "ok ive saved"
 **Context**: Submission record. README wording only, plus this entry.
 
 ---
+
+## Issue #54 — Safi's fresh-setup and real-site results
+
+**Timestamp**: 2026-12-16T20:14:26Z
+**User Input**: "make sure the audit contains the safi findings and up today"
+**AI Response**: "Safi (safi902) posted his Issue #54 results at 2026-12-16T19:40:22Z, comment 7783371526. He tested `main` at `f9a5c64`, which includes #60 and #61 and is an ancestor of current `main`. The run was a fresh clone on his Mac: Node 22.23.3, npm 10.9.9, Ollama 0.40.22 with `gemma3:4b`. He said everything passed, including the #60 PDF fix. The two earlier README entries record only the Node and Playwright lines from this note. This entry records the rest, and what was done with it.
+
+Automated checks, all on `f9a5c64`: `npm run typecheck` passed; `npm test` passed 996/996 in 83 files; `npm run build:ui` and `npm run build:extension` passed; `npm run smoke:pdf-capture` passed 8/8 after Chromium was installed; `npm run smoke:gateway` passed on `gemma3:4b`, and a missing model returned `unavailable`; `npm run smoke:knowledge` passed (facts saved, Assignment 2 moved from 11/20 to 11/22 shown as a conflict, summary drafted, filing suggestion correct); `npm run mcp` started and listed 9 tools, all with `readOnlyHint: true`. `npm install`, `npm start`, loading the extension unpacked, and `npm run mcp` worked as written.
+
+Real sites, his own courses on canvas.cornell.edu and gradescope.com, Ollama on unless noted: Canvas homepages for INFO 5940 and INFO 4145 saved with readable text. Canvas PDFs, the syllabus PDF and `Course Conclusions.pdf` (30 pages), saved with real file names and readable text, which he marked as the #60 fix confirmed. Gradescope in its own tab extracted dates under Dates in this file, also marked as the #60 fix confirmed. An Ed Discussion thread, the Canvas gradebook, Conflicts, Inbox (files arrived), and Courses all passed. Ask with Ollama on answered with citations. Ask with Ollama off showed no written answer, with the matching passages and no error. The video link opened and played in an incognito window, not signed in.
+
+README gaps he named, and where each stands on `main` at `8220bad`:
+1. On Node 24.24.0, `npm test` fails five tests in `word-index-failures` and `word-index-recovery` with `cannot create triggers on shadow tables`, so he asked the README to say 22.x rather than 22+. The prerequisite now says Node.js `22.21` through `22.23.3`, and the next sentence keeps that Node 24.24.0 failure.
+2. `npm run smoke:pdf-capture` fails on a fresh clone until `npx playwright install chromium`. The Tests and Verification section now says to install that browser once, then run the check, and that `npm start` and `npm test` do not need it.
+3. `smoke:pdf-capture` was not listed under Tests and Verification. It is listed there now.
+4. The library does not say which Ollama model it picked, and a quiet startup fallback to `gemma3:4b` is possible. Left as he reported it. No application change.
+5. There is no `lint` script, and `npm install` reported 8 audit warnings (6 moderate, 2 high), all from dependencies of `exceljs`. Left as he reported it. No application change.
+
+Small issues he noticed, none treated as failures, and none changed in the app: Ask pads an answer with other students' posts and can paraphrase a classmate's reflection; the extension course dropdown stays on the last course used rather than the Canvas page's course; Gradescope may read a release date as a due date (Field activity 3 listed for Oct 16 and Oct 28); Canvas discussion text includes the filter, search, and sort controls; Canvas module titles appear twice; a course name shows as `info 4450` in the breadcrumb and `INFO 4450` in the sidebar; the Inbox line `1 file wasn't read` was Canvas's `svg_icon_download.svg`.
+
+His pass is on `f9a5c64`, not on the later date and filing commits that are now on `main`. Those later commits were checked in Lawrence's own live INFO and ENGRC runs, which he reported as working. This entry does not treat Safi's note as a retest of those commits."
+**Context**: Submission record. Issue #54 comment 7783371526, recorded in full. README items 1–3 from that note are already on `main`. Items 4–5 and the seven small product notes are recorded here and were left unchanged.
+
+---
