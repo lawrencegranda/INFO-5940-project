@@ -10155,3 +10155,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Construction fix after pull request 64. Plan at u-01-item-label-and-slug-code-generation-plan.md. The item menu, per-passage model calls, and the late-date prompt are separate work.
 
 ---
+
+## Item label review findings addressed
+
+**Timestamp**: 2026-12-16T12:52:00Z
+**User Input**: "feel free to merge what is ready. but make sure to follow AIDLC"
+**AI Response**: "An independent review of the first commit rejected it on two high and two medium findings. Fixed all of them: subjectAppears now compares word and number runs, so Homework 1 cannot be proven by Homework 10; itemLabel normalises whitespace and control characters and both key and label derive from it; the UI short-form table and mirrored slugger and the Ask matcher all handle the letter-to-digit split, so A1 keeps its display name, its excerpt and its Ask match; dead code removed and the test fixture updated. Verification: typecheck, 1044 tests in 86 files."
+**Context**: Review of the item label branch before merge. The Quiz3 kind flip is kept as a recorded known limit with a test that pins it.
+
+---

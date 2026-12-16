@@ -92,6 +92,7 @@ function fact(subject: string, value: string, documentId: string, quote: string,
     source: { documentId, versionId: "v1", passage: 0 },
     capturedAt: "2026-12-03",
     quote,
+    label: "",
     origin: "rule",
   };
 }

@@ -90,3 +90,20 @@ npm run build:extension
 | A slugger change renames an existing key | Checked against the live library; the change only affects keys with no separator before a digit, none stored. Pinned by tests |
 | Storing the label bloats responses | One short string per fact |
 | `Quiz3` changes kind on a later re-read | Recorded above; no committed fixture holds an unspaced key |
+
+## Review findings, and what changed
+
+An independent review rejected the first commit of this branch on two high findings and two medium ones. All are addressed here.
+
+| # | Finding | Change |
+| --- | --- | --- |
+| 1 | High: `subjectAppears` matched `Homework 1` inside `Homework 10`, so a label the page never used could be stored | Replaced the substring test with a word-run comparison. `hw1` and `hw10` are different runs. Verified: a page about Homework 10 now refuses the subject `Homework 1` |
+| 2 | Medium: `A1` split to `a-1`, so the UI showed "A 1" and Ask's `\ba1\b` pattern stopped matching | The UI's short-form table accepts both spellings, and Ask closes that one hyphen before matching (`subjectText`). Verified: `itemName("a-1")` is "Assignment 1" |
+| 3 | Medium: the UI's mirrored slugger did not split letter-to-digit, so a quote excerpt fell back to the whole passage for `Lab4`, `Quiz3`, `Assignment2` | The mirror now splits the same way. Verified: the excerpt for `Lab4` is the one sentence |
+| 4 | Medium: a model-written label was stored unnormalised, so a newline in a subject could forge a line in a later summary | `itemLabel` collapses whitespace and strips control characters, and both the label and the key derive from it, so they always agree. Verified: `"HW 8\nteam"` is stored as `"HW 8 team"` |
+| 5 | Low: dead code and a test double missing the new field | `itemAtLineStart` removed, `ItemMatch` no longer exported, the UI fact fixture sets `label` |
+
+**Deliberately kept.** `Quiz3` still becomes `quiz-3`, which classifies as an exam date. A page that writes it unspaced with no pairing cue therefore has the fact refused, and a re-read of a document that stored `quiz3` drops that fact. Reclassifying quizzes is a separate change, and a test now pins the consequence so it is visible rather than silent.
+
+**Not fixed, recorded.** The rule-path title fallback can store a whole heading line as the label, and can take it from the previous passage while the fact cites the due-line passage. The key and the label still agree, so nothing is attached to a different item, but a consumer that wants to prove the label from the stored quote cannot. That belongs with the reconcile pass.
+

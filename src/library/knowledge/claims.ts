@@ -232,7 +232,18 @@ const NAMED_ITEM = new RegExp(
 // The key this page's wording produces, and the wording itself. The key groups
 // facts; the label is what the page said, kept so a later pass can compare
 // wordings that slug differently.
-export type ItemMatch = { key: string; label: string };
+type ItemMatch = { key: string; label: string };
+
+// A label is one line of item wording: whitespace collapsed so a newline in a
+// heading cannot forge a line in a later summary, and control characters
+// removed. It is not truncated, because the key is derived from it and the two
+// must agree.
+export function itemLabel(text: string): string {
+  return text
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 function itemMatch(sentence: string): ItemMatch | null {
   const ordinal = ORDINAL_ITEM.exec(sentence);
@@ -240,19 +251,19 @@ function itemMatch(sentence: string): ItemMatch | null {
     const word = ordinal[1].toLowerCase();
     const number = ORDINALS[word] ?? Number(word.replace(/(?:st|nd|rd|th)$/, ""));
     const modifier = ordinal[2] ? `${ordinal[2]} ` : "";
-    const label = `${modifier}${ordinal[3]} ${number}`.trim();
+    const label = itemLabel(`${modifier}${ordinal[3]} ${number}`);
     return { key: subjectName(label), label };
   }
   const numbered = NUMBERED_ITEM.exec(sentence);
   if (numbered) {
-    const label = numbered[1].replace(/\s+/g, " ").trim();
+    const label = itemLabel(numbered[1]);
     return { key: subjectName(label), label };
   }
   const named = NAMED_ITEM.exec(sentence);
   if (!named) return null;
   const modifier = named[1] && ITEM_QUALIFIER.test(named[1]) ? `${named[1]} ` : "";
   const number = named[3] ? ` ${named[3]}` : "";
-  const label = `${modifier}${named[2]}${number}`.trim();
+  const label = itemLabel(`${modifier}${named[2]}${number}`);
   return { key: subjectName(label), label };
 }
 
@@ -301,10 +312,6 @@ function leadingItemOnLine(line: string, titleOnly: boolean): ItemMatch | null {
     if (rest === "" || /^[\s:.,;!?-]+$/u.test(rest)) return item;
   }
   return null;
-}
-
-function itemAtLineStart(line: string): ItemMatch | null {
-  return leadingItemOnLine(line, true);
 }
 
 function nearestSubjectBeforeDate(
@@ -660,9 +667,28 @@ function dateIsUnlock(text: string, dateIndex: number): boolean {
   return UNLOCK_CUE.test(last);
 }
 
+// Word and number runs, so "HW 8", "HW8", and "hw-8" all read as one pair:
+// ["hw", "8"]. A number is never joined to a longer one, so "HW 1" cannot be
+// proven by a page that only says "HW 10".
+function wordRuns(text: string): string[] {
+  return text.toLowerCase().match(/[a-z]+|\d+/g) ?? [];
+}
+
 function subjectAppears(passage: string, subject: string): boolean {
-  const wanted = subject.toLowerCase().replace(/[^a-z0-9]+/g, "");
-  return wanted.length > 0 && passage.toLowerCase().replace(/[^a-z0-9]+/g, "").includes(wanted);
+  const wanted = wordRuns(subject);
+  if (wanted.length === 0) return false;
+  const runs = wordRuns(passage);
+  for (let start = 0; start + wanted.length <= runs.length; start += 1) {
+    let matched = true;
+    for (let offset = 0; offset < wanted.length; offset += 1) {
+      if (runs[start + offset] !== wanted[offset]) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return true;
+  }
+  return false;
 }
 
 function sameItem(left: string, right: string): boolean {
@@ -735,9 +761,11 @@ function titleFromLines(
     const leading = leadingItemOnLine(trimmed, false);
     if (leading) return { item: leading, blocked: false };
     if (itemName(trimmed)) continue;
-    const name = subjectName(trimmed);
+    // The key and the label come from the same normalised line, so they agree.
+    const label = itemLabel(trimmed);
+    const name = subjectName(label);
     if (!name) continue;
-    return { item: { key: name, label: trimmed }, blocked: false };
+    return { item: { key: name, label }, blocked: false };
   }
   return { item: null, blocked: false };
 }
@@ -791,10 +819,13 @@ function checkModelFact(
   if (!subjectAppears(full, raw.subject)) {
     return { reason: `"${raw.subject}" is not in passage ${index}.` };
   }
-  const name = subjectName(raw.subject);
+  // The label and the key come from the same normalised wording, so they always
+  // agree, and a newline in a model-written subject cannot forge a line in a
+  // later summary.
+  const label = itemLabel(raw.subject);
+  const name = subjectName(label);
   if (!name) return { reason: "The fact names no subject." };
   const subjectKey = name;
-  const label = raw.subject.trim();
 
   let kind: FactKind;
   let value: string;

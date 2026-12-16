@@ -1949,6 +1949,13 @@ function extractRequestedItems(question: string): RequestedItem[] {
   return items;
 }
 
+// The subject as a pattern reads it. A stored key splits a digit that follows a
+// letter ("a-1" for "A1"), and the shorthand's pattern has no separator, so
+// that one hyphen is closed up again before the other separators become spaces.
+function subjectText(subject: string): string {
+  return subject.replace(/\ba-(\d)/gi, "a$1").replace(/[_-]+/g, " ");
+}
+
 function isMissingItemDisclaimed(
   item: RequestedItem,
   answerText: string,
@@ -2216,7 +2223,7 @@ function findUnsupportedClaims(
   if (questionItems.length === 1 && /\b(?:when|due|deadline)\b/i.test(question)) {
     const [item] = questionItems;
     const conflict = deadlineRows.filter((row) => row.standing === "conflict"
-      && item.patterns.some((pattern) => pattern.test(row.subject.replace(/[_-]+/g, " "))));
+      && item.patterns.some((pattern) => pattern.test(subjectText(row.subject))));
     const conflictDates = new Set(conflict.map((row) => row.date));
     if (conflictDates.size > 1) {
       const citesBoth = [...conflictDates].every((date) => conflict.some((row) => row.date === date && rowCited(row)));
@@ -2253,7 +2260,7 @@ function findUnsupportedClaims(
       for (const item of examItems) {
         const current = deadlineRows.filter((row) => (possibleCourses.length === 0 || possibleCourses.some((c) => c.id === row.courseId))
           && (row.subject.endsWith(":exam-date") || row.subject.endsWith(":deadline"))
-          && (item.patterns.some((pattern) => pattern.test(row.subject.replace(/[_-]+/g, " ")))
+          && (item.patterns.some((pattern) => pattern.test(subjectText(row.subject)))
             || (/\bmidterm\b/i.test(item.label) && row.subject === "midterm:exam-date")));
         if (current.length > 0 && ![...explicitDates].some((d) => current.some((row) => rowCited(row) && (d.length === 10 ? row.date === d : row.date.slice(5) === d)))) {
           unsupported.push(`${item.label} exam date ${[...explicitDates].join(", ")}`);
@@ -2263,10 +2270,10 @@ function findUnsupportedClaims(
     for (const claim of claims) {
       const suffix = claim.subject.endsWith(":deadline") ? ":deadline" : claim.subject.endsWith(":exam-date") ? ":exam-date" : null;
       if (!suffix) continue;
-      const alias = extractRequestedItems(claim.subject.replace(/-/g, " "))[0];
+      const alias = extractRequestedItems(subjectText(claim.subject))[0];
       const current = deadlineRows.filter((row) => (possibleCourses.length === 0 || possibleCourses.some((c) => c.id === row.courseId))
         && row.subject.endsWith(suffix)
-        && (row.subject === claim.subject || alias?.patterns.some((pattern) => pattern.test(row.subject.replace(/[_-]+/g, " ")))));
+        && (row.subject === claim.subject || alias?.patterns.some((pattern) => pattern.test(subjectText(row.subject)))));
       const monthDay = claim.value.slice(5);
       const exactYear = explicitDates.has(claim.value);
       if (current.length > 0 && !current.some((row) => rowCited(row) && (exactYear ? row.date === claim.value : row.date.slice(5) === monthDay))) {

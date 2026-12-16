@@ -8,6 +8,7 @@ import {
   factSchema,
   type FactsInput,
   findDates,
+  itemLabel,
   ruleFacts,
   subjectName,
 } from "../../../src/library/knowledge/claims.ts";
@@ -65,6 +66,28 @@ describe("dates and subject names", () => {
     expect(subjectName("Quiz 3")).toBe("quiz-3");
     expect(subjectName("Lab4")).toBe("lab-4");
     expect(subjectName("ps1")).toBe("problem-set-1");
+  });
+
+  it("collapses whitespace and control characters in a stored label", () => {
+    // A heading with a newline would otherwise forge a line in a later summary,
+    // and the key is derived from the label, so the two must agree.
+    expect(itemLabel("HW 8\nteam")).toBe("HW 8 team");
+    expect(itemLabel("  Final   project  ")).toBe("Final project");
+    expect(itemLabel("Lab4\u0000is\there")).toBe("Lab4 is here");
+  });
+
+  it("refuses an unspaced quiz with no pairing cue, which the plan records as a known limit", async () => {
+    // "quiz3" was a deadline before the split and "quiz-3" is an exam date
+    // after it. On a page that writes "Quiz3" with no pairing cue the exam
+    // grounding refuses the fact. Reclassifying quizzes is a separate change,
+    // so this test exists to make the consequence visible rather than silent.
+    const result = await draftFacts(
+      input("Quiz3 November 6, 2026."),
+      fakeGateway.ok({
+        facts: [{ subject: "Quiz3", kind: "deadline", value: "2026-11-06", replaces: null, passageId: "0" }],
+      }),
+    );
+    expect(result.facts.filter((fact) => fact.origin === "model")).toEqual([]);
   });
 
   it("does not split a letter that follows a digit", () => {

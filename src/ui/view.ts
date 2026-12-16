@@ -440,7 +440,9 @@ const SHORT_FORMS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^(?:ps|pset) (\d+)$/, "problem set $1"],
   [/^hw (\d+)$/, "homework $1"],
   [/^rr (\d+)$/, "reading response $1"],
-  [/^a(\d+)$/, "assignment $1"],
+  // "A1" reaches here as "a 1", because a digit after a letter starts a new run
+  // in the stored key. Both spellings are the same shorthand.
+  [/^a ?(\d+)$/, "assignment $1"],
 ];
 
 const COMPOUNDS: ReadonlyArray<readonly [RegExp, string]> = [
@@ -781,6 +783,9 @@ export function quoteExcerpt(quote: string, item: string): string {
 function namesItem(sentence: string, item: string): boolean {
   const key = sentence
     .toLowerCase()
+    // A digit after a letter starts a new run, as in claims.subjectName, so
+    // "Quiz3" produces "quiz-3" and matches the stored key.
+    .replace(/([a-z])(\d)/g, "$1-$2")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^|-)hw-?(?=\d)/g, "$1homework-")
     .replace(/(^|-)ps-?(?=\d)/g, "$1problem-set-")
