@@ -10532,3 +10532,12 @@ does it have to be the same course" / "ok ive saved"
 **Context**: Submission readiness pass. Review follow-ups before merge.
 
 ---
+
+## Accuracy pass: the stamp list above is incomplete, and the rule matters more than the list
+
+**Timestamp**: 2026-12-16T17:40:19Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The entry above lists five stamps as the ones this branch adds. That list was already short when it was written, because a commit adds its own entry as it lands, so any fixed list of them is out of date the moment it is committed. The claim that matters is the invariant, and it holds: every entry this branch adds is stamped from `date -u` in UTC, and each stamp precedes the UTC commit time of the commit that carries it. Anyone can re-check that without trusting this paragraph, by comparing the timestamps in the range `origin/main..HEAD` of `aidlc-docs/audit.md` against `TZ=UTC git log --date=format-local`. The earlier list should be read as illustrative, not exhaustive. The separate point in that entry also holds: the badly stamped entries around 16:40Z to 18:52Z were already on `main` through PR #68 and are not this branch's work."
+**Context**: Submission readiness pass. Replacing a fixed list with the invariant, so this correction cannot go stale the same way.
+
+---
