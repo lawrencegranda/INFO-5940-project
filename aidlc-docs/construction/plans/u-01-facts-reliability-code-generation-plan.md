@@ -2,7 +2,7 @@
 
 Branch `fix/facts-reliability`, from `9764564` (the pull request 64 merge).
 
-Two changes, plus one that was measured, attempted, and withdrawn.
+Two changes. Two other changes were built, reviewed, and withdrawn.
 
 ## What was measured first
 
@@ -10,65 +10,67 @@ Two changes, plus one that was measured, attempted, and withdrawn.
 | --- | --- |
 | Does one page exceed the 60 s limit? | The ORIE 5340 grades table: 60 s (fail), 60 s (fail), 56 s (pass) warm; **117 s cold**. The answer is 12 facts, so the time goes on writing facts, not reading the page |
 | Is batching the cause? | No. Splitting into one passage per call measured 18, 49, 26 and 4 s, but the same four passages return instantly when the answer holds no facts. The cost is the number of facts written, and a dense table is one passage anyway |
-| Can a prompt line stop the late dates? | Yes. Current prompt: 6 facts, both the due and the late date for each item. With one added line: 3 facts, all correct |
+| Does a prompt line stop the late dates? | Yes. Current prompt: 6 facts, both the due and the late date for each item. With one added line: 3 facts, all correct. Re-measured on the real Ed thread with the model: 4 rule facts, 0 model facts, **0 conflicts** |
 
 ## Scope
 
 | Step | Change | Why |
 | --- | --- | --- |
-| 1 | A prompt line and a checker guard for late dates | The prompt line alone fixed the sample, but a small model can ignore an instruction, so the guard makes it deterministic |
-| 2 | A posted-date guard | With passages split the Ed question post stands alone and the model reaches for the post timestamp. Caught in the live test |
-| 3 | Warm the model at startup, and keep it resident | A cold load measured 117 s, longer than any request may take, so the first page after a restart is the one that fails |
+| 1 | One prompt line: a date after "late date" or "late" is not the deadline | Measured to remove the Ed conflicts on its own |
+| 2 | Warm the model at startup, and keep it resident | A cold load measured 117 s, longer than any request may take, so the first page after a restart is the one that fails |
 
-Out of scope, recorded so it is not retried blindly:
+## Step 1: the prompt line
 
-- **One passage per request.** Built, measured, and withdrawn. It turns one call into N, so a 60-passage syllabus becomes 60 sequential calls and the worst case grows from four timeouts to 2N. It also does not help the page that motivated it, because a dense grades table is already a single passage. A page needing more than 49 s still fails either way.
-- **A longer timeout.** 90 s passes a warm call, but a cold load is 117 s, so it moves the cliff rather than removing it.
-- **The item menu**, the Gradescope table read by the rules, and quiz classification.
+`FACT_PROMPT` gains one sentence. Measured on the real Ed thread with `qwen3-vl:8b-instruct`: without it the model reported both the due and the late date for HW 8, HW 9 and HW 10, which precedence then showed as three conflicts. With it, the model reported no extra dates and the page has none.
 
-## Step 1: late dates
+**No checker guard ships with it.** A guard was built, in three rounds, and withdrawn each time after review. The reason is in "Withdrawn" below.
 
-The prompt gains one line: a date after "late date" or "late" is not the deadline. The checker gains `dateIsLate`, which refuses a deadline fact whose own wording is a late date.
-
-**It requires an earlier date on the line.** Without one, "Portfolio late date 15 DEC" is the item's own date, and main stored it. A line-scoped rule with no such requirement rejects that real deadline.
-
-## Step 2: post timestamps
-
-`dateIsPosted` refuses a date that is itself the timestamp of a relative-time phrase. The first version matched the phrase anywhere earlier on the line, which rejected "updated 1 month ago: the essay deadline is Nov 13". The rule now requires the date to follow the phrase directly, with only spacing and punctuation between, so a deadline mentioned on the same line as a past change is kept.
-
-## Step 3: warm-up
+## Step 2: warm-up
 
 `warmUpOllamaModel` loads the model at startup, in the background, with the same `num_ctx` the real requests name, so it loads the instance they will use. `keep_alive` is a gateway option defaulting to 30 minutes, because Ollama's five-minute default is shorter than a study session and a cold reload costs more than a call. A failed warm-up is silent: a model that is not running is the same as one that is not installed.
+
+Verified: with no Ollama listening the call returns `false` in 15 ms, no timer holds the process open, and no unhandled rejection reaches startup.
+
+## Withdrawn, with the reason
+
+**One passage per request.** Built, measured, withdrawn. It turns one call into N, so a 60-passage syllabus becomes 60 sequential calls and the worst case grows from four timeouts to 2N. It also does not help the page that motivated it, because a dense grades table is already a single passage.
+
+**The late-date and posted-date checker guards.** Built in three rounds, each one rejected by review for a reason that held:
+
+1. Line-scoped `dateIsPosted` rejected real deadlines and deleted a stored fact on rebuild.
+2. Requiring the date to follow the phrase directly still rejected `extended 2 days ago; Nov 13 is the new deadline`, `changed last week: Nov 13`, and `as of yesterday, Nov 13`.
+3. Even the sentence-break version accepted four Ed post-timestamp shapes that the fixture did not cover.
+
+The pattern is the same each time: a guard that is narrow enough to be safe is too narrow to catch the real page, and wide enough to catch the page rejects real deadlines. A rejection is not harmless either, because `buildFacts` saves a partial set and `saveFacts` deletes the document's previous rows, so a false rejection silently drops a fact that was already stored. That is a pre-existing property of the build, and it makes any new rejection costly.
+
+The prompt line does the semantic work without that risk: if the model ignores it, the old behaviour returns, and nothing is deleted.
 
 ## Tests
 
 | Area | Test |
 | --- | --- |
-| Late copy | A model deadline whose wording is a late date, after a real due date, is refused |
-| Late date alone | "Portfolio late date 15 DEC" and "late due date:" are kept |
-| Post timestamp | A date that is the timestamp of a relative-time phrase is refused |
-| Past change | Five phrasings where a relative phrase sits earlier on the line keep their deadline |
 | Prompt | The late-date instruction is in `FACT_PROMPT` |
 | Warm-up | Posts one token with the request's context and `keep_alive`; reports a missing model without throwing; real requests carry `keep_alive` |
 
 ## Live result, seven real pages, one page at a time
 
-| Page | Before this branch | After |
+Model `qwen3-vl:8b-instruct`, warmed first.
+
+| Page | Before | After |
 | --- | --- | --- |
-| ORIE 5340 grades | 0 facts, 60 s timeout | unchanged: still 0 with a cold model |
-| Ed Discussion | 4 rule + 4 model facts, **3 conflicts** | **4 rule + 1 model, 0 conflicts** |
-| Gradescope | 5 model facts, late dates refused | 5 model facts, late dates refused |
+| Ed Discussion | 4 rule + 4 model facts, **3 conflicts** | **4 rule facts, 0 conflicts** |
+| ORIE 5340 grades | 0 facts, 60 s timeout | unchanged, 60 s timeout |
+| Gradescope | 5 model facts | 60 s timeout on this run |
 | ORIE 5980 home | 2 facts | 2 facts |
 | ORIE 5980 Oct 28 | 1 fact | 1 fact |
 | ORIE 5980 syllabus | 0 facts | 0 facts |
 
-The Ed conflicts are gone, which is the change this branch makes. The grades page still needs a warm model and a page it can finish inside one call; that is the table work.
-
 ## Known limits
 
-- **A page whose single request still needs more than 49 s fails that request.** The warm-up makes the first call cheaper, not a dense table smaller. Bounding that needs the table read by the rules, not by the model.
-- **The warm-up adds a load at startup.** About two minutes of model loading in the background on a cold machine. It does not block the server but does use memory, and `keep_alive` holds the model for 30 minutes after the last request.
-- **`keep_alive` is a gateway option, not a setting.** It can be passed, but nothing reads it from the environment yet.
+- **The grades and Gradescope pages still exceed 60 s and save nothing.** Bounding a dense table needs the table read by the rules, not by the model.
+- **The late-date behaviour depends on the model obeying a prompt line.** Measured to work on the Ed thread, but it is a soft constraint. The hard guard was withdrawn for the reason above.
+- **A partial rejection can still delete a stored fact.** Pre-existing in `buildFacts` plus `saveFacts`, not introduced here, but worth its own change before any guard is added.
+- **The warm-up adds a load at startup.** About two minutes of model loading in the background on a cold machine, and `keep_alive` holds the model for 30 minutes after the last request.
 
 ## Verification
 

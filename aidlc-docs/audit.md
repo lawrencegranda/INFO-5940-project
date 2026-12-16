@@ -10173,3 +10173,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Closing the remaining review finding on pull request 67 before re-review.
 
 ---
+
+## Facts reliability: guards withdrawn, prompt line and warm-up kept
+
+**Timestamp**: 2026-12-16T13:55:00Z
+**User Input**: "re-run the reviews, and tell me if ready for merge."
+**AI Response**: "A third review rejected the checker guards, and the reasons held across all three rounds. A guard narrow enough to be safe was too narrow to catch the real page, and wide enough to catch it rejected real deadlines: 'extended 2 days ago; Nov 13 is the new deadline', 'changed last week: Nov 13', 'as of yesterday, Nov 13', and four Ed post-timestamp shapes that the fixture did not cover. A false rejection is also costly, because buildFacts saves a partial set and saveFacts deletes the document's previous rows, so a stored fact is silently dropped. Both guards are withdrawn. Re-measured the prompt line alone on the real Ed thread with the model: 4 rule facts, no extra model dates, 0 conflicts, so the line does the work without the risk. The warm-up and the keep_alive option stay. Verification: typecheck, 1041 tests in 87 files, both builds."
+**Context**: Closing pull request 67 at the scope that cannot delete data. Plan rewritten to record the withdrawal and why, so the guards are not rebuilt the same way.
+
+---

@@ -639,45 +639,6 @@ function dateIsUnlock(text: string, dateIndex: number): boolean {
   return UNLOCK_CUE.test(last);
 }
 
-// "due 12 NOV (late date 13 NOV)": the late date is a second, optional date on
-// the same item, not the deadline. The rule path already prefers the due date;
-// this stops the model reporting the late one as the deadline as well, which
-// would leave two claims for one item and show as a conflict.
-//
-// It needs an earlier date on the line to be a late copy of something. Without
-// one, "Portfolio late date 15 DEC" is the item's own date, and main stored it.
-function dateIsLate(text: string, dateIndex: number): boolean {
-  const lineStart = text.lastIndexOf("\n", Math.max(0, dateIndex - 1)) + 1;
-  const before = text.slice(lineStart, dateIndex);
-  const earlier = dateMatches(before);
-  if (earlier.length === 0) return false;
-  const cut = earlier[earlier.length - 1].end;
-  return /\blate\s*(?:due\s*)?(?:date)?\s*:?\s*$/i.test(before.slice(cut));
-}
-
-// "Anonymous 2 months ago 2 months ago, Oct 27, 2026, 4:30 PM": a date that is
-// itself the timestamp of a relative-time phrase is when something was posted
-// or edited, not a deadline.
-//
-// The date must follow the phrase directly, with no words in between, so
-// "updated 1 month ago: the essay deadline is Nov 13" keeps Nov 13. Only
-// spacing and punctuation may sit between them, and a sentence break ends the
-// link: "extended 2 days ago. Nov 13 is the new deadline" states a deadline.
-function dateIsPosted(text: string, dateIndex: number): boolean {
-  const lineStart = text.lastIndexOf("\n", Math.max(0, dateIndex - 1)) + 1;
-  const before = text.slice(lineStart, dateIndex);
-  const phrase =
-    /\b(?:\d+\s+(?:second|minute|hour|day|week|month|year)s?\s+ago|last\s+(?:month|week|year)|yesterday)\b/gi;
-  let phraseEnd = -1;
-  for (const match of before.matchAll(phrase)) {
-    phraseEnd = (match.index ?? 0) + match[0].length;
-  }
-  if (phraseEnd < 0) return false;
-  const gap = before.slice(phraseEnd);
-  if (/[a-z]/i.test(gap)) return false;
-  return !/[.!?]\s/.test(gap);
-}
-
 function subjectAppears(passage: string, subject: string): boolean {
   const wanted = subject.toLowerCase().replace(/[^a-z0-9]+/g, "");
   return wanted.length > 0 && passage.toLowerCase().replace(/[^a-z0-9]+/g, "").includes(wanted);
@@ -841,12 +802,6 @@ function checkModelFact(
     }
     if (dateIsUnlock(full, chosen.index)) {
       return { reason: `The date ${chosen.iso} is an unlock or a post time in passage ${index}.` };
-    }
-    if (kind === "deadline" && dateIsLate(full, chosen.index)) {
-      return { reason: `The date ${chosen.iso} is a late date, not the deadline, in passage ${index}.` };
-    }
-    if (dateIsPosted(full, chosen.index)) {
-      return { reason: `The date ${chosen.iso} is a post or submission time, not the deadline, in passage ${index}.` };
     }
     value = chosen.iso;
     if (raw.replaces) {
