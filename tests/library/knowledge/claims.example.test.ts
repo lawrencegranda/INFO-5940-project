@@ -8,6 +8,7 @@ import {
   factSchema,
   type FactsInput,
   findDates,
+  itemLabel,
   ruleFacts,
   subjectName,
 } from "../../../src/library/knowledge/claims.ts";
@@ -56,6 +57,45 @@ describe("dates and subject names", () => {
     expect(subjectName("Midterm Exam")).toBe("midterm");
     expect(subjectName("Final  Project")).toBe("final-project");
   });
+
+  it("splits a digit that follows a letter, so a missing space is the same item", () => {
+    expect(subjectName("HW8")).toBe("homework-8");
+    expect(subjectName("HW 8")).toBe("homework-8");
+    expect(subjectName("hw8")).toBe("homework-8");
+    expect(subjectName("Quiz3")).toBe("quiz-3");
+    expect(subjectName("Quiz 3")).toBe("quiz-3");
+    expect(subjectName("Lab4")).toBe("lab-4");
+    expect(subjectName("ps1")).toBe("problem-set-1");
+  });
+
+  it("collapses whitespace and control characters in a stored label", () => {
+    // A heading with a newline would otherwise forge a line in a later summary,
+    // and the key is derived from the label, so the two must agree.
+    expect(itemLabel("HW 8\nteam")).toBe("HW 8 team");
+    expect(itemLabel("  Final   project  ")).toBe("Final project");
+    expect(itemLabel("Lab4\u0000is\there")).toBe("Lab4 is here");
+  });
+
+  it("refuses an unspaced quiz with no pairing cue, which the plan records as a known limit", async () => {
+    // "quiz3" was a deadline before the split and "quiz-3" is an exam date
+    // after it. On a page that writes "Quiz3" with no pairing cue the exam
+    // grounding refuses the fact. Reclassifying quizzes is a separate change,
+    // so this test exists to make the consequence visible rather than silent.
+    const result = await draftFacts(
+      input("Quiz3 November 6, 2026."),
+      fakeGateway.ok({
+        facts: [{ subject: "Quiz3", kind: "deadline", value: "2026-11-06", replaces: null, passageId: "0" }],
+      }),
+    );
+    expect(result.facts.filter((fact) => fact.origin === "model")).toEqual([]);
+  });
+
+  it("does not split a letter that follows a digit", () => {
+    expect(subjectName("homework-3b")).toBe("homework-3b");
+    expect(subjectName("HW 3b")).toBe("homework-3b");
+    expect(subjectName("discussion")).toBe("discussion");
+    expect(subjectName("project-write-up")).toBe("project-write-up");
+  });
 });
 
 describe("course facts without a model", () => {
@@ -72,6 +112,7 @@ describe("course facts without a model", () => {
     expect(ruleFacts(input("Welcome to the course.\n", syllabus))).toEqual([
       {
         subject: "assignment-2:deadline",
+        label: "Assignment 2",
         value: "2026-11-20",
         role: "unknown",
         passage: 1,
@@ -695,8 +736,7 @@ describe("exam-date grounding", () => {
     const passage = "Final exam is held on December 17, 2026. Homework 1 is due January 20.";
     expect(ruleFacts(input(passage))).toEqual([
       expect.objectContaining({ subject: "homework-1:deadline", value: "2027-01-20", origin: "rule" }),
-    ]);
-    const gateway = fakeGateway.ok({
+    ]);    const gateway = fakeGateway.ok({
       facts: [{ subject: "Homework 1", kind: "deadline", value: "d2", replaces: null, passageId: "0" }],
     });
     const result = await draftFacts(input(passage), gateway);
@@ -759,6 +799,100 @@ describe("exam-date grounding", () => {
       "assignment-2:deadline",
       "quiz-9:exam-date",
     ]);
+  });
+});
+
+describe("the label recorded for a model fact", () => {
+  it("records the wording the model used, which is proven present in the passage", async () => {
+    const result = await draftFacts(
+      input("HW 9 refactoring session 19 NOV."),
+      fakeGateway.ok({
+        facts: [
+          { subject: "HW 9", kind: "deadline", value: "2026-11-19", replaces: null, passageId: "0" },
+        ],
+      }),
+    );
+    expect(result.rejected).toEqual([]);
+    expect(
+      result.facts.filter((fact) => fact.origin === "model").map((fact) => `${fact.subject}=${fact.label}`),
+    ).toEqual(["homework-9:deadline=HW 9"]);
+  });
+});
+
+describe("matching a model's item name against the page", () => {
+  const withSubject = (page: string, facts: unknown[]) =>
+    draftFacts(input(page), fakeGateway.ok({ facts }));
+
+  it("accepts a plural heading naming the singular item", async () => {
+    // A page heads a section "Midterms" and the model writes "Midterm". The
+    // exam place is model-only, so without this the room is lost entirely.
+    const result = await withSubject("Midterms\nStatler Hall 185", [
+      { subject: "Midterm", kind: "exam-place", value: "Statler Hall 185", replaces: null, passageId: "0" },
+    ]);
+    expect(result.rejected).toEqual([]);
+    expect(result.facts.map((fact) => `${fact.subject}=${fact.value}`)).toEqual([
+      "midterm:exam-place=Statler Hall 185",
+    ]);
+  });
+
+  it("accepts a page that separates or abbreviates the words", async () => {
+    // Main accepted these, because it compared letters and digits as one
+    // string. A run-based comparison rejected them, so the spelling tolerance
+    // is kept: the page may put any separator run inside the name.
+    const cases: Array<[string, string]> = [
+      ["Mid-Term exam\nStatler Hall 185", "Midterm"],
+      ["Midterms\nStatler Hall 185", "Midterm"],
+      ["H.W. 8\nStatler Hall 185", "HW 8"],
+      ["Pre-lim 2\nStatler Hall 185", "Prelim 2"],
+      ["Assignment # 3\nStatler Hall 185", "Assignment 3"],
+      ["H.W. #8\nStatler Hall 185", "HW 8"],
+      ["Homework   12\nStatler Hall 185", "Homework 12"],
+      ["Problem  Set   3\nStatler Hall 185", "Problem Set 3"],
+      ["Quiz  -  3\nStatler Hall 185", "Quiz 3"],
+    ];
+    for (const [page, subject] of cases) {
+      const result = await withSubject(page, [
+        { subject, kind: "exam-place", value: "Statler Hall 185", replaces: null, passageId: "0" },
+      ]);
+      expect(result.rejected).toEqual([]);
+      expect(result.facts.some((fact) => fact.origin === "model")).toBe(true);
+    }
+  });
+
+  it("does not prove an item from the middle of a longer word", async () => {
+    // "Prelab 4" and "Collab 4" are not "Lab 4". Main accepted them; a match
+    // must now start at a word start.
+    for (const page of ["Prelab 4 meets\nStatler Hall 185", "Postlab 4\nStatler Hall 185", "Collab 4\nStatler Hall 185"]) {
+      const result = await withSubject(page, [
+        { subject: "Lab 4", kind: "exam-place", value: "Statler Hall 185", replaces: null, passageId: "0" },
+      ]);
+      expect(result.facts.filter((fact) => fact.origin === "model")).toEqual([]);
+    }
+  });
+
+  it("does not prove one item number with a longer one", async () => {
+    // "Homework 1" must not be proven by a page about Homework 10. The rule
+    // path already finds the real item, so the model fact is the risk.
+    const wrong = await withSubject("Homework 10 is due November 6, 2026.", [
+      { subject: "Homework 1", kind: "deadline", value: "2026-11-06", replaces: null, passageId: "0" },
+    ]);
+    expect(wrong.rejected.map((entry) => entry.reason)).toEqual([
+      '"Homework 1" is not in passage 0.',
+    ]);
+    // The real item still matches, and the rule path already found it.
+    const right = await withSubject("Homework 10 is due November 6, 2026.", [
+      { subject: "Homework 10", kind: "deadline", value: "2026-11-06", replaces: null, passageId: "0" },
+    ]);
+    expect(right.rejected).toEqual([]);
+    expect(right.facts.map((fact) => fact.subject)).toEqual(["homework-10:deadline"]);
+  });
+
+  it("still matches an unspaced page wording", async () => {
+    const result = await withSubject("HW 9 refactoring session 19 NOV.", [
+      { subject: "HW9", kind: "deadline", value: "2026-11-19", replaces: null, passageId: "0" },
+    ]);
+    expect(result.rejected).toEqual([]);
+    expect(result.facts.map((fact) => fact.subject)).toEqual(["homework-9:deadline"]);
   });
 });
 

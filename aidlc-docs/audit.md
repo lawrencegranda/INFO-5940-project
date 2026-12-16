@@ -10182,3 +10182,61 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Closing pull request 67 at the scope that cannot delete data. Plan rewritten to record the withdrawal and why, so the guards are not rebuilt the same way.
 
 ---
+
+## Item label and slugger split from the item menu
+
+**Timestamp**: 2026-12-16T12:20:00Z
+**User Input**: "1. we want to split the PR
+2. we can do 1 passage per call
+3. can we warm up the model on the load/start of the library or something? what is better? or maybe just keep 60s and retry?
+4. go ahead with the brainstorming + fixes.
+feel free to merge what is ready. but make sure to follow AIDLC"
+**AI Response**: "Split pull request 65. An independent review had rejected it on two high findings, both in the item menu: the menu could attach a date to the wrong existing item (homework-1 satisfied by a page about homework-10), and it pushed documents near the context budget over the limit after the passages were already fitted. This branch keeps only the two verified changes: course_facts.label with an additive migration, and letter-to-digit splitting in subjectName. The item menu, its prompt, its schema field, and listItemLabels are removed. Verification: typecheck, 1042 tests in 86 files."
+**Context**: Construction fix after pull request 64. Plan at u-01-item-label-and-slug-code-generation-plan.md. The item menu, per-passage model calls, and the late-date prompt are separate work.
+
+---
+
+## Item label review findings addressed
+
+**Timestamp**: 2026-12-16T12:52:00Z
+**User Input**: "feel free to merge what is ready. but make sure to follow AIDLC"
+**AI Response**: "An independent review of the first commit rejected it on two high and two medium findings. Fixed all of them: subjectAppears now compares word and number runs, so Homework 1 cannot be proven by Homework 10; itemLabel normalises whitespace and control characters and both key and label derive from it; the UI short-form table and mirrored slugger and the Ask matcher all handle the letter-to-digit split, so A1 keeps its display name, its excerpt and its Ask match; dead code removed and the test fixture updated. Verification: typecheck, 1044 tests in 86 files."
+**Context**: Review of the item label branch before merge. The Quiz3 kind flip is kept as a recorded known limit with a test that pins it.
+
+---
+
+## Item label: locked migration message
+
+**Timestamp**: 2026-12-16T12:58:00Z
+**User Input**: "Perform any necessary follow-up actions in response to the subagent completion above."
+**AI Response**: "The review's HIGH, MEDIUM, and LOW findings were already addressed in be8fb60 and re-probed here: a page about Homework 10 refuses the subject Homework 1, the A1 shorthand still reads as Assignment 1, and a Lab4 excerpt is the single sentence. Added one small follow-up the review suggested: a locked library during the label migration now reports what to do, instead of failing later at the first read of the new column."
+**Context**: Closing out the independent review of pull request 66. Verification: typecheck, 1044 tests in 86 files.
+
+---
+
+## Item label: plural headings and old keys
+
+**Timestamp**: 2026-12-16T13:07:00Z
+**User Input**: "whichever is ready, feel free to merge. and make sure to do a final live test on the list of urls"
+**AI Response**: "A second review found that the run-based name comparison stopped a plural heading from naming its singular item, so a page headed Midterms lost the exam place, which only the model supplies. Reproduced against main, which kept it. The comparison now lets the last run match a prefix when it is letters while a number must match exactly, so Homework 1 is still not proven by Homework 10. The UI's mirrored slugger tries both spellings so a key stored before the split keeps a tight excerpt. leadingItemOnLine lost its unused titleOnly parameter. Verification: typecheck, 1047 tests in 86 files."
+**Context**: Second review round of pull request 66. Both findings were reproduced and fixed; the Quiz3 kind flip stays a recorded limit.
+
+---
+
+## Item label: matching across the page's own separators
+
+**Timestamp**: 2026-12-16T13:52:00Z
+**User Input**: "re-run the reviews, and tell me if ready for merge."
+**AI Response**: "A review found that the run-based name comparison rejected spellings main accepted. A page writing 'Mid-Term', 'H.W. 8', or 'Pre-lim 2' no longer named 'Midterm', 'HW 8', or 'Prelim 2', and because exam places come only from the model the room was lost entirely. Reproduced. The comparison now matches the subject's letters and digits with up to two separators allowed between them, which restores main's tolerance while keeping the number guard. Verified both directions, including that 'Lab 4' followed by '6 NOV' still matches. Verification: typecheck, 1048 tests in 86 files."
+**Context**: Third review round of pull request 66. Both this and the earlier plural finding came from the same comparison and are now covered by tests.
+
+---
+
+## Item label: any separator, and only at a word start
+
+**Timestamp**: 2026-12-16T14:12:00Z
+**User Input**: "re-run the reviews, and tell me if ready for merge."
+**AI Response**: "A fourth review round found two defects in the matcher and I reproduced both. A bounded separator gap of two characters refused spellings main accepted, including 'Assignment # 3' and 'Homework   12'; and with no start check, 'Prelab 4' named 'Lab 4'. The comparison is now a separator-free substring test over the original text, with the word-start and number guards read from that text, and no regular expression built from the subject. Verified both directions, including that 'Lab 4' followed by '6 NOV' still matches and 'Prelab 4' no longer does. Verification: typecheck, 65 claims tests, 1046 pass in 86 files."
+**Context**: Fifth review round of pull request 66. Both defects were introduced by earlier fixes to the same function, and both now have tests.
+
+---

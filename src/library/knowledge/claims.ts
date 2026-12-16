@@ -163,9 +163,14 @@ function oneDate(value: string, year: number): string | null {
 const EXAM_NAME = /^(midterm|final-exam|(exam|prelim|quiz)-\d+)$/;
 
 // "HW #3" -> "homework-3", "Midterm Exam" -> "midterm".
+// "HW8" -> "homework-8": a digit that follows a letter starts a new run, so
+// "Quiz 3" and "Quiz3" are one item. The split is only letter-to-digit:
+// splitting the other way would turn "homework-3b" into "homework-3-b" and
+// rename an item that already exists.
 export function subjectName(text: string): string {
   return text
     .toLowerCase()
+    .replace(/([a-z])(\d)/g, "$1-$2")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .replace(/^hw-?(?=\d)/, "homework-")
@@ -224,21 +229,46 @@ const NAMED_ITEM = new RegExp(
   "i",
 );
 
-function itemName(sentence: string): string | null {
+// The key this page's wording produces, and the wording itself. The key groups
+// facts; the label is what the page said, kept so a later pass can compare
+// wordings that slug differently.
+type ItemMatch = { key: string; label: string };
+
+// A label is one line of item wording: whitespace collapsed so a newline in a
+// heading cannot forge a line in a later summary, and control characters
+// removed. It is not truncated, because the key is derived from it and the two
+// must agree.
+export function itemLabel(text: string): string {
+  return text
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function itemMatch(sentence: string): ItemMatch | null {
   const ordinal = ORDINAL_ITEM.exec(sentence);
   if (ordinal) {
     const word = ordinal[1].toLowerCase();
     const number = ORDINALS[word] ?? Number(word.replace(/(?:st|nd|rd|th)$/, ""));
     const modifier = ordinal[2] ? `${ordinal[2]} ` : "";
-    return subjectName(`${modifier}${ordinal[3]} ${number}`);
+    const label = itemLabel(`${modifier}${ordinal[3]} ${number}`);
+    return { key: subjectName(label), label };
   }
   const numbered = NUMBERED_ITEM.exec(sentence);
-  if (numbered) return subjectName(numbered[1]);
+  if (numbered) {
+    const label = itemLabel(numbered[1]);
+    return { key: subjectName(label), label };
+  }
   const named = NAMED_ITEM.exec(sentence);
   if (!named) return null;
   const modifier = named[1] && ITEM_QUALIFIER.test(named[1]) ? `${named[1]} ` : "";
   const number = named[3] ? ` ${named[3]}` : "";
-  return subjectName(`${modifier}${named[2]}${number}`);
+  const label = itemLabel(`${modifier}${named[2]}${number}`);
+  return { key: subjectName(label), label };
+}
+
+function itemName(sentence: string): string | null {
+  return itemMatch(sentence)?.key ?? null;
 }
 
 // "posted", "replied", and "last activity" are thread metadata. Bare "updated"
@@ -269,40 +299,36 @@ function pairCue(between: string): boolean {
   return /[()—–|]/.test(between) || /\s-\s/.test(between);
 }
 
-function leadingItemOnLine(line: string, titleOnly: boolean): string | null {
+// The item that starts this line, if any. The line's remaining text is ignored:
+// a heading and a due note on one line ("Lab 4 (no submission)") still name the
+// item, and the date rule decides the rest.
+function leadingItemOnLine(line: string): ItemMatch | null {
   const trimmed = line.trim();
   for (const pattern of [ORDINAL_ITEM, NUMBERED_ITEM, NAMED_ITEM]) {
     const anchored = new RegExp(`^${pattern.source}`, pattern.flags);
     const match = anchored.exec(trimmed);
     if (!match) continue;
-    const name = itemName(match[0]);
-    if (!name) continue;
-    if (!titleOnly) return name;
-    const rest = trimmed.slice(match[0].length).trim();
-    if (rest === "" || /^[\s:.,;!?-]+$/u.test(rest)) return name;
+    const item = itemMatch(match[0]);
+    if (item) return item;
   }
   return null;
-}
-
-function itemAtLineStart(line: string): string | null {
-  return leadingItemOnLine(line, true);
 }
 
 function nearestSubjectBeforeDate(
   sentence: string,
   dateIndex: number,
-): { name: string; index: number } | null {
-  const spans: Array<{ index: number; name: string }> = [];
+): { key: string; label: string; index: number } | null {
+  const spans: Array<{ index: number; key: string; label: string }> = [];
   for (const pattern of [ORDINAL_ITEM, NUMBERED_ITEM, NAMED_ITEM]) {
     const flags = pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`;
     for (const match of sentence.matchAll(new RegExp(pattern.source, flags))) {
       const index = match.index ?? 0;
-      const name = itemName(match[0]);
-      if (name) spans.push({ index, name });
+      const item = itemMatch(match[0]);
+      if (item) spans.push({ index, key: item.key, label: item.label });
     }
   }
   spans.sort((left, right) => left.index - right.index);
-  let chosen: { name: string; index: number } | null = null;
+  let chosen: { key: string; label: string; index: number } | null = null;
   for (const span of spans) {
     if (span.index > dateIndex) break;
     chosen = span;
@@ -327,7 +353,7 @@ function examDateInPassage(
     for (const entry of dates) {
       if (entry.date !== iso) continue;
       const subject = nearestSubjectBeforeDate(sentence, entry.index);
-      if (!subject || subject.name !== subjectKey) continue;
+      if (!subject || subject.key !== subjectKey) continue;
       if (pairCue(sentence.slice(subject.index, entry.index))) return true;
     }
   }
@@ -452,19 +478,20 @@ export function ruleFacts(input: FactsInput): FactDraft[] {
         continue;
       }
       const previous = sentenceIndex > 0 ? parts[sentenceIndex - 1] : "";
-      let name = itemName(sentence);
-      if (!name && isPureDueFragment(sentence)) {
+      let item = itemMatch(sentence);
+      if (!item && isPureDueFragment(sentence)) {
         const titled = titleAboveDue(input.passages, index, sentence, dueLine);
         dueLine = titled.nextLine;
-        name = titled.name;
+        item = titled.item;
       }
-      if (!name && isChangeOnlyLine(sentence)) {
-        name = leadingItemOnLine(previous, false);
+      if (!item && isChangeOnlyLine(sentence)) {
+        item = leadingItemOnLine(previous);
       }
-      if (!name) {
+      if (!item) {
         lastFact = null;
         continue;
       }
+      const name = item.key;
       const dates = datesInside(resolved, sentence, sentenceStart);
       const remaining = dates.filter((date) => !date.ruledOut);
       if (remaining.length === 0) {
@@ -502,6 +529,7 @@ export function ruleFacts(input: FactsInput): FactDraft[] {
       const value = chosenDate.date;
       const fact: FactDraft = {
         subject: `${name}:${dateKind(name)}`,
+        label: item.label,
         value,
         role: input.role,
         passage: index,
@@ -567,6 +595,7 @@ export const FACT_PROMPT = [
 ].join("\n");
 
 const SECTION_ERROR = "The local model could not read all sections. Previously verified facts are kept.";
+
 
 type ListedDate = {
   id: string;
@@ -639,9 +668,44 @@ function dateIsUnlock(text: string, dateIndex: number): boolean {
   return UNLOCK_CUE.test(last);
 }
 
+// Whether the passage says this item.
+//
+// Letters and digits are compared as one string, as they were before, so any
+// separator and abbreviation the page uses still names the item: "Mid-Term",
+// "Midterms", "H.W. 8", "Assignment # 3" and "Pre-lim 2" all match "Midterm",
+// "HW 8", "Assignment 3" and "Prelim 2". Two guards that the plain substring
+// test lacked:
+//   - a match must start at a word start, so "Prelab 4" does not name "Lab 4";
+//   - when the subject ends in a digit, the passage may not continue that
+//     number, so a page about Homework 10 cannot prove Homework 1.
+// No regular expression is built from the subject, so a very long subject
+// cannot throw.
 function subjectAppears(passage: string, subject: string): boolean {
   const wanted = subject.toLowerCase().replace(/[^a-z0-9]+/g, "");
-  return wanted.length > 0 && passage.toLowerCase().replace(/[^a-z0-9]+/g, "").includes(wanted);
+  if (wanted.length === 0) return false;
+  const lower = passage.toLowerCase();
+  // Strip separators, remembering where each kept character came from, so the
+  // guards can read the original text around a match.
+  const kept: number[] = [];
+  let squashed = "";
+  for (let at = 0; at < lower.length; at += 1) {
+    const char = lower.charAt(at);
+    if (/[a-z0-9]/.test(char)) {
+      squashed += char;
+      kept.push(at);
+    }
+  }
+  const endsInNumber = /\d$/.test(wanted);
+  for (let at = squashed.indexOf(wanted); at >= 0; at = squashed.indexOf(wanted, at + 1)) {
+    const start = kept[at];
+    if (start > 0 && /[a-z0-9]/.test(lower.charAt(start - 1))) continue;
+    if (endsInNumber) {
+      const end = kept[at + wanted.length - 1];
+      if (/[0-9]/.test(lower.charAt(end + 1))) continue;
+    }
+    return true;
+  }
+  return false;
 }
 
 function sameItem(left: string, right: string): boolean {
@@ -671,7 +735,7 @@ function titleAboveDue(
   passageIndex: number,
   sentence: string,
   fromLine: number,
-): { name: string | null; nextLine: number } {
+): { item: ItemMatch | null; nextLine: number } {
   const lines = passages[passageIndex]?.text.split("\n") ?? [];
   const wanted = sentence.trim();
   let lineIndex = -1;
@@ -681,19 +745,19 @@ function titleAboveDue(
       break;
     }
   }
-  if (lineIndex < 0) return { name: null, nextLine: fromLine };
+  if (lineIndex < 0) return { item: null, nextLine: fromLine };
   const limit = { left: TITLE_WALK };
   const found = titleFromLines(lines, lineIndex - 1, limit);
-  if (found.blocked || found.name) return { name: found.name, nextLine: lineIndex + 1 };
+  if (found.blocked || found.item) return { item: found.item, nextLine: lineIndex + 1 };
   const firstContent = lines.findIndex((line) => line.trim() !== "");
   if (lineIndex !== firstContent || passageIndex === 0) {
-    return { name: null, nextLine: lineIndex + 1 };
+    return { item: null, nextLine: lineIndex + 1 };
   }
   const previous = passages[passageIndex - 1].text.split("\n");
   const prevLast = [...previous].reverse().find((line) => line.trim() !== "");
-  if (prevLast && isDueStart(prevLast)) return { name: null, nextLine: lineIndex + 1 };
+  if (prevLast && isDueStart(prevLast)) return { item: null, nextLine: lineIndex + 1 };
   return {
-    name: titleFromLines(previous, previous.length - 1, limit).name,
+    item: titleFromLines(previous, previous.length - 1, limit).item,
     nextLine: lineIndex + 1,
   };
 }
@@ -702,23 +766,25 @@ function titleFromLines(
   lines: string[],
   start: number,
   limit: { left: number },
-): { name: string | null; blocked: boolean } {
+): { item: ItemMatch | null; blocked: boolean } {
   for (let i = start; i >= 0 && limit.left > 0; i -= 1) {
     const trimmed = lines[i].trim();
     if (!trimmed) continue;
     limit.left -= 1;
-    if (isDueStart(trimmed)) return { name: null, blocked: true };
+    if (isDueStart(trimmed)) return { item: null, blocked: true };
     if (isStatusOrLabel(trimmed) || /^(?:available\s+after|available\s+from|unlocks|posted(?:\s+on)?)\b/i.test(trimmed)) {
       continue;
     }
-    const leading = leadingItemOnLine(trimmed, false);
-    if (leading) return { name: leading, blocked: false };
+    const leading = leadingItemOnLine(trimmed);
+    if (leading) return { item: leading, blocked: false };
     if (itemName(trimmed)) continue;
-    const name = subjectName(trimmed);
+    // The key and the label come from the same normalised line, so they agree.
+    const label = itemLabel(trimmed);
+    const name = subjectName(label);
     if (!name) continue;
-    return { name, blocked: false };
+    return { item: { key: name, label }, blocked: false };
   }
-  return { name: null, blocked: false };
+  return { item: null, blocked: false };
 }
 
 function normalText(text: string): string {
@@ -770,8 +836,13 @@ function checkModelFact(
   if (!subjectAppears(full, raw.subject)) {
     return { reason: `"${raw.subject}" is not in passage ${index}.` };
   }
-  const name = subjectName(raw.subject);
+  // The label and the key come from the same normalised wording, so they always
+  // agree, and a newline in a model-written subject cannot forge a line in a
+  // later summary.
+  const label = itemLabel(raw.subject);
+  const name = subjectName(label);
   if (!name) return { reason: "The fact names no subject." };
+  const subjectKey = name;
 
   let kind: FactKind;
   let value: string;
@@ -789,13 +860,13 @@ function checkModelFact(
       replaces = raw.replaces.trim();
     }
   } else {
-    kind = dateKind(name);
+    kind = dateKind(subjectKey);
     const listed = catalog.get(raw.passageId) ?? listDates(full, year);
     const chosen = resolveListedDate(listed, raw.value, year, full);
     if (!chosen) {
       return { reason: `The date ${raw.value} is not one of the dates read in passage ${index}.` };
     }
-    if (kind === "exam-date" && !examDateInPassage(full, name, chosen.iso, year)) {
+    if (kind === "exam-date" && !examDateInPassage(full, subjectKey, chosen.iso, year)) {
       return {
         reason: `The date ${chosen.iso} is not tied to an exam in passage ${index}.`,
       };
@@ -814,7 +885,8 @@ function checkModelFact(
   }
 
   const fact: FactDraft = {
-    subject: `${name}:${kind}`,
+    subject: `${subjectKey}:${kind}`,
+    label,
     value,
     role: input.role,
     passage: index,

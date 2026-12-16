@@ -136,6 +136,36 @@ describe("course facts in the store", () => {
       cleanup();
     }
   });
+
+  it("keeps the wording the page used next to the key", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = await savedAndRead(store);
+      store.saveFacts(
+        saved.documentId,
+        saved.versionId,
+        [{ ...deadline, label: "Homework 3" }],
+        "2026-12-07",
+      );
+      const [fact] = store.listFacts("info-5940");
+      expect(fact).toMatchObject({ subject: "homework-3:deadline", label: "Homework 3" });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("saves an empty label when the caller has only a key", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = await savedAndRead(store);
+      const { label, ...withoutLabel } = deadline;
+      expect(label).toBeUndefined();
+      store.saveFacts(saved.documentId, saved.versionId, [withoutLabel], "2026-12-07");
+      expect(store.listFacts("info-5940")[0]?.label).toBe("");
+    } finally {
+      cleanup();
+    }
+  });
 });
 
 describe("document summaries in the store", () => {
