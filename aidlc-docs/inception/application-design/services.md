@@ -6,6 +6,8 @@
 
 Inputs: [design plan](../plans/application-design-plan.md), [components](components.md), [component methods](component-methods.md) and [stories](../user-stories/stories.md). Component IDs C-01–C-13 and logical services S-01–S-05 follow the plan. A logical service is orchestration inside the local runtime, not a separately deployed microservice or an approved Unit of Work.
 
+> **As built (2026-12-16).** This is the approved Inception design record and is not rewritten. One thing it describes is narrower in the shipped product: retrieval is **keyword** (SQLite FTS5) scoped to one course with a result limit. `SearchRequest` is `{ courseId, query, limit? }`. The semantic/vector path and the course/topic, **source, date and version filters** named below were **not built**, so any statement that search applies them, or that semantic acceptance is satisfied, is a design intention rather than a description of the product.
+
 ## 1. Service boundaries
 
 | ID | Service | Entry points and responsibilities | Write capability |

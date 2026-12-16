@@ -10,6 +10,8 @@
 
 Detailed business algorithms, schema migrations, source normalization rules, confidence thresholds, worker limits, OCR/STT packages and index scoring remain for later Functional/NFR Design. Method names identify responsibilities; concrete module packaging remains for Units Generation.
 
+> **As built (2026-12-16).** This is the approved Inception design record and is not rewritten. One thing it describes is narrower in the shipped product: retrieval is **keyword** (SQLite FTS5) scoped to one course with a result limit. `SearchRequest` is `{ courseId, query, limit? }`. The semantic/vector path and the course/topic, **source, date and version filters** named below were **not built**, so any statement that search applies them, or that semantic acceptance is satisfied, is a design intention rather than a description of the product.
+
 ## Delivery status of retained contracts
 
 The method catalogue covers the full planned product. MVP composition uses local capture/import, native text/PDF extraction, original viewing, local organization/AI, scoped retrieval, Ask and the six read-only MCP tools. JevPermission/AuthorizedJevRequest/HostedJevGateway, PermissionReadPort, savePermission, reviewHostedPermission, setJevPermission and hostedRequest parameters are post-MVP contracts only; the MVP neither exposes those commands nor injects those capabilities. OCR/transcription request variants, media locations and advanced visual-recognition outputs are retained for later work. Requesting a deferred adapter in the MVP returns an explicit unsupported capability status rather than a fabricated result.

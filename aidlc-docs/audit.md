@@ -10487,3 +10487,12 @@ does it have to be the same course" / "ok ive saved"
 **Timestamps in this branch are wrong, and this entry records why.** The entries added on this branch between roughly 16:40Z and 18:52Z were stamped from a clock I did not check against UTC, and several are ahead of the commits that carry them: the entry stamped 18:52:00Z was written by a commit made at 17:00Z. They cannot be rewritten, because this log is append-only. This entry is stamped from `date -u` at the moment of writing. Read the earlier stamps as ordering hints, not as receipts, and prefer the commit time for when work actually happened.
 
 ---
+
+## Accuracy pass: the eight application-design documents carry the as-built note
+
+**Timestamp**: 2026-12-16T17:27:25Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The review of the accuracy branch found that my previous entry claimed the filter error was corrected at, in its words, every site, and that was false: the eight documents under `aidlc-docs/inception/application-design/` still described search as applying course, topic, source, date and version filters and as satisfying semantic acceptance. `services.md` was the sharpest case, stating that `search_course` applies course/topic/source/date/version filters to both lexical and semantic candidates, which the shipped `{ courseId, query, limit? }` request does not do. All eight are the approved Inception design record, so they are not rewritten; each now carries a dated as-built note stating that retrieval is keyword FTS5 scoped to one course with a result limit, and that the semantic path and the source, date, topic and version filters were not built."
+**Context**: Submission readiness pass. Review finding, fixed before merge. The earlier claim that every site was corrected is corrected here, not edited in place.
+
+---
