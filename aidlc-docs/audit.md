@@ -10321,3 +10321,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Submission readiness pass. Review finding, fixed before merge.
 
 ---
+
+## Submission readiness: review follow-ups and two audit corrections
+
+**Timestamp**: 2026-12-16T18:30:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "An independent review of the branch returned READY TO MERGE with no blocking defects and four nice-to-fix items. Applied three of them in code or docs: the six-tools list in the technical-environment document now carries an as-built note naming all nine tools and stating that the course-scoping, membership and no-mutation rules hold for all of them; the build-instructions banner no longer claims every version in that file is Vitest 4.0.15, because the closing PRs #55-#59 note in the same file cites 5.1.2; and the reviewer's line-56 FR-12 finding was already fixed in commit c34a06b before the review finished, so nothing was needed there. This entry also corrects two things in my own earlier entries. First, the footprint-correction commit e0cd598 had no audit entry, breaking the per-change logging pattern the rest of the work followed. Second, the entry at 2026-12-16T16:40:00Z said 'Seven documentation gaps' when the pass touched ten areas: the README test count, the Build and Test snapshot, the missing known-issues section, the vision, the technical environment, the requirements, the MVP scope, the state file's current stage, and the two build and integration instruction documents. Both corrections are recorded here rather than by editing the earlier entries, which stay as written."
+**Context**: Submission readiness pass. Review response. The audit stays append-only; the earlier entries are not rewritten.
+
+---

@@ -1,6 +1,6 @@
 # Build Instructions
 
-> **Historical slice (2026-12-05).** This document records the first U-01 library slice, when only `src/library/` existed. The full product has since shipped: the Chrome extension, UI screens, text extraction, word index, model gateway and Ask are all in the tree and merged on `main`. The versions below (Vitest 4.0.15, TypeScript) are that run's, not current ones. For the current build and test state, see [`build-and-test-summary.md`](build-and-test-summary.md).
+> **Historical slice (2026-12-05).** This document records the first U-01 library slice, when only `src/library/` existed. The full product has since shipped: the Chrome extension, UI screens, text extraction, word index, model gateway and Ask are all in the tree and merged on `main`. The versions in the body are that run's — Vitest `4.0.15` in the setup section below — not current ones; the closing note about PRs #55–#59 is a later addition and carries that run's Vitest `5.1.2`. For the current build and test state, see [`build-and-test-summary.md`](build-and-test-summary.md).
 
 **Scope:** The U-01 library slice on this laptop. The Chrome extension, screens, text extraction, word index, model gateway, and Ask are not in the tree.
 
