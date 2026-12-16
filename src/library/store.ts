@@ -1,5 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
-import { closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";import { closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { canvasAttachment, canvasSource } from "../canvas-file.ts";
@@ -454,6 +453,14 @@ export function openStore(dataDir: string): LibraryStore {
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       if (!message.includes("duplicate column")) {
+        // `busy_timeout` already waited five seconds for the write lock, so a
+        // lock here means another process is holding the library. Say what to
+        // do, rather than failing later at the first read of the new column.
+        if (/database is locked/i.test(message)) {
+          throw new Error(
+            "Another process is using this library, so it could not be upgraded. Close the other Course Copilot window and start again.",
+          );
+        }
         throw error;
       }
     }
