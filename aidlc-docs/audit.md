@@ -10115,3 +10115,12 @@ once done, can you go ahead and push PR to main, and tag Chloe. tell her to revi
 **Context**: Follow-up after pull request 63. Construction fix, not a new lifecycle stage. Gradescope tables, Ed lists outside main, wrong-course filing, and Ask citing another course stay out of scope.
 
 ---
+
+## Late date, same-day post, and HW8
+
+**Timestamp**: 2026-12-16T11:00:00Z
+**User Input**: "gather context, and find how to fix. then fix, and retest/reanalyze"
+**AI Response**: "A due lookback now stops at the previous date, so a late date is not a second deadline. The unlock check uses the chosen copy of a day, so posted Nov 16, due Nov 16 keeps Nov 16. HW8 matches a page that says HW 8, and still does not match Homework 8. npm test passed 1036 tests."
+**Context**: Three small claim checks after the passage-year commit. The repeated January/June passage stays out of scope.
+
+---

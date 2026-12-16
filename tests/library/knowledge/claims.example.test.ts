@@ -502,6 +502,18 @@ describe("date formats and item names the rule path reads (fix/date-extraction)"
     expect(facts("Homework 3 is due Oct 5 and Homework 4 is due Oct 12.\n")).toEqual([]);
   });
 
+  it("keeps the due date when a late date follows it", () => {
+    expect(facts("Homework 8 is due 12 NOV (late date 13 NOV).\n")).toEqual([
+      { subject: "homework-8:deadline", value: "2026-11-12", replaces: undefined },
+    ]);
+  });
+
+  it("keeps the due copy when the same day was also posted", () => {
+    expect(facts("Homework 1 posted Nov 16, due Nov 16.\n")).toEqual([
+      { subject: "homework-1:deadline", value: "2026-11-16", replaces: undefined },
+    ]);
+  });
+
   it("borrows a title for a pure due fragment and a short move line", () => {
     expect(ruleFacts(input("Assignment 2:\nDue Oct 1 by 11:59pm\n"))).toEqual([
       expect.objectContaining({ subject: "assignment-2:deadline", value: "2026-10-01" }),
@@ -692,6 +704,28 @@ describe("exam-date grounding", () => {
     expect(gateway.calls[0].prompt).toContain("2027-01-20");
     expect(result.facts).toEqual([
       expect.objectContaining({ subject: "homework-1:deadline", value: "2027-01-20", origin: "rule" }),
+    ]);
+  });
+
+  it("accepts HW8 when the page writes HW 8", async () => {
+    const result = await draftFacts(
+      input("HW 8 is due Nov 2."),
+      fakeGateway.ok({
+        facts: [{ subject: "HW8", kind: "deadline", value: "d1", replaces: null, passageId: "0" }],
+      }),
+    );
+    expect(result.rejected).toEqual([]);
+    expect(result.facts).toEqual([
+      expect.objectContaining({ subject: "homework-8:deadline", value: "2026-11-02" }),
+    ]);
+    const spelledOut = await draftFacts(
+      input("Homework 8 is due Nov 2."),
+      fakeGateway.ok({
+        facts: [{ subject: "HW8", kind: "deadline", value: "d1", replaces: null, passageId: "0" }],
+      }),
+    );
+    expect(spelledOut.rejected.map((entry) => entry.reason)).toEqual([
+      '"HW8" is not in passage 0.',
     ]);
   });
 

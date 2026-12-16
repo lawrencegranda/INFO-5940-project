@@ -473,28 +473,33 @@ export function ruleFacts(input: FactsInput): FactDraft[] {
       }
       const change = CHANGE_WORDS.test(sentence);
       // Without a change word, take the one date a due word sits closest
-      // before ("handed out on Sep. 2 and due on Sep. 16"). Two dates that
-      // both follow a due word cannot be told apart, so neither is taken.
-      const value =
+      // before ("handed out on Sep. 2 and due on Sep. 16"). The lookback stops
+      // at the previous date, so "due 12 NOV (late date 13 NOV)" keeps the
+      // 12th. Two dates that both follow their own due word are not taken.
+      const chosenDate =
         remaining.length === 1
-          ? remaining[0].date
+          ? remaining[0]
           : change
-            ? remaining[remaining.length - 1].date
+            ? remaining[remaining.length - 1]
             : (() => {
-                const due = remaining.filter((date) =>
-                  DATE_WORDS.test(sentence.slice(Math.max(0, date.index - DUE_WINDOW), date.index)),
-                );
-                return due.length === 1 ? due[0].date : null;
+                const due = remaining.filter((date, position) => {
+                  const previous = position > 0 ? remaining[position - 1] : null;
+                  const from = previous
+                    ? Math.max(previous.index + 1, date.index - DUE_WINDOW)
+                    : Math.max(0, date.index - DUE_WINDOW);
+                  return DATE_WORDS.test(sentence.slice(from, date.index));
+                });
+                return due.length === 1 ? due[0] : null;
               })();
-      if (!value) {
+      if (!chosenDate) {
         lastFact = null;
         continue;
       }
-      const chosenDate = remaining.find((entry) => entry.date === value) ?? remaining[0];
       if (dateIsUnlock(passage.text, sentenceStart + chosenDate.index)) {
         lastFact = null;
         continue;
       }
+      const value = chosenDate.date;
       const fact: FactDraft = {
         subject: `${name}:${dateKind(name)}`,
         value,
@@ -634,8 +639,8 @@ function dateIsUnlock(text: string, dateIndex: number): boolean {
 }
 
 function subjectAppears(passage: string, subject: string): boolean {
-  const wanted = normalText(subject);
-  return wanted.length > 0 && normalText(passage).includes(wanted);
+  const wanted = subject.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return wanted.length > 0 && passage.toLowerCase().replace(/[^a-z0-9]+/g, "").includes(wanted);
 }
 
 function sameItem(left: string, right: string): boolean {
