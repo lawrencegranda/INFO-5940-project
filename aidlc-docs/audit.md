@@ -10258,3 +10258,21 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Submission readiness pass. Her account is on Issue #54 and was read rather than inferred.
 
 ---
+
+## Submission readiness: user stories and vision aligned with the build
+
+**Timestamp**: 2026-12-16T17:05:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The checklist requires the user stories, the vision document, the requirements and the technical environment to match what was built. The vision and requirements already carried dated notes; the user stories did not, and US-19 still promised lexical *and* semantic retrieval while the product ships keyword FTS5 search only. Added an as-built note to the stories catalog and to the vision's Retrieve item, and relabelled the phase table's 'local hybrid retrieval' as keyword. The paraphrase criterion under US-19 is recorded as unmet rather than claimed."
+**Context**: Submission readiness pass. Documentation only; no application code changed.
+
+---
+
+## Submission readiness: known-issue 8 widened to the third load-sensitive test
+
+**Timestamp**: 2026-12-16T17:12:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "A full `npm test` run during this pass reported one failure: `course.example.test.tsx` could not find the matching-files dialog while it still read 'Finding matching files…'. The change under test was documentation only. The test passed in isolation and the next two full runs passed at 1056/1056, so it is host-load sensitivity of the same kind as the two timeout tests. Known-issue 8 now names all three, so the summary does not under-report what a reader may see if they run the suite on a busy machine."
+**Context**: Submission readiness pass. Recorded rather than suppressed, and not claimed as fixed.
+
+---
