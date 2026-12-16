@@ -256,11 +256,20 @@ function estimatePromptTokens(promptText: string): number {
   return Math.ceil(promptBytes / BYTES_PER_TOKEN_CONSERVATIVE) + PROMPT_OVERHEAD_TOKENS;
 }
 
+// Options may be present with an undefined value (a caller spreading a partial
+// config), which a plain spread would let override the default. Drop those.
+function resolveOllamaConfig(options: OllamaGatewayOptions) {
+  const defined = Object.fromEntries(
+    Object.entries(options).filter(([, value]) => value !== undefined),
+  ) as OllamaGatewayOptions;
+  return { ...OLLAMA_DEFAULTS, ...defined };
+}
+
 export function estimateOllamaInputTokens(
   req: GatewayRequest,
   options: Pick<OllamaGatewayOptions, "model" | "maxOutputTokens" | "contextTokens"> = {},
 ): number {
-  const config = { ...OLLAMA_DEFAULTS, ...options };
+  const config = resolveOllamaConfig(options);
   return estimatePromptTokens(serializeOllamaRequest(req, config).promptText);
 }
 
@@ -276,7 +285,7 @@ export function measureOllamaWireBytes(
   req: GatewayRequest,
   options: Pick<OllamaGatewayOptions, "model" | "maxOutputTokens" | "contextTokens"> = {},
 ): number {
-  const config = { ...OLLAMA_DEFAULTS, ...options };
+  const config = resolveOllamaConfig(options);
   return Buffer.byteLength(serializeOllamaRequest(req, config).body, "utf8");
 }
 
@@ -284,11 +293,12 @@ export function createOllamaGateway(options: OllamaGatewayOptions = {}): ModelGa
   return {
     fits(req: GatewayRequest): boolean {
       try {
-        const config = { ...OLLAMA_DEFAULTS, ...options };
+        const config = resolveOllamaConfig(options);
         if (
           !positive(config.maxRequestBytes) ||
           !positive(config.contextTokens) ||
           !positive(config.maxOutputTokens) ||
+          !nonempty(config.keepAlive) ||
           !validRequest(req)
         ) {
           return false;
@@ -308,14 +318,14 @@ export function createOllamaGateway(options: OllamaGatewayOptions = {}): ModelGa
       let cancel: (() => void) | undefined;
       let externalSignal: AbortSignal | undefined;
       try {
-        const config = { ...OLLAMA_DEFAULTS, ...options };
+        const config = resolveOllamaConfig(options);
         let url: string;
         try {
           url = endpoint(config.baseUrl);
           if (!nonempty(config.model) || !positive(config.timeoutMs) ||
               config.timeoutMs > 2_147_483_647 || !positive(config.maxRequestBytes) ||
               !positive(config.maxResponseBytes) || !positive(config.maxOutputTokens) ||
-              !positive(config.contextTokens)) {
+              !positive(config.contextTokens) || !nonempty(config.keepAlive)) {
             throw new Error("Invalid configuration");
           }
         } catch {
