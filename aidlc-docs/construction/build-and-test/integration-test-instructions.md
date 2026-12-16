@@ -1,5 +1,7 @@
 # Integration Test Instructions
 
+> **Historical slice (2026-12-05).** This document records the first library-only integration run, before the extension, screens, extraction adapter and model gateway existed. All of those are now in the tree and merged on `main`. For the current integration and end-to-end state, see [`build-and-test-summary.md`](build-and-test-summary.md).
+
 **Scope:** The library process only. The extension, screens, extraction adapter, model gateway, and coding-assistant connection are not in the tree, so they were not part of this run.
 
 ## What was run

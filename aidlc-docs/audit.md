@@ -10240,3 +10240,111 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Fifth review round of pull request 66. Both defects were introduced by earlier fixes to the same function, and both now have tests.
 
 ---
+
+## Submission readiness: docs aligned with what shipped
+
+**Timestamp**: 2026-12-16T16:40:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Audited the repository against the final submission checklist. Code, rules for all four coding agents, secrets, repo visibility and the append-only audit all passed. Seven documentation gaps were found and fixed: the README and Build and Test snapshot claimed 83 files and 996 tests when main has 88 and 1056; Build and Test reported no failures, which the checklist forbids; the vision, technical environment, requirements and MVP scope still described Express, React 18, hybrid semantic retrieval and six MCP tools; the state file still named bb29e83 and said no Construction was authorized; and the build and integration instruction docs described a tree without the extension. Historical records are preserved and dated 'as built' notes added rather than rewritten. Verification: typecheck, 1056 tests in 88 files, both builds."
+**Context**: Submission readiness pass before the December 16 deadline. The remaining gaps are the video (PR #49, still a draft) and the Canvas peer evaluation, both outside the repository.
+
+---
+
+## README setup trial recorded for the checklist
+
+**Timestamp**: 2026-12-16T16:48:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The checklist requires a teammate to follow the README on a laptop where the product was not already set up, and main recorded no such trial. Added Chloe's two runs to Build and Test with the setup steps, what passed, and the one fix they produced: the Node minimum moving to 22.21+ because 22.14 has no FTS5 for text search. Her product findings stay in the known-issues section."
+**Context**: Submission readiness pass. Her account is on Issue #54 and was read rather than inferred.
+
+---
+
+## Submission readiness: user stories and vision aligned with the build
+
+**Timestamp**: 2026-12-16T17:05:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The checklist requires the user stories, the vision document, the requirements and the technical environment to match what was built. The vision and requirements already carried dated notes; the user stories did not, and US-19 still promised lexical *and* semantic retrieval while the product ships keyword FTS5 search only. Added an as-built note to the stories catalog and to the vision's Retrieve item, and relabelled the phase table's 'local hybrid retrieval' as keyword. The paraphrase criterion under US-19 is recorded as unmet rather than claimed."
+**Context**: Submission readiness pass. Documentation only; no application code changed.
+
+---
+
+## Submission readiness: known-issue 8 widened to the third load-sensitive test
+
+**Timestamp**: 2026-12-16T17:12:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "A full `npm test` run during this pass reported one failure: `course.example.test.tsx` could not find the matching-files dialog while it still read 'Finding matching files…'. The change under test was documentation only. The test passed in isolation and the next two full runs passed at 1056/1056, so it is host-load sensitivity of the same kind as the two timeout tests. Known-issue 8 now names all three, so the summary does not under-report what a reader may see if they run the suite on a busy machine."
+**Context**: Submission readiness pass. Recorded rather than suppressed, and not claimed as fixed.
+
+---
+
+## Submission readiness: README trial wording corrected against Chloe's account
+
+**Timestamp**: 2026-12-16T17:22:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Checked my own trial section against Chloe's three Issue #54 comments rather than against my memory of them. Two things were overstated: the trial was a clean copy of the repository on her existing machine, where Node and Ollama were already installed, so it was not a laptop set up from nothing; and her worst load run had eight failures across five files in a run that took over five minutes instead of 58 s, with those five files passing 72/72 alone. The section now states the first, and known-issue 8 carries the measured figure instead of only naming three tests."
+**Context**: Submission readiness pass. Correcting my own earlier wording, not new work.
+
+---
+
+## Submission readiness: historical run headings nested under the dated section
+
+**Timestamp**: 2026-12-16T17:52:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Reading the Build and Test summary the way an instructor would, the current snapshot and known issues are at the top, but the 2026-12-05 library-slice record used top-level headings. Its 'Overall status' block states 'Whole product: Not built, so not tested', which read as the document's own conclusion about the submitted product. Every dated run is now a subsection of 'Historical & Milestone Runs', that section states that its 'not built' and 'not tested' lines belong to their own date and scope, and the Dec 5 blocks carry their dates in the heading. The state file's Risk line now also records the current `main` result at `5320f38` rather than ending at PR #60."
+**Context**: Submission readiness pass. Structure and labels only; no historical result was changed. This edit was lost once when the checkout was reset from under it and is recorded here at the time it was redone.
+
+---
+
+## Submission readiness: the state file's NFR Design line marked as changed in the build
+
+**Timestamp**: 2026-12-16T18:02:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The state file's NFR Design line still listed 'optional semantic score' as part of the approved design with nothing beside it to say the built product has no semantic score. PR #45 removed it, and retrieval is keyword FTS5. The line now carries that note, so a reader comparing the state file with the product does not find a design element that never shipped. Nothing else in the state file names a superseded stack."
+**Context**: Submission readiness pass. One label, no historical claim changed.
+
+---
+
+## Submission readiness: the FR-12 clause where it reads as a live requirement
+
+**Timestamp**: 2026-12-16T18:10:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "An independent review of the branch found that the technical-environment document's retrieval paragraph still states in the present tense that FR-12 requires both lexical and semantic acceptance. The banner at the top of the file already said the semantic index was not built, but the paragraph read on its own asserts a requirement the product does not meet. It now carries its own as-built note: the keyword half shipped with course, source, date and version filters, the semantic clause is recorded as not met and not claimed, and the fail-closed and native-text-access requirements are stated as met because tests cover them."
+**Context**: Submission readiness pass. Review finding, fixed before merge.
+
+---
+
+## Submission readiness: FR-12 and FR-14 marked as built in the requirements table
+
+**Timestamp**: 2026-12-16T18:16:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The requirements table's acceptance column is what a grader reads to see which requirements are met, and two rows still read as satisfied when they are not. FR-12 lists 'lexical and semantic retrieval work on fixture queries' as its criterion, and the semantic half was never built; the cell now records keyword retrieval with course, source, date and version filters as met and tested, and the semantic criterion as not met and not claimed. FR-14 says 'the existing six tools do not mutate the library', which contradicts the nine that shipped; the row now names all nine and drops the stale count. The banner at the top of the file already carried both facts, so this puts them where the table is read on its own."
+**Context**: Submission readiness pass. Review finding, fixed before merge.
+
+---
+
+## Submission readiness: review follow-ups and two audit corrections
+
+**Timestamp**: 2026-12-16T18:30:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "An independent review of the branch returned READY TO MERGE with no blocking defects and four nice-to-fix items. Applied three of them in code or docs: the six-tools list in the technical-environment document now carries an as-built note naming all nine tools and stating that the course-scoping, membership and no-mutation rules hold for all of them; the build-instructions banner no longer claims every version in that file is Vitest 4.0.15, because the closing PRs #55-#59 note in the same file cites 5.1.2; and the reviewer's line-56 FR-12 finding was already fixed in commit c34a06b before the review finished, so nothing was needed there. This entry also corrects two things in my own earlier entries. First, the footprint-correction commit e0cd598 had no audit entry, breaking the per-change logging pattern the rest of the work followed. Second, the entry at 2026-12-16T16:40:00Z said 'Seven documentation gaps' when the pass touched ten areas: the README test count, the Build and Test snapshot, the missing known-issues section, the vision, the technical environment, the requirements, the MVP scope, the state file's current stage, and the two build and integration instruction documents. Both corrections are recorded here rather than by editing the earlier entries, which stay as written."
+**Context**: Submission readiness pass. Review response. The audit stays append-only; the earlier entries are not rewritten.
+
+---
+
+## Submission readiness: the nine-tools scoping claim corrected
+
+**Timestamp**: 2026-12-16T18:40:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Checked my own as-built note against `src/mcp/tools.ts` and `src/mcp/README.md` rather than trusting the wording I wrote a few minutes earlier. The note said the rule that every tool except `list_courses` requires a `courseId` holds for all nine. It does not: `get_deadlines` and `list_course_documents` take an optional `courses` list and can span courses, which the MCP README already states as 'No (optional `courses` list)'. The note now says the courseId rule describes the original six only, and that the no-mutation rule and membership checks on exact references are what carry over to all nine."
+**Context**: Submission readiness pass. Correcting my own overclaim before merge.
+
+---
+
+## Submission readiness: c34a06b recorded work that was not in the tree
+
+**Timestamp**: 2026-12-16T18:52:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "An independent review of the branch's later commits found that commit c34a06b, which says it corrected the retrieval paragraph in `docs/technical-environment.md` so the semantic clause no longer read as a live requirement, changed only `aidlc-docs/audit.md`. The working-tree edit had been lost when the checkout was reset from under it, and the preceding audit entry survived, so the branch carried a record of work that was not present. The paragraph fix is now in the tree, and every other edit this branch claims was checked against the tree in the same pass and is present: the stories as-built note, the vision Retrieve note, the state file's NFR Design and Risk lines, the FR-12 and FR-14 table rows, the MVP scope row, both historical banners, the known-issues and historical-heading changes in the summary, the README trial heading, and the nine-tools note."
+**Context**: Submission readiness pass. Review finding, fixed before merge. The earlier entry is left as written; this one records the correction.
+
+---
