@@ -5,6 +5,14 @@
 **Status:** November 23 revised Inception artifacts approved by [Lawrence’s approval](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386) at 2026-11-23T22:37:29Z. The baseline was approved on 2026-11-19T19:26:39Z after reconciliation of 43 decisions and eight clarifications. That historical approval remains in `aidlc-docs/audit.md`; the separate November 23 response approves this revision. Work continues on existing PR #8, before Construction.
 **Source of decisions:** `requirement-verification-questions.md`, `requirements-clarification-questions.md`, `decision-register.md`, `aidlc-docs/audit.md`.
 
+> **As built (2026-12-16).** This specification is the approved Inception record and is not rewritten. Three clauses are narrower in the shipped product, so read them as follows:
+>
+> - **FR-12:** retrieval is **keyword** (SQLite FTS5) with course, source, date and version filters. The vector/semantic half was not built; semantic duplicate scoring was removed in PR #45.
+> - **FR-14:** the MCP server exposes **nine** read-only tools, not six. The three added are `get_deadlines`, `list_course_documents`, and `read_document_passages`.
+> - **FR-10 / FR-11:** claim extraction and conflict display are built and in use, with the limits recorded in [`build-and-test-summary.md`](../../construction/build-and-test/build-and-test-summary.md).
+>
+> Construction is complete through Build and Test and merged on `main`; Operations is out of scope.
+
 **Current scope amendment:** The MVP includes **Ask and local MCP**. Local course-grounded Ask is added as FR-16; FR-14 retains local read-only Codex MCP. The historical Q34 no-chat choice is superseded for this bounded Ask feature, not rewritten. Jev and advanced media capabilities are retained for later iterations; remote ChatGPT/hosted MCP is also deferred beyond the current MVP. The [MVP allocation](mvp-scope.md) distinguishes current delivery from the retained backlog. See the [amendment record](decision-register.md#november-23-scope-amendment--ask-and-local-mcp).
 
 ## 1. Intent analysis

@@ -1,14 +1,27 @@
 # Build and Test Summary
 
-## Latest Verification Snapshot (`main`, PRs #55–#60)
+## Latest Verification Snapshot (`main`, after PRs #63–#67)
 
-- **Codebase & tests:** over **50,000** lines of TypeScript, TSX, CSS, HTML, and build scripts (`src/`, `26,585` lines across `86` files; `tests/`, `24,445` lines across `98` files; `scripts/`, `520` lines across `6` files), plus `20,842` lines of AI-DLC artifacts in `aidlc-docs/` (`79` files) and `81,790` total tracked text lines excluding `package-lock.json`. Verified at **`83` test files, `996/996` tests passing** (`0` failed, `0` todo) via `npm test`, plus `npm run typecheck`, `npm run build:ui`, `npm run build:extension`, and `npm run smoke:pdf-capture` (8/8 Chromium checks) on merged `main` at `bb29e83` (Node `v22.23.3`, npm `10.9.9`).
+- **Codebase & tests:** over **50,000** lines of TypeScript, TSX, CSS, HTML, and build scripts (`src/`, `27,440` lines across `89` files; `tests/`, `25,697` lines across `104` files; `scripts/`, `520` lines across `6` files), plus `20,341` lines of AI-DLC artifacts in `aidlc-docs/` (`79` files) and `84,302` total tracked text lines excluding `package-lock.json`. Verified at **`88` test files, `1056/1056` tests passing** (`0` failed, `0` todo) via `npm test`, plus `npm run typecheck`, `npm run build:ui`, `npm run build:extension`, and `npm run smoke:pdf-capture` (8/8 Chromium checks) on merged `main` at `5320f38` (Node `v22.23.3`, npm `10.9.9`).
 - **Live model & MCP checks:** `npm run smoke:gateway` and `npm run smoke:knowledge` passed against local Ollama (`qwen3-vl:8b-instruct`), and all `9` read-only stdio MCP tools passed against `http://127.0.0.1:4310`.
 - **Live capture acceptance (PR #60, handoff build `f89f1c9`):** Lawrence confirmed Gradescope grades and PDFs; Canvas grades, Word documents, Excel spreadsheets, and PDFs; and EdStem PDFs and announcements all work.
-- **Automated vs. manual split:** `996` automated tests (unit, HTTP integration, React UI, and `fast-check` property-based) plus eight Chromium popup checks cover the code paths; manual checks cover what tests cannot, namely real browsers, a live model on real coursework, and the Chrome extension on live sites.
+- **Automated vs. manual split:** `1056` automated tests (unit, HTTP integration, React UI, and `fast-check` property-based) plus eight Chromium popup checks cover the code paths; manual checks cover what tests cannot, namely real browsers, a live model on real coursework, and the Chrome extension on live sites.
 - **Full-team manual testing on real coursework:** every teammate installed and ran the product and tried it on their own current classes across **Canvas** (pages, announcements, PDFs), **Ed Discussion** (posts and attachments), **Gradescope** (courses and opened PDF tabs), and general course websites, checking Inbox filing, Courses, Deadlines, Conflicts, and Ask with Ollama on and off, plus the read-only MCP server ([Issue #54](https://github.com/lawrencegranda/INFO-5940-project/issues/54)).
 - **Browser, model & site evidence:** Playwright verified desktop and `375px` mobile Ask/Inbox/Courses flows, the eight PDF-capture popup checks, and an isolated port-4319 `gemma3:4b` rebuild that recovered `7` dated facts via `Re-extract` on CS 6850 coursework where the older stored build found `0` (`PR #59`). Before-and-after passage counts for captured Canvas, Ed Discussion, Gradescope, and `cs.cornell.edu` pages are in [`real-site-capture-trial.md`](real-site-capture-trial.md).
 - **Operations:** Out of scope / not started.
+
+## Known Issues Still Open on `main` (2026-12-16)
+
+These are not fixed for submission. Each was reproduced after the date work merged in PRs #63–#67.
+
+1. **Dense tables still exceed the 60-second model budget.** The ORIE 5340 grades table and the Gradescope dashboard each produce around a dozen facts in one passage, and the model does not finish inside `timeoutMs`. Both save no dates. Measured on merged `main`: 90 s with no result, twice. Bounding this needs the table read by the rules rather than by the model.
+2. **A partial rejection can silently drop a stored fact.** `buildFacts` saves a partial set while `saveFacts` deletes the document's previous rows, so any future rejection can lose a fact that was already stored. This is why the date checker guards were withdrawn rather than extended, and it should be its own change before any guard is rebuilt.
+3. **Ed thread lists keep almost no text.** Since the `<main>` pruning in PR #55, an Ed discussion list reads only "…Discussion / Select a thread". Single Ed posts read normally. A Re-extract that reads nothing keeps the earlier facts, so an old false conflict can stay visible.
+4. **Filing suggestions can be wrong on real pages.** An ENMGT 6020 Canvas announcement was suggested for COMM 2450, and a PDF suggestion was rejected because the model cited a passage it was not sent. Manual filing works.
+5. **Ask across all courses can cite the wrong course.** The claim check verifies that a cited passage was retrieved, not that it answers the question asked. Left open on purpose in PR #63.
+6. **Identical bytes saved to two courses are shared.** Version storage and course membership are one row set, so a change at one address appears under the other. Left open on purpose in PR #63.
+7. **Gradescope inside Canvas saves only the Canvas frame.** Opening Gradescope in its own tab is the documented way to save it.
+8. **Two tests time out under heavy host load.** `ask-harness` and `remove.property` fail a 5 s timeout when the machine is busy, pass in isolation, and fail the same way on earlier commits. Not a product defect.
 
 ---
 

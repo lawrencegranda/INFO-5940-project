@@ -3,6 +3,17 @@
 **Course:** Cornell INFO 5940, Fall 2026 — Group 17  
 **Method:** AWS AI-DLC v1.0.1. Historical input approval for the `candidate/course-copilot` Inception track: 2026-11-19T19:26:39Z. Runtime model and integration benchmarks remain unverified; proposed evaluation timing is distinguished below.
 
+> **As built (2026-12-16).** This document records the Inception proposal and is kept as the approved record. Where the build differs, the build is the truth:
+>
+> - **HTTP server:** Node's built-in `node:http`, not Express.
+> - **UI:** React `19.3`, not React 18.
+> - **Storage:** SQLite with FTS5 keyword search. The proposed semantic index was **not built**; semantic duplicate scoring was removed in PR #45, and retrieval is keyword-only with filters. FR-12 should be read as keyword retrieval.
+> - **MCP tools:** **nine** read-only tools, not six. The three added are `get_deadlines`, `list_course_documents`, and `read_document_passages`.
+> - **TypeScript and Vitest:** TypeScript `7.0`, Vitest `5.1`.
+> - **Construction is complete** through Build and Test, and merged on `main`. Operations is out of scope.
+>
+> Current verified state is in [`build-and-test-summary.md`](../aidlc-docs/construction/build-and-test/build-and-test-summary.md) and [`README.md`](../README.md).
+
 **Approved corrective review:** November 23 on existing PR #8. The MVP includes local Ask and local MCP; Jev and advanced media capabilities are retained for later iterations. The revised Inception artifacts were approved in [Lawrence’s approval](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386) at 2026-11-23T22:37:29Z. This accepts the documented evaluation approach, not a final model, compatibility result or benchmark. The six MCP tools/course scope reconcile existing contracts; focused local Ask is the separate FR-16/US-26 amendment. Safi's [three technical-review comments](https://github.com/lawrencegranda/INFO-5940-project/pull/7#discussion_r4669544807) supply named technical baselines and example feedback. Following Iris's review, a manual model probe is proposed during authorized early Construction as input to NFR Requirements; real-pipeline checks follow later. This pass runs no model or integration benchmark.
 
 ## Language, framework, package management

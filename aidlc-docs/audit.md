@@ -10240,3 +10240,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Fifth review round of pull request 66. Both defects were introduced by earlier fixes to the same function, and both now have tests.
 
 ---
+
+## Submission readiness: docs aligned with what shipped
+
+**Timestamp**: 2026-12-16T16:40:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Audited the repository against the final submission checklist. Code, rules for all four coding agents, secrets, repo visibility and the append-only audit all passed. Seven documentation gaps were found and fixed: the README and Build and Test snapshot claimed 83 files and 996 tests when main has 88 and 1056; Build and Test reported no failures, which the checklist forbids; the vision, technical environment, requirements and MVP scope still described Express, React 18, hybrid semantic retrieval and six MCP tools; the state file still named bb29e83 and said no Construction was authorized; and the build and integration instruction docs described a tree without the extension. Historical records are preserved and dated 'as built' notes added rather than rewritten. Verification: typecheck, 1056 tests in 88 files, both builds."
+**Context**: Submission readiness pass before the December 16 deadline. The remaining gaps are the video (PR #49, still a draft) and the Canvas peer evaluation, both outside the repository.
+
+---

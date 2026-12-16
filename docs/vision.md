@@ -2,7 +2,9 @@
 
 **Course:** Cornell INFO 5940, Fall 2026, Group 17  
 **AI-DLC:** v1.0.1, Inception  
-**Review status:** November 23 revised Inception artifacts approved by [Lawrence’s approval](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386) at 2026-11-23T22:37:29Z on existing PR #8. Baseline input approval on 2026-11-19T19:26:39Z remains historical. Inception is complete through Units Generation; STOP before Construction.
+**Review status:** November 23 revised Inception artifacts approved by [Lawrence’s approval](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386) at 2026-11-23T22:37:29Z on existing PR #8. Baseline input approval on 2026-11-19T19:26:39Z remains historical.
+
+> **As built (2026-12-16).** This vision was approved at Inception and is kept as the historical record. Construction has since completed and merged on `main`, so the "STOP before Construction" checkpoint no longer applies. Two scope notes for what was shipped: retrieval is keyword search with filters (**no semantic/vector index**), and the MCP server exposes **nine** read-only tools rather than six. See [`README.md`](../README.md) for the built product.
 
 **Current scope:** The MVP centers on local Ask and read-only local MCP with their supporting native-text/PDF evidence library. Jev and advanced media features are retained for later iterations. The [delivery allocation](../aidlc-docs/inception/requirements/mvp-scope.md) identifies the approved current commitments and retained deferred work.
 
