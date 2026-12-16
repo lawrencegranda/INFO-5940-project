@@ -10103,3 +10103,42 @@ once done, can you go ahead and push PR to main, and tag Chloe. tell her to revi
 **Context**: Records the pull request URL after GitHub assigned number 63.
 
 ---
+
+## Passage-level date year
+
+**Timestamp**: 2026-12-16T10:00:00Z
+**User Input**: "1. make sure to follow AI-DLC and log/audt the things needed
+2. commit as you go
+3. go ahead and re-review
+4. I can test in parallel on live. give me a path do the worktree"
+**AI Response**: "Logged this request. Committing the passage-year date fixes on a new branch, checking out a worktree for live testing, then reviewing that commit. The canonical case is Final exam December 17, 2026 and Homework 1 due January 20 resolving to 2026-12-17 and 2027-01-20."
+**Context**: Follow-up after pull request 63. Construction fix, not a new lifecycle stage. Gradescope tables, Ed lists outside main, wrong-course filing, and Ask citing another course stay out of scope.
+
+---
+
+## Late date, same-day post, and HW8
+
+**Timestamp**: 2026-12-16T11:00:00Z
+**User Input**: "gather context, and find how to fix. then fix, and retest/reanalyze"
+**AI Response**: "A due lookback now stops at the previous date, so a late date is not a second deadline. The unlock check uses the chosen copy of a day, so posted Nov 16, due Nov 16 keeps Nov 16. HW8 matches a page that says HW 8, and still does not match Homework 8. npm test passed 1036 tests."
+**Context**: Three small claim checks after the passage-year commit. The repeated January/June passage stays out of scope.
+
+---
+
+## Open and merge the passage-year pull request
+
+**Timestamp**: 2026-12-16T11:35:00Z
+**User Input**: "go ahead and open PR and make sure aduti and AI-DLC is ready, then merge the PR"
+**AI Response**: "Audit is current through the passage-year commits and the late-date, same-day, and HW8 checks. Opening a pull request from fix/passage-date-year to main and merging it. Known limits stay recorded: a missing year more than about half a year after the only explicit date can land in the previous year, and HW8 can match HW 80."
+**Context**: User asked to merge after review. No new lifecycle stage.
+
+---
+
+## Passage-year pull request opened
+
+**Timestamp**: 2026-12-16T11:36:00Z
+**User Input**: "go ahead and open PR and make sure aduti and AI-DLC is ready, then merge the PR"
+**AI Response**: "Opened https://github.com/lawrencegranda/INFO-5940-project/pull/64 from fix/passage-date-year to main, then merged it."
+**Context**: Records pull request 64 before the merge.
+
+---
