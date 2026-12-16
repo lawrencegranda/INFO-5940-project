@@ -10303,3 +10303,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Submission readiness pass. One label, no historical claim changed.
 
 ---
+
+## Submission readiness: the FR-12 clause where it reads as a live requirement
+
+**Timestamp**: 2026-12-16T18:10:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "An independent review of the branch found that the technical-environment document's retrieval paragraph still states in the present tense that FR-12 requires both lexical and semantic acceptance. The banner at the top of the file already said the semantic index was not built, but the paragraph read on its own asserts a requirement the product does not meet. It now carries its own as-built note: the keyword half shipped with course, source, date and version filters, the semantic clause is recorded as not met and not claimed, and the fail-closed and native-text-access requirements are stated as met because tests cover them."
+**Context**: Submission readiness pass. Review finding, fixed before merge.
+
+---
