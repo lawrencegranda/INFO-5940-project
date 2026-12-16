@@ -675,37 +675,20 @@ function wordRuns(text: string): string[] {
 
 // Whether the passage says this item.
 //
-// Every run must match, except the last: when it is letters, the page may
-// continue it, because a page often heads a section in the plural ("Midterms"
-// for "Midterm") and that must still name the item. When the last run is a
-// number it must match exactly, so a page about Homework 10 cannot prove a
-// fact about Homework 1.
+// The page may separate or abbreviate the words, so the subject is matched
+// with up to two separators allowed between its characters: "Midterm" matches
+// "Mid-Term" and "Midterms", "HW 8" matches "H.W. 8" and "hw8", and "Prelim 2"
+// matches "Pre-lim 2". One guard: when the subject ends in a digit, the
+// passage may not continue that number, so a page about Homework 10 cannot
+// prove a fact about Homework 1.
 function subjectAppears(passage: string, subject: string): boolean {
-  const wanted = wordRuns(subject);
-  if (wanted.length === 0) return false;
-  const runs = wordRuns(passage);
-  const last = wanted[wanted.length - 1];
-  const lastIsNumber = /^\d+$/.test(last);
-  for (let start = 0; start + wanted.length <= runs.length; start += 1) {
-    let matched = true;
-    for (let offset = 0; offset < wanted.length; offset += 1) {
-      const want = wanted[offset];
-      const have = runs[start + offset];
-      if (offset === wanted.length - 1 && !lastIsNumber) {
-        if (!have.startsWith(want)) {
-          matched = false;
-          break;
-        }
-        continue;
-      }
-      if (have !== want) {
-        matched = false;
-        break;
-      }
-    }
-    if (matched) return true;
-  }
-  return false;
+  const letters = subject.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  if (letters.length === 0) return false;
+  const body = [...letters].join("[^a-z0-9]{0,2}");
+  // The guard reads the raw text, so a number followed by a separator ("Lab 4
+  // 6 NOV") is not mistaken for a longer number ("Lab 46").
+  const guard = /\d$/.test(letters) ? "(?![0-9])" : "";
+  return new RegExp(`${body}${guard}`, "i").test(passage);
 }
 
 function sameItem(left: string, right: string): boolean {

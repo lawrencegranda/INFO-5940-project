@@ -835,6 +835,25 @@ describe("matching a model's item name against the page", () => {
     ]);
   });
 
+  it("accepts a page that separates or abbreviates the words", async () => {
+    // Main accepted these, because it compared letters and digits as one
+    // string. A run-based comparison rejected them, so the spelling tolerance
+    // is kept: the page may put up to two separators inside the name.
+    const cases: Array<[string, string]> = [
+      ["Mid-Term exam\nStatler Hall 185", "Midterm"],
+      ["Midterms\nStatler Hall 185", "Midterm"],
+      ["H.W. 8\nStatler Hall 185", "HW 8"],
+      ["Pre-lim 2\nStatler Hall 185", "Prelim 2"],
+    ];
+    for (const [page, subject] of cases) {
+      const result = await withSubject(page, [
+        { subject, kind: "exam-place", value: "Statler Hall 185", replaces: null, passageId: "0" },
+      ]);
+      expect(result.rejected).toEqual([]);
+      expect(result.facts.some((fact) => fact.origin === "model")).toBe(true);
+    }
+  });
+
   it("does not prove one item number with a longer one", async () => {
     // "Homework 1" must not be proven by a page about Homework 10. The rule
     // path already finds the real item, so the model fact is the risk.

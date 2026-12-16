@@ -10182,3 +10182,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Second review round of pull request 66. Both findings were reproduced and fixed; the Quiz3 kind flip stays a recorded limit.
 
 ---
+
+## Item label: matching across the page's own separators
+
+**Timestamp**: 2026-12-16T13:52:00Z
+**User Input**: "re-run the reviews, and tell me if ready for merge."
+**AI Response**: "A review found that the run-based name comparison rejected spellings main accepted. A page writing 'Mid-Term', 'H.W. 8', or 'Pre-lim 2' no longer named 'Midterm', 'HW 8', or 'Prelim 2', and because exam places come only from the model the room was lost entirely. Reproduced. The comparison now matches the subject's letters and digits with up to two separators allowed between them, which restores main's tolerance while keeping the number guard. Verified both directions, including that 'Lab 4' followed by '6 NOV' still matches. Verification: typecheck, 1048 tests in 86 files."
+**Context**: Third review round of pull request 66. Both this and the earlier plural finding came from the same comparison and are now covered by tests.
+
+---
