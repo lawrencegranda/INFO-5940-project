@@ -116,10 +116,12 @@ describe("facts build flight", () => {
         return { ...read, textReadId: `${read.textReadId}-next` };
       };
       let generates = 0;
+      // Answer cleanly, so one build makes one call and the count is the number
+      // of builds. The retry on a failed call would otherwise double it.
       const gateway: ModelGateway = {
         async generate() {
           generates += 1;
-          return { status: "unavailable", reason: "off" };
+          return { status: "ok", model: "probe", data: { facts: [] } };
         },
       };
       await trackFactsBuild(store, gateway, saved.documentId, saved.versionId);
@@ -157,11 +159,13 @@ describe("facts build flight", () => {
         return { ...read, textReadId: `${read.textReadId}-next` };
       };
       let generates = 0;
+      // Answer cleanly, so one build makes one call and the count is the number
+      // of builds. The retry on a failed call would otherwise double it.
       const gateway: ModelGateway = {
         async generate() {
           generates += 1;
           moved = true;
-          return { status: "unavailable", reason: "off" };
+          return { status: "ok", model: "probe", data: { facts: [] } };
         },
       };
       await trackFactsBuild(store, gateway, saved.documentId, saved.versionId);

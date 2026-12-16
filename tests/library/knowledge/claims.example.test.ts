@@ -274,19 +274,31 @@ describe("course facts with the model", () => {
   });
 
   it("rejects a missing passage, a place not in the passage, an earlier date not in it, and a non-fact", async () => {
-    const gateway = fakeGateway.ok({
-      facts: [
-        { subject: "Assignment 2", kind: "deadline", value: "2026-11-20", replaces: null, passageId: "7" },
-        { subject: "Midterm", kind: "exam-place", value: "Gates Hall G01", replaces: null, passageId: "0" },
-        { subject: "Assignment 2", kind: "deadline", value: "2026-11-20", replaces: "2026-11-18", passageId: "1" },
-        "Assignment 2 is due soon",
-      ],
+    // One request per passage now, so the answer follows the passage it was
+    // given, the way a real model does.
+    const gateway = fakeGateway.ok((req) => {
+      const id = req.passages[0]?.passageId ?? "0";
+      return {
+        facts: [
+          ...(id === "0"
+            ? [{ subject: "Midterm", kind: "exam-place", value: "Gates Hall G01", replaces: null, passageId: "0" }]
+            : []),
+          ...(id === "1"
+            ? [{ subject: "Assignment 2", kind: "deadline", value: "2026-11-20", replaces: "2026-11-18", passageId: "1" }]
+            : []),
+          ...(id === "0"
+            ? [{ subject: "Assignment 2", kind: "deadline", value: "2026-11-20", replaces: null, passageId: "7" }]
+            : []),
+          "Assignment 2 is due soon",
+        ],
+      };
     });
     const result = await draftFacts(input(exam, syllabus), gateway);
 
     expect(result.rejected.map((entry) => entry.reason)).toEqual([
-      "Passage 7 is not one of this document's passages.",
       '"Gates Hall G01" is not in passage 0.',
+      "Passage 7 is not one of this document's passages.",
+      "The answer is not a fact.",
       'The earlier date "2026-11-18" is not in passage 1.',
       "The answer is not a fact.",
     ]);
@@ -730,13 +742,18 @@ describe("exam-date grounding", () => {
   });
 
   it("rejects a subject or a date id from another passage", async () => {
+    // One request per passage: each answer names a passage that was not sent.
     const result = await draftFacts(
       input("Notes mention Nov 2.", "Later notes mention Nov 16."),
-      fakeGateway.ok({
-        facts: [
-          { subject: "Not in the passage", kind: "deadline", value: "d1", replaces: null, passageId: "0" },
-          { subject: "Nov 16", kind: "deadline", value: "d2", replaces: null, passageId: "1" },
-        ],
+      fakeGateway.ok((req) => {
+        const sent = req.passages[0]?.passageId ?? "0";
+        return {
+          facts: [
+            sent === "0"
+              ? { subject: "Not in the passage", kind: "deadline", value: "d1", replaces: null, passageId: "0" }
+              : { subject: "Nov 16", kind: "deadline", value: "d2", replaces: null, passageId: "1" },
+          ],
+        };
       }),
     );
     expect(result.facts).toEqual([]);

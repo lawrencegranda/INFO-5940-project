@@ -26,6 +26,48 @@ export type OllamaGatewayOptions = {
   signal?: AbortSignal;
 };
 
+// Load the model into memory before a page needs it. A cold load measured at
+// 117 s on this machine, longer than any single request may take, so the first
+// real page after a restart is the one that fails. This runs at startup, in the
+// background, and a failure is silent: a model that is not running is the same
+// as a model that is not installed, and the rule path still works.
+export async function warmUpOllamaModel(options: {
+  baseUrl?: string;
+  model: string;
+  fetch?: typeof globalThis.fetch;
+  // Long enough for a cold load on a slow machine.
+  timeoutMs?: number;
+  // How long Ollama keeps it resident after this call. Ollama's own default is
+  // five minutes, which is short for a page saved now and read later.
+  keepAlive?: string;
+} = { model: OLLAMA_DEFAULTS.model }): Promise<boolean> {
+  try {
+    const url = new URL("/api/generate", endpoint(options.baseUrl ?? OLLAMA_DEFAULTS.baseUrl)).href;
+    const signal = AbortSignal.timeout(options.timeoutMs ?? 300_000);
+    const response = await (options.fetch ?? globalThis.fetch)(url, {
+      method: "POST",
+      redirect: "error",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: options.model,
+        prompt: "Reply with the word ready.",
+        stream: false,
+        keep_alive: options.keepAlive ?? "30m",
+        options: { num_predict: 1 },
+      }),
+      signal,
+    });
+    if (response.redirected || !response.ok) {
+      void response.body?.cancel().catch(() => {});
+      return false;
+    }
+    await response.arrayBuffer();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const SYSTEM = [
   "Return only JSON matching outputSchema, using the supplied task and evidence.",
   "scope names the caller's permitted course, courses, or single unfiled item.",
@@ -181,6 +223,9 @@ function serializeOllamaRequest(
     system: SYSTEM,
     prompt: promptText,
     stream: false,
+    // Keep the model resident between pages. Ollama's five-minute default is
+    // shorter than a study session, and a cold reload costs more than a call.
+    keep_alive: "30m",
     format: input.outputSchema,
     options: {
       temperature: 0,

@@ -10142,3 +10142,16 @@ once done, can you go ahead and push PR to main, and tag Chloe. tell her to revi
 **Context**: Records pull request 64 before the merge.
 
 ---
+
+## Facts reliability: one passage per request, late dates, post times, warm-up
+
+**Timestamp**: 2026-12-16T12:32:00Z
+**User Input**: "1. we want to split the PR
+2. we can do 1 passage per call
+3. can we warm up the model on the load/start of the library or something? what is better? or maybe just keep 60s and retry?
+4. go ahead with the brainstorming + fixes.
+feel free to merge what is ready. but make sure to follow AIDLC"
+**AI Response**: "Measured before changing anything. The grades table answers 12 facts in 56 to 122 s, and 117 s cold, so the time goes on writing facts rather than reading the page. One passage per call took 18, 49, 26 and 4 s, the slowest inside the 60 s limit. A single prompt line removed the late-date duplicates, 6 facts down to 3. Then implemented: one passage per request with a retry and a stop after two failures in a row; a late-date prompt line plus a deterministic guard; a post-timestamp guard found by the live test; and a startup warm-up with keep_alive 30m. Live on the seven real pages: the grades table went from 0 facts to 13, and the Ed thread from 3 conflicts to 0. Verification: typecheck, 1043 tests in 86 files."
+**Context**: Construction fix after pull request 64. Plan at u-01-facts-reliability-code-generation-plan.md. One grades-page conflict between the due date and the submitted time remains, recorded as a known limit and left for the table work.
+
+---
