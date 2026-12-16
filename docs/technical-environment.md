@@ -55,6 +55,8 @@ Version identity is based on explicit source identity and content hashes; changi
 
 Local indexed retrieval combines exact/full-text queries, semantic embeddings, course/topic filters, and version/authority rules. FR-12 requires both lexical and semantic acceptance; temporary embedding unavailability must not block deterministic keyword/metadata fallback, but keyword success alone does not satisfy semantic acceptance. Local retrieval operates independently of Jev; hosted classification/routing/reranking is retained for a later iteration. Fail closed on unsupported evidence and preserve native-text/metadata access when the local model or embeddings are unavailable.
 
+> **As built (2026-12-16):** only the keyword half of the paragraph above shipped. Exact/full-text queries with course, source, date and version filters are in the product; semantic embeddings are not, so the semantic acceptance clause is **not met and not claimed**. The "fail closed" and "preserve native-text access" requirements are met and are covered by tests.
+
 The six tools established in [Application Design](../aidlc-docs/inception/application-design/component-methods.md) are:
 
 > **As built (2026-12-16):** nine read-only tools shipped, not six. The list below is the original six; in addition the server exposes `get_deadlines`, `list_course_documents` and `read_document_passages`. Two of those three can span courses: they take an optional `courses` list, so the "every tool except `list_courses` requires `courseId`" rule below describes the original six only. The no-mutation rule and the course-membership checks on exact references hold for all nine.

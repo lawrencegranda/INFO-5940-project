@@ -10339,3 +10339,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Submission readiness pass. Correcting my own overclaim before merge.
 
 ---
+
+## Submission readiness: c34a06b recorded work that was not in the tree
+
+**Timestamp**: 2026-12-16T18:52:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "An independent review of the branch's later commits found that commit c34a06b, which says it corrected the retrieval paragraph in `docs/technical-environment.md` so the semantic clause no longer read as a live requirement, changed only `aidlc-docs/audit.md`. The working-tree edit had been lost when the checkout was reset from under it, and the preceding audit entry survived, so the branch carried a record of work that was not present. The paragraph fix is now in the tree, and every other edit this branch claims was checked against the tree in the same pass and is present: the stories as-built note, the vision Retrieve note, the state file's NFR Design and Risk lines, the FR-12 and FR-14 table rows, the MVP scope row, both historical banners, the known-issues and historical-heading changes in the summary, the README trial heading, and the nine-tools note."
+**Context**: Submission readiness pass. Review finding, fixed before merge. The earlier entry is left as written; this one records the correction.
+
+---
