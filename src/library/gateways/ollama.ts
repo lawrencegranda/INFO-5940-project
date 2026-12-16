@@ -11,6 +11,9 @@ export const OLLAMA_DEFAULTS = Object.freeze({
   // Prompt and answer together. Ollama's own default depends on the computer and can be too
   // small for a long syllabus, so every request names it.
   contextTokens: 16_384,
+  // Keep the model resident between pages. Ollama's five-minute default is
+  // shorter than a study session, and a cold reload costs more than a call.
+  keepAlive: "30m",
 });
 
 export type OllamaGatewayOptions = {
@@ -21,6 +24,9 @@ export type OllamaGatewayOptions = {
   maxResponseBytes?: number;
   maxOutputTokens?: number;
   contextTokens?: number;
+  // How long Ollama keeps the model resident after a request. Defaults to
+  // OLLAMA_DEFAULTS.keepAlive; set "0" to unload as soon as a request ends.
+  keepAlive?: string;
   fetch?: typeof globalThis.fetch;
   // A factory-level cancellation signal; GatewayRequest stays unchanged.
   signal?: AbortSignal;
@@ -40,6 +46,9 @@ export async function warmUpOllamaModel(options: {
   // How long Ollama keeps it resident after this call. Ollama's own default is
   // five minutes, which is short for a page saved now and read later.
   keepAlive?: string;
+  // Must match the context the real requests name, or Ollama loads an instance
+  // at a different size and the first real request pays for a reload anyway.
+  contextTokens?: number;
 } = { model: OLLAMA_DEFAULTS.model }): Promise<boolean> {
   try {
     const url = new URL("/api/generate", endpoint(options.baseUrl ?? OLLAMA_DEFAULTS.baseUrl)).href;
@@ -52,8 +61,13 @@ export async function warmUpOllamaModel(options: {
         model: options.model,
         prompt: "Reply with the word ready.",
         stream: false,
-        keep_alive: options.keepAlive ?? "30m",
-        options: { num_predict: 1 },
+        keep_alive: options.keepAlive ?? OLLAMA_DEFAULTS.keepAlive,
+        // The same context the real requests ask for, so this loads the same
+        // instance they will use.
+        options: {
+          num_predict: 1,
+          num_ctx: options.contextTokens ?? OLLAMA_DEFAULTS.contextTokens,
+        },
       }),
       signal,
     });
@@ -206,7 +220,7 @@ async function readBody(response: Response, maxBytes: number, signal: AbortSigna
 
 function serializeOllamaRequest(
   req: GatewayRequest,
-  config: { model: string; maxOutputTokens: number; contextTokens: number },
+  config: { model: string; maxOutputTokens: number; contextTokens: number; keepAlive: string },
 ): { body: string; promptText: string; outputSchema: object } {
   // Snapshot JSON so validation, the prompt and format use the same schema/data.
   const input = JSON.parse(
@@ -225,7 +239,7 @@ function serializeOllamaRequest(
     stream: false,
     // Keep the model resident between pages. Ollama's five-minute default is
     // shorter than a study session, and a cold reload costs more than a call.
-    keep_alive: "30m",
+    keep_alive: config.keepAlive,
     format: input.outputSchema,
     options: {
       temperature: 0,

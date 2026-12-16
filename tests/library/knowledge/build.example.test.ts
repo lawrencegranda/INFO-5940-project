@@ -48,8 +48,7 @@ describe("course facts after a successful read", () => {
       const { hook, gateway, results } = factsHook(store);
       await runner(store, hook).schedule(saved.jobId);
 
-      // One passage, and a failed request is retried once here.
-      expect(gateway.calls).toHaveLength(2);
+      expect(gateway.calls).toHaveLength(1);
       expect(gateway.calls[0].scope).toEqual({ kind: "course", courseId: info.id });
       expect(results).toEqual([
         {

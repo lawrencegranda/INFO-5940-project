@@ -10155,3 +10155,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Construction fix after pull request 64. Plan at u-01-facts-reliability-code-generation-plan.md. One grades-page conflict between the due date and the submitted time remains, recorded as a known limit and left for the table work.
 
 ---
+
+## Facts reliability: guards fixed, per-passage withdrawn
+
+**Timestamp**: 2026-12-16T13:07:00Z
+**User Input**: "whichever is ready, feel free to merge. and make sure to do a final live test on the list of urls"
+**AI Response**: "An independent review rejected the request-per-passage change on two counts, and both held. It turns one call into N, so a 60-passage syllabus becomes 60 sequential calls and the worst case grows; and it does not help the page that motivated it, because a dense grades table is already one passage. Withdrawn. The review also found both new guards over-rejecting: dateIsPosted matched a relative phrase anywhere on the line, so it deleted real deadlines on lines like 'updated 1 month ago: the essay deadline is Nov 13', and dateIsLate fired with no earlier date, dropping 'Portfolio late date 15 DEC'. Both reproduced and fixed, with tests for the legitimate phrasings. The warm-up now asks for the same context the real requests name, and keep_alive is a gateway option. Final live run on the seven pages: Ed 0 conflicts where it had 3; the grades and Gradescope pages still exceed 60 s and save nothing. Verification: typecheck, 1045 tests in 86 files."
+**Context**: Second review round of pull request 67. Plan rewritten to the reduced scope, recording the withdrawal and why.
+
+---

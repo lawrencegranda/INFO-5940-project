@@ -5,6 +5,7 @@ import { fakeGateway } from "../../../src/library/gateways/fake.ts";
 import { createJobRunner } from "../../../src/library/jobs.ts";
 import {
   draftFacts,
+  FACT_PROMPT,
   factSchema,
   type FactsInput,
   findDates,
@@ -274,31 +275,19 @@ describe("course facts with the model", () => {
   });
 
   it("rejects a missing passage, a place not in the passage, an earlier date not in it, and a non-fact", async () => {
-    // One request per passage now, so the answer follows the passage it was
-    // given, the way a real model does.
-    const gateway = fakeGateway.ok((req) => {
-      const id = req.passages[0]?.passageId ?? "0";
-      return {
-        facts: [
-          ...(id === "0"
-            ? [{ subject: "Midterm", kind: "exam-place", value: "Gates Hall G01", replaces: null, passageId: "0" }]
-            : []),
-          ...(id === "1"
-            ? [{ subject: "Assignment 2", kind: "deadline", value: "2026-11-20", replaces: "2026-11-18", passageId: "1" }]
-            : []),
-          ...(id === "0"
-            ? [{ subject: "Assignment 2", kind: "deadline", value: "2026-11-20", replaces: null, passageId: "7" }]
-            : []),
-          "Assignment 2 is due soon",
-        ],
-      };
+    const gateway = fakeGateway.ok({
+      facts: [
+        { subject: "Assignment 2", kind: "deadline", value: "2026-11-20", replaces: null, passageId: "7" },
+        { subject: "Midterm", kind: "exam-place", value: "Gates Hall G01", replaces: null, passageId: "0" },
+        { subject: "Assignment 2", kind: "deadline", value: "2026-11-20", replaces: "2026-11-18", passageId: "1" },
+        "Assignment 2 is due soon",
+      ],
     });
     const result = await draftFacts(input(exam, syllabus), gateway);
 
     expect(result.rejected.map((entry) => entry.reason)).toEqual([
-      '"Gates Hall G01" is not in passage 0.',
       "Passage 7 is not one of this document's passages.",
-      "The answer is not a fact.",
+      '"Gates Hall G01" is not in passage 0.',
       'The earlier date "2026-11-18" is not in passage 1.',
       "The answer is not a fact.",
     ]);
@@ -742,18 +731,13 @@ describe("exam-date grounding", () => {
   });
 
   it("rejects a subject or a date id from another passage", async () => {
-    // One request per passage: each answer names a passage that was not sent.
     const result = await draftFacts(
       input("Notes mention Nov 2.", "Later notes mention Nov 16."),
-      fakeGateway.ok((req) => {
-        const sent = req.passages[0]?.passageId ?? "0";
-        return {
-          facts: [
-            sent === "0"
-              ? { subject: "Not in the passage", kind: "deadline", value: "d1", replaces: null, passageId: "0" }
-              : { subject: "Nov 16", kind: "deadline", value: "d2", replaces: null, passageId: "1" },
-          ],
-        };
+      fakeGateway.ok({
+        facts: [
+          { subject: "Not in the passage", kind: "deadline", value: "d1", replaces: null, passageId: "0" },
+          { subject: "Nov 16", kind: "deadline", value: "d2", replaces: null, passageId: "1" },
+        ],
       }),
     );
     expect(result.facts).toEqual([]);
@@ -819,5 +803,76 @@ describe("due lines with a title above them", () => {
     ))).toEqual([
       expect.objectContaining({ value: "2026-12-01" }),
     ]);
+  });
+});
+
+describe("late dates and post timestamps are not deadlines", () => {
+  const deadlineFor = (subject: string, value: string, passageId = "0") => ({
+    subject, kind: "deadline" as const, value, replaces: null, passageId,
+  });
+
+  it("drops a late copy that follows the real due date", async () => {
+    const result = await draftFacts(
+      input("HW 8 will be due 12 NOV (late date 13 NOV)\n"),
+      fakeGateway.ok({ facts: [deadlineFor("HW 8", "2026-11-13")] }),
+    );
+    expect(result.rejected.map((entry) => entry.reason)).toEqual([
+      "The date 2026-11-13 is a late date, not the deadline, in passage 0.",
+    ]);
+    // The rule path already found the due date, so the item has one value.
+    expect(
+      result.facts.filter((fact) => fact.subject === "homework-8:deadline").map((fact) => fact.value),
+    ).toEqual(["2026-11-12"]);
+  });
+
+  it("keeps a late date that has no earlier date to be a copy of", async () => {
+    // "Portfolio late date 15 DEC" is the item's own date. Main stored it.
+    for (const page of ["Portfolio late date 15 DEC\n", "Portfolio late due date: 15 DEC\n"]) {
+      const result = await draftFacts(
+        input(page),
+        fakeGateway.ok({ facts: [deadlineFor("Portfolio", "2026-12-15")] }),
+      );
+      expect(result.rejected).toEqual([]);
+    }
+  });
+
+  it("drops a date that is the timestamp of a relative-time phrase", async () => {
+    // The Ed question post stands alone once passages are split, and the model
+    // then reaches for the post's own timestamp.
+    const result = await draftFacts(
+      input("Anonymous 2 months ago 2 months ago, Oct 27, 2026, 4:30 PM\nAnonymous HW 8\n"),
+      fakeGateway.ok({ facts: [deadlineFor("HW 8", "2026-10-27")] }),
+    );
+    expect(result.rejected.map((entry) => entry.reason)).toEqual([
+      "The date 2026-10-27 is a post or submission time, not the deadline, in passage 0.",
+    ]);
+  });
+
+  it("keeps a deadline on a line that also mentions a past change", async () => {
+    // The relative phrase is not the date itself, so the date is a deadline.
+    const pages: Array<[string, string]> = [
+      ["Instructor updated 1 month ago: the essay deadline is Nov 13\n", "Essay"],
+      ["Yesterday the take-home deadline changed to Nov 13\n", "Take-home"],
+      ["As announced last month, the project proposal is due Nov 13\n", "Project proposal"],
+      ["2 days ago the lab report deadline moved to Nov 13\n", "Lab report"],
+      ["3 hours ago the professor said HW 8 is due Nov 13\n", "HW 8"],
+    ];
+    for (const [page, subject] of pages) {
+      const result = await draftFacts(
+        input(page),
+        fakeGateway.ok({ facts: [deadlineFor(subject, "2026-11-13")] }),
+      );
+      // The guard is not the reason for any rejection here, and the fact is
+      // present: by the model, or by the rule path, which wins a tie.
+      for (const rejected of result.rejected) {
+        expect(String(rejected.reason)).not.toContain("post or submission time");
+      }
+      expect(result.facts.filter((fact) => fact.value === "2026-11-13").length).toBeGreaterThan(0);
+    }
+  });
+
+  it("tells the model that a late date is not the deadline", () => {
+    expect(FACT_PROMPT).toContain('"late date"');
+    expect(FACT_PROMPT).toContain("not the deadline");
   });
 });

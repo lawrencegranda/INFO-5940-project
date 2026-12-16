@@ -3,7 +3,7 @@
 // database: the caller saves `facts` with `store.saveFacts`.
 
 import type { PassageDraft } from "../domain.ts";
-import type { GatewayRequest, ModelGateway } from "../gateways/contracts.ts";
+import type { GatewayPassage, ModelGateway } from "../gateways/contracts.ts";
 import { splitPassagesToFit } from "../gateways/fit-passages.ts";
 import type { FactDraft } from "../store.ts";
 import type { PublisherRole } from "./precedence.ts";
@@ -639,29 +639,40 @@ function dateIsUnlock(text: string, dateIndex: number): boolean {
   return UNLOCK_CUE.test(last);
 }
 
-// "Anonymous 2 months ago 2 months ago, Oct 27, 2026, 4:30 PM": a date that
-// follows a relative-time phrase on its own line is when something was posted
-// or edited, not a deadline. With one passage per request the model sees a
-// question post alone and reaches for its own timestamp, so this is checked
-// for model facts as well as unlock dates.
-function dateIsPosted(text: string, dateIndex: number): boolean {
-  const lineStart = text.lastIndexOf("\n", Math.max(0, dateIndex - 1)) + 1;
-  const before = text.slice(lineStart, dateIndex);
-  return /\b(?:\d+\s+(?:second|minute|hour|day|week|month|year)s?\s+ago|last\s+(?:month|week|year)|yesterday)\b[^\n]*$/i.test(
-    before,
-  );
-}
-
 // "due 12 NOV (late date 13 NOV)": the late date is a second, optional date on
 // the same item, not the deadline. The rule path already prefers the due date;
 // this stops the model reporting the late one as the deadline as well, which
 // would leave two claims for one item and show as a conflict.
+//
+// It needs an earlier date on the line to be a late copy of something. Without
+// one, "Portfolio late date 15 DEC" is the item's own date, and main stored it.
 function dateIsLate(text: string, dateIndex: number): boolean {
   const lineStart = text.lastIndexOf("\n", Math.max(0, dateIndex - 1)) + 1;
   const before = text.slice(lineStart, dateIndex);
   const earlier = dateMatches(before);
-  const cut = earlier.length > 0 ? earlier[earlier.length - 1].end : 0;
+  if (earlier.length === 0) return false;
+  const cut = earlier[earlier.length - 1].end;
   return /\blate\s*(?:due\s*)?(?:date)?\s*:?\s*$/i.test(before.slice(cut));
+}
+
+// "Anonymous 2 months ago 2 months ago, Oct 27, 2026, 4:30 PM": a date that is
+// itself the timestamp of a relative-time phrase is when something was posted
+// or edited, not a deadline.
+//
+// The date must follow the phrase directly, with no words in between, so
+// "updated 1 month ago: the essay deadline is Nov 13" keeps Nov 13. Only
+// spacing and punctuation may sit between them.
+function dateIsPosted(text: string, dateIndex: number): boolean {
+  const lineStart = text.lastIndexOf("\n", Math.max(0, dateIndex - 1)) + 1;
+  const before = text.slice(lineStart, dateIndex);
+  const phrase =
+    /\b(?:\d+\s+(?:second|minute|hour|day|week|month|year)s?\s+ago|last\s+(?:month|week|year)|yesterday)\b/gi;
+  let phraseEnd = -1;
+  for (const match of before.matchAll(phrase)) {
+    phraseEnd = (match.index ?? 0) + match[0].length;
+  }
+  if (phraseEnd < 0) return false;
+  return !/[a-z]/i.test(before.slice(phraseEnd));
 }
 
 function subjectAppears(passage: string, subject: string): boolean {
@@ -874,13 +885,8 @@ function unique(facts: FactDraft[]): FactDraft[] {
 }
 
 // Rule facts always; model facts that pass the passage check when the model
-// answers. Rule facts are kept either way. `invalid_output` keeps the rule
-// facts and reports the error.
-//
-// One passage per request. A single page can produce a dozen facts, and the
-// time is spent writing them rather than reading the page, so batching
-// passages pushes one call past the gateway's timeout. Per-passage bounds each
-// call, and a slow passage costs only that passage.
+// answers. A timeout on the first chunk still records an error. Rule facts
+// are kept either way. `invalid_output` keeps the rule facts and reports the error.
 export async function draftFacts(
   input: FactsInput,
   gateway: ModelGateway,
@@ -892,36 +898,25 @@ export async function draftFacts(
 
   const year = Number(input.capturedAt.slice(0, 4));
   const catalog = new Map(input.passages.map((passage, index) => [String(index), listDates(passage.text, year)]));
-  const scope = { kind: "course" as const, courseId: input.courseId };
-  const requests: GatewayRequest[] = [];
-  for (let index = 0; index < input.passages.length; index += 1) {
-    const passage = input.passages[index];
-    const one: GatewayRequest = {
-      scope,
+  const passages: GatewayPassage[] = input.passages.map((passage, index) => ({
+    passageId: String(index),
+    text: passage.text,
+    location: passage.location,
+  }));
+  const requests = splitPassagesToFit(gateway, {
+      scope: { kind: "course", courseId: input.courseId },
       prompt: FACT_PROMPT,
-      passages: [{ passageId: String(index), text: passage.text, location: passage.location }],
+      passages,
       schema: FACT_SCHEMA,
-    };
-    // A single passage larger than the context is divided, keeping its id.
-    const fitted = gateway.fits === undefined || gateway.fits(one)
-      ? [one]
-      : splitPassagesToFit(gateway, one, 4);
-    if (!fitted) {
-      return {
-        facts: rules,
-        rejected: [],
-        error: "One saved passage is larger than the local model context. Facts found without the model are kept.",
-        model: null,
-      };
-    }
-    requests.push(...fitted);
+  }, 4);
+  if (!requests) {
+    return { facts: rules, rejected: [], error: "The saved passages exceed the local model context. Facts found without the model are kept.", model: null };
   }
 
   const accepted: FactDraft[] = [];
   const rejected: RejectedFact[] = [];
   let model: string | null = null;
   let error: string | null = null;
-  let failedInARow = 0;
   for (const request of requests) {
     const rows = request.passages.flatMap((passage) => {
       const full = input.passages[Number(passage.passageId)]?.text ?? passage.text;
@@ -934,30 +929,20 @@ export async function draftFacts(
     });
     request.prompt = promptFor(rows);
     request.schema = factSchema([...new Set(rows.map((row) => row.id))]);
-    // A failed passage is retried once here rather than left to the next build,
-    // because with one passage per request the retry is cheap. Two passages
-    // failing twice means the model is down, so the run stops instead of paying
-    // a timeout for every remaining passage.
     let result;
-    for (let attempt = 1; ; attempt += 1) {
-      try {
-        result = await gateway.generate<{ facts: unknown }>(request);
-      } catch (cause) {
-        result = { status: "unavailable" as const, reason: String(cause) };
-      }
-      if (result.status !== "unavailable" || attempt >= 2) break;
+    try {
+      result = await gateway.generate<{ facts: unknown }>(request);
+    } catch (cause) {
+      result = { status: "unavailable" as const, reason: String(cause) };
     }
     if (result.status === "unavailable") {
       error = SECTION_ERROR;
-      failedInARow += 1;
-      if (failedInARow >= 2) break;
-      continue;
+      break;
     }
-    failedInARow = 0;
     if (result.status === "invalid_output" || !Array.isArray(result.data?.facts)) {
       const reason = result.status === "invalid_output" ? result.reason : "the answer has no list of facts";
       error = `The model's course facts could not be used: ${reason}. Facts found without the model are kept.`;
-      continue;
+      break;
     }
     const delivered = new Map(request.passages.map((passage) => [passage.passageId, passage.text]));
     model = result.model;
