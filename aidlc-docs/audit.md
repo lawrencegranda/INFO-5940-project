@@ -10312,3 +10312,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Submission readiness pass. Review finding, fixed before merge.
 
 ---
+
+## Submission readiness: FR-12 and FR-14 marked as built in the requirements table
+
+**Timestamp**: 2026-12-16T18:16:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The requirements table's acceptance column is what a grader reads to see which requirements are met, and two rows still read as satisfied when they are not. FR-12 lists 'lexical and semantic retrieval work on fixture queries' as its criterion, and the semantic half was never built; the cell now records keyword retrieval with course, source, date and version filters as met and tested, and the semantic criterion as not met and not claimed. FR-14 says 'the existing six tools do not mutate the library', which contradicts the nine that shipped; the row now names all nine and drops the stale count. The banner at the top of the file already carried both facts, so this puts them where the table is read on its own."
+**Context**: Submission readiness pass. Review finding, fixed before merge.
+
+---
