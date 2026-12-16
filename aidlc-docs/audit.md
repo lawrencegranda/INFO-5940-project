@@ -10514,3 +10514,12 @@ does it have to be the same course" / "ok ive saved"
 **Context**: Submission readiness pass. Review finding, fixed before merge. This replaces guesswork with a repo-wide sweep.
 
 ---
+
+## Accuracy pass: the presentation and demo video link recorded in the README
+
+**Timestamp**: 2026-12-16T17:37:40Z
+**User Input**: "our url is https://drive.google.com/file/d/12YeUyx9reNGhGDAzLh8dCANsaD7G5Zq5/view?usp=sharing"
+**AI Response**: "Checked the link before recording it. The file is INFO_5940_Group_17_Course_Copilot_Presentation_and_Demo.mp4: 96,226,758 bytes, 649.8 seconds (10:49) at 1920x1080 with H.264 video and AAC audio. Anonymous access was tested with curl using no cookies, since the browser was signed in and would have hidden a sharing problem: the view page returns 200 with the file title, and the download endpoint returns 200 with content-type video/mp4, so it opens without signing in as the checklist requires. A silence scan found a 4.8 s pause at 329.6 to 334.4 s that reads as the part boundary, and frames either side confirm it: presentation content up to 5:30, then the demo opening on the DATA 2100 syllabus from 5:30. That gives a 5:30 presentation and a 5:15 demo, both inside the required 5 to 7 minutes, in the required order. Sampled frames confirm the presentation covers the problem and the model-evaluation results, and the demo includes the MCP-from-Codex segment. Added an evidence-map row to the README with these figures."
+**Context**: Submission readiness pass. The video was the last unmet checklist item and is now recorded.
+
+---
