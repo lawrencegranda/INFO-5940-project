@@ -10,6 +10,8 @@
 
 **Inputs:** [Application-design plan](../plans/application-design-plan.md), [requirements](../requirements/requirements.md), [stories](../user-stories/stories.md) and [persona](../user-stories/personas.md).
 
+> **As built (2026-12-16).** This is the approved Inception design record and is not rewritten. One thing it describes is narrower in the shipped product: retrieval is **keyword** (SQLite FTS5) scoped to one course with a result limit. `SearchRequest` is `{ courseId, query, limit? }`. The semantic/vector path and the course/topic, **source, date and version filters** named below were **not built**, so any statement that search applies them, or that semantic acceptance is satisfied, is a design intention rather than a description of the product. The local MCP exposes **nine** read-only tools, not six; the three added are `get_deadlines`, `list_course_documents` and `read_document_passages`.
+
 ## 1. Runtime and trust boundaries
 
 The Chrome extension and library UI are clients of a controlled loopback library API. A local library runtime owns ingestion, evidence storage, extraction, organization, claims and index updates. SQLite and local original files remain the authoritative store.

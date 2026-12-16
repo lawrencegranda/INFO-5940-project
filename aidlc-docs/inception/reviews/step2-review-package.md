@@ -5,6 +5,8 @@
 **Baseline:** PR #8, `a4b52f82f32c9524c76f1538d974e5413f21f733`.
 **Plan:** [Step 2 preparation](../plans/step2-request-changes-plan.md).
 
+> **As built (2026-12-16).** Approved Inception record, not rewritten. Retrieval shipped as **keyword (SQLite FTS5) scoped to one course with a result limit**: the hybrid acceptance named here, and the source/date/topic/version filters, were **not built**. The local MCP exposes nine read-only tools, not six. The stack listed in this document is the proposal under review, not the shipped stack.
+
 ## 1. Actual feedback and disposition
 
 Every row is an actual published request or report, not an invented team discussion. A draft response is not acceptance by the author. The assigned inputs from all four reviewers are now available; their comments are not revised stage approvals. PR #7 was empty at initial preparation, then Safi posted the three technical comments recorded below.

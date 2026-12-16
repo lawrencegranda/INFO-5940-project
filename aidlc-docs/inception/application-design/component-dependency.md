@@ -7,6 +7,8 @@
 
 **Baseline:** [Application Design plan](../plans/application-design-plan.md), [requirements](../requirements/requirements.md), [stories](../user-stories/stories.md) and [execution plan](../plans/execution-plan.md). Component IDs and the five logical services below follow the stage plan; this is not the later unit decomposition.
 
+> **As built (2026-12-16).** This is the approved Inception design record and is not rewritten. One thing it describes is narrower in the shipped product: retrieval is **keyword** (SQLite FTS5) scoped to one course with a result limit. `SearchRequest` is `{ courseId, query, limit? }`. The semantic/vector path and the course/topic, **source, date and version filters** named below were **not built**, so any statement that search applies them, or that semantic acceptance is satisfied, is a design intention rather than a description of the product. The local MCP exposes **nine** read-only tools, not six; the three added are `get_deadlines`, `list_course_documents` and `read_document_passages`.
+
 ## 1. Runtime and dependency direction
 
 The design has one local library runtime with logical modules, a Chrome MV3 extension, a local library UI and a separate local stdio MCP process. S-01 Capture/Ingest, S-02 Processing/Index, S-03 Metadata/Review, S-04 Evidence Query and S-05 Local Course Ask are orchestration responsibilities, not independently hosted microservices.

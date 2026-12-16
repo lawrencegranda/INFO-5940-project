@@ -14,6 +14,8 @@
 
 **Delivery phases:** The [MVP scope and deferred-feature catalog](../requirements/mvp-scope.md) distinguishes current acceptance from retained post-MVP work. All 26 story IDs, 16 FRs, seven NFRs, 13 component IDs, five services and U-01/nine modules remain in the planning catalog. A retained future contract is not a current-MVP dependency or acceptance blocker.
 
+> **As built (2026-12-16).** This is the approved Inception record and is not rewritten. Where it names retrieval filters (course/topic/source/date/version) or hybrid lexical plus semantic search, the shipped product has **keyword (SQLite FTS5) search scoped to one course with a result limit**: `SearchRequest` is `{ courseId, query, limit? }`. The semantic path and those filters were **not built**, so any statement that search applies them describes the plan, not the product.
+
 ## 1. Inputs and preserved scope
 
 Inputs: [requirements](../requirements/requirements.md), [decision register](../requirements/decision-register.md), [stories](../user-stories/stories.md), [persona](../user-stories/personas.md), [state](../../aidlc-state.md) and [audit](../../audit.md). The 43 requirement answers and eight clarifications remain historical context, with the new reported Ask/local-MCP decision superseding the earlier built-in-chat exclusion. Current draft coverage is 16 functional requirements, seven NFRs and 26 stories; no unrelated product questionnaire is introduced.

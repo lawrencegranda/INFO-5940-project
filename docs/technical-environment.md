@@ -7,7 +7,7 @@
 >
 > - **HTTP server:** Node's built-in `node:http`, not Express.
 > - **UI:** React `19.3`, not React 18.
-> - **Storage:** SQLite with FTS5 keyword search. The proposed semantic index was **not built**; semantic duplicate scoring was removed in PR #45, and retrieval is keyword-only with filters. FR-12 should be read as keyword retrieval.
+> - **Storage:** SQLite with FTS5 keyword search, scoped to one course with a result limit. The proposed semantic index was **not built**; semantic duplicate scoring was removed in PR #45, and retrieval is keyword-only with no source, date, topic or version filters. FR-12 should be read as keyword retrieval.
 > - **MCP tools:** **nine** read-only tools, not six. The three added are `get_deadlines`, `list_course_documents`, and `read_document_passages`.
 > - **TypeScript and Vitest:** TypeScript `7.0`, Vitest `5.1`.
 > - **Construction is complete** through Build and Test, and merged on `main`. Operations is out of scope.
@@ -29,7 +29,7 @@
 | Native PDF/HTML extraction | pdf.js 4.8.x and linkedom 0.18.x, matching the existing manifest as a compatibility starting point |
 | Local LLM | Ollama with `gemma3:4b` as an initial candidate (performance unverified) |
 | Deferred structured classifier | Jev retained for post-MVP classification/routing/reranking with explicit minimal-payload permission; not connected in the current MVP |
-| Tests | Vitest 5.x, fast-check 3.x for the inherited partial PBT scope, and supertest 7.x for local API fixtures; later manual Chrome/Codex smoke tests |
+| Tests | Vitest 5.x and fast-check 4.x for the inherited partial PBT scope, with HTTP integration suites that start the real server and call it over `fetch`; later manual Chrome/Codex smoke tests |
 
 These ranges are Safi's proposed technical direction, checked against the separately developed prototype's declared dependencies, not claims about latest releases, verified compatibility or whole-team adoption. Exact versions/lockfile, a Node 22 patch supporting the selected native SQLite API, SQLite/FTS5 capabilities, Ollama runtime/model tags and extraction adapters remain to be recorded and validated through the appropriate reviews. Safi supports comparing the Gemma baseline against Qwen and DeepSeek candidates before choosing; no comparison result or final model choice is inferred. The current [delivery allocation](../aidlc-docs/inception/requirements/mvp-scope.md) retains Jev and advanced media design for later delivery and removes those paths from current MVP acceptance.
 
@@ -55,7 +55,7 @@ Version identity is based on explicit source identity and content hashes; changi
 
 Local indexed retrieval combines exact/full-text queries, semantic embeddings, course/topic filters, and version/authority rules. FR-12 requires both lexical and semantic acceptance; temporary embedding unavailability must not block deterministic keyword/metadata fallback, but keyword success alone does not satisfy semantic acceptance. Local retrieval operates independently of Jev; hosted classification/routing/reranking is retained for a later iteration. Fail closed on unsupported evidence and preserve native-text/metadata access when the local model or embeddings are unavailable.
 
-> **As built (2026-12-16):** only the keyword half of the paragraph above shipped. Exact/full-text queries with course, source, date and version filters are in the product; semantic embeddings are not, so the semantic acceptance clause is **not met and not claimed**. The "fail closed" and "preserve native-text access" requirements are met and are covered by tests.
+> **As built (2026-12-16):** only the keyword half of the paragraph above shipped. Exact/full-text queries scoped to one course with a result limit are in the product; semantic embeddings are not, and neither are the course/topic, source, date or version filters, so the semantic acceptance clause is **not met and not claimed**. The "fail closed" and "preserve native-text access" requirements are met and are covered by tests.
 
 The six tools established in [Application Design](../aidlc-docs/inception/application-design/component-methods.md) are:
 

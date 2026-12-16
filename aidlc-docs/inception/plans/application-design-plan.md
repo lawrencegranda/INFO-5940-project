@@ -10,6 +10,8 @@
 
 **Current branch:** Existing `inception/05-units-generation` / PR #8 holds the coordinated corrective pass. Historical Application Design was generated on `inception/04-application-design` after Workflow Planning head `ae4ce29f207bf67bc1390a23e3efe06feb9a2dbc`. Keep the existing #5→#6→#7→#8 merge order and single driver, xiaolonglin1124-bit; no new branch or PR is created.
 
+> **As built (2026-12-16).** Approved Inception record, not rewritten. Retrieval shipped as **keyword (SQLite FTS5) scoped to one course with a result limit**: the vector indexing and the "all filters" named in the component map were **not built**. The local MCP exposes nine read-only tools, not six.
+
 ## 1. Question-category assessment and authorization
 
 The original five-category assessment below records the Nov 20 engineering direction. The Nov 23 corrective assessment adds the team-selected local Ask path; these revisions remain reviewable. The approved execution plan authorizes this stage and Q36 delegates routine technical choices to the agent. Application Design Steps 6–9 apply to actual unresolved questions; none is invented solely to create another approval round. This plan documents engineering choices transparently and proceeds to artifacts. The required separate design-artifact approval at Step 13 was subsequently recorded on 2026-11-20T03:43:36Z.

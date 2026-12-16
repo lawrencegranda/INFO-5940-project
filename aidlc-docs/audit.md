@@ -10477,3 +10477,76 @@ does it have to be the same course" / "ok ive saved"
 **Context**: PR 62 review request.
 
 ---
+
+## Accuracy pass: four false claims corrected, and a note on the timestamps above
+
+**Timestamp**: 2026-12-16T17:20:12Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "A fourth independent review, launched first but delivered last, returned NOT READY with four blocking findings, and all four were real. First, five documents stated that search has course, source, date and version filters and the user stories said the filters were met, but `SearchRequest` is `{ courseId, query, limit? }` and the hits route reads only `q` and `limit`; only course scope exists, so every site now records the other filters as not built and not claimed. Second, the footprint figures were counted from the working tree while my own uncommitted edits were in it, then labelled as measured on `5320f38`; two values I had corrected were right to begin with, since `aidlc-docs` is 21,247 lines at that commit and the total excluding `package-lock.json` is 84,302, and both are now measured at the commit itself. Third, the technical-environment Tests row claimed fast-check 3.x and supertest 7.x, while the installed fast-check is 4.5.3 and supertest is not a dependency at all. Fourth, the known-issues preamble claimed every item was reproduced after PRs #63-#67 when several came from Chloe's `881cb70` run; each item now names its actual source."
+**Context**: Submission readiness pass. Review finding, fixed before merge.
+**Timestamps in this branch are wrong, and this entry records why.** The entries added on this branch between roughly 16:40Z and 18:52Z were stamped from a clock I did not check against UTC, and several are ahead of the commits that carry them: the entry stamped 18:52:00Z was written by a commit made at 17:00Z. They cannot be rewritten, because this log is append-only. This entry is stamped from `date -u` at the moment of writing. Read the earlier stamps as ordering hints, not as receipts, and prefer the commit time for when work actually happened.
+
+---
+
+## Accuracy pass: the eight application-design documents carry the as-built note
+
+**Timestamp**: 2026-12-16T17:27:25Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The review of the accuracy branch found that my previous entry claimed the filter error was corrected at, in its words, every site, and that was false: the eight documents under `aidlc-docs/inception/application-design/` still described search as applying course, topic, source, date and version filters and as satisfying semantic acceptance. `services.md` was the sharpest case, stating that `search_course` applies course/topic/source/date/version filters to both lexical and semantic candidates, which the shipped `{ courseId, query, limit? }` request does not do. All eight are the approved Inception design record, so they are not rewritten; each now carries a dated as-built note stating that retrieval is keyword FTS5 scoped to one course with a result limit, and that the semantic path and the source, date, topic and version filters were not built."
+**Context**: Submission readiness pass. Review finding, fixed before merge. The earlier claim that every site was corrected is corrected here, not edited in place.
+
+---
+
+## Accuracy pass: the method-level filter claim and the six-tool list
+
+**Timestamp**: 2026-12-16T17:30:07Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The review of the accuracy branch found that a section-top as-built note does not cover a line that names the shipped operation directly. `services.md` step 3 states that `search_course` applies course/topic/source/date/version filters to lexical and semantic candidates, and `search_course` does not: the shipped request is `{ courseId, query, limit? }`. That step now carries its own inline note saying the tool applies course scope and a limit only and is keyword-only. The same review noted that `application-design.md` lists six expected MCP tools, so that sentence now names the three that shipped beyond it."
+**Context**: Submission readiness pass. Review finding, fixed before merge.
+
+---
+
+## Accuracy pass: the remaining Inception records that name retrieval filters
+
+**Timestamp**: 2026-12-16T17:31:50Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Rather than fix the two files a review named, I swept every tracked Markdown file for statements that search applies source, date, topic or version filters, or that hybrid semantic retrieval shipped, and listed the ones with no as-built note. That found five beyond the application-design layer: the requirements verification questions, the decision register, the execution plan, the unit-of-work plan and the step 2 approval record. Each is an approved Inception record, so none is rewritten; each now carries a short dated note saying retrieval shipped as keyword FTS5 scoped to one course with a result limit, and that the semantic half and those filters were not built. Two construction documents also match the search but are left alone because they already say so plainly: the model-search plan states that it delivers keyword search and does not implement a persistent vector index, and the model-search summary states keyword search only with US-19/FR-12 hybrid retrieval left open."
+**Context**: Submission readiness pass. Review finding, fixed before merge. This replaces guesswork with a repo-wide sweep.
+
+---
+
+## Accuracy pass: the presentation and demo video link recorded in the README
+
+**Timestamp**: 2026-12-16T17:37:40Z
+**User Input**: "our url is https://drive.google.com/file/d/12YeUyx9reNGhGDAzLh8dCANsaD7G5Zq5/view?usp=sharing"
+**AI Response**: "Checked the link before recording it. The file is INFO_5940_Group_17_Course_Copilot_Presentation_and_Demo.mp4: 96,226,758 bytes, 649.8 seconds (10:49) at 1920x1080 with H.264 video and AAC audio. Anonymous access was tested with curl using no cookies, since the browser was signed in and would have hidden a sharing problem: the view page returns 200 with the file title, and the download endpoint returns 200 with content-type video/mp4, so it opens without signing in as the checklist requires. A silence scan found a 4.8 s pause at 329.6 to 334.4 s that reads as the part boundary, and frames either side confirm it: presentation content up to 5:30, then the demo opening on the DATA 2100 syllabus from 5:30. That gives a 5:30 presentation and a 5:15 demo, both inside the required 5 to 7 minutes, in the required order. Sampled frames confirm the presentation covers the problem and the model-evaluation results, and the demo includes the MCP-from-Codex segment. Added an evidence-map row to the README with these figures."
+**Context**: Submission readiness pass. The video was the last unmet checklist item and is now recorded.
+
+---
+
+## Accuracy pass: narrowing the timestamp caveat, the plan note, and the tool count
+
+**Timestamp**: 2026-12-16T17:39:29Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Three consistency items from a review, all small. First, the caveat entry above says the mis-stamped entries between 16:40Z and 18:52Z were added on this branch, which is not right: those were written on the earlier documentation branch and reached main through PR #68, so from this branch they are pre-existing history. The entries this branch adds are stamped 17:20, 17:27, 17:30, 17:31 and 17:37, all UTC, and each matches the commit that carries it. The caveat still stands for the file as a whole; it just should not be read as accusing this branch. Second, the application design plan was the one Inception plan without an as-built note, while its two sibling plans had one; it now carries one that names the C-11 row it qualifies. Third, several Inception documents and the state file still said six MCP tools. The design documents are covered by extending their existing banner to name the nine that shipped, and the state file's retained-catalog line now says six as scoped in Inception and nine shipped."
+**Context**: Submission readiness pass. Review follow-ups before merge.
+
+---
+
+## Accuracy pass: the stamp list above is incomplete, and the rule matters more than the list
+
+**Timestamp**: 2026-12-16T17:40:19Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The entry above lists five stamps as the ones this branch adds. That list was already short when it was written, because a commit adds its own entry as it lands, so any fixed list of them is out of date the moment it is committed. The claim that matters is the invariant, and it holds: every entry this branch adds is stamped from `date -u` in UTC, and each stamp precedes the UTC commit time of the commit that carries it. Anyone can re-check that without trusting this paragraph, by comparing the timestamps in the range `origin/main..HEAD` of `aidlc-docs/audit.md` against `TZ=UTC git log --date=format-local`. The earlier list should be read as illustrative, not exhaustive. The separate point in that entry also holds: the badly stamped entries around 16:40Z to 18:52Z were already on `main` through PR #68 and are not this branch's work."
+**Context**: Submission readiness pass. Replacing a fixed list with the invariant, so this correction cannot go stale the same way.
+
+---
+
+## Accuracy pass: the last two Inception records, and what the sweeps should have claimed
+
+**Timestamp**: 2026-12-16T17:43:40Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Two records of the same tier as files already noted were still bare. The step 2 review package says the approved contracts require hybrid acceptance, and the requirements clarification questions offer metadata-filtered retrieval as an option; neither carried an as-built note, while their immediate siblings did. Both now carry one, with the original option text preserved. This is the third round of the same miss, so the pattern matters more than the individual files: I claimed twice that the correction covered, in my own words, every site and a sweep of every tracked file, and both times an independent reader found records I had not looked at. The honest statement is narrower: every Inception document that names hybrid, semantic, vector or filtered retrieval now carries a dated as-built note, verified by a repo-wide search for those specific phrases rather than by my recollection of which directories I had visited. A reviewer also flagged that the construction code summary dates keyword-only duplicate detection to pull request 42 while the corrected docs say 45. Both are right: 42 was the plan and was closed, and 45 merged it as the replacement. The docs cite the merged one, so nothing changes."
+**Context**: Submission readiness pass. Review finding, fixed before merge. Records that the earlier blanket claims were too strong.
+
+---

@@ -3,6 +3,8 @@
 **Status:** Revised Inception artifacts approved by [Lawrence’s approval](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386) at 2026-11-23T22:37:29Z; corrected Inception complete through Units Generation. STOP before Construction.
 **Branch/PR:** Existing `inception/05-units-generation` / [PR #8](https://github.com/lawrencegranda/INFO-5940-project/pull/8).
 
+> **As built (2026-12-16).** Approved Inception record, not rewritten. Retrieval shipped as **keyword (SQLite FTS5) scoped to one course with a result limit**; the semantic half and the source/date/topic/version filters named here were not built.
+
 ## Concrete changes to review
 
 1. [Requirements and decision record](../requirements/requirements.md): local Ask + local MCP replaces the historical no-chat exclusion through a separate recorded amendment. Existing IDs are retained and FR-16 is added. The [delivery allocation](../requirements/mvp-scope.md) retains Jev, advanced media processing and remote ChatGPT/hosted MCP for post-MVP work.

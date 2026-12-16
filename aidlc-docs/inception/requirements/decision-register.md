@@ -2,6 +2,8 @@
 
 **State:** The original 43 decisions, eight accepted clarifications and baseline approval on 2026-11-19T19:26:39Z are historical records below. The November 23 Ask/local-MCP amendment is separately recorded at the end; revised artifacts were separately approved in [Lawrence’s approval](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386) on PR #8. Historical answer cells are not rewritten.
 
+> **As built (2026-12-16).** This is the approved Inception record and is not rewritten. Where it names retrieval filters (course/topic/source/date/version) or hybrid lexical plus semantic search, the shipped product has **keyword (SQLite FTS5) search scoped to one course with a result limit**: `SearchRequest` is `{ courseId, query, limit? }`. The semantic path and those filters were **not built**, so any statement that search applies them describes the plan, not the product.
+
 ## Product intent and non-negotiable distinctions
 
 - This is a **private, multi-course knowledge library** with focused local course Ask and read-only local MCP. Grounded source/version-aware retrieval remains its purpose; autonomous general-purpose actions are excluded.

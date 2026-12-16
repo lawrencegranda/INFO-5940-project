@@ -2,7 +2,7 @@
 
 **Status:** Itemized allocation accepted within [Lawrence’s approval](https://github.com/lawrencegranda/INFO-5940-project/pull/8#issuecomment-7115984386) of the revised Inception artifacts at 2026-11-23T22:37:29Z, including the documented deferrals. The [November 23 minutes](../reviews/meeting-minutes-2026-11-23.md) record the earlier product direction; this separate approval closes the artifact gate. Inception is complete through Units Generation.
 
-> **As built (2026-12-16).** Construction completed through Build and Test and merged on `main`, so the "STOP before Construction" checkpoint no longer applies. Two scope corrections for what shipped: retrieval is **keyword** (SQLite FTS5) with filters, with no semantic/vector index, and the local MCP exposes **nine** read-only tools rather than six. Everything else below describes what was built.
+> **As built (2026-12-16).** Construction completed through Build and Test and merged on `main`, so the "STOP before Construction" checkpoint no longer applies. Two scope corrections for what shipped: retrieval is **keyword** (SQLite FTS5) scoped to one course with a result limit, with no semantic/vector index and no source, date, topic or version filters; and the local MCP exposes **nine** read-only tools rather than six. Everything else below describes what was built.
 **Delivery:** The current MVP targets December 16, 2026. Later work is retained in the product backlog without a committed delivery date. The November 24 milestone remains Inception only.
 
 ## Current MVP
@@ -14,7 +14,7 @@ The MVP centers on **local course Ask and read-only local MCP**, supported by th
 | Material collection | Explicit authorized capture of native-text pages from Canvas, Gradescope, EdStem and ordinary websites; local text/native-PDF imports and accessible linked/embedded native-text PDFs. |
 | Organization | Private course separation, folders/topics, editable metadata, manual filing and local-model filing suggestions with review when uncertain. |
 | Evidence | Preserved originals/permitted snapshots, source identity and dates, immutable observed versions, exact extracted passages and original-resource viewing where supported. |
-| Knowledge and retrieval | Local source-linked summaries, substantive claims and supported authority/update/conflict handling; local keyword (SQLite FTS5) search with filters, as built. The proposed semantic half was not built. |
+| Knowledge and retrieval | Local source-linked summaries, substantive claims and supported authority/update/conflict handling; local keyword (SQLite FTS5) search scoped to one course with a result limit, as built. The proposed semantic half, and the source, date, topic and version filters, were not built. |
 | Ask | Course-scoped local answers, validated source citations, visible uncertainty, per-course navigation continuity and request isolation. Model unavailability yields disclosed retrieval-only evidence; invalid output yields a safe error. |
 | Local MCP | The read-only local tools, with actual Codex integration and course/reference checks. Nine shipped: the six originally scoped plus `get_deadlines`, `list_course_documents` and `read_document_passages`. No query-induced library mutation; the external Codex/model's processing follows its separately disclosed configuration. |
 | Failure handling | Honest extraction/processing status, available native-text search and manual recovery. Unprocessed formats are not presented as searchable or complete. |

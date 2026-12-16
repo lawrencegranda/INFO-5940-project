@@ -16,6 +16,8 @@
 
 **Delivery phases:** The [MVP scope and deferred-feature catalog](../requirements/mvp-scope.md) distinguishes current acceptance from retained post-MVP work. All 26 story IDs, 16 FRs, seven NFRs, 13 component IDs, five services and U-01/nine modules remain in the planning catalog. A retained future contract is not a current-MVP dependency or acceptance blocker.
 
+> **As built (2026-12-16).** Approved Inception record, not rewritten. Retrieval shipped as **keyword (SQLite FTS5) scoped to one course with a result limit**; the semantic half and the source/date/topic/version filters named here were not built.
+
 ## 1. Inputs and decomposition rule
 
 Read [requirements](../requirements/requirements.md), [decision register](../requirements/decision-register.md), [stories](../user-stories/stories.md), [design](../application-design/application-design.md), [methods](../application-design/component-methods.md), [dependencies](../application-design/component-dependency.md), [execution plan](execution-plan.md), state and audit.
