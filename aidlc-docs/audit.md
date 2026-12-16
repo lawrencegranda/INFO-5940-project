@@ -10142,3 +10142,16 @@ once done, can you go ahead and push PR to main, and tag Chloe. tell her to revi
 **Context**: Records pull request 64 before the merge.
 
 ---
+
+## Item label and slugger split from the item menu
+
+**Timestamp**: 2026-12-16T12:20:00Z
+**User Input**: "1. we want to split the PR
+2. we can do 1 passage per call
+3. can we warm up the model on the load/start of the library or something? what is better? or maybe just keep 60s and retry?
+4. go ahead with the brainstorming + fixes.
+feel free to merge what is ready. but make sure to follow AIDLC"
+**AI Response**: "Split pull request 65. An independent review had rejected it on two high findings, both in the item menu: the menu could attach a date to the wrong existing item (homework-1 satisfied by a page about homework-10), and it pushed documents near the context budget over the limit after the passages were already fitted. This branch keeps only the two verified changes: course_facts.label with an additive migration, and letter-to-digit splitting in subjectName. The item menu, its prompt, its schema field, and listItemLabels are removed. Verification: typecheck, 1042 tests in 86 files."
+**Context**: Construction fix after pull request 64. Plan at u-01-item-label-and-slug-code-generation-plan.md. The item menu, per-passage model calls, and the late-date prompt are separate work.
+
+---

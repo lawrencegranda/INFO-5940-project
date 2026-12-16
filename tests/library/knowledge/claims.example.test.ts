@@ -56,6 +56,23 @@ describe("dates and subject names", () => {
     expect(subjectName("Midterm Exam")).toBe("midterm");
     expect(subjectName("Final  Project")).toBe("final-project");
   });
+
+  it("splits a digit that follows a letter, so a missing space is the same item", () => {
+    expect(subjectName("HW8")).toBe("homework-8");
+    expect(subjectName("HW 8")).toBe("homework-8");
+    expect(subjectName("hw8")).toBe("homework-8");
+    expect(subjectName("Quiz3")).toBe("quiz-3");
+    expect(subjectName("Quiz 3")).toBe("quiz-3");
+    expect(subjectName("Lab4")).toBe("lab-4");
+    expect(subjectName("ps1")).toBe("problem-set-1");
+  });
+
+  it("does not split a letter that follows a digit", () => {
+    expect(subjectName("homework-3b")).toBe("homework-3b");
+    expect(subjectName("HW 3b")).toBe("homework-3b");
+    expect(subjectName("discussion")).toBe("discussion");
+    expect(subjectName("project-write-up")).toBe("project-write-up");
+  });
 });
 
 describe("course facts without a model", () => {
@@ -72,6 +89,7 @@ describe("course facts without a model", () => {
     expect(ruleFacts(input("Welcome to the course.\n", syllabus))).toEqual([
       {
         subject: "assignment-2:deadline",
+        label: "Assignment 2",
         value: "2026-11-20",
         role: "unknown",
         passage: 1,
@@ -759,6 +777,23 @@ describe("exam-date grounding", () => {
       "assignment-2:deadline",
       "quiz-9:exam-date",
     ]);
+  });
+});
+
+describe("the label recorded for a model fact", () => {
+  it("records the wording the model used, which is proven present in the passage", async () => {
+    const result = await draftFacts(
+      input("HW 9 refactoring session 19 NOV."),
+      fakeGateway.ok({
+        facts: [
+          { subject: "HW 9", kind: "deadline", value: "2026-11-19", replaces: null, passageId: "0" },
+        ],
+      }),
+    );
+    expect(result.rejected).toEqual([]);
+    expect(
+      result.facts.filter((fact) => fact.origin === "model").map((fact) => `${fact.subject}=${fact.label}`),
+    ).toEqual(["homework-9:deadline=HW 9"]);
   });
 });
 

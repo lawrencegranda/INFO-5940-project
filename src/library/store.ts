@@ -125,6 +125,11 @@ export type LibraryJob = {
 // current one is not returned and its document needs a rebuild (rule 32).
 export type FactDraft = {
   subject: string;
+  // The item's wording as the page or the model wrote it. The subject groups
+  // facts; this keeps what was actually said so two wordings that slug
+  // differently can be compared later. Optional so a caller that only has a
+  // key can still save one; the store records an empty label then.
+  label?: string;
   value: string;
   role: PublisherRole;
   replaces?: string;
@@ -133,7 +138,7 @@ export type FactDraft = {
   origin: "rule" | "model";
 };
 
-export type StoredFact = Claim & { quote: string; origin: "rule" | "model" };
+export type StoredFact = Claim & { quote: string; label: string; origin: "rule" | "model" };
 
 export type SummaryDraft = {
   text: string;
@@ -401,6 +406,7 @@ export function openStore(dataDir: string): LibraryStore {
       passage INTEGER NOT NULL,
       quote TEXT NOT NULL,
       subject TEXT NOT NULL,
+      label TEXT NOT NULL DEFAULT '',
       value TEXT NOT NULL,
       role TEXT NOT NULL,
       replaces TEXT,
@@ -439,6 +445,9 @@ export function openStore(dataDir: string): LibraryStore {
     "ALTER TABLE places ADD COLUMN last_confirmed TEXT",
     "ALTER TABLE course_facts ADD COLUMN text_read_id TEXT",
     "ALTER TABLE course_facts ADD COLUMN passage_id TEXT",
+    // Rows written before labels existed keep an empty label: the wording was
+    // never stored and cannot be invented.
+    "ALTER TABLE course_facts ADD COLUMN label TEXT NOT NULL DEFAULT ''",
   ]) {
     try {
       database.exec(statement);
@@ -2215,9 +2224,9 @@ function saveFactRows(
     }
     const insert = database.prepare(
       `INSERT INTO course_facts
-       (id, course_id, document_id, version_id, passage, text_read_id, passage_id, quote, subject, value, role, replaces,
+       (id, course_id, document_id, version_id, passage, text_read_id, passage_id, quote, subject, label, value, role, replaces,
         captured_at, origin, created_on)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     database.prepare("DELETE FROM course_facts WHERE document_id = ?").run(documentId);
     for (const fact of facts) {
@@ -2232,6 +2241,7 @@ function saveFactRows(
         cited.passageId,
         cited.text,
         fact.subject,
+        fact.label ?? "",
         fact.value,
         fact.role,
         fact.replaces ?? null,
@@ -2264,7 +2274,7 @@ function factRows(database: DatabaseSync, courseId: string): StoredFact[] {
     .prepare(
       `SELECT row.id, row.course_id AS courseId, row.document_id AS documentId,
               row.version_id AS versionId, row.passage, row.text_read_id AS textReadId,
-              row.passage_id AS passageId, row.quote, row.subject, row.value,
+              row.passage_id AS passageId, row.quote, row.subject, row.label, row.value,
               row.role, row.replaces, row.captured_at AS capturedAt, row.origin
        FROM course_facts AS row ${CURRENT_KNOWLEDGE}
        WHERE row.course_id = ?
@@ -2280,6 +2290,7 @@ function factRows(database: DatabaseSync, courseId: string): StoredFact[] {
     passageId: string | null;
     quote: string;
     subject: string;
+    label: string;
     value: string;
     role: PublisherRole;
     replaces: string | null;
@@ -2302,6 +2313,7 @@ function factRows(database: DatabaseSync, courseId: string): StoredFact[] {
     },
     capturedAt: row.capturedAt,
     quote: row.quote,
+    label: row.label,
     origin: row.origin,
   }));
 }
