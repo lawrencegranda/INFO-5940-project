@@ -10348,3 +10348,132 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Submission readiness pass. Review finding, fixed before merge. The earlier entry is left as written; this one records the correction.
 
 ---
+
+## Note on the order of the entries below
+
+The entries under this note were written on the Issue #54 branch between 2026-12-15T11:30:00Z and 2026-12-15T23:44:16Z, which is earlier than entries above them in this file that were written on `main` the following day. They appear here rather than in date order because this log is append-only: the branch could only be merged by keeping every byte of `main`'s file and adding its own entries at the end. Nothing in this file was rewritten or removed to make room for them.
+
+---
+
+## Issue #54 — Chloe's status check and decision to do the checks herself
+
+**Timestamp**: 2026-12-15T11:30:00Z (approximate; exact time not recorded)
+**User Input**: "anything i need to do now"
+**AI Response**: Reported that Construction is merged into `main` (PR #53), that Issue #54 asks every teammate to test `main` on real course sites and run a zero-context rubric audit before Wed Dec 16 11:59 PM EST, and that PR #55 changes Chloe's extraction module and has no reviewer.
+**Context**: Issue #54 final submission checks.
+
+---
+
+## Issue #54 — follow-up questions
+
+**Timestamp**: 2026-12-15T11:35:00Z (approximate; exact time not recorded)
+**User Input**: "do i have ro do that? or is that closed alr" / "ok ill do issue 54" / "do not do it" / "Leave it" / "have i been assign a part of the demo/presentation video to work on" / "i need to complete issue 54 right?"
+**AI Response**: Confirmed Issue #54 and PR #55 were open. After "ok ill do issue 54", started a fresh-setup run; Chloe stopped it ("do not do it") and kept the temporary copy ("Leave it"). Reported that PR #49 assigns no video parts to Chloe on GitHub. Confirmed Issue #54 is required of every teammate.
+**Context**: Issue #54 scoping.
+
+---
+
+## Issue #54 — checks started
+
+**Timestamp**: 2026-12-15T11:50:00Z (approximate; exact time not recorded)
+**User Input**: "yes do it"
+**AI Response**: Started the zero-context rubric audit in a separate Claude Code session given only the Issue #54 prompt, read-only. Set up a clean copy of `main` (`b9fbe6a`) with Node `v22.21.0`, built the UI and extension, started the library, and asked Chloe to load the extension in Chrome and save real pages.
+**Context**: Issue #54 fresh setup and unbiased audit.
+
+---
+
+## Issue #54 — real-site saves
+
+**Timestamp**: 2026-12-15T12:30:00Z (approximate; exact time not recorded)
+**User Input**: "how to turn on developer mode" / "Canvas, Gradescope and Ed pages
+
+
+does it have to be the same course" / "ok ive saved"
+**AI Response**: Explained loading the unpacked extension and that pages may come from different courses. Chloe saved two Canvas pages, Canvas with Gradescope embedded, and an Ed Discussion thread list to the Inbox. Checked text reads, Inbox filing suggestions, Courses, Deadlines, Conflicts, Ask with the model on and unavailable, and the read-only MCP server (9 tools), then drafted results for Issue #54.
+**Context**: Issue #54 real-site test (README trial on a laptop where the product was not already set up).
+
+---
+
+## Issue #54 — results posted
+
+**Timestamp**: 2026-12-15T17:48:01Z
+**User Input**: "Yes, post it"
+**AI Response**: Posted the real-site results and the audit findings on Issue #54 (comment 7744351066). Afterwards found the clean copy was `b9fbe6a`, 72 commits behind `main` (before PRs #55–#61).
+**Context**: Issue #54 comment.
+
+---
+
+## Issue #54 — re-test on current `main` and correction
+
+**Timestamp**: 2026-12-15T18:03:45Z
+**User Input**: "Yes, re-test and correct" / "Yes, post it"
+**AI Response**: Re-tested `f9a5c64`: clean `npm ci`, typecheck, both builds, and `npm test` 83 files / 996 of 996 passed. Canvas menu text (fixed by #55) and filing were fixed. Still failing: Inbox-filed documents get no facts until Re-extract, Ed post timestamps became a false Quiz 1 conflict, and Ask across all courses cited the wrong course. Posted the correction on Issue #54 (comment 7744799807).
+**Context**: Issue #54 correction.
+
+---
+
+## Issue #54 — fixes stopped; known bugs recorded instead
+
+**Timestamp**: 2026-12-15T18:13:23Z
+**User Input**: "Yes, fix both" / "do i need to do it" / "according to the rubric" / "Record them as known bugs"
+**AI Response**: Created branch `chloe/issue54-fixes` and traced the Ed conflict to model facts from `gemma3:4b` (not the date rules). Stopped before any code change after checking `course-materials/final-project.md`: the checklist requires Build and Test to report what still fails and the README to be fixed where the setup failed; it doesn't require these bugs fixed. Added "Known Issues Still Open on `main`" to `build-and-test-summary.md` (five items) and changed `README.md` from "Node.js 22+" to Node `22.21` or newer, because Node `22.14` has no FTS5.
+**Context**: Issue #54 follow-up; Build and Test summary and README setup fix.
+
+---
+
+## Issue #54 — questions after PR 62 was opened
+
+**Timestamp**: 2026-12-15T19:00:00Z (approximate; exact time not recorded)
+**User Input**: "do we need the or 62?" / "still ruenning?" / "ok. now i want to ask if we have the script dfor presentation" / "i think it is deviced into 3 parts ofr the part 1 presentation right?" / "ok give me the script for 
+
+* P3: What happens when you save or ask
+* P4: What the real-model tests changed" / "is there anything i need to do now?" / "is there an internal peer evaluation we need to do?" / "so we have to come up wiht the peer eval form/survey ourselves?" / "where is it?" (with the Canvas final project handout pasted)
+**AI Response**: Explained that PR 62 covers three checklist items (Build and Test reporting what still fails, the README fix after a failed fresh setup, and the recorded README trial). Confirmed the temporary library was still running. Showed the P3 and P4 sections of the draft video script in PR 49 and how its six presentation sections map to the three rubric areas. Reported Xiaolong's seven Issue #54 findings (items 1 and 2 are in `claims.ts`). Explained that the peer evaluation is a separate Canvas item (the assignment is 315 points, A + B + C, without D's 35) and that the team doesn't make its own form.
+**Context**: Issue #54 follow-up; submission questions.
+
+---
+
+## Issue #54 — Lawrence's request to review and retest PR 63
+
+**Timestamp**: 2026-12-15T22:30:00Z (approximate; exact time not recorded)
+**User Input**: "lawrence asked me to do something" / "Yes, start"
+**AI Response**: Read Lawrence's Issue #54 comment asking Chloe to review and take over PR 63 and retest on `fix/issue-54-real-site`. On `881cb70`: clean `npm ci`, typecheck and both builds passed; `npm test` passed 85 files, 1023 of 1023. Reviewed the fact-building and `claims.ts` changes. On the test library, Inbox filing now built facts without Re-extract, an ISO timestamp under an item title became that item's deadline, and Ask worked with the model on (one course and all courses) and unavailable.
+**Context**: PR 63 review and retest.
+
+---
+
+## Issue #54 — real-site saves on PR 63
+
+**Timestamp**: 2026-12-15T22:50:00Z (approximate; exact time not recorded)
+**User Input**: "is it enough now?" / "a pdf is a pdf directly or i downlad and upload" / "what about now?"
+**AI Response**: Chloe saved Canvas pages (home, syllabus, two assignments, Grades, an announcement, an innovation scorecard page), a Canvas PDF attachment, the Canvas file page, and one Ed post. Explained that the PDF should be saved through the extension popup, not downloaded and imported. Found that attachment names are correct, but 8 real ENMGT 6020 files stayed `notBuilt`: `gemma3:4b` returned 2023 for yearless dates, which the validator rejected, and a 22-passage page exceeded the gateway's 60-second timeout without a logged error. Also found "Available after Oct 5" saved as a deadline, a wrong filing suggestion for the announcement, and that the Ed thread list reads only 37 characters since PR 55.
+**Context**: PR 63 real-site retest.
+
+---
+
+## Issue #54 — PR 63 retest results posted
+
+**Timestamp**: 2026-12-15T23:06:53Z
+**User Input**: "Skip, draft it" / "Yes, post it"
+**AI Response**: Skipped Gradescope in its own tab. Posted the PR 63 retest results on Issue #54 (comment 7752847063). They recommend merging PR 63 as is, offer a `claims.ts` follow-up for the model-year and deadline-cue problems, and correct the earlier report that the Ed conflict was still present on `f9a5c64` (that came from facts kept after an empty re-read).
+**Context**: Issue #54 comment for PR 63.
+
+---
+
+## Issue #54 — PR 63 approved and merged; PR 62 updated
+
+**Timestamp**: 2026-12-15T23:34:45Z
+**User Input**: "anything else i need to do" / "Yes, approve and merge"
+**AI Response**: Confirmed the PR 63 head was still `881cb70`, approved it, and merged it into `main` with a merge commit (`491d01e`, 2026-12-15T23:34:06Z). Merged `main` into `chloe/issue54-fixes` for PR 62: kept `main`'s README Node line from PR 63, rebuilt `audit.md` as `main`'s file plus this branch's entries (append-only, 22 carriage returns unchanged), and rewrote the Build and Test known-issues section to list what PR 63 fixed and what still fails on real pages.
+**Context**: PR 63 merge; PR 62 update.
+
+---
+
+## Issue #54 — PR 62 review requested
+
+**Timestamp**: 2026-12-15T23:44:16Z
+**User Input**: "Yes, ask Lawrence"
+**AI Response**: Requested Lawrence's review on PR 62.
+**Context**: PR 62 review request.
+
+---

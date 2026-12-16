@@ -33,6 +33,12 @@ The checklist asks that a teammate follow the README where the product was not a
 
 The steps that worked as written, and the product behaviour she found on real pages, are in the known-issues section above rather than repeated here.
 
+### Retest on PR #63 (Chloe, 2026-12-15)
+
+Her second run above was itself a full retest. On PR #63 at `881cb70` (merged as `491d01e`) the library held real ENMGT 6020 pages saved with the extension: the Canvas home, syllabus, two assignments, Grades, an announcement, a page, a PDF attachment and its file page, and Ed posts.
+
+**Fixed by PR #63 and confirmed in that retest:** facts are built when an Inbox file is added to a course (no Re-extract needed), ISO timestamps such as `2026-12-18T23:59:00Z` keep their calendar date, a due line under an item title gets that item, Canvas attachments keep their real names, and Ask no longer shows retry instructions. What still failed on those pages is recorded in the known-issues section above.
+
 ---
 
 ## Historical & Milestone Runs
