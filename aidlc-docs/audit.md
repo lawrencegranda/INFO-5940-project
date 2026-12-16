@@ -10124,3 +10124,12 @@ once done, can you go ahead and push PR to main, and tag Chloe. tell her to revi
 **Context**: Three small claim checks after the passage-year commit. The repeated January/June passage stays out of scope.
 
 ---
+
+## Open and merge the passage-year pull request
+
+**Timestamp**: 2026-12-16T11:35:00Z
+**User Input**: "go ahead and open PR and make sure aduti and AI-DLC is ready, then merge the PR"
+**AI Response**: "Audit is current through the passage-year commits and the late-date, same-day, and HW8 checks. Opening a pull request from fix/passage-date-year to main and merging it. Known limits stay recorded: a missing year more than about half a year after the only explicit date can land in the previous year, and HW8 can match HW 80."
+**Context**: User asked to merge after review. No new lifecycle stage.
+
+---
