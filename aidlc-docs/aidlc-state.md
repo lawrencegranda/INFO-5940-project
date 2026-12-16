@@ -67,7 +67,7 @@ The integration used PR #8 to bring in the earlier stage commits, followed by PR
 
 - [x] **Functional Design** — U-01 save, version, extraction, retry, and course-reading design approved on 2026-12-04T03:35:00Z.
 - [x] **NFR Requirements** — Approved on 2026-12-04 after a consistency review of the save, version, and course-reading design.
-- [x] **NFR Design** — Approved on 2026-12-04. Local save, background jobs, optional semantic score, and the course gate.
+- [x] **NFR Design** — Approved on 2026-12-04. Local save, background jobs, optional semantic score, and the course gate. (As built: the optional semantic score was removed in [PR #45](https://github.com/lawrencegranda/INFO-5940-project/pull/45); duplicate flagging is word-overlap and search is keyword FTS5.)
 - [x] **Infrastructure Design** — Approved on 2026-12-05. `data/` at the project root, library on `127.0.0.1` port 4310.
 - [x] **Code Generation** — Lawrence reviewed the twelve library steps and accepted them on 2026-12-05. The previously deferred X/Y database tests were superseded by the flag-only keyword duplicate correction in [PR #45](https://github.com/lawrencegranda/INFO-5940-project/pull/45); real database regressions replace the two TODOs.
   - [x] **Lawrence — Ask Steps 7 and 8** (`lawrence/ask`) — Merged as pull request 25 on 2026-12-11T16:11:23Z, commit `006854eab4bd2001bfd273fa323cb27fea0ea2c7`. Xiaolong approved `7ba2aab`. The reservation cleanup is in that merge. He has not reviewed that last commit separately.

@@ -10294,3 +10294,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Submission readiness pass. Structure and labels only; no historical result was changed. This edit was lost once when the checkout was reset from under it and is recorded here at the time it was redone.
 
 ---
+
+## Submission readiness: the state file's NFR Design line marked as changed in the build
+
+**Timestamp**: 2026-12-16T18:02:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The state file's NFR Design line still listed 'optional semantic score' as part of the approved design with nothing beside it to say the built product has no semantic score. PR #45 removed it, and retrieval is keyword FTS5. The line now carries that note, so a reader comparing the state file with the product does not find a design element that never shipped. Nothing else in the state file names a superseded stack."
+**Context**: Submission readiness pass. One label, no historical claim changed.
+
+---
