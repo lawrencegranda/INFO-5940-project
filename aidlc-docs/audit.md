@@ -10142,3 +10142,30 @@ once done, can you go ahead and push PR to main, and tag Chloe. tell her to revi
 **Context**: Records pull request 64 before the merge.
 
 ---
+
+## Item identity across documents
+
+**Timestamp**: 2026-12-16T11:11:00Z
+**User Input**: "for "Subject identity across documents" how should we handle/fix? what if we give the model existing deadlines? if we process documents sequentially, and passages sequentially, maybe this works? do we currently do sequentially?"
+**AI Response**: "Explained that saves are fire-and-forget and passages are sequential, and that order-dependent identity would make a re-extract return a different result. Proposed extract-then-resolve instead: keep the wording a page used, and let the model choose from the course's existing items rather than trusting a global catalog. Recorded that processing order must not decide item identity."
+**Context**: Design discussion after pull request 63. Construction fix, not a new lifecycle stage. Sequential ingest, the batched reconcile pass, quiz classification, and the Gradescope table remain out of scope.
+
+---
+
+## Item identity branch, plan, and implementation
+
+**Timestamp**: 2026-12-16T11:13:00Z
+**User Input**: "start a new branch, from the current PR (leave current as-is because another agent is working), then precisely plan this, then review the plan, and implement, and test"
+**AI Response**: "Created feat/item-identity in a separate worktree, leaving fix/passage-date-year untouched. Wrote and reviewed the plan; the review found two flaws in the draft, that splitting digits in both directions would rename homework-3b to homework-3-b, and that the rule path produced only a key and never the page's wording. Implemented three changes: course_facts.label with an additive migration, letter-to-digit splitting in subjectName, and an item menu in the facts prompt whose choices the checker verifies against the cited passage. Verification: typecheck, 1045 tests in 86 files, build:ui and build:extension."
+**Context**: Construction fix after pull request 63. Design and review are recorded in [u-01-item-identity-code-generation-plan.md](construction/plans/u-01-item-identity-code-generation-plan.md). Quiz classification, negative cues, and the Gradescope table stay out of scope.
+
+---
+
+## Item identity pull request preparation
+
+**Timestamp**: 2026-12-16T11:35:00Z
+**User Input**: "the PR1 has been merged. make sure to pull from main, and open your PR. ensure ready with AI-DLC/audit, and do the live testing. then lmk if ready to merge"
+**AI Response**: "Rebased feat/item-identity onto origin/main at 9764564 (the pull request 64 merge) with no conflicts; typecheck and 1048 tests pass. Re-ran the live test on the rebased branch over the same seven real pages: Ed Discussion, the ORIE 5340 grades table, Gradescope, and three ORIE 5980 pages. One course produced 14 subjects from one key per item, the other produced 3. The three Ed conflicts (HW 8, HW 9, and HW 10 due date against late date) reproduce on main's code without the item menu, so they predate this branch and are not caused by it. The grades page still exceeds the 60-second model limit with and without the menu, so the menu is not what makes it slow."
+**Context**: Records the audit entry for this branch and the live evidence behind it, before opening the pull request.
+
+---
