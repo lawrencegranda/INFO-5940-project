@@ -10550,3 +10550,12 @@ does it have to be the same course" / "ok ive saved"
 **Context**: Submission readiness pass. Review finding, fixed before merge. Records that the earlier blanket claims were too strong.
 
 ---
+
+## README: Node 24 is out, and the PDF-capture check names its browser
+
+**Timestamp**: 2026-12-16T19:49:54Z
+**User Input**: "1. add the version thing to the readme 2. add the playwright and test/verify then verify, review, test, and commit and push to main"
+**AI Response**: "Safi's fresh-setup note on Issue #54, at `f9a5c64`, said Node `24.24.0` fails five tests in `word-index-failures` and `word-index-recovery` with `cannot create triggers on shadow tables`, and that `npm run smoke:pdf-capture` needs `npx playwright install chromium` on a fresh copy. The README prerequisite now says Node 22 from `22.21` up, not Node 24, and keeps the `22.14` FTS5 limit. The Tests and Verification section now lists that Chromium install and `npm run smoke:pdf-capture`, and says `npm start` and `npm test` do not need that browser."
+**Context**: Submission record. README only, plus this entry. No application code.
+
+---
