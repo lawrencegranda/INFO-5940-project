@@ -10592,3 +10592,14 @@ His pass is on `f9a5c64`, not on the later date and filing commits that are now 
 **Context**: Submission record. Issue #54 comment 7783371526, recorded in full. README items 1–3 from that note are already on `main`. Items 4–5 and the seven small product notes are recorded here and were left unchanged.
 
 ---
+
+## Team agreement to submit the current repository and video
+
+**Timestamp**: 2026-12-16T21:00:30Z
+**User Input**: "also, now log, that everyone in the team has agreed to the video and to the repository state, and everyone agress to submit at the current point/state"
+**AI Response**: "Lawrence states that the whole team has agreed to the video and to the repository as it stands, and that everyone agrees to submit at this point. The team on this project is Lawrence Granda Zarzuela, Jiaxin (Iris) Li, Xiaolong Lin, Safiullah Safdariyan, and Chloe Wang. This entry records his statement. It is not a new written approval collected from each person in this turn.
+
+The agreed repository state is `main` at `5d1af45` (https://github.com/lawrencegranda/INFO-5940-project). The agreed video is https://drive.google.com/file/d/12YeUyx9reNGhGDAzLh8dCANsaD7G5Zq5/view?usp=sharing. This commit only adds this log line. It does not change the app, the README, or the video."
+**Context**: Submission record. Team agreement to submit, as stated by Lawrence.
+
+---
