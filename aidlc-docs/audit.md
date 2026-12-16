@@ -10173,3 +10173,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Closing out the independent review of pull request 66. Verification: typecheck, 1044 tests in 86 files.
 
 ---
+
+## Item label: plural headings and old keys
+
+**Timestamp**: 2026-12-16T13:07:00Z
+**User Input**: "whichever is ready, feel free to merge. and make sure to do a final live test on the list of urls"
+**AI Response**: "A second review found that the run-based name comparison stopped a plural heading from naming its singular item, so a page headed Midterms lost the exam place, which only the model supplies. Reproduced against main, which kept it. The comparison now lets the last run match a prefix when it is letters while a number must match exactly, so Homework 1 is still not proven by Homework 10. The UI's mirrored slugger tries both spellings so a key stored before the split keeps a tight excerpt. leadingItemOnLine lost its unused titleOnly parameter. Verification: typecheck, 1047 tests in 86 files."
+**Context**: Second review round of pull request 66. Both findings were reproduced and fixed; the Quiz3 kind flip stays a recorded limit.
+
+---

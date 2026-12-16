@@ -736,8 +736,7 @@ describe("exam-date grounding", () => {
     const passage = "Final exam is held on December 17, 2026. Homework 1 is due January 20.";
     expect(ruleFacts(input(passage))).toEqual([
       expect.objectContaining({ subject: "homework-1:deadline", value: "2027-01-20", origin: "rule" }),
-    ]);
-    const gateway = fakeGateway.ok({
+    ]);    const gateway = fakeGateway.ok({
       facts: [{ subject: "Homework 1", kind: "deadline", value: "d2", replaces: null, passageId: "0" }],
     });
     const result = await draftFacts(input(passage), gateway);
@@ -817,6 +816,48 @@ describe("the label recorded for a model fact", () => {
     expect(
       result.facts.filter((fact) => fact.origin === "model").map((fact) => `${fact.subject}=${fact.label}`),
     ).toEqual(["homework-9:deadline=HW 9"]);
+  });
+});
+
+describe("matching a model's item name against the page", () => {
+  const withSubject = (page: string, facts: unknown[]) =>
+    draftFacts(input(page), fakeGateway.ok({ facts }));
+
+  it("accepts a plural heading naming the singular item", async () => {
+    // A page heads a section "Midterms" and the model writes "Midterm". The
+    // exam place is model-only, so without this the room is lost entirely.
+    const result = await withSubject("Midterms\nStatler Hall 185", [
+      { subject: "Midterm", kind: "exam-place", value: "Statler Hall 185", replaces: null, passageId: "0" },
+    ]);
+    expect(result.rejected).toEqual([]);
+    expect(result.facts.map((fact) => `${fact.subject}=${fact.value}`)).toEqual([
+      "midterm:exam-place=Statler Hall 185",
+    ]);
+  });
+
+  it("does not prove one item number with a longer one", async () => {
+    // "Homework 1" must not be proven by a page about Homework 10. The rule
+    // path already finds the real item, so the model fact is the risk.
+    const wrong = await withSubject("Homework 10 is due November 6, 2026.", [
+      { subject: "Homework 1", kind: "deadline", value: "2026-11-06", replaces: null, passageId: "0" },
+    ]);
+    expect(wrong.rejected.map((entry) => entry.reason)).toEqual([
+      '"Homework 1" is not in passage 0.',
+    ]);
+    // The real item still matches, and the rule path already found it.
+    const right = await withSubject("Homework 10 is due November 6, 2026.", [
+      { subject: "Homework 10", kind: "deadline", value: "2026-11-06", replaces: null, passageId: "0" },
+    ]);
+    expect(right.rejected).toEqual([]);
+    expect(right.facts.map((fact) => fact.subject)).toEqual(["homework-10:deadline"]);
+  });
+
+  it("still matches an unspaced page wording", async () => {
+    const result = await withSubject("HW 9 refactoring session 19 NOV.", [
+      { subject: "HW9", kind: "deadline", value: "2026-11-19", replaces: null, passageId: "0" },
+    ]);
+    expect(result.rejected).toEqual([]);
+    expect(result.facts.map((fact) => fact.subject)).toEqual(["homework-9:deadline"]);
   });
 });
 

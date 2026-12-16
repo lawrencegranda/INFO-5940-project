@@ -781,17 +781,26 @@ export function quoteExcerpt(quote: string, item: string): string {
 // "problem-set-9", "HW #3" is "homework-3"), contains the item's key. A plural
 // noun ("exploratory papers") names the singular subject it creates.
 function namesItem(sentence: string, item: string): boolean {
-  const key = sentence
-    .toLowerCase()
-    // A digit after a letter starts a new run, as in claims.subjectName, so
-    // "Quiz3" produces "quiz-3" and matches the stored key.
-    .replace(/([a-z])(\d)/g, "$1-$2")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^|-)hw-?(?=\d)/g, "$1homework-")
-    .replace(/(^|-)ps-?(?=\d)/g, "$1problem-set-")
-    .replace(/(^|-)midterm-exam(?=-|$)/g, "$1midterm");
-  const singular = key.replace(/s(?=-|$)/g, "");
-  return `-${key}-`.includes(`-${item}-`) || `-${singular}-`.includes(`-${item}-`);
+  const build = (split: boolean): string => {
+    const base = split
+      // A digit after a letter starts a new run, as in claims.subjectName, so
+      // "Quiz3" produces "quiz-3" and matches a key stored today.
+      ? sentence.toLowerCase().replace(/([a-z])(\d)/g, "$1-$2")
+      : sentence.toLowerCase();
+    return base
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^|-)hw-?(?=\d)/g, "$1homework-")
+      .replace(/(^|-)ps-?(?=\d)/g, "$1problem-set-")
+      .replace(/(^|-)midterm-exam(?=-|$)/g, "$1midterm");
+  };
+  // Both spellings: a key stored before the split ("lab4") and one stored after
+  // it ("lab-4") must each find their sentence, or the excerpt falls back to
+  // the whole passage.
+  return [true, false].some((split) => {
+    const key = build(split);
+    const singular = key.replace(/s(?=-|$)/g, "");
+    return `-${key}-`.includes(`-${item}-`) || `-${singular}-`.includes(`-${item}-`);
+  });
 }
 
 // ---- Ask (plan Step 10) ---------------------------------------------------------

@@ -299,17 +299,17 @@ function pairCue(between: string): boolean {
   return /[()—–|]/.test(between) || /\s-\s/.test(between);
 }
 
-function leadingItemOnLine(line: string, titleOnly: boolean): ItemMatch | null {
+// The item that starts this line, if any. The line's remaining text is ignored:
+// a heading and a due note on one line ("Lab 4 (no submission)") still name the
+// item, and the date rule decides the rest.
+function leadingItemOnLine(line: string): ItemMatch | null {
   const trimmed = line.trim();
   for (const pattern of [ORDINAL_ITEM, NUMBERED_ITEM, NAMED_ITEM]) {
     const anchored = new RegExp(`^${pattern.source}`, pattern.flags);
     const match = anchored.exec(trimmed);
     if (!match) continue;
     const item = itemMatch(match[0]);
-    if (!item) continue;
-    if (!titleOnly) return item;
-    const rest = trimmed.slice(match[0].length).trim();
-    if (rest === "" || /^[\s:.,;!?-]+$/u.test(rest)) return item;
+    if (item) return item;
   }
   return null;
 }
@@ -485,7 +485,7 @@ export function ruleFacts(input: FactsInput): FactDraft[] {
         item = titled.item;
       }
       if (!item && isChangeOnlyLine(sentence)) {
-        item = leadingItemOnLine(previous, false);
+        item = leadingItemOnLine(previous);
       }
       if (!item) {
         lastFact = null;
@@ -668,20 +668,37 @@ function dateIsUnlock(text: string, dateIndex: number): boolean {
 }
 
 // Word and number runs, so "HW 8", "HW8", and "hw-8" all read as one pair:
-// ["hw", "8"]. A number is never joined to a longer one, so "HW 1" cannot be
-// proven by a page that only says "HW 10".
+// ["hw", "8"].
 function wordRuns(text: string): string[] {
   return text.toLowerCase().match(/[a-z]+|\d+/g) ?? [];
 }
 
+// Whether the passage says this item.
+//
+// Every run must match, except the last: when it is letters, the page may
+// continue it, because a page often heads a section in the plural ("Midterms"
+// for "Midterm") and that must still name the item. When the last run is a
+// number it must match exactly, so a page about Homework 10 cannot prove a
+// fact about Homework 1.
 function subjectAppears(passage: string, subject: string): boolean {
   const wanted = wordRuns(subject);
   if (wanted.length === 0) return false;
   const runs = wordRuns(passage);
+  const last = wanted[wanted.length - 1];
+  const lastIsNumber = /^\d+$/.test(last);
   for (let start = 0; start + wanted.length <= runs.length; start += 1) {
     let matched = true;
     for (let offset = 0; offset < wanted.length; offset += 1) {
-      if (runs[start + offset] !== wanted[offset]) {
+      const want = wanted[offset];
+      const have = runs[start + offset];
+      if (offset === wanted.length - 1 && !lastIsNumber) {
+        if (!have.startsWith(want)) {
+          matched = false;
+          break;
+        }
+        continue;
+      }
+      if (have !== want) {
         matched = false;
         break;
       }
@@ -758,7 +775,7 @@ function titleFromLines(
     if (isStatusOrLabel(trimmed) || /^(?:available\s+after|available\s+from|unlocks|posted(?:\s+on)?)\b/i.test(trimmed)) {
       continue;
     }
-    const leading = leadingItemOnLine(trimmed, false);
+    const leading = leadingItemOnLine(trimmed);
     if (leading) return { item: leading, blocked: false };
     if (itemName(trimmed)) continue;
     // The key and the label come from the same normalised line, so they agree.
