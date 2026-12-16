@@ -2,6 +2,8 @@
 
 **Status:** All eight clarifications resolved and integrated into `decision-register.md` and `requirements.md` (Requirements Analysis approved on 2026-11-19T19:26:39Z).
 
+> **As built (2026-12-16).** Approved Inception record, not rewritten. Metadata-filtered retrieval was not built: search shipped as **keyword (SQLite FTS5) scoped to one course with a result limit**, so the options below describe the choice under discussion, not the product.
+
 ## Clarification 1 — Q14: Can students correct AI-organized metadata?
 
 **Why this is unresolved:** You selected Q14=C (no manual corrections), but the original product description says the student can confirm/correct classification, and Q11=A requires a student decision when classification is uncertain. An automatic incorrect classification must have a recovery path.

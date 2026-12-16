@@ -10541,3 +10541,12 @@ does it have to be the same course" / "ok ive saved"
 **Context**: Submission readiness pass. Replacing a fixed list with the invariant, so this correction cannot go stale the same way.
 
 ---
+
+## Accuracy pass: the last two Inception records, and what the sweeps should have claimed
+
+**Timestamp**: 2026-12-16T17:43:40Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Two records of the same tier as files already noted were still bare. The step 2 review package says the approved contracts require hybrid acceptance, and the requirements clarification questions offer metadata-filtered retrieval as an option; neither carried an as-built note, while their immediate siblings did. Both now carry one, with the original option text preserved. This is the third round of the same miss, so the pattern matters more than the individual files: I claimed twice that the correction covered, in my own words, every site and a sweep of every tracked file, and both times an independent reader found records I had not looked at. The honest statement is narrower: every Inception document that names hybrid, semantic, vector or filtered retrieval now carries a dated as-built note, verified by a repo-wide search for those specific phrases rather than by my recollection of which directories I had visited. A reviewer also flagged that the construction code summary dates keyword-only duplicate detection to pull request 42 while the corrected docs say 45. Both are right: 42 was the plan and was closed, and 45 merged it as the replacement. The docs cite the merged one, so nothing changes."
+**Context**: Submission readiness pass. Review finding, fixed before merge. Records that the earlier blanket claims were too strong.
+
+---
