@@ -838,12 +838,17 @@ describe("matching a model's item name against the page", () => {
   it("accepts a page that separates or abbreviates the words", async () => {
     // Main accepted these, because it compared letters and digits as one
     // string. A run-based comparison rejected them, so the spelling tolerance
-    // is kept: the page may put up to two separators inside the name.
+    // is kept: the page may put any separator run inside the name.
     const cases: Array<[string, string]> = [
       ["Mid-Term exam\nStatler Hall 185", "Midterm"],
       ["Midterms\nStatler Hall 185", "Midterm"],
       ["H.W. 8\nStatler Hall 185", "HW 8"],
       ["Pre-lim 2\nStatler Hall 185", "Prelim 2"],
+      ["Assignment # 3\nStatler Hall 185", "Assignment 3"],
+      ["H.W. #8\nStatler Hall 185", "HW 8"],
+      ["Homework   12\nStatler Hall 185", "Homework 12"],
+      ["Problem  Set   3\nStatler Hall 185", "Problem Set 3"],
+      ["Quiz  -  3\nStatler Hall 185", "Quiz 3"],
     ];
     for (const [page, subject] of cases) {
       const result = await withSubject(page, [
@@ -851,6 +856,17 @@ describe("matching a model's item name against the page", () => {
       ]);
       expect(result.rejected).toEqual([]);
       expect(result.facts.some((fact) => fact.origin === "model")).toBe(true);
+    }
+  });
+
+  it("does not prove an item from the middle of a longer word", async () => {
+    // "Prelab 4" and "Collab 4" are not "Lab 4". Main accepted them; a match
+    // must now start at a word start.
+    for (const page of ["Prelab 4 meets\nStatler Hall 185", "Postlab 4\nStatler Hall 185", "Collab 4\nStatler Hall 185"]) {
+      const result = await withSubject(page, [
+        { subject: "Lab 4", kind: "exam-place", value: "Statler Hall 185", replaces: null, passageId: "0" },
+      ]);
+      expect(result.facts.filter((fact) => fact.origin === "model")).toEqual([]);
     }
   });
 

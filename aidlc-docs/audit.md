@@ -10191,3 +10191,12 @@ feel free to merge what is ready. but make sure to follow AIDLC"
 **Context**: Third review round of pull request 66. Both this and the earlier plural finding came from the same comparison and are now covered by tests.
 
 ---
+
+## Item label: any separator, and only at a word start
+
+**Timestamp**: 2026-12-16T14:12:00Z
+**User Input**: "re-run the reviews, and tell me if ready for merge."
+**AI Response**: "A fourth review round found two defects in the matcher and I reproduced both. A bounded separator gap of two characters refused spellings main accepted, including 'Assignment # 3' and 'Homework   12'; and with no start check, 'Prelab 4' named 'Lab 4'. The comparison is now a separator-free substring test over the original text, with the word-start and number guards read from that text, and no regular expression built from the subject. Verified both directions, including that 'Lab 4' followed by '6 NOV' still matches and 'Prelab 4' no longer does. Verification: typecheck, 65 claims tests, 1046 pass in 86 files."
+**Context**: Fifth review round of pull request 66. Both defects were introduced by earlier fixes to the same function, and both now have tests.
+
+---

@@ -667,28 +667,44 @@ function dateIsUnlock(text: string, dateIndex: number): boolean {
   return UNLOCK_CUE.test(last);
 }
 
-// Word and number runs, so "HW 8", "HW8", and "hw-8" all read as one pair:
-// ["hw", "8"].
-function wordRuns(text: string): string[] {
-  return text.toLowerCase().match(/[a-z]+|\d+/g) ?? [];
-}
-
 // Whether the passage says this item.
 //
-// The page may separate or abbreviate the words, so the subject is matched
-// with up to two separators allowed between its characters: "Midterm" matches
-// "Mid-Term" and "Midterms", "HW 8" matches "H.W. 8" and "hw8", and "Prelim 2"
-// matches "Pre-lim 2". One guard: when the subject ends in a digit, the
-// passage may not continue that number, so a page about Homework 10 cannot
-// prove a fact about Homework 1.
+// Letters and digits are compared as one string, as they were before, so any
+// separator and abbreviation the page uses still names the item: "Mid-Term",
+// "Midterms", "H.W. 8", "Assignment # 3" and "Pre-lim 2" all match "Midterm",
+// "HW 8", "Assignment 3" and "Prelim 2". Two guards that the plain substring
+// test lacked:
+//   - a match must start at a word start, so "Prelab 4" does not name "Lab 4";
+//   - when the subject ends in a digit, the passage may not continue that
+//     number, so a page about Homework 10 cannot prove Homework 1.
+// No regular expression is built from the subject, so a very long subject
+// cannot throw.
 function subjectAppears(passage: string, subject: string): boolean {
-  const letters = subject.toLowerCase().replace(/[^a-z0-9]+/g, "");
-  if (letters.length === 0) return false;
-  const body = [...letters].join("[^a-z0-9]{0,2}");
-  // The guard reads the raw text, so a number followed by a separator ("Lab 4
-  // 6 NOV") is not mistaken for a longer number ("Lab 46").
-  const guard = /\d$/.test(letters) ? "(?![0-9])" : "";
-  return new RegExp(`${body}${guard}`, "i").test(passage);
+  const wanted = subject.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  if (wanted.length === 0) return false;
+  const lower = passage.toLowerCase();
+  // Strip separators, remembering where each kept character came from, so the
+  // guards can read the original text around a match.
+  const kept: number[] = [];
+  let squashed = "";
+  for (let at = 0; at < lower.length; at += 1) {
+    const char = lower.charAt(at);
+    if (/[a-z0-9]/.test(char)) {
+      squashed += char;
+      kept.push(at);
+    }
+  }
+  const endsInNumber = /\d$/.test(wanted);
+  for (let at = squashed.indexOf(wanted); at >= 0; at = squashed.indexOf(wanted, at + 1)) {
+    const start = kept[at];
+    if (start > 0 && /[a-z0-9]/.test(lower.charAt(start - 1))) continue;
+    if (endsInNumber) {
+      const end = kept[at + wanted.length - 1];
+      if (/[0-9]/.test(lower.charAt(end + 1))) continue;
+    }
+    return true;
+  }
+  return false;
 }
 
 function sameItem(left: string, right: string): boolean {
