@@ -10559,3 +10559,12 @@ does it have to be the same course" / "ok ive saved"
 **Context**: Submission record. README only, plus this entry. No application code.
 
 ---
+
+## README: the Node line names the tested range
+
+**Timestamp**: 2026-12-16T20:11:57Z
+**User Input**: "instead, should we say 22.21 through 22.23.? go ahead"
+**AI Response**: "The prerequisite line said Node 22 from 22.21 up, not Node 24. That 'up' still reads as every later major. It now says Node.js 22.21 through 22.23.3, the two releases that were tested. The Node 24.24.0 failure, five tests in word-index-failures and word-index-recovery, stays in the next sentence. The earlier entry is unchanged."
+**Context**: Submission record. README wording only, plus this entry.
+
+---

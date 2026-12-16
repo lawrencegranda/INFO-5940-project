@@ -87,7 +87,7 @@ Inception was approved in [PR #8](https://github.com/lawrencegranda/INFO-5940-pr
 
 ### Prerequisites & Settings
 
-- **Node.js 22, from `22.21` up. Not Node 24.** Tested on **Node.js `22.21`** and **`22.23.3`**, with **npm `10.9.9`**. Node `22.14` has no FTS5, so text search does not work there; versions between `22.14` and `22.21` were not checked. On Node `24.24.0`, `npm test` fails five tests in `word-index-failures` and `word-index-recovery` with `cannot create triggers on shadow tables`. The app uses Node's built-in `node:sqlite` and `--experimental-strip-types`.
+- **Node.js `22.21` through `22.23.3`.** Tested on those two, with **npm `10.9.9`**. Node `22.14` has no FTS5, so text search does not work there; versions between `22.14` and `22.21` were not checked. On Node `24.24.0`, `npm test` fails five tests in `word-index-failures` and `word-index-recovery` with `cannot create triggers on shadow tables`. The app uses Node's built-in `node:sqlite` and `--experimental-strip-types`.
 - **Ollama** (optional, required for Ask answers and LLM fact extraction): install Ollama locally, start the Ollama app or `ollama serve`, and pull one of the supported models (the app auto-selects `qwen3-vl:8b-instruct`, `qwen3:8b`, or `gemma3:4b` in that order unless `OLLAMA_MODEL` is set):
   ```bash
   ollama serve        # or open the Ollama desktop app
