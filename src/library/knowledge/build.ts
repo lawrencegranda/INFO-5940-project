@@ -58,6 +58,9 @@ export async function buildFacts(
       role: "unknown",
       // A date without a year takes the year the file was first captured.
       capturedAt: version?.firstSaved ?? day,
+      // Items already in this course, so a second page reuses one key instead
+      // of spelling a new variant of the same assignment.
+      items: store.listItemLabels(courseId),
     },
     gateway,
   );

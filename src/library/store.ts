@@ -125,6 +125,11 @@ export type LibraryJob = {
 // current one is not returned and its document needs a rebuild (rule 32).
 export type FactDraft = {
   subject: string;
+  // The item's wording as the page or the model wrote it. The subject groups
+  // facts; this keeps what was actually said so two wordings that slug
+  // differently can be compared later. Optional so a caller that only has a
+  // key can still save one; the store records an empty label then.
+  label?: string;
   value: string;
   role: PublisherRole;
   replaces?: string;
@@ -133,7 +138,7 @@ export type FactDraft = {
   origin: "rule" | "model";
 };
 
-export type StoredFact = Claim & { quote: string; origin: "rule" | "model" };
+export type StoredFact = Claim & { quote: string; label: string; origin: "rule" | "model" };
 
 export type SummaryDraft = {
   text: string;
@@ -305,6 +310,9 @@ export type LibraryStore = {
     expectedTextReadId?: string | null,
   ): KnowledgeSave;
   listFacts(courseId: string): StoredFact[];
+  // The distinct items the course already has, newest label first, for the
+  // model's item menu. Read-only and course-scoped.
+  listItemLabels(courseId: string, limit?: number): Array<{ key: string; label: string }>;
   saveSummary(
     documentId: string,
     versionId: string,
@@ -401,6 +409,7 @@ export function openStore(dataDir: string): LibraryStore {
       passage INTEGER NOT NULL,
       quote TEXT NOT NULL,
       subject TEXT NOT NULL,
+      label TEXT NOT NULL DEFAULT '',
       value TEXT NOT NULL,
       role TEXT NOT NULL,
       replaces TEXT,
@@ -439,6 +448,9 @@ export function openStore(dataDir: string): LibraryStore {
     "ALTER TABLE places ADD COLUMN last_confirmed TEXT",
     "ALTER TABLE course_facts ADD COLUMN text_read_id TEXT",
     "ALTER TABLE course_facts ADD COLUMN passage_id TEXT",
+    // Rows written before labels existed keep an empty label: the wording was
+    // never stored and cannot be invented.
+    "ALTER TABLE course_facts ADD COLUMN label TEXT NOT NULL DEFAULT ''",
   ]) {
     try {
       database.exec(statement);
@@ -1058,7 +1070,9 @@ export function openStore(dataDir: string): LibraryStore {
     listFacts(courseId) {
       return factRows(database, courseId);
     },
-    saveSummary(documentId, versionId, summary, day) {
+    listItemLabels(courseId, limit = ITEM_MENU_LIMIT) {
+      return itemLabelRows(database, courseId, limit);
+    },    saveSummary(documentId, versionId, summary, day) {
       return saveSummaryRow(database, documentId, versionId, summary, day);
     },
     getSummary(courseId, documentId) {
@@ -2215,9 +2229,9 @@ function saveFactRows(
     }
     const insert = database.prepare(
       `INSERT INTO course_facts
-       (id, course_id, document_id, version_id, passage, text_read_id, passage_id, quote, subject, value, role, replaces,
+       (id, course_id, document_id, version_id, passage, text_read_id, passage_id, quote, subject, label, value, role, replaces,
         captured_at, origin, created_on)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     database.prepare("DELETE FROM course_facts WHERE document_id = ?").run(documentId);
     for (const fact of facts) {
@@ -2232,6 +2246,7 @@ function saveFactRows(
         cited.passageId,
         cited.text,
         fact.subject,
+        fact.label ?? "",
         fact.value,
         fact.role,
         fact.replaces ?? null,
@@ -2259,12 +2274,46 @@ const CURRENT_KNOWLEDGE = `
   JOIN documents ON documents.id = row.document_id AND documents.course_id = row.course_id
   JOIN versions ON versions.id = row.version_id AND versions.current = 1`;
 
+// The distinct items a course already has, for the model's item menu. One row
+// per subject key; the newest non-empty label wins, so a course says "HW 8"
+// rather than three variants of it.
+const ITEM_MENU_LIMIT = 40;
+
+function itemLabelRows(
+  database: DatabaseSync,
+  courseId: string,
+  limit: number,
+): Array<{ key: string; label: string }> {
+  const rows = database
+    .prepare(
+      `SELECT row.subject AS subject, row.label AS label, MAX(row.created_on) AS newest
+       FROM course_facts AS row ${CURRENT_KNOWLEDGE}
+       WHERE row.course_id = ? AND row.label <> ''
+       GROUP BY row.subject
+       ORDER BY newest DESC, row.subject
+       LIMIT ?`,
+    )
+    .all(courseId, limit) as Array<{ subject: string; label: string; newest: string }>;
+  const seen = new Set<string>();
+  const items: Array<{ key: string; label: string }> = [];
+  for (const row of rows) {
+    // The subject carries the kind: "homework-8:deadline". The menu offers the
+    // item, so the kind is dropped and the checker adds it back. One item can
+    // have two kinds, so the key is deduped here.
+    const key = row.subject.split(":")[0] ?? row.subject;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    items.push({ key, label: row.label });
+  }
+  return items;
+}
+
 function factRows(database: DatabaseSync, courseId: string): StoredFact[] {
   const rows = database
     .prepare(
       `SELECT row.id, row.course_id AS courseId, row.document_id AS documentId,
               row.version_id AS versionId, row.passage, row.text_read_id AS textReadId,
-              row.passage_id AS passageId, row.quote, row.subject, row.value,
+              row.passage_id AS passageId, row.quote, row.subject, row.label, row.value,
               row.role, row.replaces, row.captured_at AS capturedAt, row.origin
        FROM course_facts AS row ${CURRENT_KNOWLEDGE}
        WHERE row.course_id = ?
@@ -2280,6 +2329,7 @@ function factRows(database: DatabaseSync, courseId: string): StoredFact[] {
     passageId: string | null;
     quote: string;
     subject: string;
+    label: string;
     value: string;
     role: PublisherRole;
     replaces: string | null;
@@ -2302,6 +2352,7 @@ function factRows(database: DatabaseSync, courseId: string): StoredFact[] {
     },
     capturedAt: row.capturedAt,
     quote: row.quote,
+    label: row.label,
     origin: row.origin,
   }));
 }

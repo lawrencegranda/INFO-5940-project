@@ -19,6 +19,10 @@ export type FactsInput = {
   role: PublisherRole;
   // The capture day, YYYY-MM-DD. A date without a year takes this year.
   capturedAt: string;
+  // Items the course already has, offered to the model so it reuses a key
+  // instead of spelling a new variant of the same assignment. Optional: a
+  // caller with no store access sends none and the model names a new item.
+  items?: ReadonlyArray<{ key: string; label: string }>;
 };
 
 export type RejectedFact = { fact: unknown; reason: string };
@@ -163,9 +167,14 @@ function oneDate(value: string, year: number): string | null {
 const EXAM_NAME = /^(midterm|final-exam|(exam|prelim|quiz)-\d+)$/;
 
 // "HW #3" -> "homework-3", "Midterm Exam" -> "midterm".
+// "HW8" -> "homework-8": a digit that follows a letter starts a new run, so
+// "Quiz 3" and "Quiz3" are one item. The split is only letter-to-digit:
+// splitting the other way would turn "homework-3b" into "homework-3-b" and
+// rename an item that already exists.
 export function subjectName(text: string): string {
   return text
     .toLowerCase()
+    .replace(/([a-z])(\d)/g, "$1-$2")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .replace(/^hw-?(?=\d)/, "homework-")
@@ -224,21 +233,35 @@ const NAMED_ITEM = new RegExp(
   "i",
 );
 
-function itemName(sentence: string): string | null {
+// The key this page's wording produces, and the wording itself. The key groups
+// facts; the label is what the page said, kept so a later pass can compare
+// wordings that slug differently.
+export type ItemMatch = { key: string; label: string };
+
+function itemMatch(sentence: string): ItemMatch | null {
   const ordinal = ORDINAL_ITEM.exec(sentence);
   if (ordinal) {
     const word = ordinal[1].toLowerCase();
     const number = ORDINALS[word] ?? Number(word.replace(/(?:st|nd|rd|th)$/, ""));
     const modifier = ordinal[2] ? `${ordinal[2]} ` : "";
-    return subjectName(`${modifier}${ordinal[3]} ${number}`);
+    const label = `${modifier}${ordinal[3]} ${number}`.trim();
+    return { key: subjectName(label), label };
   }
   const numbered = NUMBERED_ITEM.exec(sentence);
-  if (numbered) return subjectName(numbered[1]);
+  if (numbered) {
+    const label = numbered[1].replace(/\s+/g, " ").trim();
+    return { key: subjectName(label), label };
+  }
   const named = NAMED_ITEM.exec(sentence);
   if (!named) return null;
   const modifier = named[1] && ITEM_QUALIFIER.test(named[1]) ? `${named[1]} ` : "";
   const number = named[3] ? ` ${named[3]}` : "";
-  return subjectName(`${modifier}${named[2]}${number}`);
+  const label = `${modifier}${named[2]}${number}`.trim();
+  return { key: subjectName(label), label };
+}
+
+function itemName(sentence: string): string | null {
+  return itemMatch(sentence)?.key ?? null;
 }
 
 // "posted", "replied", and "last activity" are thread metadata. Bare "updated"
@@ -269,40 +292,40 @@ function pairCue(between: string): boolean {
   return /[()—–|]/.test(between) || /\s-\s/.test(between);
 }
 
-function leadingItemOnLine(line: string, titleOnly: boolean): string | null {
+function leadingItemOnLine(line: string, titleOnly: boolean): ItemMatch | null {
   const trimmed = line.trim();
   for (const pattern of [ORDINAL_ITEM, NUMBERED_ITEM, NAMED_ITEM]) {
     const anchored = new RegExp(`^${pattern.source}`, pattern.flags);
     const match = anchored.exec(trimmed);
     if (!match) continue;
-    const name = itemName(match[0]);
-    if (!name) continue;
-    if (!titleOnly) return name;
+    const item = itemMatch(match[0]);
+    if (!item) continue;
+    if (!titleOnly) return item;
     const rest = trimmed.slice(match[0].length).trim();
-    if (rest === "" || /^[\s:.,;!?-]+$/u.test(rest)) return name;
+    if (rest === "" || /^[\s:.,;!?-]+$/u.test(rest)) return item;
   }
   return null;
 }
 
-function itemAtLineStart(line: string): string | null {
+function itemAtLineStart(line: string): ItemMatch | null {
   return leadingItemOnLine(line, true);
 }
 
 function nearestSubjectBeforeDate(
   sentence: string,
   dateIndex: number,
-): { name: string; index: number } | null {
-  const spans: Array<{ index: number; name: string }> = [];
+): { key: string; label: string; index: number } | null {
+  const spans: Array<{ index: number; key: string; label: string }> = [];
   for (const pattern of [ORDINAL_ITEM, NUMBERED_ITEM, NAMED_ITEM]) {
     const flags = pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`;
     for (const match of sentence.matchAll(new RegExp(pattern.source, flags))) {
       const index = match.index ?? 0;
-      const name = itemName(match[0]);
-      if (name) spans.push({ index, name });
+      const item = itemMatch(match[0]);
+      if (item) spans.push({ index, key: item.key, label: item.label });
     }
   }
   spans.sort((left, right) => left.index - right.index);
-  let chosen: { name: string; index: number } | null = null;
+  let chosen: { key: string; label: string; index: number } | null = null;
   for (const span of spans) {
     if (span.index > dateIndex) break;
     chosen = span;
@@ -327,7 +350,7 @@ function examDateInPassage(
     for (const entry of dates) {
       if (entry.date !== iso) continue;
       const subject = nearestSubjectBeforeDate(sentence, entry.index);
-      if (!subject || subject.name !== subjectKey) continue;
+      if (!subject || subject.key !== subjectKey) continue;
       if (pairCue(sentence.slice(subject.index, entry.index))) return true;
     }
   }
@@ -452,19 +475,20 @@ export function ruleFacts(input: FactsInput): FactDraft[] {
         continue;
       }
       const previous = sentenceIndex > 0 ? parts[sentenceIndex - 1] : "";
-      let name = itemName(sentence);
-      if (!name && isPureDueFragment(sentence)) {
+      let item = itemMatch(sentence);
+      if (!item && isPureDueFragment(sentence)) {
         const titled = titleAboveDue(input.passages, index, sentence, dueLine);
         dueLine = titled.nextLine;
-        name = titled.name;
+        item = titled.item;
       }
-      if (!name && isChangeOnlyLine(sentence)) {
-        name = leadingItemOnLine(previous, false);
+      if (!item && isChangeOnlyLine(sentence)) {
+        item = leadingItemOnLine(previous, false);
       }
-      if (!name) {
+      if (!item) {
         lastFact = null;
         continue;
       }
+      const name = item.key;
       const dates = datesInside(resolved, sentence, sentenceStart);
       const remaining = dates.filter((date) => !date.ruledOut);
       if (remaining.length === 0) {
@@ -502,6 +526,7 @@ export function ruleFacts(input: FactsInput): FactDraft[] {
       const value = chosenDate.date;
       const fact: FactDraft = {
         subject: `${name}:${dateKind(name)}`,
+        label: item.label,
         value,
         role: input.role,
         passage: index,
@@ -527,6 +552,9 @@ export function ruleFacts(input: FactsInput): FactDraft[] {
 
 type ModelFact = {
   subject: string;
+  // An item the course already has, from the list in the prompt. Optional: a
+  // model that names a new item leaves it out.
+  itemId?: string;
   kind: FactKind;
   value: string;
   replaces: string | null;
@@ -546,6 +574,7 @@ export const FACT_SCHEMA = {
         additionalProperties: false,
         properties: {
           subject: { type: "string" },
+          itemId: { type: "string" },
           kind: { type: "string", enum: ["deadline", "exam-date", "exam-place"] },
           value: { type: "string" },
           replaces: { type: ["string", "null"] },
@@ -566,6 +595,10 @@ export const FACT_PROMPT = [
 ].join("\n");
 
 const SECTION_ERROR = "The local model could not read all sections. Previously verified facts are kept.";
+
+// How many saved items the prompt offers. A course with dozens of items would
+// otherwise add them to every request.
+export const ITEM_MENU_LIMIT = 40;
 
 type ListedDate = {
   id: string;
@@ -612,13 +645,22 @@ export function factSchema(_dateIds: string[]) {
 
 function promptFor(
   rows: Array<{ passageId: string; id: string; iso: string; source: string }>,
+  items: ReadonlyArray<{ key: string; label: string }> = [],
 ): string {
-  if (rows.length === 0) return FACT_PROMPT;
-  return [
-    FACT_PROMPT,
-    "Dates already read:",
-    ...rows.map((row) => `${row.passageId} ${row.id} = ${row.iso}, from "${row.source}"`),
-  ].join("\n");
+  const parts = [FACT_PROMPT];
+  if (items.length > 0) {
+    parts.push(
+      "Items already saved in this course. When this page means the same item, set `itemId` to its id and keep `subject` as the page writes it:",
+      ...items.map((item) => `${item.key} = "${item.label}"`),
+    );
+  }
+  if (rows.length > 0) {
+    parts.push(
+      "Dates already read:",
+      ...rows.map((row) => `${row.passageId} ${row.id} = ${row.iso}, from "${row.source}"`),
+    );
+  }
+  return parts.join("\n");
 }
 
 const UNLOCK_CUE = /^(?:available\s+after|available\s+from|unlocks|posted(?:\s+on)?)$/i;
@@ -670,7 +712,7 @@ function titleAboveDue(
   passageIndex: number,
   sentence: string,
   fromLine: number,
-): { name: string | null; nextLine: number } {
+): { item: ItemMatch | null; nextLine: number } {
   const lines = passages[passageIndex]?.text.split("\n") ?? [];
   const wanted = sentence.trim();
   let lineIndex = -1;
@@ -680,19 +722,19 @@ function titleAboveDue(
       break;
     }
   }
-  if (lineIndex < 0) return { name: null, nextLine: fromLine };
+  if (lineIndex < 0) return { item: null, nextLine: fromLine };
   const limit = { left: TITLE_WALK };
   const found = titleFromLines(lines, lineIndex - 1, limit);
-  if (found.blocked || found.name) return { name: found.name, nextLine: lineIndex + 1 };
+  if (found.blocked || found.item) return { item: found.item, nextLine: lineIndex + 1 };
   const firstContent = lines.findIndex((line) => line.trim() !== "");
   if (lineIndex !== firstContent || passageIndex === 0) {
-    return { name: null, nextLine: lineIndex + 1 };
+    return { item: null, nextLine: lineIndex + 1 };
   }
   const previous = passages[passageIndex - 1].text.split("\n");
   const prevLast = [...previous].reverse().find((line) => line.trim() !== "");
-  if (prevLast && isDueStart(prevLast)) return { name: null, nextLine: lineIndex + 1 };
+  if (prevLast && isDueStart(prevLast)) return { item: null, nextLine: lineIndex + 1 };
   return {
-    name: titleFromLines(previous, previous.length - 1, limit).name,
+    item: titleFromLines(previous, previous.length - 1, limit).item,
     nextLine: lineIndex + 1,
   };
 }
@@ -701,23 +743,23 @@ function titleFromLines(
   lines: string[],
   start: number,
   limit: { left: number },
-): { name: string | null; blocked: boolean } {
+): { item: ItemMatch | null; blocked: boolean } {
   for (let i = start; i >= 0 && limit.left > 0; i -= 1) {
     const trimmed = lines[i].trim();
     if (!trimmed) continue;
     limit.left -= 1;
-    if (isDueStart(trimmed)) return { name: null, blocked: true };
+    if (isDueStart(trimmed)) return { item: null, blocked: true };
     if (isStatusOrLabel(trimmed) || /^(?:available\s+after|available\s+from|unlocks|posted(?:\s+on)?)\b/i.test(trimmed)) {
       continue;
     }
     const leading = leadingItemOnLine(trimmed, false);
-    if (leading) return { name: leading, blocked: false };
+    if (leading) return { item: leading, blocked: false };
     if (itemName(trimmed)) continue;
     const name = subjectName(trimmed);
     if (!name) continue;
-    return { name, blocked: false };
+    return { item: { key: name, label: trimmed }, blocked: false };
   }
-  return { name: null, blocked: false };
+  return { item: null, blocked: false };
 }
 
 function normalText(text: string): string {
@@ -729,6 +771,7 @@ function isModelFact(value: unknown): value is ModelFact {
   const fact = value as Record<string, unknown>;
   return (
     typeof fact.subject === "string" &&
+    (fact.itemId === undefined || typeof fact.itemId === "string") &&
     (fact.kind === "deadline" || fact.kind === "exam-date" || fact.kind === "exam-place") &&
     typeof fact.value === "string" &&
     (fact.replaces === null || fact.replaces === undefined || typeof fact.replaces === "string") &&
@@ -771,6 +814,24 @@ function checkModelFact(
   }
   const name = subjectName(raw.subject);
   if (!name) return { reason: "The fact names no subject." };
+  // A model that names an existing item must have that item's wording in the
+  // passage, or a date on a new page could be attached to an unrelated
+  // assignment that happens to share the key. When the model's own wording
+  // already slugs to the chosen key, no extra evidence is needed: the check
+  // above proved the wording is on the page.
+  let subjectKey = name;
+  let label = raw.subject.trim();
+  if (raw.itemId !== undefined && raw.itemId !== "") {
+    const known = input.items?.find((item) => item.key === raw.itemId);
+    if (!known) {
+      return { reason: `"${raw.itemId}" is not one of this course's saved items.` };
+    }
+    if (name !== known.key && !subjectAppears(full, known.label) && !subjectAppears(full, known.key)) {
+      return { reason: `The saved item "${known.label}" is not mentioned in passage ${index}.` };
+    }
+    subjectKey = known.key;
+    label = known.label;
+  }
 
   let kind: FactKind;
   let value: string;
@@ -788,13 +849,13 @@ function checkModelFact(
       replaces = raw.replaces.trim();
     }
   } else {
-    kind = dateKind(name);
+    kind = dateKind(subjectKey);
     const listed = catalog.get(raw.passageId) ?? listDates(full, year);
     const chosen = resolveListedDate(listed, raw.value, year, full);
     if (!chosen) {
       return { reason: `The date ${raw.value} is not one of the dates read in passage ${index}.` };
     }
-    if (kind === "exam-date" && !examDateInPassage(full, name, chosen.iso, year)) {
+    if (kind === "exam-date" && !examDateInPassage(full, subjectKey, chosen.iso, year)) {
       return {
         reason: `The date ${chosen.iso} is not tied to an exam in passage ${index}.`,
       };
@@ -813,7 +874,8 @@ function checkModelFact(
   }
 
   const fact: FactDraft = {
-    subject: `${name}:${kind}`,
+    subject: `${subjectKey}:${kind}`,
+    label,
     value,
     role: input.role,
     passage: index,
@@ -874,6 +936,9 @@ export async function draftFacts(
   const rejected: RejectedFact[] = [];
   let model: string | null = null;
   let error: string | null = null;
+  // Capped so a course with many items does not inflate every request. Keys
+  // are short; the labels are what the model matches against.
+  const menu = [...(input.items ?? [])].slice(0, ITEM_MENU_LIMIT);
   for (const request of requests) {
     const rows = request.passages.flatMap((passage) => {
       const full = input.passages[Number(passage.passageId)]?.text ?? passage.text;
@@ -884,7 +949,7 @@ export async function draftFacts(
         source: date.source,
       }));
     });
-    request.prompt = promptFor(rows);
+    request.prompt = promptFor(rows, menu);
     request.schema = factSchema([...new Set(rows.map((row) => row.id))]);
     let result;
     try {

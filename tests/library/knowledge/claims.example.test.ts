@@ -56,6 +56,23 @@ describe("dates and subject names", () => {
     expect(subjectName("Midterm Exam")).toBe("midterm");
     expect(subjectName("Final  Project")).toBe("final-project");
   });
+
+  it("splits a digit that follows a letter, so a missing space is the same item", () => {
+    expect(subjectName("HW8")).toBe("homework-8");
+    expect(subjectName("HW 8")).toBe("homework-8");
+    expect(subjectName("hw8")).toBe("homework-8");
+    expect(subjectName("Quiz3")).toBe("quiz-3");
+    expect(subjectName("Quiz 3")).toBe("quiz-3");
+    expect(subjectName("Lab4")).toBe("lab-4");
+    expect(subjectName("ps1")).toBe("problem-set-1");
+  });
+
+  it("does not split a letter that follows a digit", () => {
+    expect(subjectName("homework-3b")).toBe("homework-3b");
+    expect(subjectName("HW 3b")).toBe("homework-3b");
+    expect(subjectName("discussion")).toBe("discussion");
+    expect(subjectName("project-write-up")).toBe("project-write-up");
+  });
 });
 
 describe("course facts without a model", () => {
@@ -72,6 +89,7 @@ describe("course facts without a model", () => {
     expect(ruleFacts(input("Welcome to the course.\n", syllabus))).toEqual([
       {
         subject: "assignment-2:deadline",
+        label: "Assignment 2",
         value: "2026-11-20",
         role: "unknown",
         passage: 1,
@@ -759,6 +777,85 @@ describe("exam-date grounding", () => {
       "assignment-2:deadline",
       "quiz-9:exam-date",
     ]);
+  });
+});
+
+describe("the saved item menu", () => {
+  const withItems = (...texts: string[]) => ({
+    ...input(...texts),
+    items: [
+      { key: "homework-8", label: "HW 8" },
+      { key: "final-project", label: "Final project" },
+    ],
+  });
+
+  it("offers each saved item in the prompt", async () => {
+    const gateway = fakeGateway.ok({ facts: [] });
+    await draftFacts(withItems("HW 9 will be due 19 NOV."), gateway);
+    expect(gateway.calls[0].prompt).toContain('homework-8 = "HW 8"');
+    expect(gateway.calls[0].prompt).toContain('final-project = "Final project"');
+    expect(gateway.calls[0].prompt).toContain("set `itemId`");
+  });
+
+  it("keeps a menu choice under the stored key and wording", async () => {
+    // The page names the same work twice; the course saved it as "HW 8".
+    const result = await draftFacts(
+      withItems("HW 8 (Homework 8) refactoring session 12 NOV."),
+      fakeGateway.ok({
+        facts: [
+          { subject: "Homework 8", itemId: "homework-8", kind: "deadline", value: "2026-11-12", replaces: null, passageId: "0" },
+        ],
+      }),
+    );
+    expect(result.rejected).toEqual([]);
+    expect(
+      result.facts.filter((fact) => fact.origin === "model").map((fact) => `${fact.subject}=${fact.label}`),
+    ).toEqual(["homework-8:deadline=HW 8"]);
+  });
+
+  it("refuses an itemId the course does not have", async () => {
+    const result = await draftFacts(
+      withItems("HW 9 will be due 19 NOV."),
+      fakeGateway.ok({
+        facts: [
+          { subject: "HW 9", itemId: "homework-9", kind: "deadline", value: "2026-11-19", replaces: null, passageId: "0" },
+        ],
+      }),
+    );
+    expect(result.facts.filter((fact) => fact.origin === "model")).toEqual([]);
+    expect(result.rejected.map((entry) => entry.reason)).toEqual([
+      '"homework-9" is not one of this course\'s saved items.',
+    ]);
+  });
+
+  it("refuses a menu choice whose wording is not in the passage", async () => {
+    const result = await draftFacts(
+      withItems("HW 9 will be due 19 NOV."),
+      fakeGateway.ok({
+        facts: [
+          { subject: "HW 9", itemId: "final-project", kind: "deadline", value: "2026-11-19", replaces: null, passageId: "0" },
+        ],
+      }),
+    );
+    expect(result.facts.filter((fact) => fact.origin === "model")).toEqual([]);
+    expect(result.rejected.map((entry) => entry.reason)).toEqual([
+      'The saved item "Final project" is not mentioned in passage 0.',
+    ]);
+  });
+
+  it("names a new item when the model sends no itemId", async () => {
+    const result = await draftFacts(
+      withItems("HW 9 refactoring session 19 NOV."),
+      fakeGateway.ok({
+        facts: [
+          { subject: "HW 9", kind: "deadline", value: "2026-11-19", replaces: null, passageId: "0" },
+        ],
+      }),
+    );
+    expect(result.rejected).toEqual([]);
+    expect(
+      result.facts.filter((fact) => fact.origin === "model").map((fact) => `${fact.subject}=${fact.label}`),
+    ).toEqual(["homework-9:deadline=HW 9"]);
   });
 });
 

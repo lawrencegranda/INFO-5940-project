@@ -264,6 +264,7 @@ describe("empty builds keep the facts already saved", () => {
       getDocument: () => ({ id: "doc-1", courseId: info.id, title: "Notes" }),
       listVersions: () => [{ id: "version-1", firstSaved: today }],
       listCitablePassagesWithRead: () => ({ textReadId: "read-1", passages: [] }),
+      listItemLabels: () => [],
       saveFacts: (...args: Parameters<LibraryStore["saveFacts"]>) => {
         calls.push(args);
         return { saved: true } as const;
@@ -284,6 +285,7 @@ describe("empty builds keep the facts already saved", () => {
       getDocument: () => ({ id: "doc-1", courseId: info.id, title: "Notes" }),
       listVersions: () => [{ id: "version-1", firstSaved: today }],
       listCitablePassagesWithRead: () => ({ textReadId: null, passages: [] }),
+      listItemLabels: () => [],
       saveFacts: (...args: Parameters<LibraryStore["saveFacts"]>) => {
         calls.push(args);
         return { saved: true } as const;

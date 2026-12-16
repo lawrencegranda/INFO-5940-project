@@ -24,9 +24,10 @@ async function savedAndRead(
   store: LibraryStore,
   course: typeof info | null = info,
   bytes: Uint8Array = syllabusPdf,
+  addressForSave: string = address,
 ) {
   const saved = store.save({
-    place: { kind: "web", address },
+    place: { kind: "web", address: addressForSave },
     bytes: Buffer.from(bytes),
     course,
     failureReason: null,
@@ -132,6 +133,94 @@ describe("course facts in the store", () => {
       const exam = { ...deadline, subject: "final-exam:room", value: "Gates G01", passage: 1 };
       store.saveFacts(saved.documentId, saved.versionId, [exam], "2026-12-08");
       expect(store.listFacts("info-5940").map((fact) => fact.subject)).toEqual(["final-exam:room"]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("keeps the wording the page used next to the key", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = await savedAndRead(store);
+      store.saveFacts(
+        saved.documentId,
+        saved.versionId,
+        [{ ...deadline, label: "Homework 3" }],
+        "2026-12-07",
+      );
+      const [fact] = store.listFacts("info-5940");
+      expect(fact).toMatchObject({ subject: "homework-3:deadline", label: "Homework 3" });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("saves an empty label when the caller has only a key", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = await savedAndRead(store);
+      const { label, ...withoutLabel } = deadline;
+      expect(label).toBeUndefined();
+      store.saveFacts(saved.documentId, saved.versionId, [withoutLabel], "2026-12-07");
+      expect(store.listFacts("info-5940")[0]?.label).toBe("");
+    } finally {
+      cleanup();
+    }
+  });
+});
+
+describe("the saved item menu", () => {
+  it("lists each item once with its newest wording, newest first", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const first = await savedAndRead(store);
+      store.saveFacts(
+        first.documentId,
+        first.versionId,
+        [
+          { ...deadline, label: "Homework 3", capturedAt: "2026-12-01" },
+          { ...deadline, subject: "final-project:deadline", label: "Final project", capturedAt: "2026-12-02" },
+        ],
+        "2026-12-07",
+      );
+      const second = await savedAndRead(
+        store,
+        info,
+        new Uint8Array([...syllabusPdf, ...Buffer.from("\n% second\n")]),
+        "https://canvas.example.edu/files/second.pdf",
+      );
+      // The same item written another way, saved later, is still one entry.
+      store.saveFacts(
+        second.documentId,
+        second.versionId,
+        [{ ...deadline, label: "HW3", capturedAt: "2026-12-03" }],
+        "2026-12-08",
+      );
+      const menu = store.listItemLabels("info-5940");
+      expect(menu.map((item) => `${item.key}=${item.label}`)).toEqual([
+        "homework-3=HW3",
+        "final-project=Final project",
+      ]);
+      expect(store.listItemLabels("cs-4780")).toEqual([]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("honours the limit", async () => {
+    const { store, cleanup } = tempStore();
+    try {
+      const saved = await savedAndRead(store);
+      store.saveFacts(
+        saved.documentId,
+        saved.versionId,
+        [
+          { ...deadline, label: "Homework 3" },
+          { ...deadline, subject: "final-project:deadline", label: "Final project" },
+        ],
+        "2026-12-07",
+      );
+      expect(store.listItemLabels("info-5940", 1)).toHaveLength(1);
     } finally {
       cleanup();
     }
