@@ -10142,3 +10142,43 @@ once done, can you go ahead and push PR to main, and tag Chloe. tell her to revi
 **Context**: Records pull request 64 before the merge.
 
 ---
+
+## Facts reliability: one passage per request, late dates, post times, warm-up
+
+**Timestamp**: 2026-12-16T12:32:00Z
+**User Input**: "1. we want to split the PR
+2. we can do 1 passage per call
+3. can we warm up the model on the load/start of the library or something? what is better? or maybe just keep 60s and retry?
+4. go ahead with the brainstorming + fixes.
+feel free to merge what is ready. but make sure to follow AIDLC"
+**AI Response**: "Measured before changing anything. The grades table answers 12 facts in 56 to 122 s, and 117 s cold, so the time goes on writing facts rather than reading the page. One passage per call took 18, 49, 26 and 4 s, the slowest inside the 60 s limit. A single prompt line removed the late-date duplicates, 6 facts down to 3. Then implemented: one passage per request with a retry and a stop after two failures in a row; a late-date prompt line plus a deterministic guard; a post-timestamp guard found by the live test; and a startup warm-up with keep_alive 30m. Live on the seven real pages: the grades table went from 0 facts to 13, and the Ed thread from 3 conflicts to 0. Verification: typecheck, 1043 tests in 86 files."
+**Context**: Construction fix after pull request 64. Plan at u-01-facts-reliability-code-generation-plan.md. One grades-page conflict between the due date and the submitted time remains, recorded as a known limit and left for the table work.
+
+---
+
+## Facts reliability: guards fixed, per-passage withdrawn
+
+**Timestamp**: 2026-12-16T13:07:00Z
+**User Input**: "whichever is ready, feel free to merge. and make sure to do a final live test on the list of urls"
+**AI Response**: "An independent review rejected the request-per-passage change on two counts, and both held. It turns one call into N, so a 60-passage syllabus becomes 60 sequential calls and the worst case grows; and it does not help the page that motivated it, because a dense grades table is already one passage. Withdrawn. The review also found both new guards over-rejecting: dateIsPosted matched a relative phrase anywhere on the line, so it deleted real deadlines on lines like 'updated 1 month ago: the essay deadline is Nov 13', and dateIsLate fired with no earlier date, dropping 'Portfolio late date 15 DEC'. Both reproduced and fixed, with tests for the legitimate phrasings. The warm-up now asks for the same context the real requests name, and keep_alive is a gateway option. Final live run on the seven pages: Ed 0 conflicts where it had 3; the grades and Gradescope pages still exceed 60 s and save nothing. Verification: typecheck, 1045 tests in 86 files."
+**Context**: Second review round of pull request 67. Plan rewritten to the reduced scope, recording the withdrawal and why.
+
+---
+
+## Posted-date guard: a sentence break ends the link
+
+**Timestamp**: 2026-12-16T13:37:00Z
+**User Input**: "re-run the reviews, and tell me if ready for merge."
+**AI Response**: "An interrupted review named a defect and I reproduced it: dateIsPosted refused the date in 'Essay deadline was extended 2 days ago. Nov 13 is the new deadline.', so a real deadline was rejected and a stored fact would have been deleted on rebuild. The guard now ends at a sentence break, so a date stated in a following sentence is a deadline, while 'Posted 2 days ago on Oct 27' and the Ed post timestamp are still refused. Added a test for the sentence-break case. Verification: typecheck, 1046 tests in 86 files."
+**Context**: Closing the remaining review finding on pull request 67 before re-review.
+
+---
+
+## Facts reliability: guards withdrawn, prompt line and warm-up kept
+
+**Timestamp**: 2026-12-16T13:55:00Z
+**User Input**: "re-run the reviews, and tell me if ready for merge."
+**AI Response**: "A third review rejected the checker guards, and the reasons held across all three rounds. A guard narrow enough to be safe was too narrow to catch the real page, and wide enough to catch it rejected real deadlines: 'extended 2 days ago; Nov 13 is the new deadline', 'changed last week: Nov 13', 'as of yesterday, Nov 13', and four Ed post-timestamp shapes that the fixture did not cover. A false rejection is also costly, because buildFacts saves a partial set and saveFacts deletes the document's previous rows, so a stored fact is silently dropped. Both guards are withdrawn. Re-measured the prompt line alone on the real Ed thread with the model: 4 rule facts, no extra model dates, 0 conflicts, so the line does the work without the risk. The warm-up and the keep_alive option stay. Verification: typecheck, 1041 tests in 87 files, both builds."
+**Context**: Closing pull request 67 at the scope that cannot delete data. Plan rewritten to record the withdrawal and why, so the guards are not rebuilt the same way.
+
+---

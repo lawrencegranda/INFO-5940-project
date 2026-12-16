@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { createCourseGate } from "./course-gate.ts";
 import { textExtractor } from "./extraction/extractor.ts";
 import { createJobRunner } from "./jobs.ts";
-import { createOllamaGateway, resolvePreferredOllamaModel } from "./gateways/ollama.ts";
+import { createOllamaGateway, resolvePreferredOllamaModel, warmUpOllamaModel } from "./gateways/ollama.ts";
 import { trackFactsBuild } from "./knowledge/facts-build-flight.ts";
 import {
   LIBRARY_HOST,
@@ -19,6 +19,11 @@ const gate = createCourseGate(store);
 // model is missing, the gateway answers `unavailable` and only rule facts are kept.
 const model = await resolvePreferredOllamaModel({ envModel: process.env.OLLAMA_MODEL });
 const gateway = createOllamaGateway({ model });
+// Load the model now, in the background. A cold load takes longer than a single
+// request may, so the first page saved after a restart would otherwise fail.
+void warmUpOllamaModel({ model }).then((ready) => {
+  if (ready) console.log(`Local model ${model} is loaded.`);
+});
 // Step 9b: course facts after each successful read of a filed document.
 const jobs = createJobRunner(
   store,

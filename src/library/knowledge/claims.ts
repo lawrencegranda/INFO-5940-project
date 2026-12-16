@@ -560,6 +560,7 @@ export const FACT_PROMPT = [
   "Find course facts in the passages: assignment and project deadlines, exam dates, and exam places.",
   "Return one fact per item and kind, with the item's name as `subject` (for example \"Assignment 2\" or \"Midterm\").",
   "`kind` is deadline, exam-date, or exam-place. For a deadline or an exam date, `value` is a date id from the list below. Do not write a new date.",
+  "A date after the words \"late date\" or \"late\" is not the deadline. Report the due date only, once per item.",
   "If the passage changes an earlier value, put the earlier value in `replaces`; otherwise null.",
   "`passageId` is the id of the one passage that states the fact. Use only what the passages say.",
   "For an exam place, `value` is the place as written in the passage.",
