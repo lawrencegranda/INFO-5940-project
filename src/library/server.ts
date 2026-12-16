@@ -530,12 +530,15 @@ async function editMetadata(
     authorityNote: result.document.authorityNote,
   });
   if (filedCourseId && result.document.currentVersionId) {
-    void trackFactsBuild(
-      app.store,
-      app.gateway ?? modelNotConnected,
-      result.document.id,
-      result.document.currentVersionId,
-    );
+    const read = app.store.listCitablePassagesWithRead(result.document.currentVersionId);
+    if (read.textReadId) {
+      void trackFactsBuild(
+        app.store,
+        app.gateway ?? modelNotConnected,
+        result.document.id,
+        result.document.currentVersionId,
+      );
+    }
   }
 }
 

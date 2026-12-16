@@ -51,7 +51,13 @@ describe("course facts after a successful read", () => {
       expect(gateway.calls).toHaveLength(1);
       expect(gateway.calls[0].scope).toEqual({ kind: "course", courseId: info.id });
       expect(results).toEqual([
-        { status: "saved", facts: 1, rejected: [], error: null, model: null },
+        {
+          status: "saved",
+          facts: 1,
+          rejected: [],
+          error: "The local model could not read all sections. Previously verified facts are kept.",
+          model: null,
+        },
       ]);
       expect(store.listFacts(info.id)).toMatchObject([
         {
@@ -89,7 +95,13 @@ describe("course facts after a successful read", () => {
       await runner(store, async () => {}).schedule(saved.jobId);
       const result = await buildFacts(store, modelNotConnected, saved.documentId, saved.versionId);
 
-      expect(result).toEqual({ status: "saved", facts: 1, rejected: [], error: null, model: null });
+      expect(result).toEqual({
+        status: "saved",
+        facts: 1,
+        rejected: [],
+        error: "The local model could not read all sections. Previously verified facts are kept.",
+        model: null,
+      });
       expect(store.listFacts(info.id).map((fact) => fact.value)).toEqual(["2026-11-20"]);
     } finally {
       cleanup();
@@ -209,7 +221,12 @@ describe("empty builds keep the facts already saved", () => {
       await second.hook(saved.documentId, saved.versionId);
 
       expect(second.results).toEqual([
-        { status: "empty", rejected: [], error: null, model: null },
+        {
+          status: "empty",
+          rejected: [],
+          error: "The local model could not read all sections. Previously verified facts are kept.",
+          model: null,
+        },
       ]);
       expect(store.listFacts(info.id)).toMatchObject([
         { subject: "final-presentation:deadline", value: "2026-12-01", origin: "model" },
@@ -226,7 +243,12 @@ describe("empty builds keep the facts already saved", () => {
       const { hook, results } = factsHook(store);
       await runner(store, hook).schedule(saved.jobId);
 
-      expect(results).toEqual([{ status: "empty", rejected: [], error: null, model: null }]);
+      expect(results).toEqual([{
+        status: "empty",
+        rejected: [],
+        error: "The local model could not read all sections. Previously verified facts are kept.",
+        model: null,
+      }]);
       expect(store.listFacts(info.id)).toEqual([]);
       expect(store.listKnowledgeToRebuild(info.id)).toEqual([
         { documentId: saved.documentId, versionId: saved.versionId, facts: true, summary: true },

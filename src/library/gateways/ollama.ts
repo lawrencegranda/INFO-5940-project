@@ -11,6 +11,9 @@ export const OLLAMA_DEFAULTS = Object.freeze({
   // Prompt and answer together. Ollama's own default depends on the computer and can be too
   // small for a long syllabus, so every request names it.
   contextTokens: 16_384,
+  // Keep the model resident between pages. Ollama's five-minute default is
+  // shorter than a study session, and a cold reload costs more than a call.
+  keepAlive: "30m",
 });
 
 export type OllamaGatewayOptions = {
@@ -21,10 +24,63 @@ export type OllamaGatewayOptions = {
   maxResponseBytes?: number;
   maxOutputTokens?: number;
   contextTokens?: number;
+  // How long Ollama keeps the model resident after a request. Defaults to
+  // OLLAMA_DEFAULTS.keepAlive; set "0" to unload as soon as a request ends.
+  keepAlive?: string;
   fetch?: typeof globalThis.fetch;
   // A factory-level cancellation signal; GatewayRequest stays unchanged.
   signal?: AbortSignal;
 };
+
+// Load the model into memory before a page needs it. A cold load measured at
+// 117 s on this machine, longer than any single request may take, so the first
+// real page after a restart is the one that fails. This runs at startup, in the
+// background, and a failure is silent: a model that is not running is the same
+// as a model that is not installed, and the rule path still works.
+export async function warmUpOllamaModel(options: {
+  baseUrl?: string;
+  model: string;
+  fetch?: typeof globalThis.fetch;
+  // Long enough for a cold load on a slow machine.
+  timeoutMs?: number;
+  // How long Ollama keeps it resident after this call. Ollama's own default is
+  // five minutes, which is short for a page saved now and read later.
+  keepAlive?: string;
+  // Must match the context the real requests name, or Ollama loads an instance
+  // at a different size and the first real request pays for a reload anyway.
+  contextTokens?: number;
+} = { model: OLLAMA_DEFAULTS.model }): Promise<boolean> {
+  try {
+    const url = new URL("/api/generate", endpoint(options.baseUrl ?? OLLAMA_DEFAULTS.baseUrl)).href;
+    const signal = AbortSignal.timeout(options.timeoutMs ?? 300_000);
+    const response = await (options.fetch ?? globalThis.fetch)(url, {
+      method: "POST",
+      redirect: "error",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: options.model,
+        prompt: "Reply with the word ready.",
+        stream: false,
+        keep_alive: options.keepAlive ?? OLLAMA_DEFAULTS.keepAlive,
+        // The same context the real requests ask for, so this loads the same
+        // instance they will use.
+        options: {
+          num_predict: 1,
+          num_ctx: options.contextTokens ?? OLLAMA_DEFAULTS.contextTokens,
+        },
+      }),
+      signal,
+    });
+    if (response.redirected || !response.ok) {
+      void response.body?.cancel().catch(() => {});
+      return false;
+    }
+    await response.arrayBuffer();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const SYSTEM = [
   "Return only JSON matching outputSchema, using the supplied task and evidence.",
@@ -164,7 +220,7 @@ async function readBody(response: Response, maxBytes: number, signal: AbortSigna
 
 function serializeOllamaRequest(
   req: GatewayRequest,
-  config: { model: string; maxOutputTokens: number; contextTokens: number },
+  config: { model: string; maxOutputTokens: number; contextTokens: number; keepAlive: string },
 ): { body: string; promptText: string; outputSchema: object } {
   // Snapshot JSON so validation, the prompt and format use the same schema/data.
   const input = JSON.parse(
@@ -181,6 +237,9 @@ function serializeOllamaRequest(
     system: SYSTEM,
     prompt: promptText,
     stream: false,
+    // Keep the model resident between pages. Ollama's five-minute default is
+    // shorter than a study session, and a cold reload costs more than a call.
+    keep_alive: config.keepAlive,
     format: input.outputSchema,
     options: {
       temperature: 0,
@@ -197,11 +256,20 @@ function estimatePromptTokens(promptText: string): number {
   return Math.ceil(promptBytes / BYTES_PER_TOKEN_CONSERVATIVE) + PROMPT_OVERHEAD_TOKENS;
 }
 
+// Options may be present with an undefined value (a caller spreading a partial
+// config), which a plain spread would let override the default. Drop those.
+function resolveOllamaConfig(options: OllamaGatewayOptions) {
+  const defined = Object.fromEntries(
+    Object.entries(options).filter(([, value]) => value !== undefined),
+  ) as OllamaGatewayOptions;
+  return { ...OLLAMA_DEFAULTS, ...defined };
+}
+
 export function estimateOllamaInputTokens(
   req: GatewayRequest,
   options: Pick<OllamaGatewayOptions, "model" | "maxOutputTokens" | "contextTokens"> = {},
 ): number {
-  const config = { ...OLLAMA_DEFAULTS, ...options };
+  const config = resolveOllamaConfig(options);
   return estimatePromptTokens(serializeOllamaRequest(req, config).promptText);
 }
 
@@ -217,7 +285,7 @@ export function measureOllamaWireBytes(
   req: GatewayRequest,
   options: Pick<OllamaGatewayOptions, "model" | "maxOutputTokens" | "contextTokens"> = {},
 ): number {
-  const config = { ...OLLAMA_DEFAULTS, ...options };
+  const config = resolveOllamaConfig(options);
   return Buffer.byteLength(serializeOllamaRequest(req, config).body, "utf8");
 }
 
@@ -225,11 +293,12 @@ export function createOllamaGateway(options: OllamaGatewayOptions = {}): ModelGa
   return {
     fits(req: GatewayRequest): boolean {
       try {
-        const config = { ...OLLAMA_DEFAULTS, ...options };
+        const config = resolveOllamaConfig(options);
         if (
           !positive(config.maxRequestBytes) ||
           !positive(config.contextTokens) ||
           !positive(config.maxOutputTokens) ||
+          !nonempty(config.keepAlive) ||
           !validRequest(req)
         ) {
           return false;
@@ -249,14 +318,14 @@ export function createOllamaGateway(options: OllamaGatewayOptions = {}): ModelGa
       let cancel: (() => void) | undefined;
       let externalSignal: AbortSignal | undefined;
       try {
-        const config = { ...OLLAMA_DEFAULTS, ...options };
+        const config = resolveOllamaConfig(options);
         let url: string;
         try {
           url = endpoint(config.baseUrl);
           if (!nonempty(config.model) || !positive(config.timeoutMs) ||
               config.timeoutMs > 2_147_483_647 || !positive(config.maxRequestBytes) ||
               !positive(config.maxResponseBytes) || !positive(config.maxOutputTokens) ||
-              !positive(config.contextTokens)) {
+              !positive(config.contextTokens) || !nonempty(config.keepAlive)) {
             throw new Error("Invalid configuration");
           }
         } catch {

@@ -92,6 +92,7 @@ function fact(subject: string, value: string, documentId: string, quote: string,
     source: { documentId, versionId: "v1", passage: 0 },
     capturedAt: "2026-12-03",
     quote,
+    label: "",
     origin: "rule",
   };
 }
@@ -432,6 +433,7 @@ describe("Courses home (rule 17)", () => {
       "No deadlines or exam dates in your saved files yet. Saving each course's syllabus usually helps.",
     );
     expect(screen.queryByTestId("checking-note")).toBeNull();
+    expect(screen.getByTestId("dates-not-found-note").textContent).toContain("Dates not found");
   });
 });
 

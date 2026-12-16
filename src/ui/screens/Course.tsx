@@ -208,9 +208,11 @@ type CourseDates = {
   colour: string;
   documents: StoredDocument[];
   items: Item[];
-  // Files whose dates are not found yet: still being read, or read but not
-  // yet checked for dates.
+  // Files whose dates are not found yet: still being read, or a facts build
+  // that is still running.
   checking: number;
+  // A finished build that saved nothing. This does not keep the page polling.
+  missing: number;
 };
 
 type CourseRead =
@@ -232,6 +234,7 @@ async function readCourse(api: CoursesApi, course: Course, colour: string): Prom
       checking.add(document.id);
     }
   }
+  const missing = conflicts.value.notBuilt.filter((entry) => !checking.has(entry.documentId)).length;
   return {
     kind: "ok",
     value: {
@@ -240,6 +243,7 @@ async function readCourse(api: CoursesApi, course: Course, colour: string): Prom
       documents: documents.value,
       items: courseItems(conflicts.value.results),
       checking: checking.size,
+      missing,
     },
   };
 }
@@ -668,6 +672,18 @@ function CheckingNote(props: { count: number }) {
   );
 }
 
+function MissingDatesNote(props: { count: number }) {
+  if (props.count === 0) return null;
+  return (
+    <p className="rail-note" data-testid="dates-not-found-note">
+      <StatusIcon tone="problem" />
+      <span>
+        Dates not found in {plural(props.count, "file", "files")}. Open a file and choose Re-extract.
+      </span>
+    </p>
+  );
+}
+
 // ---- Courses home ------------------------------------------------------------------
 
 type HomeData = {
@@ -719,6 +735,8 @@ function CoursesHome(props: PageProps) {
 
   const checking =
     load.state === "ready" ? load.value.read.reduce((sum, course) => sum + course.checking, 0) : 0;
+  const missing =
+    load.state === "ready" ? load.value.read.reduce((sum, course) => sum + course.missing, 0) : 0;
   usePolling(checking > 0, pollMs, () => void reload(), load);
   const heading = useHeadingFocus(props.focusHeading, load.state !== "loading");
 
@@ -849,6 +867,11 @@ function CoursesHome(props: PageProps) {
       {checking > 0 ? (
         <section className="rail-part">
           <CheckingNote count={checking} />
+        </section>
+      ) : null}
+      {missing > 0 ? (
+        <section className="rail-part">
+          <MissingDatesNote count={missing} />
         </section>
       ) : null}
     </>
@@ -1387,6 +1410,11 @@ function CoursePage(props: PageProps & { courseId: string }) {
       {data.checking > 0 ? (
         <section className="rail-part">
           <CheckingNote count={data.checking} />
+        </section>
+      ) : null}
+      {data.missing > 0 ? (
+        <section className="rail-part">
+          <MissingDatesNote count={data.missing} />
         </section>
       ) : null}
     </>

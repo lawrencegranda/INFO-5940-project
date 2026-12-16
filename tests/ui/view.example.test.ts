@@ -478,6 +478,15 @@ describe("quote excerpts (rule 18)", () => {
     );
     // "Assignment 4" is not "Assignment 40".
     expect(quoteExcerpt("Assignment 40 due May 2.", "assignment-4")).toBe("Assignment 40 due May 2.");
+    // An unspaced page wording still finds its sentence, for a key stored
+    // before the letter-to-digit split and for one stored after it.
+    expect(quoteExcerpt("Course notes.\nLab4 is due November 6, 2026.\nOffice hours Tuesday.", "lab-4")).toBe(
+      "Lab4 is due November 6, 2026.",
+    );
+    expect(quoteExcerpt("Course notes.\nLab4 is due November 6, 2026.\nOffice hours Tuesday.", "lab4")).toBe(
+      "Lab4 is due November 6, 2026.",
+    );
+    expect(quoteExcerpt("Notes.\nQuiz3 is on Nov 2.\nAsk later.", "quiz-3")).toBe("Quiz3 is on Nov 2.");
     expect(quoteExcerpt("Read chapter 3. Quiz 2 is on Friday.", "quiz-2")).toBe("Quiz 2 is on Friday.");
     expect(quoteExcerpt("Syllabus\nAssignment 4: Agents. Due Wednesday, December 16.\nOffice hours.", "assignment-4")).toBe(
       "Assignment 4: Agents. Due Wednesday, December 16.",

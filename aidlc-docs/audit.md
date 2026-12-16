@@ -10104,6 +10104,259 @@ once done, can you go ahead and push PR to main, and tag Chloe. tell her to revi
 
 ---
 
+## Passage-level date year
+
+**Timestamp**: 2026-12-16T10:00:00Z
+**User Input**: "1. make sure to follow AI-DLC and log/audt the things needed
+2. commit as you go
+3. go ahead and re-review
+4. I can test in parallel on live. give me a path do the worktree"
+**AI Response**: "Logged this request. Committing the passage-year date fixes on a new branch, checking out a worktree for live testing, then reviewing that commit. The canonical case is Final exam December 17, 2026 and Homework 1 due January 20 resolving to 2026-12-17 and 2027-01-20."
+**Context**: Follow-up after pull request 63. Construction fix, not a new lifecycle stage. Gradescope tables, Ed lists outside main, wrong-course filing, and Ask citing another course stay out of scope.
+
+---
+
+## Late date, same-day post, and HW8
+
+**Timestamp**: 2026-12-16T11:00:00Z
+**User Input**: "gather context, and find how to fix. then fix, and retest/reanalyze"
+**AI Response**: "A due lookback now stops at the previous date, so a late date is not a second deadline. The unlock check uses the chosen copy of a day, so posted Nov 16, due Nov 16 keeps Nov 16. HW8 matches a page that says HW 8, and still does not match Homework 8. npm test passed 1036 tests."
+**Context**: Three small claim checks after the passage-year commit. The repeated January/June passage stays out of scope.
+
+---
+
+## Open and merge the passage-year pull request
+
+**Timestamp**: 2026-12-16T11:35:00Z
+**User Input**: "go ahead and open PR and make sure aduti and AI-DLC is ready, then merge the PR"
+**AI Response**: "Audit is current through the passage-year commits and the late-date, same-day, and HW8 checks. Opening a pull request from fix/passage-date-year to main and merging it. Known limits stay recorded: a missing year more than about half a year after the only explicit date can land in the previous year, and HW8 can match HW 80."
+**Context**: User asked to merge after review. No new lifecycle stage.
+
+---
+
+## Passage-year pull request opened
+
+**Timestamp**: 2026-12-16T11:36:00Z
+**User Input**: "go ahead and open PR and make sure aduti and AI-DLC is ready, then merge the PR"
+**AI Response**: "Opened https://github.com/lawrencegranda/INFO-5940-project/pull/64 from fix/passage-date-year to main, then merged it."
+**Context**: Records pull request 64 before the merge.
+
+---
+
+## Facts reliability: one passage per request, late dates, post times, warm-up
+
+**Timestamp**: 2026-12-16T12:32:00Z
+**User Input**: "1. we want to split the PR
+2. we can do 1 passage per call
+3. can we warm up the model on the load/start of the library or something? what is better? or maybe just keep 60s and retry?
+4. go ahead with the brainstorming + fixes.
+feel free to merge what is ready. but make sure to follow AIDLC"
+**AI Response**: "Measured before changing anything. The grades table answers 12 facts in 56 to 122 s, and 117 s cold, so the time goes on writing facts rather than reading the page. One passage per call took 18, 49, 26 and 4 s, the slowest inside the 60 s limit. A single prompt line removed the late-date duplicates, 6 facts down to 3. Then implemented: one passage per request with a retry and a stop after two failures in a row; a late-date prompt line plus a deterministic guard; a post-timestamp guard found by the live test; and a startup warm-up with keep_alive 30m. Live on the seven real pages: the grades table went from 0 facts to 13, and the Ed thread from 3 conflicts to 0. Verification: typecheck, 1043 tests in 86 files."
+**Context**: Construction fix after pull request 64. Plan at u-01-facts-reliability-code-generation-plan.md. One grades-page conflict between the due date and the submitted time remains, recorded as a known limit and left for the table work.
+
+---
+
+## Facts reliability: guards fixed, per-passage withdrawn
+
+**Timestamp**: 2026-12-16T13:07:00Z
+**User Input**: "whichever is ready, feel free to merge. and make sure to do a final live test on the list of urls"
+**AI Response**: "An independent review rejected the request-per-passage change on two counts, and both held. It turns one call into N, so a 60-passage syllabus becomes 60 sequential calls and the worst case grows; and it does not help the page that motivated it, because a dense grades table is already one passage. Withdrawn. The review also found both new guards over-rejecting: dateIsPosted matched a relative phrase anywhere on the line, so it deleted real deadlines on lines like 'updated 1 month ago: the essay deadline is Nov 13', and dateIsLate fired with no earlier date, dropping 'Portfolio late date 15 DEC'. Both reproduced and fixed, with tests for the legitimate phrasings. The warm-up now asks for the same context the real requests name, and keep_alive is a gateway option. Final live run on the seven pages: Ed 0 conflicts where it had 3; the grades and Gradescope pages still exceed 60 s and save nothing. Verification: typecheck, 1045 tests in 86 files."
+**Context**: Second review round of pull request 67. Plan rewritten to the reduced scope, recording the withdrawal and why.
+
+---
+
+## Posted-date guard: a sentence break ends the link
+
+**Timestamp**: 2026-12-16T13:37:00Z
+**User Input**: "re-run the reviews, and tell me if ready for merge."
+**AI Response**: "An interrupted review named a defect and I reproduced it: dateIsPosted refused the date in 'Essay deadline was extended 2 days ago. Nov 13 is the new deadline.', so a real deadline was rejected and a stored fact would have been deleted on rebuild. The guard now ends at a sentence break, so a date stated in a following sentence is a deadline, while 'Posted 2 days ago on Oct 27' and the Ed post timestamp are still refused. Added a test for the sentence-break case. Verification: typecheck, 1046 tests in 86 files."
+**Context**: Closing the remaining review finding on pull request 67 before re-review.
+
+---
+
+## Facts reliability: guards withdrawn, prompt line and warm-up kept
+
+**Timestamp**: 2026-12-16T13:55:00Z
+**User Input**: "re-run the reviews, and tell me if ready for merge."
+**AI Response**: "A third review rejected the checker guards, and the reasons held across all three rounds. A guard narrow enough to be safe was too narrow to catch the real page, and wide enough to catch it rejected real deadlines: 'extended 2 days ago; Nov 13 is the new deadline', 'changed last week: Nov 13', 'as of yesterday, Nov 13', and four Ed post-timestamp shapes that the fixture did not cover. A false rejection is also costly, because buildFacts saves a partial set and saveFacts deletes the document's previous rows, so a stored fact is silently dropped. Both guards are withdrawn. Re-measured the prompt line alone on the real Ed thread with the model: 4 rule facts, no extra model dates, 0 conflicts, so the line does the work without the risk. The warm-up and the keep_alive option stay. Verification: typecheck, 1041 tests in 87 files, both builds."
+**Context**: Closing pull request 67 at the scope that cannot delete data. Plan rewritten to record the withdrawal and why, so the guards are not rebuilt the same way.
+
+---
+
+## Item label and slugger split from the item menu
+
+**Timestamp**: 2026-12-16T12:20:00Z
+**User Input**: "1. we want to split the PR
+2. we can do 1 passage per call
+3. can we warm up the model on the load/start of the library or something? what is better? or maybe just keep 60s and retry?
+4. go ahead with the brainstorming + fixes.
+feel free to merge what is ready. but make sure to follow AIDLC"
+**AI Response**: "Split pull request 65. An independent review had rejected it on two high findings, both in the item menu: the menu could attach a date to the wrong existing item (homework-1 satisfied by a page about homework-10), and it pushed documents near the context budget over the limit after the passages were already fitted. This branch keeps only the two verified changes: course_facts.label with an additive migration, and letter-to-digit splitting in subjectName. The item menu, its prompt, its schema field, and listItemLabels are removed. Verification: typecheck, 1042 tests in 86 files."
+**Context**: Construction fix after pull request 64. Plan at u-01-item-label-and-slug-code-generation-plan.md. The item menu, per-passage model calls, and the late-date prompt are separate work.
+
+---
+
+## Item label review findings addressed
+
+**Timestamp**: 2026-12-16T12:52:00Z
+**User Input**: "feel free to merge what is ready. but make sure to follow AIDLC"
+**AI Response**: "An independent review of the first commit rejected it on two high and two medium findings. Fixed all of them: subjectAppears now compares word and number runs, so Homework 1 cannot be proven by Homework 10; itemLabel normalises whitespace and control characters and both key and label derive from it; the UI short-form table and mirrored slugger and the Ask matcher all handle the letter-to-digit split, so A1 keeps its display name, its excerpt and its Ask match; dead code removed and the test fixture updated. Verification: typecheck, 1044 tests in 86 files."
+**Context**: Review of the item label branch before merge. The Quiz3 kind flip is kept as a recorded known limit with a test that pins it.
+
+---
+
+## Item label: locked migration message
+
+**Timestamp**: 2026-12-16T12:58:00Z
+**User Input**: "Perform any necessary follow-up actions in response to the subagent completion above."
+**AI Response**: "The review's HIGH, MEDIUM, and LOW findings were already addressed in be8fb60 and re-probed here: a page about Homework 10 refuses the subject Homework 1, the A1 shorthand still reads as Assignment 1, and a Lab4 excerpt is the single sentence. Added one small follow-up the review suggested: a locked library during the label migration now reports what to do, instead of failing later at the first read of the new column."
+**Context**: Closing out the independent review of pull request 66. Verification: typecheck, 1044 tests in 86 files.
+
+---
+
+## Item label: plural headings and old keys
+
+**Timestamp**: 2026-12-16T13:07:00Z
+**User Input**: "whichever is ready, feel free to merge. and make sure to do a final live test on the list of urls"
+**AI Response**: "A second review found that the run-based name comparison stopped a plural heading from naming its singular item, so a page headed Midterms lost the exam place, which only the model supplies. Reproduced against main, which kept it. The comparison now lets the last run match a prefix when it is letters while a number must match exactly, so Homework 1 is still not proven by Homework 10. The UI's mirrored slugger tries both spellings so a key stored before the split keeps a tight excerpt. leadingItemOnLine lost its unused titleOnly parameter. Verification: typecheck, 1047 tests in 86 files."
+**Context**: Second review round of pull request 66. Both findings were reproduced and fixed; the Quiz3 kind flip stays a recorded limit.
+
+---
+
+## Item label: matching across the page's own separators
+
+**Timestamp**: 2026-12-16T13:52:00Z
+**User Input**: "re-run the reviews, and tell me if ready for merge."
+**AI Response**: "A review found that the run-based name comparison rejected spellings main accepted. A page writing 'Mid-Term', 'H.W. 8', or 'Pre-lim 2' no longer named 'Midterm', 'HW 8', or 'Prelim 2', and because exam places come only from the model the room was lost entirely. Reproduced. The comparison now matches the subject's letters and digits with up to two separators allowed between them, which restores main's tolerance while keeping the number guard. Verified both directions, including that 'Lab 4' followed by '6 NOV' still matches. Verification: typecheck, 1048 tests in 86 files."
+**Context**: Third review round of pull request 66. Both this and the earlier plural finding came from the same comparison and are now covered by tests.
+
+---
+
+## Item label: any separator, and only at a word start
+
+**Timestamp**: 2026-12-16T14:12:00Z
+**User Input**: "re-run the reviews, and tell me if ready for merge."
+**AI Response**: "A fourth review round found two defects in the matcher and I reproduced both. A bounded separator gap of two characters refused spellings main accepted, including 'Assignment # 3' and 'Homework   12'; and with no start check, 'Prelab 4' named 'Lab 4'. The comparison is now a separator-free substring test over the original text, with the word-start and number guards read from that text, and no regular expression built from the subject. Verified both directions, including that 'Lab 4' followed by '6 NOV' still matches and 'Prelab 4' no longer does. Verification: typecheck, 65 claims tests, 1046 pass in 86 files."
+**Context**: Fifth review round of pull request 66. Both defects were introduced by earlier fixes to the same function, and both now have tests.
+
+---
+
+## Submission readiness: docs aligned with what shipped
+
+**Timestamp**: 2026-12-16T16:40:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Audited the repository against the final submission checklist. Code, rules for all four coding agents, secrets, repo visibility and the append-only audit all passed. Seven documentation gaps were found and fixed: the README and Build and Test snapshot claimed 83 files and 996 tests when main has 88 and 1056; Build and Test reported no failures, which the checklist forbids; the vision, technical environment, requirements and MVP scope still described Express, React 18, hybrid semantic retrieval and six MCP tools; the state file still named bb29e83 and said no Construction was authorized; and the build and integration instruction docs described a tree without the extension. Historical records are preserved and dated 'as built' notes added rather than rewritten. Verification: typecheck, 1056 tests in 88 files, both builds."
+**Context**: Submission readiness pass before the December 16 deadline. The remaining gaps are the video (PR #49, still a draft) and the Canvas peer evaluation, both outside the repository.
+
+---
+
+## README setup trial recorded for the checklist
+
+**Timestamp**: 2026-12-16T16:48:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The checklist requires a teammate to follow the README on a laptop where the product was not already set up, and main recorded no such trial. Added Chloe's two runs to Build and Test with the setup steps, what passed, and the one fix they produced: the Node minimum moving to 22.21+ because 22.14 has no FTS5 for text search. Her product findings stay in the known-issues section."
+**Context**: Submission readiness pass. Her account is on Issue #54 and was read rather than inferred.
+
+---
+
+## Submission readiness: user stories and vision aligned with the build
+
+**Timestamp**: 2026-12-16T17:05:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The checklist requires the user stories, the vision document, the requirements and the technical environment to match what was built. The vision and requirements already carried dated notes; the user stories did not, and US-19 still promised lexical *and* semantic retrieval while the product ships keyword FTS5 search only. Added an as-built note to the stories catalog and to the vision's Retrieve item, and relabelled the phase table's 'local hybrid retrieval' as keyword. The paraphrase criterion under US-19 is recorded as unmet rather than claimed."
+**Context**: Submission readiness pass. Documentation only; no application code changed.
+
+---
+
+## Submission readiness: known-issue 8 widened to the third load-sensitive test
+
+**Timestamp**: 2026-12-16T17:12:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "A full `npm test` run during this pass reported one failure: `course.example.test.tsx` could not find the matching-files dialog while it still read 'Finding matching files…'. The change under test was documentation only. The test passed in isolation and the next two full runs passed at 1056/1056, so it is host-load sensitivity of the same kind as the two timeout tests. Known-issue 8 now names all three, so the summary does not under-report what a reader may see if they run the suite on a busy machine."
+**Context**: Submission readiness pass. Recorded rather than suppressed, and not claimed as fixed.
+
+---
+
+## Submission readiness: README trial wording corrected against Chloe's account
+
+**Timestamp**: 2026-12-16T17:22:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Checked my own trial section against Chloe's three Issue #54 comments rather than against my memory of them. Two things were overstated: the trial was a clean copy of the repository on her existing machine, where Node and Ollama were already installed, so it was not a laptop set up from nothing; and her worst load run had eight failures across five files in a run that took over five minutes instead of 58 s, with those five files passing 72/72 alone. The section now states the first, and known-issue 8 carries the measured figure instead of only naming three tests."
+**Context**: Submission readiness pass. Correcting my own earlier wording, not new work.
+
+---
+
+## Submission readiness: historical run headings nested under the dated section
+
+**Timestamp**: 2026-12-16T17:52:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Reading the Build and Test summary the way an instructor would, the current snapshot and known issues are at the top, but the 2026-12-05 library-slice record used top-level headings. Its 'Overall status' block states 'Whole product: Not built, so not tested', which read as the document's own conclusion about the submitted product. Every dated run is now a subsection of 'Historical & Milestone Runs', that section states that its 'not built' and 'not tested' lines belong to their own date and scope, and the Dec 5 blocks carry their dates in the heading. The state file's Risk line now also records the current `main` result at `5320f38` rather than ending at PR #60."
+**Context**: Submission readiness pass. Structure and labels only; no historical result was changed. This edit was lost once when the checkout was reset from under it and is recorded here at the time it was redone.
+
+---
+
+## Submission readiness: the state file's NFR Design line marked as changed in the build
+
+**Timestamp**: 2026-12-16T18:02:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The state file's NFR Design line still listed 'optional semantic score' as part of the approved design with nothing beside it to say the built product has no semantic score. PR #45 removed it, and retrieval is keyword FTS5. The line now carries that note, so a reader comparing the state file with the product does not find a design element that never shipped. Nothing else in the state file names a superseded stack."
+**Context**: Submission readiness pass. One label, no historical claim changed.
+
+---
+
+## Submission readiness: the FR-12 clause where it reads as a live requirement
+
+**Timestamp**: 2026-12-16T18:10:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "An independent review of the branch found that the technical-environment document's retrieval paragraph still states in the present tense that FR-12 requires both lexical and semantic acceptance. The banner at the top of the file already said the semantic index was not built, but the paragraph read on its own asserts a requirement the product does not meet. It now carries its own as-built note: the keyword half shipped with course, source, date and version filters, the semantic clause is recorded as not met and not claimed, and the fail-closed and native-text-access requirements are stated as met because tests cover them."
+**Context**: Submission readiness pass. Review finding, fixed before merge.
+
+---
+
+## Submission readiness: FR-12 and FR-14 marked as built in the requirements table
+
+**Timestamp**: 2026-12-16T18:16:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "The requirements table's acceptance column is what a grader reads to see which requirements are met, and two rows still read as satisfied when they are not. FR-12 lists 'lexical and semantic retrieval work on fixture queries' as its criterion, and the semantic half was never built; the cell now records keyword retrieval with course, source, date and version filters as met and tested, and the semantic criterion as not met and not claimed. FR-14 says 'the existing six tools do not mutate the library', which contradicts the nine that shipped; the row now names all nine and drops the stale count. The banner at the top of the file already carried both facts, so this puts them where the table is read on its own."
+**Context**: Submission readiness pass. Review finding, fixed before merge.
+
+---
+
+## Submission readiness: review follow-ups and two audit corrections
+
+**Timestamp**: 2026-12-16T18:30:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "An independent review of the branch returned READY TO MERGE with no blocking defects and four nice-to-fix items. Applied three of them in code or docs: the six-tools list in the technical-environment document now carries an as-built note naming all nine tools and stating that the course-scoping, membership and no-mutation rules hold for all of them; the build-instructions banner no longer claims every version in that file is Vitest 4.0.15, because the closing PRs #55-#59 note in the same file cites 5.1.2; and the reviewer's line-56 FR-12 finding was already fixed in commit c34a06b before the review finished, so nothing was needed there. This entry also corrects two things in my own earlier entries. First, the footprint-correction commit e0cd598 had no audit entry, breaking the per-change logging pattern the rest of the work followed. Second, the entry at 2026-12-16T16:40:00Z said 'Seven documentation gaps' when the pass touched ten areas: the README test count, the Build and Test snapshot, the missing known-issues section, the vision, the technical environment, the requirements, the MVP scope, the state file's current stage, and the two build and integration instruction documents. Both corrections are recorded here rather than by editing the earlier entries, which stay as written."
+**Context**: Submission readiness pass. Review response. The audit stays append-only; the earlier entries are not rewritten.
+
+---
+
+## Submission readiness: the nine-tools scoping claim corrected
+
+**Timestamp**: 2026-12-16T18:40:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "Checked my own as-built note against `src/mcp/tools.ts` and `src/mcp/README.md` rather than trusting the wording I wrote a few minutes earlier. The note said the rule that every tool except `list_courses` requires a `courseId` holds for all nine. It does not: `get_deadlines` and `list_course_documents` take an optional `courses` list and can span courses, which the MCP README already states as 'No (optional `courses` list)'. The note now says the courseId rule describes the original six only, and that the no-mutation rule and membership checks on exact references are what carry over to all nine."
+**Context**: Submission readiness pass. Correcting my own overclaim before merge.
+
+---
+
+## Submission readiness: c34a06b recorded work that was not in the tree
+
+**Timestamp**: 2026-12-16T18:52:00Z
+**User Input**: "now, on main, we want to work. check the submission checklist, check the main, AIDLC and other states. make aure all ready, then review"
+**AI Response**: "An independent review of the branch's later commits found that commit c34a06b, which says it corrected the retrieval paragraph in `docs/technical-environment.md` so the semantic clause no longer read as a live requirement, changed only `aidlc-docs/audit.md`. The working-tree edit had been lost when the checkout was reset from under it, and the preceding audit entry survived, so the branch carried a record of work that was not present. The paragraph fix is now in the tree, and every other edit this branch claims was checked against the tree in the same pass and is present: the stories as-built note, the vision Retrieve note, the state file's NFR Design and Risk lines, the FR-12 and FR-14 table rows, the MVP scope row, both historical banners, the known-issues and historical-heading changes in the summary, the README trial heading, and the nine-tools note."
+**Context**: Submission readiness pass. Review finding, fixed before merge. The earlier entry is left as written; this one records the correction.
+
+---
+
+---
+
+## Note on the order of the entries below
+
+The entries under this note were written on the Issue #54 branch between 2026-12-15T11:30:00Z and 2026-12-15T23:44:16Z, which is earlier than entries above them in this file that were written on `main` the following day. They appear here rather than in date order because this log is append-only: the branch could only be merged by keeping every byte of `main`'s file and adding its own entries at the end. Nothing in this file was rewritten or removed to make room for them.
+
+---
+
 ## Issue #54 — Chloe's status check and decision to do the checks herself
 
 **Timestamp**: 2026-12-15T11:30:00Z (approximate; exact time not recorded)
