@@ -10103,3 +10103,15 @@ once done, can you go ahead and push PR to main, and tag Chloe. tell her to revi
 **Context**: Records the pull request URL after GitHub assigned number 63.
 
 ---
+
+## Passage-level date year
+
+**Timestamp**: 2026-12-16T10:00:00Z
+**User Input**: "1. make sure to follow AI-DLC and log/audt the things needed
+2. commit as you go
+3. go ahead and re-review
+4. I can test in parallel on live. give me a path do the worktree"
+**AI Response**: "Logged this request. Committing the passage-year date fixes on a new branch, checking out a worktree for live testing, then reviewing that commit. The canonical case is Final exam December 17, 2026 and Homework 1 due January 20 resolving to 2026-12-17 and 2027-01-20."
+**Context**: Follow-up after pull request 63. Construction fix, not a new lifecycle stage. Gradescope tables, Ed lists outside main, wrong-course filing, and Ask citing another course stay out of scope.
+
+---

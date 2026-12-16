@@ -432,6 +432,7 @@ describe("Courses home (rule 17)", () => {
       "No deadlines or exam dates in your saved files yet. Saving each course's syllabus usually helps.",
     );
     expect(screen.queryByTestId("checking-note")).toBeNull();
+    expect(screen.getByTestId("dates-not-found-note").textContent).toContain("Dates not found");
   });
 });
 
